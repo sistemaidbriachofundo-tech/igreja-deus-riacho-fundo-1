@@ -200,7 +200,7 @@ export function EventRegistrationDesk({ event, token, accounts, canReconcile, ca
         <label>Pessoas por inscrição<input name="maximum" type="number" defaultValue={1} min={1} max={20} required />
           <small>Informe o máximo que entra no mesmo pedido.</small>
         </label>
-        <div className={s.actions}><button disabled={busy}>Salvar tipo de inscrição</button></div>
+        <div className={s.actions}><button type="submit" disabled={busy}>Salvar tipo de inscrição</button></div>
       </form>
     </details>}
     {canManage && <details className={s.registrationStep} open={modalities.length > 0 && lots.length === 0}><summary>Abrir lote de inscrições</summary>
@@ -225,7 +225,7 @@ export function EventRegistrationDesk({ event, token, accounts, canReconcile, ca
           <EventPaymentField accounts={provider === "MERCADO_PAGO" ? accounts.filter(account => account.provider === provider) : accounts}
             value={accountId} onChange={setAccountId} />
         </>}
-        <div className={s.actions}><button disabled={busy || modalities.length === 0 || (paid && !accountId)}>Abrir lote</button></div>
+        <div className={s.actions}><button type="submit" disabled={busy || modalities.length === 0 || (paid && !accountId)}>Abrir lote</button></div>
       </form>
     </details>}
     {published && canManage && authorizations.length > 0 && <section aria-label="Autorizações de responsáveis">
@@ -243,7 +243,7 @@ export function EventRegistrationDesk({ event, token, accounts, canReconcile, ca
         <label className={s.wide}><span>Conferi a autorização do responsável pela inscrição {guardianChoice}.</span>
           <input type="checkbox" required /></label>
         <div className={s.actions}>
-          <button disabled={busy}>Registrar autorização</button>
+          <button type="submit" disabled={busy}>Registrar autorização</button>
           <button className={s.secondary} type="button" disabled={busy} onClick={() => setGuardianChoice(null)}>Cancelar</button>
         </div>
       </form>}
@@ -252,7 +252,7 @@ export function EventRegistrationDesk({ event, token, accounts, canReconcile, ca
       <h3 className={s.wide}>Check-in</h3>
       <p className={s.wide}>Leia o QR do ingresso ou digite o código abaixo para registrar a chegada.</p>
       <label>Código do ingresso<input ref={code} name="checkInCode" autoComplete="off" minLength={8} maxLength={128} required /></label>
-      <div className={s.actions}><button disabled={busy}>Registrar presença</button>
+      <div className={s.actions}><button type="submit" disabled={busy}>Registrar presença</button>
         {!busy && <EventQrScanner onRead={registerPresence} />}</div>
     </form>}
     {published && canReconcile && <section className={s.paymentPanel} aria-label="Pix pendentes">
@@ -270,7 +270,7 @@ export function EventRegistrationDesk({ event, token, accounts, canReconcile, ca
         <label>Chave Pix<input name="pixKey" autoComplete="off" minLength={8} maxLength={120} required /></label>
         <label>Cidade<input name="city" defaultValue="Brasilia" maxLength={15} /></label>
         <div className={s.actions}>
-          <button disabled={busy || !bankAccounts.length}>Habilitar conta</button>
+          <button type="submit" disabled={busy || !bankAccounts.length}>Habilitar conta</button>
           <button className={s.secondary} type="button" disabled={busy} onClick={() => setConfiguringAccount(false)}>Cancelar</button>
         </div>
       </form>}
@@ -302,7 +302,7 @@ export function EventRegistrationDesk({ event, token, accounts, canReconcile, ca
           <input type="checkbox" required />
         </label>
         <div className={s.actions}>
-          <button disabled={busy}>Confirmar crédito</button>
+          <button type="submit" disabled={busy}>Confirmar crédito</button>
           <button className={s.secondary} type="button" disabled={busy} onClick={() => setPending(null)}>Cancelar</button>
         </div>
       </form>}
