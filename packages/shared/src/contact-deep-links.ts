@@ -32,9 +32,8 @@ export function buildWhatsAppUrl(input: WhatsAppLinkInput): string {
   const text = (input.text ?? "").trim();
   const base = digits ? `https://wa.me/${digits}` : "https://wa.me/";
   if (!text) return base;
-  const sep = base.endsWith("/") ? "?" : "?";
   // wa.me aceita ?text= com ou sem número
-  return `${base}${sep}text=${encodeURIComponent(text)}`;
+  return `${base}?text=${encodeURIComponent(text)}`;
 }
 
 export function buildMailtoUrl(input: MailtoLinkInput): string | null {
