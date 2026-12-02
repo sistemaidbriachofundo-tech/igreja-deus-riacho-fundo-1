@@ -16,6 +16,7 @@ import { TreasuryIntegrations } from "./TreasuryIntegrations";
 import { TreasuryBankStatements } from "./TreasuryBankStatements";
 import { TreasuryReconciliation } from "./TreasuryReconciliation";
 import { treasuryMovementFromHash, treasuryMovementHash, treasurySectionFromHash, type TreasurySection } from "../lib/treasury-navigation";
+import { Disclosure } from "./ui/Disclosure";
 import { ExpenseApprovals } from "./ExpenseApprovals";
 import { PageHeader } from "./ui/PageHeader";
 import { FilterDisclosure } from "./ui/FilterDisclosure";
@@ -734,15 +735,14 @@ export function TreasuryPanel() {
               </div>
               </div>
               <strong className={styles.amount}>{entry.amountCents === null ? "—" : formatBRL(entry.amountCents)}</strong>
-              {token && <details className={styles.receiptUpload}>
-                <summary>Comprovantes</summary>
+              {token && <Disclosure className={styles.receiptUpload} label="Comprovantes">
                 <LedgerReceipts key={`${entry.id}-${receiptRevision}`} token={token} entryId={entry.id} />
                 {canWrite && entry.status === "PENDING_APPROVAL" && <form onSubmit={event => void attachReceipt(event, entry)}>
                   <label>Arquivo (PDF, JPG ou PNG)<input type="file" name="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" required /></label>
                   <button type="submit" className={ui.workspaceSecondary} disabled={busy}>Anexar</button>
                 </form>}
                 {attachment?.id === entry.id && <p role="alert">{attachment.message}</p>}
-              </details>}
+              </Disclosure>}
               {canApproveExpense && <button type="button" className={`${ui.workspaceSecondary} ${styles.entryAction}`} disabled={busy} onClick={() => void runEntryAction(entry, "approve")}>Registrar conferência</button>}
               {canApproveExpense && <button type="button" className={`${ui.workspaceSecondary} ${styles.entryAction}`} disabled={busy} onClick={() => void runEntryAction(entry, "return")}>Devolver</button>}
             </article>;
