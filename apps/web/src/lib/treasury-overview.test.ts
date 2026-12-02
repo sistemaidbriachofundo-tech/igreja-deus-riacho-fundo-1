@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { statementCashEffect, summarizeTreasury, type TreasuryAccount, type TreasuryEntry, type TreasuryEntryLine } from "./treasury-overview";
+import { statementCashEffect, statementExportQuery, summarizeTreasury, type TreasuryAccount, type TreasuryEntry, type TreasuryEntryLine } from "./treasury-overview";
 
 const accounts: TreasuryAccount[] = [
   { id: "b", code: "1.1.10.01", name: "BRB", type: "ASSET" },
@@ -49,5 +49,11 @@ describe("Tesouraria por banco e canal", () => {
     const latePeriod = summarizeTreasury(accounts, entries, selected, { from: "2026-11-07", to: "2026-11-11" });
     expect(latePeriod.banks.map(bank => bank.balance)).toEqual([50000, 97000]);
     expect(latePeriod.recognized).toEqual({ pix: 0, cartao: 0, dinheiro: 27000, outras: 0 });
+  });
+
+  it("envia período, conta e canal na exportação do extrato", () => {
+    expect(statementExportQuery("pdf", { from: "2026-11-01", to: "2026-11-30", accountId: "banco-1", channel: "pix" }))
+      .toBe("/ledger/statements/export?format=pdf&from=2026-11-01&to=2026-11-30&accountId=banco-1&channel=pix");
+    expect(statementExportQuery("xls", {})).toBe("/ledger/statements/export?format=xls");
   });
 });

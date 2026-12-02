@@ -46,6 +46,18 @@ const channelByPending = new Map<string, TreasuryChannel>(
   treasuryChannels.flatMap(item => "pending" in item ? [[item.pending, item.id] as const] : []),
 );
 
+export function statementExportQuery(
+  format: "pdf" | "xls",
+  filters: { from?: string; to?: string; accountId?: string; channel?: string },
+) {
+  const params = new URLSearchParams({ format });
+  if (filters.from) params.set("from", filters.from);
+  if (filters.to) params.set("to", filters.to);
+  if (filters.accountId) params.set("accountId", filters.accountId);
+  if (filters.channel) params.set("channel", filters.channel);
+  return "/ledger/statements/export?" + params.toString();
+}
+
 export function ledgerChannel(entry: TreasuryEntry, accounts: ReadonlyMap<string, TreasuryAccount>): TreasuryChannel | "movimentacao" {
   for (const line of entry.lines) {
     const account = accounts.get(line.accountId);
