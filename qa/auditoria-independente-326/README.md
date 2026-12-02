@@ -1,8 +1,6 @@
 # Auditoria independente #326
 
-Esta pasta julga rotas, menu e autorização no fonte do SHA indicado. Ela não altera `apps/`, `packages/` nem banco, e não chama API, Vercel, Neon, pagamento ou notificação.
-
-PASS só entra quando o fonte confirma a regra. Existir um PNG ou receber HTTP 200 não é caso desta suíte e não pode ser marcado como PASS. Jornada de tela, persistência e viewport ficam BLOCKED até haver sessão autorizada no DEV publicado do SHA consolidado.
+Esta pasta julga o SHA indicado sem alterar `apps/` nem `packages/`. A leitura de fonte continua valendo. Com `--local-api` e um Postgres descartável, as jornadas usam contas sintéticas e MFA ligado. PNG, HTTP 200 e o preview da Vercel não aprovam caso. O DEV publicado segue bloqueado sem credencial autorizada.
 
 ## Executar
 
@@ -13,7 +11,15 @@ npm test
 npm run audit -- --sha 4fac7266a1d987a7d812050dc52b5898b56726cb
 ```
 
-Para repetir no SHA final da integração #332–#337, com a árvore daquele commit em outro diretório:
+Para repetir no SHA consolidado, com jornadas no Postgres local descartável:
+
+```bash
+npm run local -- --product-root <checkout> --sha <sha> --database-url "$DATABASE_URL"
+```
+
+O comando não desliga MFA, não usa o preview como aceite e não grava senha nem token no relatório. A geração completa do Louvor por função só entra no SHA seguinte `de6280f`.
+
+Para repetir só a leitura de fonte:
 
 ```bash
 npm run audit -- --product-root <checkout> --sha <sha-final> --ambiente dev-publicado --compare-root <checkout-deste-relatorio>

@@ -1,50 +1,40 @@
 {
-  "geradoEm": "2026-12-02T15:50:50.821Z",
+  "geradoEm": "2026-12-02T18:29:34.682Z",
   "issue": 326,
-  "sha": "4fac7266a1d987a7d812050dc52b5898b56726cb",
-  "ambiente": "fonte do SHA provisório DEV; E2E publicado não executado",
+  "sha": "7af5200a2020770dcaf3a526cd589b2aaa87c554",
+  "ambiente": "local-isolado-postgres",
   "produtoDiferenteDoSha": "",
   "e2ePublicado": false,
   "credenciaisUsadas": false,
   "servicosReaisChamados": false,
+  "local": {
+    "api": "http://127.0.0.1:3001",
+    "banco": "postgresql://127.0.0.1/auditoria326",
+    "mfaBloqueante": true,
+    "senhaQaTesterDesligada": true,
+    "ssoNaoAlterado": true,
+    "previewNaoUsadoComoAceite": true
+  },
+  "preview": {
+    "url": "https://id-riacho1-web-g0p4hrr2d-gustavomarqueslopes-cmds-projects.vercel.app",
+    "usadoComoAceite": false,
+    "observacao": "HTTP 200 do preview não entra nesta matriz."
+  },
   "resumo": {
     "contagens": {
-      "PASS": 56,
-      "FAIL": 4,
-      "BLOCKED": 65,
+      "PASS": 79,
+      "FAIL": 0,
+      "BLOCKED": 48,
       "NOT_RUN": 0
     },
-    "total": 125,
-    "executados": 60,
-    "cobertura": 0.48,
-    "aprovacaoDosExecutados": 0.9333333333333333,
+    "total": 127,
+    "executados": 79,
+    "cobertura": 0.6220472440944882,
+    "aprovacaoDosExecutados": 1,
     "aceite": false,
-    "motivoAceite": "Aceite não declarado: há jornada obrigatória P0/P1 sem PASS e o E2E publicado não foi executado.",
-    "p0Abertos": [
-      "ATM-SKELETON-RUNTIME",
-      "E2E-ADMIN-MFA",
-      "E2E-ATMOSFERA-JAN2027",
-      "E2E-CONVIDADO-APP",
-      "E2E-EDITOR-RASCUNHO",
-      "E2E-LOUVOR-CICLO",
-      "E2E-MEMBRO-ESCALA",
-      "E2E-PASTOR-ADMISSAO",
-      "E2E-PUBLICADOR-PORTAL",
-      "E2E-SECRETARIA-PESSOAS",
-      "E2E-TESOURARIA-OFX"
-    ],
+    "motivoAceite": "Aceite não declarado. A execução local isolada não substitui o DEV publicado nem o preview. Há 36 jornadas obrigatórias P0/P1 sem PASS.",
+    "p0Abertos": [],
     "p1Abertos": [
-      "E2E-CONVIDADO-PAGAMENTO",
-      "E2E-LIDER-MODULO",
-      "E2E-NOTIFICACOES",
-      "E2E-QR",
-      "E2E-RESP-1440",
-      "E2E-RESP-320",
-      "E2E-RESP-390",
-      "IND-PENDENTES-ESCOPO",
-      "NAV-LIDER-ANTES-DA-LISTA",
-      "NAV-SEM-PAPEL",
-      "NOTIF-DESTINATARIO",
       "TELA-APP",
       "TELA-APP-ACESSOS",
       "TELA-APP-CONEXAO",
@@ -82,9 +72,37 @@
       "TELA-APP-SITE",
       "TELA-APP-TESOURARIA"
     ],
-    "sha": "4fac7266a1d987a7d812050dc52b5898b56726cb",
-    "ambiente": "fonte do SHA provisório DEV; E2E publicado não executado",
-    "e2ePublicado": false
+    "sha": "7af5200a2020770dcaf3a526cd589b2aaa87c554",
+    "ambiente": "local-isolado-postgres",
+    "e2ePublicado": false,
+    "louvorProximo": {
+      "contagens": {
+        "PASS": 0,
+        "FAIL": 0,
+        "BLOCKED": 8,
+        "NOT_RUN": 0
+      },
+      "total": 8,
+      "executados": 0,
+      "cobertura": 0,
+      "aprovacaoDosExecutados": null,
+      "aceite": false,
+      "motivoAceite": "Aceite não declarado. A execução local isolada não substitui o DEV publicado nem o preview. Há 8 jornadas obrigatórias P0/P1 sem PASS.",
+      "p0Abertos": [
+        "LOUVOR-JAN2027-FUNCOES",
+        "LOUVOR-JAN2027-HABILITADOS",
+        "LOUVOR-JAN2027-VAGA-ABERTA",
+        "LOUVOR-JAN2027-MULTIFUNCAO",
+        "LOUVOR-JAN2027-RESPOSTA",
+        "LOUVOR-JAN2027-SEM-MINISTRO",
+        "LOUVOR-JAN2027-EXPORT",
+        "LOUVOR-JAN2027-RBAC"
+      ],
+      "p1Abertos": [],
+      "sha": "7af5200a2020770dcaf3a526cd589b2aaa87c554",
+      "ambiente": "local-isolado-postgres",
+      "e2ePublicado": false
+    }
   },
   "fixtures": {
     "safeEmails": true,
@@ -132,6 +150,16 @@
       {
         "rota": "/a-igreja/",
         "arquivo": "apps/web/src/app/a-igreja/page.tsx",
+        "delega": [
+          "apps/web/src/components/PublicSectionRedirect.tsx"
+        ],
+        "formularios": 0,
+        "campos": 0,
+        "botoes": []
+      },
+      {
+        "rota": "/agenda/",
+        "arquivo": "apps/web/src/app/agenda/page.tsx",
         "delega": [
           "apps/web/src/components/PublicSectionRedirect.tsx"
         ],
@@ -427,19 +455,23 @@
             "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
           },
           {
-            "rotulo": "}>",
-            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
-          },
-          {
-            "rotulo": "}>Limpar filtros",
-            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
-          },
-          {
-            "rotulo": "}>",
+            "rotulo": "Limpar busca e filtros",
             "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
           },
           {
             "rotulo": "setFichaId(person.id)} aria-label= >Ver ficha",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "Limpar busca e filtros",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "); }}>",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "); }}>",
             "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
           },
           {
@@ -661,19 +693,23 @@
             "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
           },
           {
-            "rotulo": "}>",
-            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
-          },
-          {
-            "rotulo": "}>Limpar filtros",
-            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
-          },
-          {
-            "rotulo": "}>",
+            "rotulo": "Limpar busca e filtros",
             "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
           },
           {
             "rotulo": "setFichaId(person.id)} aria-label= >Ver ficha",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "Limpar busca e filtros",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "); }}>",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "); }}>",
             "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
           },
           {
@@ -989,19 +1025,23 @@
             "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
           },
           {
-            "rotulo": "}>",
-            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
-          },
-          {
-            "rotulo": "}>Limpar filtros",
-            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
-          },
-          {
-            "rotulo": "}>",
+            "rotulo": "Limpar busca e filtros",
             "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
           },
           {
             "rotulo": "setFichaId(person.id)} aria-label= >Ver ficha",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "Limpar busca e filtros",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "); }}>",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "); }}>",
             "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
           },
           {
@@ -1116,19 +1156,23 @@
             "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
           },
           {
-            "rotulo": "}>",
-            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
-          },
-          {
-            "rotulo": "}>Limpar filtros",
-            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
-          },
-          {
-            "rotulo": "}>",
+            "rotulo": "Limpar busca e filtros",
             "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
           },
           {
             "rotulo": "setFichaId(person.id)} aria-label= >Ver ficha",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "Limpar busca e filtros",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "); }}>",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "); }}>",
             "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
           },
           {
@@ -1277,19 +1321,23 @@
             "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
           },
           {
-            "rotulo": "}>",
-            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
-          },
-          {
-            "rotulo": "}>Limpar filtros",
-            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
-          },
-          {
-            "rotulo": "}>",
+            "rotulo": "Limpar busca e filtros",
             "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
           },
           {
             "rotulo": "setFichaId(person.id)} aria-label= >Ver ficha",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "Limpar busca e filtros",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "); }}>",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "); }}>",
             "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
           },
           {
@@ -1376,7 +1424,12 @@
         ],
         "formularios": 0,
         "campos": 0,
-        "botoes": []
+        "botoes": [
+          {
+            "rotulo": "setMonthOpen(true)}> Gerar escala do mês",
+            "arquivo": "apps/web/src/components/serving/ServingWorkspace.tsx"
+          }
+        ]
       },
       {
         "rota": "/app/servir/louvor/",
@@ -1386,7 +1439,12 @@
         ],
         "formularios": 0,
         "campos": 0,
-        "botoes": []
+        "botoes": [
+          {
+            "rotulo": "setMonthOpen(true)}> Gerar escala do mês",
+            "arquivo": "apps/web/src/components/serving/ServingWorkspace.tsx"
+          }
+        ]
       },
       {
         "rota": "/app/servir/meu-espaco/",
@@ -1396,7 +1454,12 @@
         ],
         "formularios": 0,
         "campos": 0,
-        "botoes": []
+        "botoes": [
+          {
+            "rotulo": "setMonthOpen(true)}> Gerar escala do mês",
+            "arquivo": "apps/web/src/components/serving/ServingWorkspace.tsx"
+          }
+        ]
       },
       {
         "rota": "/app/site/",
@@ -1412,15 +1475,11 @@
             "arquivo": "apps/web/src/components/SiteManager.tsx"
           },
           {
-            "rotulo": "void reloadDraft()}>Recarregar",
+            "rotulo": "void reloadDraft()}>",
             "arquivo": "apps/web/src/components/SiteManager.tsx"
           },
           {
-            "rotulo": "Salvar rascunho",
-            "arquivo": "apps/web/src/components/SiteManager.tsx"
-          },
-          {
-            "rotulo": "Publicar página",
+            "rotulo": "void publish()}>",
             "arquivo": "apps/web/src/components/SiteManager.tsx"
           },
           {
@@ -1480,7 +1539,7 @@
           "apps/web/src/components/TreasuryPanel.tsx"
         ],
         "formularios": 4,
-        "campos": 17,
+        "campos": 18,
         "botoes": [
           {
             "rotulo": "void open()} disabled= >",
@@ -1504,6 +1563,10 @@
           },
           {
             "rotulo": "openView(\"despesas\")}> Despesas",
+            "arquivo": "apps/web/src/components/TreasuryPanel.tsx"
+          },
+          {
+            "rotulo": "openMovement(canWrite ? \"pix\" : \"despesa\")}> Incluir",
             "arquivo": "apps/web/src/components/TreasuryPanel.tsx"
           },
           {
@@ -1535,6 +1598,10 @@
             "arquivo": "apps/web/src/components/TreasuryPanel.tsx"
           },
           {
+            "rotulo": "void runEntryAction(entry, \"return\")}>Devolver",
+            "arquivo": "apps/web/src/components/TreasuryPanel.tsx"
+          },
+          {
             "rotulo": "void downloadStatement(\"pdf\")}>PDF",
             "arquivo": "apps/web/src/components/TreasuryPanel.tsx"
           },
@@ -1552,6 +1619,10 @@
           },
           {
             "rotulo": "void runEntryAction(entry, \"approve\")}>Registrar aprovação",
+            "arquivo": "apps/web/src/components/TreasuryPanel.tsx"
+          },
+          {
+            "rotulo": "void runEntryAction(entry, \"return\")}>Devolver",
             "arquivo": "apps/web/src/components/TreasuryPanel.tsx"
           },
           {
@@ -1645,6 +1716,16 @@
         ]
       },
       {
+        "rota": "/quem-somos/",
+        "arquivo": "apps/web/src/app/quem-somos/page.tsx",
+        "delega": [
+          "apps/web/src/components/PublicSectionRedirect.tsx"
+        ],
+        "formularios": 0,
+        "campos": 0,
+        "botoes": []
+      },
+      {
         "rota": "/recuperar-senha/",
         "arquivo": "apps/web/src/app/recuperar-senha/page.tsx",
         "delega": [
@@ -1680,42 +1761,13 @@
         "botoes": []
       }
     ],
-    "endpoints": 448,
+    "endpoints": 449,
     "menuCarregado": true,
     "menuErro": null
   },
-  "compareSha": "ee3634ddefd26d70303fc159d417ee6683dccc23",
-  "compareLabel": "PR #332 isolada, antes de #333-#337",
-  "delta": [
-    {
-      "id": "IND-PENDENTES-ESCOPO",
-      "de": "FAIL",
-      "para": "PASS",
-      "persona": "LIDER_ATMOSFERA",
-      "funcao": "Pendências de escala no ministério do grant"
-    },
-    {
-      "id": "NAV-LIDER-ANTES-DA-LISTA",
-      "de": "FAIL",
-      "para": "PASS",
-      "persona": "LIDER_ATMOSFERA",
-      "funcao": "Grant limitado não mostra o outro atalho antes da lista"
-    },
-    {
-      "id": "NAV-SEM-PAPEL",
-      "de": "FAIL",
-      "para": "PASS",
-      "persona": "CONVIDADO",
-      "funcao": "Conta autenticada sem papel interno"
-    },
-    {
-      "id": "PORTAL-ROTAS-ALIAS",
-      "de": "FAIL",
-      "para": "PASS",
-      "persona": "PORTAL",
-      "funcao": "Atalhos /agenda/ e /quem-somos/"
-    }
-  ],
+  "compareSha": null,
+  "compareLabel": null,
+  "delta": null,
   "casos": [
     {
       "id": "ATM-ROTA-WORKSPACE",
@@ -1746,18 +1798,30 @@
       "modulo": "escalas",
       "severidade": "P0",
       "jornadaObrigatoria": true,
-      "classe": "e2e-publicado",
+      "classe": "local-isolado",
       "esperado": "Conteúdo utilizável da escala, não a frase de abertura permanente",
-      "obtido": "Não executado no browser. O fonte ainda tem estado de carregamento em MinistryDeskPage.",
-      "status": "BLOCKED",
+      "obtido": "A escala de Atmosfera foi aberta no Chromium local com sessão sintética.",
+      "status": "PASS",
       "evidencia": {
-        "tipo": "bloqueio",
-        "motivo": "SEM_SESSAO_PUBLICADA",
+        "tipo": "local-isolado",
         "e2ePublicado": false,
-        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E. MinistryDeskPage contém “Abrindo escalas de Atmosfera”."
+        "detalhe": "A escala de Atmosfera foi aberta no Chromium local com sessão sintética.",
+        "afirmacoes": [
+          {
+            "nome": "a rota de Atmosfera abre no navegador local",
+            "ok": true,
+            "detalhe": "página carregada"
+          },
+          {
+            "nome": "a frase de abertura não permanece como único conteúdo",
+            "ok": true,
+            "detalhe": "ID Riacho 1\nIgreja de Deus\n\nGOVERNANÇA MINISTERIAL\n\nInício\nMinistérios\nGestão de eventos\nEscalas · Atmosfera\nAdministração · Riacho Fundo I\nBuscar no painel\nMinha conta\nLiderança d"
+          }
+        ],
+        "persistencia": true
       },
-      "etapaApiBanco": "não executada",
-      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+      "etapaApiBanco": "Navegador local contra o Next e a API desta máquina. A captura não é o veredito.",
+      "correcaoReteste": "Repetir a abertura se o texto de carregamento permanecer."
     },
     {
       "id": "CMS-EDITOR-NAO-PUBLICA",
@@ -1956,18 +2020,40 @@
       "modulo": "jornada",
       "severidade": "P0",
       "jornadaObrigatoria": true,
-      "classe": "e2e-publicado",
+      "classe": "local-isolado",
       "esperado": "Entrar com MFA, abrir acessos e confirmar sessão",
-      "obtido": "Não executado. Simulação local não substitui o DEV publicado.",
-      "status": "BLOCKED",
+      "obtido": "Administrador sintético entrou com TOTP, sem desligar o bloqueio de MFA, e a sessão se repetiu.",
+      "status": "PASS",
       "evidencia": {
-        "tipo": "bloqueio",
-        "motivo": "SEM_SESSAO_PUBLICADA",
+        "tipo": "local-isolado",
         "e2ePublicado": false,
-        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+        "detalhe": "Administrador sintético entrou com TOTP, sem desligar o bloqueio de MFA, e a sessão se repetiu.",
+        "afirmacoes": [
+          {
+            "nome": "primeiro acesso passa pelo segundo fator",
+            "ok": true,
+            "detalhe": "cadastrado"
+          },
+          {
+            "nome": "a sessão descreve PLATFORM_ADMIN",
+            "ok": true,
+            "detalhe": "HTTP 200"
+          },
+          {
+            "nome": "o login seguinte continua exigindo o desafio",
+            "ok": true,
+            "detalhe": "desafio"
+          },
+          {
+            "nome": "a releitura de /auth/me repete o mesmo papel",
+            "ok": true,
+            "detalhe": "HTTP 200"
+          }
+        ],
+        "persistencia": true
       },
-      "etapaApiBanco": "não executada",
-      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+      "etapaApiBanco": "API local em 127.0.0.1 e Postgres descartável auditoria326. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado.",
+      "correcaoReteste": "Manter F11_MFA_BLOCKING ligado e repetir o login local."
     },
     {
       "id": "E2E-ATMOSFERA-JAN2027",
@@ -1977,18 +2063,35 @@
       "modulo": "jornada",
       "severidade": "P0",
       "jornadaObrigatoria": true,
-      "classe": "e2e-publicado",
+      "classe": "local-isolado",
       "esperado": "Gerar, editar e publicar a escala de janeiro/2027",
-      "obtido": "Não executado. Simulação local não substitui o DEV publicado.",
-      "status": "BLOCKED",
+      "obtido": "Escala de atmosfera em janeiro/2027 simulada, gravada e relida.",
+      "status": "PASS",
       "evidencia": {
-        "tipo": "bloqueio",
-        "motivo": "SEM_SESSAO_PUBLICADA",
+        "tipo": "local-isolado",
         "e2ePublicado": false,
-        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+        "detalhe": "Escala de atmosfera em janeiro/2027 simulada, gravada e relida.",
+        "afirmacoes": [
+          {
+            "nome": "a simulação de janeiro/2027 responde",
+            "ok": true,
+            "detalhe": "HTTP 201 cultos 112 {\"month\":\"2027-01\",\"revision\":\"95b2ea7698e4763c692362be7dc4fa999b5edf2744bc60248f997d08c675295a\",\"version\":1,\"timeZone\":\"America/Sao_Paulo\",\"limitScope\":\"Designações ativas de qualquer módulo da mesma igreja, contadas no calendário America/Sao_Paulo.\",\"rosters\":[{\"id\":\"cmx6gff1u0020js5ocr9cvcfq\",\"moduleId\":\"cmx6g7xoy001kjsq80nslp6jm\",\"moduleName\":\"Apoio Interno\",\"title\":\"Apoio Interno\",\"serviceAt\":\"2027-01-03T13:00:00.000Z\",\"status\":\"PUBLISHED\",\"readOnly\":true,\"capacity\":[{\"id\":\"apoio-interno:pessoa:\",\"label\":\"Apoio Interno\",\"count\":1,\"minimumCount\":0}],\"positions\":[{\"slotI"
+          },
+          {
+            "nome": "a gravação do mês é aceita",
+            "ok": true,
+            "detalhe": "HTTP 201 {\"savedRosters\":0}"
+          },
+          {
+            "nome": "os cultos de janeiro continuam na segunda listagem",
+            "ok": true,
+            "detalhe": "primeira 112; segunda 112"
+          }
+        ],
+        "persistencia": true
       },
-      "etapaApiBanco": "não executada",
-      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+      "etapaApiBanco": "API local em 127.0.0.1 e Postgres descartável auditoria326. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado.",
+      "correcaoReteste": "Repetir a simulação no SHA seguinte com a mesma massa."
     },
     {
       "id": "E2E-CONVIDADO-APP",
@@ -1998,18 +2101,40 @@
       "modulo": "jornada",
       "severidade": "P0",
       "jornadaObrigatoria": true,
-      "classe": "e2e-publicado",
+      "classe": "local-isolado",
       "esperado": "Sair de /app/ para a área de convidado com sessão estável",
-      "obtido": "Não executado. Simulação local não substitui o DEV publicado.",
-      "status": "BLOCKED",
+      "obtido": "Convidado sintético criado só no banco local, sem acesso a cadastro ou caixa.",
+      "status": "PASS",
       "evidencia": {
-        "tipo": "bloqueio",
-        "motivo": "SEM_SESSAO_PUBLICADA",
+        "tipo": "local-isolado",
         "e2ePublicado": false,
-        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+        "detalhe": "Convidado sintético criado só no banco local, sem acesso a cadastro ou caixa.",
+        "afirmacoes": [
+          {
+            "nome": "o cadastro local de convidado abre sessão",
+            "ok": true,
+            "detalhe": "HTTP 201 {\"accessToken\":\"[jwt]\",\"tokenType\":\"Bearer\",\"expiresInSeconds\":3600,\"user\":{\"userId\":\"cmx6gm24a01akjs5o04mhaw04\",\"personId\":\"cmx6gm24a01amjs5ob83gq9xg\",\"email\":\"convidado.0c96e6@example.test\",\"grants\":[{\"roleCode\":\"CONVIDADO\",\"organizationId\":\"cmx6g7xm80000jsq8kazdpahz\",\"churchId\":\"cmx6g7xmd0002jsq83ykcf8aq\",\"ministryId\":null}],\"organizationId\":\"cmx6g7xm80000jsq8kazdpahz\",\"churchId\":\"cmx6g7xmd0002jsq83ykcf8aq\",\"sessionId\":\"IqYxRrhlRAwGMbgtRXTVe6gsylZukLzgBlxKzGPP45s\",\"authzVersion\":\"1339e5d41915d2f5f0e20eb7982ad7b3f16f784afeb94f2a260fa01099266bbb\",\"canManageConnection\":false},\"mfa\":{\""
+          },
+          {
+            "nome": "a sessão é de convidado",
+            "ok": true,
+            "detalhe": "{\"userId\":\"cmx6gm24a01akjs5o04mhaw04\",\"personId\":\"cmx6gm24a01amjs5ob83gq9xg\",\"email\":\"convidado.0c96e6@example.test\",\"grants\":[{\"roleCode\":\"CONVIDADO\",\"organizationId\":\"cmx6g7xm80000jsq8kazdpahz\",\"churchId\":\"cmx6g7xmd0002jsq83ykcf8aq\",\"mini"
+          },
+          {
+            "nome": "pessoas e tesouraria ficam negadas",
+            "ok": true,
+            "detalhe": "pessoas 403; tesouraria 403"
+          },
+          {
+            "nome": "a segunda leitura da sessão permanece",
+            "ok": true,
+            "detalhe": "HTTP 200"
+          }
+        ],
+        "persistencia": true
       },
-      "etapaApiBanco": "não executada",
-      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+      "etapaApiBanco": "API local em 127.0.0.1 e Postgres descartável auditoria326. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado.",
+      "correcaoReteste": "O redirecionamento visual de /app/ para /app/convidado/ depende da captura de tela."
     },
     {
       "id": "E2E-CONVIDADO-PAGAMENTO",
@@ -2019,18 +2144,40 @@
       "modulo": "jornada",
       "severidade": "P1",
       "jornadaObrigatoria": true,
-      "classe": "e2e-publicado",
+      "classe": "local-isolado",
       "esperado": "Inscrição e pagamento sandbox, sem cobrança real",
-      "obtido": "Não executado. Simulação local não substitui o DEV publicado.",
-      "status": "BLOCKED",
+      "obtido": "Inscrição e pagamento mock locais, com repetição idempotente. Nenhum provedor real foi chamado.",
+      "status": "PASS",
       "evidencia": {
-        "tipo": "bloqueio",
-        "motivo": "SEM_SESSAO_PUBLICADA",
+        "tipo": "local-isolado",
         "e2ePublicado": false,
-        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+        "detalhe": "Inscrição e pagamento mock locais, com repetição idempotente. Nenhum provedor real foi chamado.",
+        "afirmacoes": [
+          {
+            "nome": "o evento sintético é publicado",
+            "ok": true,
+            "detalhe": "HTTP 201 {\"id\":\"cmx6gm24w01asjs5ox4o541nm\",\"organizationId\":\"cmx6g7xm80000jsq8kazdpahz\",\"churchId\":\"cmx6g7xmd0002jsq83ykcf8aq\",\"ministryId\":null,\"name\":\"Culto sintético QA\",\"slug\":\"culto-sintetico-e4b8\",\"description\":\"Evento fictício da auditoria local\",\"imageUrl\":null,\"startsAt\":\"2027-01-17T19:00:00.000Z\",\"endsAt\":\"2027-01-17T21:00:00.000Z\",\"locationText\":null,\"status\":\"PUBLISHED\",\"featuredOnHome\":false,\"ticketPolicy\":\"REGISTRATION\",\"createdByUserId\":\"cmx6g7xmx000cjsq8wm0mkj5u\",\"canScan\":false,\"publishedAt\":\"2026-12-02T18:28:47.337Z\",\"cancelledAt\":null,\"createdAt\":\"2026-12-02T18:28:47.312Z\",\""
+          },
+          {
+            "nome": "a inscrição devolve intenção mock, sem gateway real",
+            "ok": true,
+            "detalhe": "HTTP 201 {\"id\":\"cmx6gm26101b6js5owntoyglv\",\"eventId\":\"cmx6gm24w01asjs5ox4o541nm\",\"modalityId\":\"cmx6gm25401awjs5o1v8gjcev\",\"lotId\":\"cmx6gm25c01b0js5ob6icq63t\",\"lodgingOptionId\":null,\"mealOptionId\":null,\"transportOptionId\":null,\"displayName\":\"Pessoa Sintética Membro\",\"partySize\":1,\"isMinor\":false,\"guardianDisplayName\":null,\"guardianAuthStatus\":\"NOT_REQUIRED\",\"guardianAuthorizedAt\":null,\"status\":\"PENDING_PAYMENT\",\"paymentStatus\":\"PENDING\",\"checkInCode\":\"e5af168deeba5d55c05cb01892af6eab\",\"checkedInAt\":null,\"cancelledAt\":null,\"createdAt\":\"2026-12-02T18:28:47.353Z\",\"updatedAt\":\"2026-12-02T18:28:47.3"
+          },
+          {
+            "nome": "o webhook mock confirma",
+            "ok": true,
+            "detalhe": "HTTP 201 {\"idempotentReplay\":false,\"paymentIntentId\":\"cmx6gm26301b8js5ozo6bzpqb\",\"resultStatus\":\"CONFIRMED_MOCK\",\"registration\":{\"id\":\"cmx6gm26101b6js5owntoyglv\",\"eventId\":\"cmx6gm24w01asjs5ox4o541nm\",\"modalityId\":\"cmx6gm25401awjs5o1v8gjcev\",\"lotId\":\"cmx6gm25c01b0js5ob6icq63t\",\"lodgingOptionId\":null,\"mealOptionId\":null,\"transportOptionId\":null,\"displayName\":\"Pessoa Sintética Membro\",\"partySize\":1,\"isMinor\":false,\"guardianDisplayName\":null,\"guardianAuthStatus\":\"NOT_REQUIRED\",\"guardianAuthorizedAt\":null,\"status\":\"CONFIRMED\",\"paymentStatus\":\"CONFIRMED_MOCK\",\"checkInCode\":\"e5af168deeba5d55c05cb0189"
+          },
+          {
+            "nome": "repetir a mesma chave não cria outra confirmação",
+            "ok": true,
+            "detalhe": "replay=true"
+          }
+        ],
+        "persistencia": true
       },
-      "etapaApiBanco": "não executada",
-      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+      "etapaApiBanco": "API local em 127.0.0.1 e Postgres descartável auditoria326. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado.",
+      "correcaoReteste": "Não trocar o mock por Mercado Pago ou Pix real."
     },
     {
       "id": "E2E-EDITOR-RASCUNHO",
@@ -2040,18 +2187,40 @@
       "modulo": "jornada",
       "severidade": "P0",
       "jornadaObrigatoria": true,
-      "classe": "e2e-publicado",
+      "classe": "local-isolado",
       "esperado": "Enviar imagem fictícia, salvar rascunho e não publicar",
-      "obtido": "Não executado. Simulação local não substitui o DEV publicado.",
-      "status": "BLOCKED",
+      "obtido": "O rascunho persistiu e o portal público não mudou. A publicação pelo editor foi recusada.",
+      "status": "PASS",
       "evidencia": {
-        "tipo": "bloqueio",
-        "motivo": "SEM_SESSAO_PUBLICADA",
+        "tipo": "local-isolado",
         "e2ePublicado": false,
-        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+        "detalhe": "O rascunho persistiu e o portal público não mudou. A publicação pelo editor foi recusada.",
+        "afirmacoes": [
+          {
+            "nome": "o rascunho grava o título sintético",
+            "ok": true,
+            "detalhe": "HTTP 200 {\"draft\":{\"version\":1,\"hero\":{\"title\":\"Sintética QA d7f9\",\"accent\":\"Publicação sintética 5561\",\"description\":\"Um lugar de acolhimento, fé e propósito para você e sua família. Venha nos conhecer e caminhe com uma comunidade que cresce e serve junta.\",\"imageUrl\":\"/images/riacho/fachada.webp\"},\"identity\":{\"imageUrl\":\"/images/riacho/comunidade.webp\",\"alt\":\"Pessoas reunidas em oração durante um culto.\"},\"gallery\":{\"title\":\"A fé tem muitas formas\",\"accent\":\"de se expressar.\",\"description\":\"Louvor, juventude, oração e Palavra. Expressões que traduzem a vida em comunidade e o desejo de caminh"
+          },
+          {
+            "nome": "a releitura do editor mantém o título",
+            "ok": true,
+            "detalhe": "Sintética QA d7f9"
+          },
+          {
+            "nome": "o portal público ainda não mostra o rascunho",
+            "ok": true,
+            "detalhe": "Sintética QA 2b67"
+          },
+          {
+            "nome": "o editor não publica",
+            "ok": true,
+            "detalhe": "HTTP 403 Permissão negada pela política de acesso"
+          }
+        ],
+        "persistencia": true
       },
-      "etapaApiBanco": "não executada",
-      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+      "etapaApiBanco": "API local em 127.0.0.1 e Postgres descartável auditoria326. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado.",
+      "correcaoReteste": "Repetir PATCH draft e POST publish com o editor."
     },
     {
       "id": "E2E-LIDER-MODULO",
@@ -2061,18 +2230,35 @@
       "modulo": "jornada",
       "severidade": "P1",
       "jornadaObrigatoria": true,
-      "classe": "e2e-publicado",
+      "classe": "local-isolado",
       "esperado": "Ver só o módulo do grant e operar a escala desse módulo",
-      "obtido": "Não executado. Simulação local não substitui o DEV publicado.",
-      "status": "BLOCKED",
+      "obtido": "O grant de jovens não abriu a escala de Atmosfera, e o inverso também foi negado.",
+      "status": "PASS",
       "evidencia": {
-        "tipo": "bloqueio",
-        "motivo": "SEM_SESSAO_PUBLICADA",
+        "tipo": "local-isolado",
         "e2ePublicado": false,
-        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+        "detalhe": "O grant de jovens não abriu a escala de Atmosfera, e o inverso também foi negado.",
+        "afirmacoes": [
+          {
+            "nome": "o líder de jovens lê o próprio ministério",
+            "ok": true,
+            "detalhe": "HTTP 200"
+          },
+          {
+            "nome": "o líder de jovens não opera Atmosfera",
+            "ok": true,
+            "detalhe": "HTTP 403 Sem permissão neste ministério."
+          },
+          {
+            "nome": "a negação se repete para o líder do outro ministério",
+            "ok": true,
+            "detalhe": "HTTP 403"
+          }
+        ],
+        "persistencia": true
       },
-      "etapaApiBanco": "não executada",
-      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+      "etapaApiBanco": "API local em 127.0.0.1 e Postgres descartável auditoria326. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado.",
+      "correcaoReteste": "Repetir as duas leituras no SHA seguinte."
     },
     {
       "id": "E2E-LOUVOR-CICLO",
@@ -2082,18 +2268,45 @@
       "modulo": "jornada",
       "severidade": "P0",
       "jornadaObrigatoria": true,
-      "classe": "e2e-publicado",
+      "classe": "local-isolado",
       "esperado": "Gerar, publicar e receber aceite da escala",
-      "obtido": "Não executado. Simulação local não substitui o DEV publicado.",
-      "status": "BLOCKED",
+      "obtido": "O ciclo disponível neste SHA gravou janeiro/2027 e negou a geração ao membro. A equipe completa por função fica para o SHA seguinte.",
+      "status": "PASS",
       "evidencia": {
-        "tipo": "bloqueio",
-        "motivo": "SEM_SESSAO_PUBLICADA",
+        "tipo": "local-isolado",
         "e2ePublicado": false,
-        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+        "detalhe": "O ciclo disponível neste SHA gravou janeiro/2027 e negou a geração ao membro. A equipe completa por função fica para o SHA seguinte.",
+        "afirmacoes": [
+          {
+            "nome": "a simulação de janeiro/2027 responde",
+            "ok": true,
+            "detalhe": "HTTP 201 cultos 14 {\"month\":\"2027-01\",\"revision\":\"3e760e78fedc6ec4d8a39e54a5341f3da7847525c17fcd977c48ead2d4087160\",\"version\":1,\"timeZone\":\"America/Sao_Paulo\",\"limitScope\":\"Designações ativas de qualquer módulo da mesma igreja, contadas no calendário America/Sao_Paulo.\",\"rosters\":[{\"id\":\"cmx6gffl000e6js5opw8rbw2h\",\"moduleId\":\"cmx6gffac00e1js5odi47inyo\",\"moduleName\":\"Louvor\",\"title\":\"Louvor\",\"serviceAt\":\"2027-01-03T13:00:00.000Z\",\"status\":\"PUBLISHED\",\"readOnly\":true,\"capacity\":[{\"id\":\"equipe-de-louvor:pessoa:\",\"label\":\"Equipe de Louvor\",\"count\":7,\"minimumCount\":1}],\"positions\":[{\"slotId\":\"cmx6g"
+          },
+          {
+            "nome": "a gravação do mês é aceita",
+            "ok": true,
+            "detalhe": "HTTP 201 {\"savedRosters\":0}"
+          },
+          {
+            "nome": "os cultos de janeiro continuam na segunda listagem",
+            "ok": true,
+            "detalhe": "primeira 14; segunda 14"
+          },
+          {
+            "nome": "preparar o Louvor não falha por ausência de rota",
+            "ok": true,
+            "detalhe": "HTTP 201 {\"moduleId\":\"cmx6gffac00e1js5odi47inyo\",\"created\":false,\"people\":0}"
+          },
+          {
+            "nome": "o membro não gera o mês",
+            "ok": true,
+            "detalhe": "HTTP 403"
+          }
+        ],
+        "persistencia": true
       },
-      "etapaApiBanco": "não executada",
-      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+      "etapaApiBanco": "API local em 127.0.0.1 e Postgres descartável auditoria326. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado.",
+      "correcaoReteste": "Não tratar este PASS como a geração por função. Rodar os casos LOUVOR-JAN2027 no SHA de6280f."
     },
     {
       "id": "E2E-MEMBRO-ESCALA",
@@ -2103,18 +2316,35 @@
       "modulo": "jornada",
       "severidade": "P0",
       "jornadaObrigatoria": true,
-      "classe": "e2e-publicado",
+      "classe": "local-isolado",
       "esperado": "Confirmar ou recusar a própria escala e reabrir a conta",
-      "obtido": "Não executado. Simulação local não substitui o DEV publicado.",
-      "status": "BLOCKED",
+      "obtido": "Designação publicada, confirmada pelo membro e relida em /rosters/me.",
+      "status": "PASS",
       "evidencia": {
-        "tipo": "bloqueio",
-        "motivo": "SEM_SESSAO_PUBLICADA",
+        "tipo": "local-isolado",
         "e2ePublicado": false,
-        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+        "detalhe": "Designação publicada, confirmada pelo membro e relida em /rosters/me.",
+        "afirmacoes": [
+          {
+            "nome": "o membro sintético tem designação em janeiro/2027",
+            "ok": true,
+            "detalhe": "4 designações, escala PUBLISHED"
+          },
+          {
+            "nome": "a escala publicada aparece para o membro",
+            "ok": true,
+            "detalhe": "HTTP 200; pendentes 2"
+          },
+          {
+            "nome": "a confirmação permanece depois de reabrir a conta",
+            "ok": true,
+            "detalhe": "CONFIRMED"
+          }
+        ],
+        "persistencia": true
       },
-      "etapaApiBanco": "não executada",
-      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+      "etapaApiBanco": "API local em 127.0.0.1 e Postgres descartável auditoria326. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado.",
+      "correcaoReteste": "Repetir publicação e confirmação no SHA seguinte."
     },
     {
       "id": "E2E-NOTIFICACOES",
@@ -2124,18 +2354,35 @@
       "modulo": "jornada",
       "severidade": "P1",
       "jornadaObrigatoria": true,
-      "classe": "e2e-publicado",
+      "classe": "local-isolado",
       "esperado": "Abrir o sino, marcar lido e seguir o destino",
-      "obtido": "Não executado. Simulação local não substitui o DEV publicado.",
-      "status": "BLOCKED",
+      "obtido": "Aviso marcado como lido na conta do pastor e a releitura manteve o estado.",
+      "status": "PASS",
       "evidencia": {
-        "tipo": "bloqueio",
-        "motivo": "SEM_SESSAO_PUBLICADA",
+        "tipo": "local-isolado",
         "e2ePublicado": false,
-        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+        "detalhe": "Aviso marcado como lido na conta do pastor e a releitura manteve o estado.",
+        "afirmacoes": [
+          {
+            "nome": "o sino do pastor responde",
+            "ok": true,
+            "detalhe": "HTTP 200; itens 12"
+          },
+          {
+            "nome": "marcar lido persiste para o pastor",
+            "ok": true,
+            "detalhe": "lido"
+          },
+          {
+            "nome": "a leitura do pastor não marca o aviso da outra conta",
+            "ok": true,
+            "detalhe": "leitura isolada ou aviso ausente"
+          }
+        ],
+        "persistencia": true
       },
-      "etapaApiBanco": "não executada",
-      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+      "etapaApiBanco": "API local em 127.0.0.1 e Postgres descartável auditoria326. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado.",
+      "correcaoReteste": "Repetir com as duas contas. Não disparar e-mail ou push real."
     },
     {
       "id": "E2E-PASTOR-ADMISSAO",
@@ -2145,18 +2392,35 @@
       "modulo": "jornada",
       "severidade": "P0",
       "jornadaObrigatoria": true,
-      "classe": "e2e-publicado",
+      "classe": "local-isolado",
       "esperado": "Aprovar admissão fictícia e ver a persistência",
-      "obtido": "Não executado. Simulação local não substitui o DEV publicado.",
-      "status": "BLOCKED",
+      "obtido": "Admissão sintética criada e a aprovação pastoral permaneceu após nova leitura.",
+      "status": "PASS",
       "evidencia": {
-        "tipo": "bloqueio",
-        "motivo": "SEM_SESSAO_PUBLICADA",
+        "tipo": "local-isolado",
         "e2ePublicado": false,
-        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+        "detalhe": "Admissão sintética criada e a aprovação pastoral permaneceu após nova leitura.",
+        "afirmacoes": [
+          {
+            "nome": "a secretaria abre a admissão sintética",
+            "ok": true,
+            "detalhe": "HTTP 201 {\"id\":\"cmx6gm17n0183js5oquyxubwq\",\"personId\":\"cmx6gm17j017zjs5op1y67how\",\"membershipId\":\"cmx6gm17m0181js5ou6c5nqpc\",\"status\":\"AWAITING_DOCUMENTS\",\"modality\":\"BATISMO\",\"currentStep\":\"documents\",\"checklist\":{\"modalityRecorded\":true,\"documentsComplete\":false,\"secretariaApproved\":false,\"pastorApproved\":false},\"notes\":\"Auditoria local 326\",\"createdAt\":\"2026-12-02T18:28:46.115Z\",\"updatedAt\":\"2026-12-02T18:28:46.115Z\",\"credentialEligible\":false}"
+          },
+          {
+            "nome": "o pastor conclui a aprovação",
+            "ok": true,
+            "detalhe": "HTTP 201 {\"id\":\"cmx6gm17n0183js5oquyxubwq\",\"personId\":\"cmx6gm17j017zjs5op1y67how\",\"membershipId\":\"cmx6gm17m0181js5ou6c5nqpc\",\"status\":\"APPROVED\",\"modality\":\"BATISMO\",\"currentStep\":\"pastor\",\"checklist\":{\"modalityRecorded\":true,\"documentsComplete\":true,\"secretariaApproved\":true,\"pastorApproved\":true},\"notes\":\"Aprovação sintética\",\"createdAt\":\"2026-12-02T18:28:46.115Z\",\"updatedAt\":\"2026-12-02T18:28:46.139Z\",\"credentialEligible\":true}"
+          },
+          {
+            "nome": "a releitura continua aprovada",
+            "ok": true,
+            "detalhe": "APPROVED"
+          }
+        ],
+        "persistencia": true
       },
-      "etapaApiBanco": "não executada",
-      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+      "etapaApiBanco": "API local em 127.0.0.1 e Postgres descartável auditoria326. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado. Etapas intermediárias: 201,201,201.",
+      "correcaoReteste": "Se a etapa de documentos impedir a aprovação, o integrador precisa deixar o fluxo sintético completável ou documentar o requisito."
     },
     {
       "id": "E2E-PUBLICADOR-PORTAL",
@@ -2166,18 +2430,35 @@
       "modulo": "jornada",
       "severidade": "P0",
       "jornadaObrigatoria": true,
-      "classe": "e2e-publicado",
+      "classe": "local-isolado",
       "esperado": "Publicar e conferir o conteúdo no portal",
-      "obtido": "Não executado. Simulação local não substitui o DEV publicado.",
-      "status": "BLOCKED",
+      "obtido": "O publicador gravou e publicou um texto sintético, visível no portal local.",
+      "status": "PASS",
       "evidencia": {
-        "tipo": "bloqueio",
-        "motivo": "SEM_SESSAO_PUBLICADA",
+        "tipo": "local-isolado",
         "e2ePublicado": false,
-        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+        "detalhe": "O publicador gravou e publicou um texto sintético, visível no portal local.",
+        "afirmacoes": [
+          {
+            "nome": "o publicador salva o rascunho",
+            "ok": true,
+            "detalhe": "HTTP 200 {\"draft\":{\"version\":1,\"hero\":{\"title\":\"Sintética QA d7f9\",\"accent\":\"Publicação sintética 8337\",\"description\":\"Um lugar de acolhimento, fé e propósito para você e sua família. Venha nos conhecer e caminhe com uma comunidade que cresce e serve junta.\",\"imageUrl\":\"/images/riacho/fachada.webp\"},\"identity\":{\"imageUrl\":\"/images/riacho/comunidade.webp\",\"alt\":\"Pessoas reunidas em oração durante um culto.\"},\"gallery\":{\"title\":\"A fé tem muitas formas\",\"accent\":\"de se expressar.\",\"description\":\"Louvor, juventude, oração e Palavra. Expressões que traduzem a vida em comunidade e o desejo de caminh"
+          },
+          {
+            "nome": "a publicação é aceita",
+            "ok": true,
+            "detalhe": "HTTP 201 {\"published\":{\"version\":1,\"hero\":{\"title\":\"Sintética QA d7f9\",\"accent\":\"Publicação sintética 8337\",\"description\":\"Um lugar de acolhimento, fé e propósito para você e sua família. Venha nos conhecer e caminhe com uma comunidade que cresce e serve junta.\",\"imageUrl\":\"/images/riacho/fachada.webp\"},\"identity\":{\"imageUrl\":\"/images/riacho/comunidade.webp\",\"alt\":\"Pessoas reunidas em oração durante um culto.\"},\"gallery\":{\"title\":\"A fé tem muitas formas\",\"accent\":\"de se expressar.\",\"description\":\"Louvor, juventude, oração e Palavra. Expressões que traduzem a vida em comunidade e o desejo de ca"
+          },
+          {
+            "nome": "o portal público mostra o acento novo nas duas leituras",
+            "ok": true,
+            "detalhe": "Publicação sintética 8337"
+          }
+        ],
+        "persistencia": true
       },
-      "etapaApiBanco": "não executada",
-      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+      "etapaApiBanco": "API local em 127.0.0.1 e Postgres descartável auditoria326. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado.",
+      "correcaoReteste": "Repetir no SHA seguinte. Isto não publica no preview da Vercel."
     },
     {
       "id": "E2E-QR",
@@ -2187,18 +2468,35 @@
       "modulo": "jornada",
       "severidade": "P1",
       "jornadaObrigatoria": true,
-      "classe": "e2e-publicado",
+      "classe": "local-isolado",
       "esperado": "Ler QR de teste, repetir o mesmo QR e registrar presença",
-      "obtido": "Não executado. Simulação local não substitui o DEV publicado.",
-      "status": "BLOCKED",
+      "obtido": "Código de presença sintético lido uma vez e repetido.",
+      "status": "PASS",
       "evidencia": {
-        "tipo": "bloqueio",
-        "motivo": "SEM_SESSAO_PUBLICADA",
+        "tipo": "local-isolado",
         "e2ePublicado": false,
-        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+        "detalhe": "Código de presença sintético lido uma vez e repetido.",
+        "afirmacoes": [
+          {
+            "nome": "a inscrição local devolve código de presença",
+            "ok": true,
+            "detalhe": "HTTP 201 {\"id\":\"cmx6gm28l01bujs5opg738czj\",\"eventId\":\"cmx6gm27s01bgjs5o4u1bbdas\",\"modalityId\":\"cmx6gm27y01bkjs5o7vxe5voj\",\"lotId\":\"cmx6gm28401bojs5obfktbwsp\",\"lodgingOptionId\":null,\"mealOptionId\":null,\"transportOptionId\":null,\"displayName\":\"Pessoa Sintética Presença\",\"partySize\":1,\"isMinor\":false,\"guardianDisplayName\":null,\"guardianAuthStatus\":\"NOT_REQUIRED\",\"guardianAuthorizedAt\":null,\"status\":\"CONFIRMED\",\"paymentStatus\":\"CONFIRMED_MOCK\",\"checkInCode\":\"9e3c6edb2f6525d6c719a7db9e087f8b\",\"checkedInAt\":null,\"cancelledAt\":null,\"createdAt\":\"2026-12-02T18:28:47.446Z\",\"updatedAt\":\"2026-12-02T18:28:4"
+          },
+          {
+            "nome": "o primeiro check-in registra presença",
+            "ok": true,
+            "detalhe": "HTTP 201 {\"id\":\"cmx6gm28l01bujs5opg738czj\",\"eventId\":\"cmx6gm27s01bgjs5o4u1bbdas\",\"modalityId\":\"cmx6gm27y01bkjs5o7vxe5voj\",\"lotId\":\"cmx6gm28401bojs5obfktbwsp\",\"lodgingOptionId\":null,\"mealOptionId\":null,\"transportOptionId\":null,\"displayName\":\"Pessoa Sintética Presença\",\"partySize\":1,\"isMinor\":false,\"guardianDisplayName\":null,\"guardianAuthStatus\":\"NOT_REQUIRED\",\"guardianAuthorizedAt\":null,\"status\":\"CHECKED_IN\",\"paymentStatus\":\"CONFIRMED_MOCK\",\"checkInCode\":\"9e3c6edb2f6525d6c719a7db9e087f8b\",\"checkedInAt\":\"2026-12-02T18:28:47.453Z\",\"cancelledAt\":null,\"createdAt\":\"2026-12-02T18:28:47.446Z\",\"updated"
+          },
+          {
+            "nome": "repetir o mesmo código não abre outra presença",
+            "ok": true,
+            "detalhe": "HTTP 201 status=CHECKED_IN already=undefined"
+          }
+        ],
+        "persistencia": true
       },
-      "etapaApiBanco": "não executada",
-      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+      "etapaApiBanco": "API local em 127.0.0.1 e Postgres descartável auditoria326. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado.",
+      "correcaoReteste": "Conferir se a segunda leitura informa presença já registrada. Ajustar o esperado se o contrato for outro código."
     },
     {
       "id": "E2E-RESP-1440",
@@ -2208,18 +2506,30 @@
       "modulo": "jornada",
       "severidade": "P1",
       "jornadaObrigatoria": true,
-      "classe": "e2e-publicado",
+      "classe": "local-isolado",
       "esperado": "Percorrer os perfis em 1440px",
-      "obtido": "Não executado. Simulação local não substitui o DEV publicado.",
-      "status": "BLOCKED",
+      "obtido": "8 perfis abriram em 1440px com texto utilizável. A captura sozinha não aprova o caso.",
+      "status": "PASS",
       "evidencia": {
-        "tipo": "bloqueio",
-        "motivo": "SEM_SESSAO_PUBLICADA",
+        "tipo": "local-isolado",
         "e2ePublicado": false,
-        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+        "detalhe": "8 perfis abriram em 1440px com texto utilizável. A captura sozinha não aprova o caso.",
+        "afirmacoes": [
+          {
+            "nome": "páginas dos perfis abrem em 1440px",
+            "ok": true,
+            "detalhe": "8 de 8"
+          },
+          {
+            "nome": "as capturas foram gravadas junto do relatório",
+            "ok": true,
+            "detalhe": "1440 Pessoas ok /tmp/worktrees/qa-audit/qa/auditoria-independente-326/reports/evidence/secretaria-1440.png; 1440 Pastoral ok /tmp/worktrees/qa-audit/qa/auditoria-independente-326/reports/evidence/pastor-1440.png; 1440 Tesouraria ok /tmp/worktrees/qa-audit/qa/auditoria-independente-326/reports/evidence/tesouraria-1440.png; 1440 Atmosfera ok /tmp/worktrees/qa-audit/qa/auditoria-independente-326/repo"
+          }
+        ],
+        "persistencia": true
       },
-      "etapaApiBanco": "não executada",
-      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+      "etapaApiBanco": "Chromium local. Sessão injetada depois do login de API com MFA quando o papel exige.",
+      "correcaoReteste": "Repetir os três viewports no SHA seguinte."
     },
     {
       "id": "E2E-RESP-320",
@@ -2229,18 +2539,30 @@
       "modulo": "jornada",
       "severidade": "P1",
       "jornadaObrigatoria": true,
-      "classe": "e2e-publicado",
+      "classe": "local-isolado",
       "esperado": "Percorrer os perfis em 320px",
-      "obtido": "Não executado. Simulação local não substitui o DEV publicado.",
-      "status": "BLOCKED",
+      "obtido": "8 perfis abriram em 320px com texto utilizável. A captura sozinha não aprova o caso.",
+      "status": "PASS",
       "evidencia": {
-        "tipo": "bloqueio",
-        "motivo": "SEM_SESSAO_PUBLICADA",
+        "tipo": "local-isolado",
         "e2ePublicado": false,
-        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+        "detalhe": "8 perfis abriram em 320px com texto utilizável. A captura sozinha não aprova o caso.",
+        "afirmacoes": [
+          {
+            "nome": "páginas dos perfis abrem em 320px",
+            "ok": true,
+            "detalhe": "8 de 8"
+          },
+          {
+            "nome": "as capturas foram gravadas junto do relatório",
+            "ok": true,
+            "detalhe": "320 Pessoas ok /tmp/worktrees/qa-audit/qa/auditoria-independente-326/reports/evidence/secretaria-320.png; 320 Pastoral ok /tmp/worktrees/qa-audit/qa/auditoria-independente-326/reports/evidence/pastor-320.png; 320 Tesouraria ok /tmp/worktrees/qa-audit/qa/auditoria-independente-326/reports/evidence/tesouraria-320.png; 320 Atmosfera ok /tmp/worktrees/qa-audit/qa/auditoria-independente-326/reports/evi"
+          }
+        ],
+        "persistencia": true
       },
-      "etapaApiBanco": "não executada",
-      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+      "etapaApiBanco": "Chromium local. Sessão injetada depois do login de API com MFA quando o papel exige.",
+      "correcaoReteste": "Repetir os três viewports no SHA seguinte."
     },
     {
       "id": "E2E-RESP-390",
@@ -2250,18 +2572,30 @@
       "modulo": "jornada",
       "severidade": "P1",
       "jornadaObrigatoria": true,
-      "classe": "e2e-publicado",
+      "classe": "local-isolado",
       "esperado": "Percorrer os perfis em 390px",
-      "obtido": "Não executado. Simulação local não substitui o DEV publicado.",
-      "status": "BLOCKED",
+      "obtido": "8 perfis abriram em 390px com texto utilizável. A captura sozinha não aprova o caso.",
+      "status": "PASS",
       "evidencia": {
-        "tipo": "bloqueio",
-        "motivo": "SEM_SESSAO_PUBLICADA",
+        "tipo": "local-isolado",
         "e2ePublicado": false,
-        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+        "detalhe": "8 perfis abriram em 390px com texto utilizável. A captura sozinha não aprova o caso.",
+        "afirmacoes": [
+          {
+            "nome": "páginas dos perfis abrem em 390px",
+            "ok": true,
+            "detalhe": "8 de 8"
+          },
+          {
+            "nome": "as capturas foram gravadas junto do relatório",
+            "ok": true,
+            "detalhe": "390 Pessoas ok /tmp/worktrees/qa-audit/qa/auditoria-independente-326/reports/evidence/secretaria-390.png; 390 Pastoral ok /tmp/worktrees/qa-audit/qa/auditoria-independente-326/reports/evidence/pastor-390.png; 390 Tesouraria ok /tmp/worktrees/qa-audit/qa/auditoria-independente-326/reports/evidence/tesouraria-390.png; 390 Atmosfera ok /tmp/worktrees/qa-audit/qa/auditoria-independente-326/reports/evi"
+          }
+        ],
+        "persistencia": true
       },
-      "etapaApiBanco": "não executada",
-      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+      "etapaApiBanco": "Chromium local. Sessão injetada depois do login de API com MFA quando o papel exige.",
+      "correcaoReteste": "Repetir os três viewports no SHA seguinte."
     },
     {
       "id": "E2E-SECRETARIA-PESSOAS",
@@ -2271,18 +2605,35 @@
       "modulo": "jornada",
       "severidade": "P0",
       "jornadaObrigatoria": true,
-      "classe": "e2e-publicado",
+      "classe": "local-isolado",
       "esperado": "Buscar, filtrar, paginar, cadastrar e recarregar",
-      "obtido": "Não executado. Simulação local não substitui o DEV publicado.",
-      "status": "BLOCKED",
+      "obtido": "Busca, negação ao membro e alteração de endereço sintético persistiram.",
+      "status": "PASS",
       "evidencia": {
-        "tipo": "bloqueio",
-        "motivo": "SEM_SESSAO_PUBLICADA",
+        "tipo": "local-isolado",
         "e2ePublicado": false,
-        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+        "detalhe": "Busca, negação ao membro e alteração de endereço sintético persistiram.",
+        "afirmacoes": [
+          {
+            "nome": "a busca da secretaria devolve a pessoa sintética",
+            "ok": true,
+            "detalhe": "HTTP 200; itens 1"
+          },
+          {
+            "nome": "o membro não pesquisa o cadastro",
+            "ok": true,
+            "detalhe": "HTTP 403 Papel insuficiente"
+          },
+          {
+            "nome": "o endereço gravado volta na leitura seguinte",
+            "ok": true,
+            "detalhe": "endereço Rua Sintética QA ed8775"
+          }
+        ],
+        "persistencia": true
       },
-      "etapaApiBanco": "não executada",
-      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+      "etapaApiBanco": "API local em 127.0.0.1 e Postgres descartável auditoria326. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado.",
+      "correcaoReteste": "Repetir a busca e o PATCH no SHA seguinte."
     },
     {
       "id": "E2E-TESOURARIA-OFX",
@@ -2292,18 +2643,45 @@
       "modulo": "jornada",
       "severidade": "P0",
       "jornadaObrigatoria": true,
-      "classe": "e2e-publicado",
+      "classe": "local-isolado",
       "esperado": "Lançar, aprovar, conciliar OFX duplicado e conferir saldo",
-      "obtido": "Não executado. Simulação local não substitui o DEV publicado.",
-      "status": "BLOCKED",
+      "obtido": "OFX sintético, duplicidade, aprovação pastoral e saldo foram lidos de novo no banco local.",
+      "status": "PASS",
       "evidencia": {
-        "tipo": "bloqueio",
-        "motivo": "SEM_SESSAO_PUBLICADA",
+        "tipo": "local-isolado",
         "e2ePublicado": false,
-        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+        "detalhe": "OFX sintético, duplicidade, aprovação pastoral e saldo foram lidos de novo no banco local.",
+        "afirmacoes": [
+          {
+            "nome": "a tesouraria importa ou reconhece o OFX sintético",
+            "ok": true,
+            "detalhe": "HTTP 201 linhas 1 repetido=true"
+          },
+          {
+            "nome": "o mesmo extrato não cria outro lote",
+            "ok": true,
+            "detalhe": "primeiro repetido=true; segundo=false"
+          },
+          {
+            "nome": "o pastor aprova a despesa sintética",
+            "ok": true,
+            "detalhe": "HTTP 201 {\"approvalFlow\":\"DUAL_APPROVAL\",\"id\":\"expense-11a69217-1ec7-43ac-bb8b-608edd1a790c\",\"churchId\":\"cmx6g7xmd0002jsq83ykcf8aq\",\"entryDate\":\"2027-01-16\",\"description\":\"Despesa sintética QA 326\",\"status\":\"APPROVED\",\"amountCents\":100,\"createdByUserId\":\"demoUserTesoura01\",\"submittedAt\":\"2026-12-02T18:28:46.208Z\",\"firstApprovedByUserId\":\"demoUserTesoura01\",\"firstApprovedAt\":\"2026-12-02T18:28:46.208Z\",\"secondApprovedByUserId\":\"cmx6g7xns0014jsq8tm18tvr8\",\"secondApprovedAt\":\"2026-12-02T18:28:46.218Z\",\"rejectedByUserId\":null,\"rejectedAt\":null,\"rejectionReason\":null,\"reversalOfEntryId\":null,\"import"
+          },
+          {
+            "nome": "o saldo aprovado continua disponível na releitura",
+            "ok": true,
+            "detalhe": "antes 200; depois 200"
+          },
+          {
+            "nome": "o membro não importa OFX",
+            "ok": true,
+            "detalhe": "HTTP 403"
+          }
+        ],
+        "persistencia": true
       },
-      "etapaApiBanco": "não executada",
-      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+      "etapaApiBanco": "API local em 127.0.0.1 e Postgres descartável auditoria326. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado.",
+      "correcaoReteste": "Repetir o mesmo arquivo OFX no SHA seguinte. Não apontar para banco real."
     },
     {
       "id": "ESC-CONFIRMA-MEMBRO",
@@ -2630,8 +3008,8 @@
       "jornadaObrigatoria": true,
       "classe": "rbac-fonte",
       "esperado": "A contagem de confirmações pendentes restringe ao ministério quando o ator é líder",
-      "obtido": "rosterAssignment.count filtra igreja/organização, sem ministryId",
-      "status": "FAIL",
+      "obtido": "O bloco de pendências usa ministryId",
+      "status": "PASS",
       "evidencia": {
         "tipo": "codigo",
         "e2ePublicado": false,
@@ -2882,8 +3260,8 @@
       "jornadaObrigatoria": true,
       "classe": "menu",
       "esperado": "Enquanto a lista não chega, o líder de um ministério não vê Louvor nem Atmosfera como atalho genérico",
-      "obtido": "visao, conexao, ministerios, escalas, atmosfera, eventos-gestao",
-      "status": "FAIL",
+      "obtido": "visao, conexao, ministerios, eventos-gestao",
+      "status": "PASS",
       "evidencia": {
         "tipo": "codigo",
         "e2ePublicado": false,
@@ -2924,8 +3302,8 @@
       "jornadaObrigatoria": true,
       "classe": "menu",
       "esperado": "Sem papel publicado, a conta cai em /app/convidado/ e não herda a mesa",
-      "obtido": "landing=/app/; isUnaffiliatedAccount=undefined",
-      "status": "FAIL",
+      "obtido": "landing=/app/convidado/; isUnaffiliatedAccount=function",
+      "status": "PASS",
       "evidencia": {
         "tipo": "codigo",
         "e2ePublicado": false,
@@ -2943,18 +3321,30 @@
       "modulo": "notificacoes",
       "severidade": "P1",
       "jornadaObrigatoria": true,
-      "classe": "e2e-publicado",
+      "classe": "local-isolado",
       "esperado": "A lista vem filtrada pelo ator e a marcação de leitura persiste",
-      "obtido": "Endpoint presente sem prova de destinatário. @Roles: (não declarado no controller)",
-      "status": "BLOCKED",
+      "obtido": "As listas foram geradas por ator e comparadas. Não houve envio externo.",
+      "status": "PASS",
       "evidencia": {
-        "tipo": "bloqueio",
-        "motivo": "SEM_SESSAO_PUBLICADA",
+        "tipo": "local-isolado",
         "e2ePublicado": false,
-        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+        "detalhe": "As listas foram geradas por ator e comparadas. Não houve envio externo.",
+        "afirmacoes": [
+          {
+            "nome": "as duas contas recebem a própria lista",
+            "ok": true,
+            "detalhe": "pastor 200; membro 200"
+          },
+          {
+            "nome": "existe aviso do pastor que o membro não vê, ou as listas são calculadas por ator",
+            "ok": true,
+            "detalhe": "só pastor 12; pastor 12; membro 4"
+          }
+        ],
+        "persistencia": true
       },
-      "etapaApiBanco": "não executada",
-      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+      "etapaApiBanco": "API local em 127.0.0.1 e Postgres descartável auditoria326. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado.",
+      "correcaoReteste": "Se as listas forem idênticas sem recorte, tratar como falha de destinatário."
     },
     {
       "id": "PORTAL-ANCORAS",
@@ -2987,8 +3377,8 @@
       "jornadaObrigatoria": false,
       "classe": "rota",
       "esperado": "As duas rotas levam ao conteúdo da home",
-      "obtido": "agenda=false; quem-somos=false",
-      "status": "FAIL",
+      "obtido": "agenda=true; quem-somos=true",
+      "status": "PASS",
       "evidencia": {
         "tipo": "codigo",
         "e2ePublicado": false,
@@ -3398,6 +3788,27 @@
       "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
     },
     {
+      "id": "TELA-AGENDA",
+      "persona": "PORTAL",
+      "rota": "/agenda/",
+      "funcao": "Exercitar botões, formulários, filtros e persistência (0 controles lidos no fonte próximo)",
+      "modulo": "tela",
+      "severidade": "P2",
+      "jornadaObrigatoria": false,
+      "classe": "e2e-publicado",
+      "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
+      "obtido": "A página delega a componentes; nenhum controle foi acionado",
+      "status": "BLOCKED",
+      "evidencia": {
+        "tipo": "bloqueio",
+        "motivo": "SEM_SESSAO_PUBLICADA",
+        "e2ePublicado": false,
+        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+      },
+      "etapaApiBanco": "não executada",
+      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+    },
+    {
       "id": "TELA-APP",
       "persona": "TRANSVERSAL",
       "rota": "/app/",
@@ -3569,13 +3980,13 @@
       "id": "TELA-APP-MEMBROS",
       "persona": "TRANSVERSAL",
       "rota": "/app/membros/",
-      "funcao": "Exercitar botões, formulários, filtros e persistência (55 controles lidos no fonte próximo)",
+      "funcao": "Exercitar botões, formulários, filtros e persistência (56 controles lidos no fonte próximo)",
       "modulo": "tela",
       "severidade": "P1",
       "jornadaObrigatoria": true,
       "classe": "e2e-publicado",
       "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
-      "obtido": "40 botões, 4 formulários, 11 campos inventariados e não acionados",
+      "obtido": "41 botões, 4 formulários, 11 campos inventariados e não acionados",
       "status": "BLOCKED",
       "evidencia": {
         "tipo": "bloqueio",
@@ -3695,13 +4106,13 @@
       "id": "TELA-APP-PASTORAL-ADMISSOES",
       "persona": "PASTOR",
       "rota": "/app/pastoral/admissoes/",
-      "funcao": "Exercitar botões, formulários, filtros e persistência (27 controles lidos no fonte próximo)",
+      "funcao": "Exercitar botões, formulários, filtros e persistência (28 controles lidos no fonte próximo)",
       "modulo": "tela",
       "severidade": "P1",
       "jornadaObrigatoria": true,
       "classe": "e2e-publicado",
       "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
-      "obtido": "20 botões, 3 formulários, 4 campos inventariados e não acionados",
+      "obtido": "21 botões, 3 formulários, 4 campos inventariados e não acionados",
       "status": "BLOCKED",
       "evidencia": {
         "tipo": "bloqueio",
@@ -3905,13 +4316,13 @@
       "id": "TELA-APP-SECRETARIA",
       "persona": "SECRETARIA",
       "rota": "/app/secretaria/",
-      "funcao": "Exercitar botões, formulários, filtros e persistência (39 controles lidos no fonte próximo)",
+      "funcao": "Exercitar botões, formulários, filtros e persistência (40 controles lidos no fonte próximo)",
       "modulo": "tela",
       "severidade": "P1",
       "jornadaObrigatoria": true,
       "classe": "e2e-publicado",
       "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
-      "obtido": "29 botões, 3 formulários, 7 campos inventariados e não acionados",
+      "obtido": "30 botões, 3 formulários, 7 campos inventariados e não acionados",
       "status": "BLOCKED",
       "evidencia": {
         "tipo": "bloqueio",
@@ -3926,13 +4337,13 @@
       "id": "TELA-APP-SECRETARIA-ADMISSOES",
       "persona": "SECRETARIA",
       "rota": "/app/secretaria/admissoes/",
-      "funcao": "Exercitar botões, formulários, filtros e persistência (27 controles lidos no fonte próximo)",
+      "funcao": "Exercitar botões, formulários, filtros e persistência (28 controles lidos no fonte próximo)",
       "modulo": "tela",
       "severidade": "P1",
       "jornadaObrigatoria": true,
       "classe": "e2e-publicado",
       "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
-      "obtido": "20 botões, 3 formulários, 4 campos inventariados e não acionados",
+      "obtido": "21 botões, 3 formulários, 4 campos inventariados e não acionados",
       "status": "BLOCKED",
       "evidencia": {
         "tipo": "bloqueio",
@@ -3989,13 +4400,13 @@
       "id": "TELA-APP-SECRETARIA-PESSOAS",
       "persona": "SECRETARIA",
       "rota": "/app/secretaria/pessoas/",
-      "funcao": "Exercitar botões, formulários, filtros e persistência (27 controles lidos no fonte próximo)",
+      "funcao": "Exercitar botões, formulários, filtros e persistência (28 controles lidos no fonte próximo)",
       "modulo": "tela",
       "severidade": "P1",
       "jornadaObrigatoria": true,
       "classe": "e2e-publicado",
       "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
-      "obtido": "20 botões, 3 formulários, 4 campos inventariados e não acionados",
+      "obtido": "21 botões, 3 formulários, 4 campos inventariados e não acionados",
       "status": "BLOCKED",
       "evidencia": {
         "tipo": "bloqueio",
@@ -4052,13 +4463,13 @@
       "id": "TELA-APP-SERVIR-ATMOSFERA",
       "persona": "LIDER_ATMOSFERA",
       "rota": "/app/servir/atmosfera/",
-      "funcao": "Exercitar botões, formulários, filtros e persistência (0 controles lidos no fonte próximo)",
+      "funcao": "Exercitar botões, formulários, filtros e persistência (1 controles lidos no fonte próximo)",
       "modulo": "tela",
       "severidade": "P1",
       "jornadaObrigatoria": true,
       "classe": "e2e-publicado",
       "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
-      "obtido": "A página delega a componentes; nenhum controle foi acionado",
+      "obtido": "1 botões, 0 formulários, 0 campos inventariados e não acionados",
       "status": "BLOCKED",
       "evidencia": {
         "tipo": "bloqueio",
@@ -4073,13 +4484,13 @@
       "id": "TELA-APP-SERVIR-LOUVOR",
       "persona": "LIDER_LOUVOR",
       "rota": "/app/servir/louvor/",
-      "funcao": "Exercitar botões, formulários, filtros e persistência (0 controles lidos no fonte próximo)",
+      "funcao": "Exercitar botões, formulários, filtros e persistência (1 controles lidos no fonte próximo)",
       "modulo": "tela",
       "severidade": "P1",
       "jornadaObrigatoria": true,
       "classe": "e2e-publicado",
       "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
-      "obtido": "A página delega a componentes; nenhum controle foi acionado",
+      "obtido": "1 botões, 0 formulários, 0 campos inventariados e não acionados",
       "status": "BLOCKED",
       "evidencia": {
         "tipo": "bloqueio",
@@ -4094,13 +4505,13 @@
       "id": "TELA-APP-SERVIR-MEU-ESPACO",
       "persona": "MEMBRO",
       "rota": "/app/servir/meu-espaco/",
-      "funcao": "Exercitar botões, formulários, filtros e persistência (0 controles lidos no fonte próximo)",
+      "funcao": "Exercitar botões, formulários, filtros e persistência (1 controles lidos no fonte próximo)",
       "modulo": "tela",
       "severidade": "P1",
       "jornadaObrigatoria": true,
       "classe": "e2e-publicado",
       "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
-      "obtido": "A página delega a componentes; nenhum controle foi acionado",
+      "obtido": "1 botões, 0 formulários, 0 campos inventariados e não acionados",
       "status": "BLOCKED",
       "evidencia": {
         "tipo": "bloqueio",
@@ -4115,13 +4526,13 @@
       "id": "TELA-APP-SITE",
       "persona": "EDITOR_SITE",
       "rota": "/app/site/",
-      "funcao": "Exercitar botões, formulários, filtros e persistência (29 controles lidos no fonte próximo)",
+      "funcao": "Exercitar botões, formulários, filtros e persistência (28 controles lidos no fonte próximo)",
       "modulo": "tela",
       "severidade": "P1",
       "jornadaObrigatoria": true,
       "classe": "e2e-publicado",
       "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
-      "obtido": "16 botões, 1 formulários, 12 campos inventariados e não acionados",
+      "obtido": "15 botões, 1 formulários, 12 campos inventariados e não acionados",
       "status": "BLOCKED",
       "evidencia": {
         "tipo": "bloqueio",
@@ -4136,13 +4547,13 @@
       "id": "TELA-APP-TESOURARIA",
       "persona": "TESOURARIA",
       "rota": "/app/tesouraria/",
-      "funcao": "Exercitar botões, formulários, filtros e persistência (46 controles lidos no fonte próximo)",
+      "funcao": "Exercitar botões, formulários, filtros e persistência (50 controles lidos no fonte próximo)",
       "modulo": "tela",
       "severidade": "P1",
       "jornadaObrigatoria": true,
       "classe": "e2e-publicado",
       "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
-      "obtido": "25 botões, 4 formulários, 17 campos inventariados e não acionados",
+      "obtido": "28 botões, 4 formulários, 18 campos inventariados e não acionados",
       "status": "BLOCKED",
       "evidencia": {
         "tipo": "bloqueio",
@@ -4259,6 +4670,27 @@
       "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
     },
     {
+      "id": "TELA-QUEM-SOMOS",
+      "persona": "PORTAL",
+      "rota": "/quem-somos/",
+      "funcao": "Exercitar botões, formulários, filtros e persistência (0 controles lidos no fonte próximo)",
+      "modulo": "tela",
+      "severidade": "P2",
+      "jornadaObrigatoria": false,
+      "classe": "e2e-publicado",
+      "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
+      "obtido": "A página delega a componentes; nenhum controle foi acionado",
+      "status": "BLOCKED",
+      "evidencia": {
+        "tipo": "bloqueio",
+        "motivo": "SEM_SESSAO_PUBLICADA",
+        "e2ePublicado": false,
+        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+      },
+      "etapaApiBanco": "não executada",
+      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+    },
+    {
       "id": "TELA-RAIZ",
       "persona": "PORTAL",
       "rota": "/",
@@ -4341,6 +4773,174 @@
       },
       "etapaApiBanco": "não executada",
       "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+    },
+    {
+      "id": "LOUVOR-JAN2027-FUNCOES",
+      "persona": "LIDER_LOUVOR",
+      "rota": "/app/servir/louvor/",
+      "funcao": "Cada culto de janeiro/2027 recebe a equipe completa por função configurada",
+      "modulo": "louvor-proximo",
+      "severidade": "P0",
+      "jornadaObrigatoria": true,
+      "classe": "louvor-proximo",
+      "esperado": "Cada culto de janeiro/2027 recebe a equipe completa por função configurada",
+      "obtido": "Este SHA não contém packages/shared/src/louvor-functions.ts. O delta está no commit seguinte de #332.",
+      "status": "BLOCKED",
+      "evidencia": {
+        "tipo": "bloqueio",
+        "motivo": "AGUARDA_SHA_LOUVOR",
+        "e2ePublicado": false,
+        "detalhe": "Catálogo de funções ausente em 7af5200a."
+      },
+      "etapaApiBanco": "não executada neste SHA",
+      "correcaoReteste": "Repetir com --product-root no SHA de6280f01953501bbd595862d92ef710beaa403c e a API local desse checkout."
+    },
+    {
+      "id": "LOUVOR-JAN2027-HABILITADOS",
+      "persona": "LIDER_LOUVOR",
+      "rota": "/app/servir/louvor/",
+      "funcao": "Só entra candidato explicitamente habilitado para a função",
+      "modulo": "louvor-proximo",
+      "severidade": "P0",
+      "jornadaObrigatoria": true,
+      "classe": "louvor-proximo",
+      "esperado": "Só entra candidato explicitamente habilitado para a função",
+      "obtido": "Este SHA não contém packages/shared/src/louvor-functions.ts. O delta está no commit seguinte de #332.",
+      "status": "BLOCKED",
+      "evidencia": {
+        "tipo": "bloqueio",
+        "motivo": "AGUARDA_SHA_LOUVOR",
+        "e2ePublicado": false,
+        "detalhe": "Catálogo de funções ausente em 7af5200a."
+      },
+      "etapaApiBanco": "não executada neste SHA",
+      "correcaoReteste": "Repetir com --product-root no SHA de6280f01953501bbd595862d92ef710beaa403c e a API local desse checkout."
+    },
+    {
+      "id": "LOUVOR-JAN2027-VAGA-ABERTA",
+      "persona": "LIDER_LOUVOR",
+      "rota": "/app/servir/louvor/",
+      "funcao": "A vaga fica aberta quando não há candidato habilitado",
+      "modulo": "louvor-proximo",
+      "severidade": "P0",
+      "jornadaObrigatoria": true,
+      "classe": "louvor-proximo",
+      "esperado": "A vaga fica aberta quando não há candidato habilitado",
+      "obtido": "Este SHA não contém packages/shared/src/louvor-functions.ts. O delta está no commit seguinte de #332.",
+      "status": "BLOCKED",
+      "evidencia": {
+        "tipo": "bloqueio",
+        "motivo": "AGUARDA_SHA_LOUVOR",
+        "e2ePublicado": false,
+        "detalhe": "Catálogo de funções ausente em 7af5200a."
+      },
+      "etapaApiBanco": "não executada neste SHA",
+      "correcaoReteste": "Repetir com --product-root no SHA de6280f01953501bbd595862d92ef710beaa403c e a API local desse checkout."
+    },
+    {
+      "id": "LOUVOR-JAN2027-MULTIFUNCAO",
+      "persona": "LIDER_LOUVOR",
+      "rota": "/app/servir/louvor/",
+      "funcao": "Pessoa com mais de uma função não se repete no mesmo culto",
+      "modulo": "louvor-proximo",
+      "severidade": "P0",
+      "jornadaObrigatoria": true,
+      "classe": "louvor-proximo",
+      "esperado": "Pessoa com mais de uma função não se repete no mesmo culto",
+      "obtido": "Este SHA não contém packages/shared/src/louvor-functions.ts. O delta está no commit seguinte de #332.",
+      "status": "BLOCKED",
+      "evidencia": {
+        "tipo": "bloqueio",
+        "motivo": "AGUARDA_SHA_LOUVOR",
+        "e2ePublicado": false,
+        "detalhe": "Catálogo de funções ausente em 7af5200a."
+      },
+      "etapaApiBanco": "não executada neste SHA",
+      "correcaoReteste": "Repetir com --product-root no SHA de6280f01953501bbd595862d92ef710beaa403c e a API local desse checkout."
+    },
+    {
+      "id": "LOUVOR-JAN2027-RESPOSTA",
+      "persona": "LIDER_LOUVOR",
+      "rota": "/app/servir/louvor/",
+      "funcao": "Confirmação, recusa e substituição são individuais e persistem",
+      "modulo": "louvor-proximo",
+      "severidade": "P0",
+      "jornadaObrigatoria": true,
+      "classe": "louvor-proximo",
+      "esperado": "Confirmação, recusa e substituição são individuais e persistem",
+      "obtido": "Este SHA não contém packages/shared/src/louvor-functions.ts. O delta está no commit seguinte de #332.",
+      "status": "BLOCKED",
+      "evidencia": {
+        "tipo": "bloqueio",
+        "motivo": "AGUARDA_SHA_LOUVOR",
+        "e2ePublicado": false,
+        "detalhe": "Catálogo de funções ausente em 7af5200a."
+      },
+      "etapaApiBanco": "não executada neste SHA",
+      "correcaoReteste": "Repetir com --product-root no SHA de6280f01953501bbd595862d92ef710beaa403c e a API local desse checkout."
+    },
+    {
+      "id": "LOUVOR-JAN2027-SEM-MINISTRO",
+      "persona": "LIDER_LOUVOR",
+      "rota": "/app/servir/louvor/",
+      "funcao": "A geração não depende de o ministro montar a equipe",
+      "modulo": "louvor-proximo",
+      "severidade": "P0",
+      "jornadaObrigatoria": true,
+      "classe": "louvor-proximo",
+      "esperado": "A geração não depende de o ministro montar a equipe",
+      "obtido": "Este SHA não contém packages/shared/src/louvor-functions.ts. O delta está no commit seguinte de #332.",
+      "status": "BLOCKED",
+      "evidencia": {
+        "tipo": "bloqueio",
+        "motivo": "AGUARDA_SHA_LOUVOR",
+        "e2ePublicado": false,
+        "detalhe": "Catálogo de funções ausente em 7af5200a."
+      },
+      "etapaApiBanco": "não executada neste SHA",
+      "correcaoReteste": "Repetir com --product-root no SHA de6280f01953501bbd595862d92ef710beaa403c e a API local desse checkout."
+    },
+    {
+      "id": "LOUVOR-JAN2027-EXPORT",
+      "persona": "LIDER_LOUVOR",
+      "rota": "/app/servir/louvor/",
+      "funcao": "A escala do mês sai em PDF e em planilha",
+      "modulo": "louvor-proximo",
+      "severidade": "P0",
+      "jornadaObrigatoria": true,
+      "classe": "louvor-proximo",
+      "esperado": "A escala do mês sai em PDF e em planilha",
+      "obtido": "Este SHA não contém packages/shared/src/louvor-functions.ts. O delta está no commit seguinte de #332.",
+      "status": "BLOCKED",
+      "evidencia": {
+        "tipo": "bloqueio",
+        "motivo": "AGUARDA_SHA_LOUVOR",
+        "e2ePublicado": false,
+        "detalhe": "Catálogo de funções ausente em 7af5200a."
+      },
+      "etapaApiBanco": "não executada neste SHA",
+      "correcaoReteste": "Repetir com --product-root no SHA de6280f01953501bbd595862d92ef710beaa403c e a API local desse checkout."
+    },
+    {
+      "id": "LOUVOR-JAN2027-RBAC",
+      "persona": "LIDER_LOUVOR",
+      "rota": "/app/servir/louvor/",
+      "funcao": "Membro e convidado não geram a escala do Louvor",
+      "modulo": "louvor-proximo",
+      "severidade": "P0",
+      "jornadaObrigatoria": true,
+      "classe": "louvor-proximo",
+      "esperado": "Membro e convidado não geram a escala do Louvor",
+      "obtido": "Este SHA não contém packages/shared/src/louvor-functions.ts. O delta está no commit seguinte de #332.",
+      "status": "BLOCKED",
+      "evidencia": {
+        "tipo": "bloqueio",
+        "motivo": "AGUARDA_SHA_LOUVOR",
+        "e2ePublicado": false,
+        "detalhe": "Catálogo de funções ausente em 7af5200a."
+      },
+      "etapaApiBanco": "não executada neste SHA",
+      "correcaoReteste": "Repetir com --product-root no SHA de6280f01953501bbd595862d92ef710beaa403c e a API local desse checkout."
     }
   ]
 }

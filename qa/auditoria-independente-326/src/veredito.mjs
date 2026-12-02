@@ -29,10 +29,25 @@ function assertRealPass(fields) {
   if (evidence.tipo === "png" || evidence.tipo === "http") {
     throw new Error(`${fields.id} não pode passar por PNG ou HTTP`);
   }
-  if (evidence.tipo !== "codigo" && evidence.tipo !== "teste-do-runner") {
-    throw new Error(`${fields.id} passou sem evidência de código ou de teste`);
-  }
   if (!evidence.detalhe) throw new Error(`${fields.id} passou sem detalhe`);
+  if (evidence.tipo === "codigo" || evidence.tipo === "teste-do-runner") return;
+  if (evidence.tipo === "local-isolado") {
+    const checks = evidence.afirmacoes;
+    if (!Array.isArray(checks) || checks.length < 2) {
+      throw new Error(`${fields.id} passou sem afirmações funcionais`);
+    }
+    if (checks.some(item => !item || item.ok !== true || typeof item.nome !== "string" || !item.detalhe)) {
+      throw new Error(`${fields.id} tem afirmação incompleta`);
+    }
+    if (checks.every(item => /^http\s*200$/i.test(item.nome))) {
+      throw new Error(`${fields.id} não pode passar só com HTTP 200`);
+    }
+    if (evidence.persistencia !== true) {
+      throw new Error(`${fields.id} precisa conferir a persistência ou a releitura`);
+    }
+    return;
+  }
+  throw new Error(`${fields.id} passou sem evidência de código, de teste ou de jornada local`);
 }
 
 export function summarize(cases, context) {
@@ -50,9 +65,13 @@ export function summarize(cases, context) {
     cobertura: total === 0 ? 0 : executed / total,
     aprovacaoDosExecutados: executed === 0 ? null : counts.PASS / executed,
     aceite: false,
-    motivoAceite: openRequired.length
-      ? "Aceite não declarado: há jornada obrigatória P0/P1 sem PASS e o E2E publicado não foi executado."
-      : "Aceite não declarado: o E2E do DEV publicado continua bloqueado.",
+    motivoAceite: [
+      "Aceite não declarado.",
+      context.localIsolado
+        ? "A execução local isolada não substitui o DEV publicado nem o preview."
+        : "O E2E do DEV publicado não foi executado.",
+      openRequired.length ? `Há ${openRequired.length} jornadas obrigatórias P0/P1 sem PASS.` : "",
+    ].filter(Boolean).join(" "),
     p0Abertos: openRequired.filter(item => item.severidade === "P0").map(item => item.id),
     p1Abertos: openRequired.filter(item => item.severidade === "P1").map(item => item.id),
     sha: context.sha,
