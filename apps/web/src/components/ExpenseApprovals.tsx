@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AppNavLink, UIIcon, usePersonaAccess } from "./AppShell";
 import { ApiRequestError, apiGet, apiGetBlob, apiPost, loadStoredToken } from "../lib/api";
-import { formatBRL } from "../lib/das-operations";
+import { dasError, formatBRL } from "../lib/das-operations";
 import { useActionConfirmation } from "./ui/ActionConfirmation";
 import { useFeedback } from "./ui/FeedbackProvider";
 import { PageHeader } from "./ui/PageHeader";
@@ -234,8 +234,13 @@ export function ExpenseApprovals({ embedded = false, pastoral = false, onApprove
         content: <><strong>Comprovantes</strong>{receiptLinks(row.id, files)}
           {reject && <label className={s.reason}>Motivo da devolução <textarea maxLength={500} defaultValue={reasons.current[row.id] ?? ""} onChange={event => { reasons.current[row.id] = event.currentTarget.value; }} /></label>}</>,
       }))) return;
+      const reason = (reasons.current[row.id] ?? "").trim();
+      if (reject && reason.length < 6) {
+        setDecisionError({ id: row.id, text: "Informe o motivo da devolução com pelo menos 6 caracteres. Nada foi registrado." });
+        return;
+      }
       const endpoint = "/ledger/entries/" + encodeURIComponent(row.id);
-      if (reject) await apiPost(endpoint + "/reject", token, { reason: (reasons.current[row.id] ?? "").trim() });
+      if (reject) await apiPost(endpoint + "/reject", token, { reason });
       else await apiPost(endpoint + "/approve", token);
       showFeedback({ tone: "success", title: reject ? "Despesa devolvida" : required === "PASTOR" ? "Despesa aprovada" : "Conferência registrada", message: reject ? "A decisão foi registrada e está disponível para a Tesouraria." : required === "PASTOR" ? "A despesa foi registrada no saldo e no histórico." : "A conferência da Tesouraria foi registrada. Agora a despesa aguarda aprovação pastoral." });
       delete reasons.current[row.id];
@@ -249,7 +254,9 @@ export function ExpenseApprovals({ embedded = false, pastoral = false, onApprove
     } catch (error) {
       setDecisionError({ id: row.id, text: error instanceof ApiRequestError && error.status === 409
         ? "Outra pessoa já decidiu ou a despesa mudou de etapa. Atualize a lista."
-        : "Não foi possível registrar a decisão. Tente novamente." });
+        : error instanceof ApiRequestError && error.status === 400
+          ? dasError(error)
+          : "Não foi possível registrar a decisão. Tente novamente." });
     } finally {
       setBusyId("");
     }
