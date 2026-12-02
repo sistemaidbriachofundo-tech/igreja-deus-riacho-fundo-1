@@ -1,15 +1,15 @@
 {
   "issue": "https://github.com/sistemaidbriachofundo-tech/igreja-deus-riacho-fundo-1/issues/326",
-  "shaProvisorio": "4fac7266a1d987a7d812050dc52b5898b56726cb",
-  "shaFinalIntegrado": null,
-  "observacao": "Repetir este runner quando o integrador publicar o SHA único de #332 com #333, #334, #335, #336 e #337. Não usar a PR #332 isolada como aceite.",
-  "integracaoObservada": "ee3634ddefd26d70303fc159d417ee6683dccc23",
-  "agenteIntegrador": "bc-eba8f579-1caa-4a6b-a8f3-f312aae77550",
-  "comando": "node --experimental-strip-types --import ./src/register-ts.mjs src/runner.mjs --product-root <checkout-do-sha-final> --sha <sha-final> --ambiente dev-publicado --compare-root <esta-arvore>",
+  "shaAvaliado": "7af5200a2020770dcaf3a526cd589b2aaa87c554",
+  "shaLouvorSeguinte": "de6280f01953501bbd595862d92ef710beaa403c",
+  "observacao": "O SHA 7af5200a é o checkout pedido para esta rodada. O HEAD de #332 avançou com o delta de Louvor. Repetir os casos LOUVOR-JAN2027 nesse SHA, com a API local desse checkout. Não usar o preview HTTP 200 como aceite.",
+  "integracaoObservada": null,
+  "comandoLocal": "EVENT_PAYMENT_WEBHOOK_SECRET=<segredo-local> DATABASE_URL=<postgres-descartavel> npm run local -- --product-root <checkout> --sha <sha> --local-api http://127.0.0.1:3001",
+  "comandoLouvor": "npm run audit -- --product-root <checkout-de6280f> --sha de6280f01953501bbd595862d92ef710beaa403c --local-api http://127.0.0.1:3001 --ambiente local-isolado-louvor",
   "bloqueios": [
-    "Sem credencial autorizada",
+    "Sem credencial de DEV publicado",
     "SSO da Vercel e MFA permanecem ligados",
-    "SHA web/API consolidado ainda não publicado",
-    "Nenhum pagamento, notificação, banco real ou conta nova"
+    "API QA publicada ainda não está neste SHA",
+    "Nenhum pagamento, notificação, banco HML/PROD ou conta real"
   ]
 }

@@ -1,5 +1,5 @@
 {
-  "sha": "4fac7266a1d987a7d812050dc52b5898b56726cb",
+  "sha": "7af5200a2020770dcaf3a526cd589b2aaa87c554",
   "rotas": [
     {
       "rota": "/",
@@ -39,6 +39,16 @@
     {
       "rota": "/a-igreja/",
       "arquivo": "apps/web/src/app/a-igreja/page.tsx",
+      "delega": [
+        "apps/web/src/components/PublicSectionRedirect.tsx"
+      ],
+      "formularios": 0,
+      "campos": 0,
+      "botoes": []
+    },
+    {
+      "rota": "/agenda/",
+      "arquivo": "apps/web/src/app/agenda/page.tsx",
       "delega": [
         "apps/web/src/components/PublicSectionRedirect.tsx"
       ],
@@ -334,19 +344,23 @@
           "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
         },
         {
-          "rotulo": "}>",
-          "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
-        },
-        {
-          "rotulo": "}>Limpar filtros",
-          "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
-        },
-        {
-          "rotulo": "}>",
+          "rotulo": "Limpar busca e filtros",
           "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
         },
         {
           "rotulo": "setFichaId(person.id)} aria-label= >Ver ficha",
+          "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+        },
+        {
+          "rotulo": "Limpar busca e filtros",
+          "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+        },
+        {
+          "rotulo": "); }}>",
+          "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+        },
+        {
+          "rotulo": "); }}>",
           "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
         },
         {
@@ -568,19 +582,23 @@
           "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
         },
         {
-          "rotulo": "}>",
-          "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
-        },
-        {
-          "rotulo": "}>Limpar filtros",
-          "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
-        },
-        {
-          "rotulo": "}>",
+          "rotulo": "Limpar busca e filtros",
           "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
         },
         {
           "rotulo": "setFichaId(person.id)} aria-label= >Ver ficha",
+          "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+        },
+        {
+          "rotulo": "Limpar busca e filtros",
+          "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+        },
+        {
+          "rotulo": "); }}>",
+          "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+        },
+        {
+          "rotulo": "); }}>",
           "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
         },
         {
@@ -896,19 +914,23 @@
           "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
         },
         {
-          "rotulo": "}>",
-          "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
-        },
-        {
-          "rotulo": "}>Limpar filtros",
-          "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
-        },
-        {
-          "rotulo": "}>",
+          "rotulo": "Limpar busca e filtros",
           "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
         },
         {
           "rotulo": "setFichaId(person.id)} aria-label= >Ver ficha",
+          "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+        },
+        {
+          "rotulo": "Limpar busca e filtros",
+          "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+        },
+        {
+          "rotulo": "); }}>",
+          "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+        },
+        {
+          "rotulo": "); }}>",
           "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
         },
         {
@@ -1023,19 +1045,23 @@
           "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
         },
         {
-          "rotulo": "}>",
-          "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
-        },
-        {
-          "rotulo": "}>Limpar filtros",
-          "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
-        },
-        {
-          "rotulo": "}>",
+          "rotulo": "Limpar busca e filtros",
           "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
         },
         {
           "rotulo": "setFichaId(person.id)} aria-label= >Ver ficha",
+          "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+        },
+        {
+          "rotulo": "Limpar busca e filtros",
+          "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+        },
+        {
+          "rotulo": "); }}>",
+          "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+        },
+        {
+          "rotulo": "); }}>",
           "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
         },
         {
@@ -1184,19 +1210,23 @@
           "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
         },
         {
-          "rotulo": "}>",
-          "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
-        },
-        {
-          "rotulo": "}>Limpar filtros",
-          "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
-        },
-        {
-          "rotulo": "}>",
+          "rotulo": "Limpar busca e filtros",
           "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
         },
         {
           "rotulo": "setFichaId(person.id)} aria-label= >Ver ficha",
+          "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+        },
+        {
+          "rotulo": "Limpar busca e filtros",
+          "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+        },
+        {
+          "rotulo": "); }}>",
+          "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+        },
+        {
+          "rotulo": "); }}>",
           "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
         },
         {
@@ -1283,7 +1313,12 @@
       ],
       "formularios": 0,
       "campos": 0,
-      "botoes": []
+      "botoes": [
+        {
+          "rotulo": "setMonthOpen(true)}> Gerar escala do mês",
+          "arquivo": "apps/web/src/components/serving/ServingWorkspace.tsx"
+        }
+      ]
     },
     {
       "rota": "/app/servir/louvor/",
@@ -1293,7 +1328,12 @@
       ],
       "formularios": 0,
       "campos": 0,
-      "botoes": []
+      "botoes": [
+        {
+          "rotulo": "setMonthOpen(true)}> Gerar escala do mês",
+          "arquivo": "apps/web/src/components/serving/ServingWorkspace.tsx"
+        }
+      ]
     },
     {
       "rota": "/app/servir/meu-espaco/",
@@ -1303,7 +1343,12 @@
       ],
       "formularios": 0,
       "campos": 0,
-      "botoes": []
+      "botoes": [
+        {
+          "rotulo": "setMonthOpen(true)}> Gerar escala do mês",
+          "arquivo": "apps/web/src/components/serving/ServingWorkspace.tsx"
+        }
+      ]
     },
     {
       "rota": "/app/site/",
@@ -1319,15 +1364,11 @@
           "arquivo": "apps/web/src/components/SiteManager.tsx"
         },
         {
-          "rotulo": "void reloadDraft()}>Recarregar",
+          "rotulo": "void reloadDraft()}>",
           "arquivo": "apps/web/src/components/SiteManager.tsx"
         },
         {
-          "rotulo": "Salvar rascunho",
-          "arquivo": "apps/web/src/components/SiteManager.tsx"
-        },
-        {
-          "rotulo": "Publicar página",
+          "rotulo": "void publish()}>",
           "arquivo": "apps/web/src/components/SiteManager.tsx"
         },
         {
@@ -1387,7 +1428,7 @@
         "apps/web/src/components/TreasuryPanel.tsx"
       ],
       "formularios": 4,
-      "campos": 17,
+      "campos": 18,
       "botoes": [
         {
           "rotulo": "void open()} disabled= >",
@@ -1411,6 +1452,10 @@
         },
         {
           "rotulo": "openView(\"despesas\")}> Despesas",
+          "arquivo": "apps/web/src/components/TreasuryPanel.tsx"
+        },
+        {
+          "rotulo": "openMovement(canWrite ? \"pix\" : \"despesa\")}> Incluir",
           "arquivo": "apps/web/src/components/TreasuryPanel.tsx"
         },
         {
@@ -1442,6 +1487,10 @@
           "arquivo": "apps/web/src/components/TreasuryPanel.tsx"
         },
         {
+          "rotulo": "void runEntryAction(entry, \"return\")}>Devolver",
+          "arquivo": "apps/web/src/components/TreasuryPanel.tsx"
+        },
+        {
           "rotulo": "void downloadStatement(\"pdf\")}>PDF",
           "arquivo": "apps/web/src/components/TreasuryPanel.tsx"
         },
@@ -1459,6 +1508,10 @@
         },
         {
           "rotulo": "void runEntryAction(entry, \"approve\")}>Registrar aprovação",
+          "arquivo": "apps/web/src/components/TreasuryPanel.tsx"
+        },
+        {
+          "rotulo": "void runEntryAction(entry, \"return\")}>Devolver",
           "arquivo": "apps/web/src/components/TreasuryPanel.tsx"
         },
         {
@@ -1550,6 +1603,16 @@
           "arquivo": "apps/web/src/components/LoginScreen.tsx"
         }
       ]
+    },
+    {
+      "rota": "/quem-somos/",
+      "arquivo": "apps/web/src/app/quem-somos/page.tsx",
+      "delega": [
+        "apps/web/src/components/PublicSectionRedirect.tsx"
+      ],
+      "formularios": 0,
+      "campos": 0,
+      "botoes": []
     },
     {
       "rota": "/recuperar-senha/",
@@ -4180,6 +4243,18 @@
       "unresolved": [],
       "public": false,
       "inherited": true,
+      "file": "apps/api/src/finance/finance.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/ledger/bank-lines/suggestions",
+      "roles": [
+        "PLATFORM_ADMIN",
+        "TESOURARIA"
+      ],
+      "unresolved": [],
+      "public": false,
+      "inherited": false,
       "file": "apps/api/src/finance/finance.controller.ts"
     },
     {

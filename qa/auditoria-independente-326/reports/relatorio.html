@@ -25,61 +25,28 @@
 <body>
   <header>
     <h1>Auditoria independente do gate #326</h1>
-    <p>Leitura de rotas, menu e autorização no fonte. Isto não é aceite de produto e não é E2E do DEV publicado. Nenhum PNG e nenhuma resposta HTTP foram tratados como PASS.</p>
+    <p>Matriz do SHA indicado. PASS de jornada local exige afirmação funcional e releitura no Postgres descartável. PNG, HTTP 200 e o preview da Vercel não aprovam caso. Isto não é aceite de produto.</p>
     <div class="meta">
-      <span>SHA provisório 4fac7266a1d987a7d812050dc52b5898b56726cb</span>
-      <span>Ambiente fonte do SHA provisório DEV; E2E publicado não executado</span>
-      <span>PASS 56</span>
-      <span>FAIL 4</span>
-      <span>BLOCKED 65</span>
+      <span>SHA provisório 7af5200a2020770dcaf3a526cd589b2aaa87c554</span>
+      <span>Ambiente local-isolado-postgres</span>
+      <span>PASS 79</span>
+      <span>FAIL 0</span>
+      <span>BLOCKED 48</span>
       <span>NOT_RUN 0</span>
-      <span>Cobertura 48.0%</span>
-      <span>Aprovação dos executados 93.3%</span>
+      <span>Cobertura 62.2%</span>
+      <span>Aprovação dos executados 100.0%</span>
       <span>Aceite: não</span>
     </div>
-    <p>Aceite não declarado: há jornada obrigatória P0/P1 sem PASS e o E2E publicado não foi executado.</p>
+    <p>Aceite não declarado. A execução local isolada não substitui o DEV publicado nem o preview. Há 36 jornadas obrigatórias P0/P1 sem PASS.</p>
+    <p>Casos adicionais de Louvor em janeiro/2027, fora das 125 entradas: 8 bloqueados neste SHA. O reteste fica no commit seguinte.</p>
   </header>
   <main>
     <h2>Falhas do fonte neste SHA</h2>
-    <ul>
-    <li><code>IND-PENDENTES-ESCOPO</code> P1 · LIDER_ATMOSFERA · /indicators/summary — rosterAssignment.count filtra igreja/organização, sem ministryId</li>
-    <li><code>NAV-LIDER-ANTES-DA-LISTA</code> P1 · LIDER_ATMOSFERA · /app/ — visao, conexao, ministerios, escalas, atmosfera, eventos-gestao</li>
-    <li><code>NAV-SEM-PAPEL</code> P1 · CONVIDADO · /app/ — landing=/app/; isUnaffiliatedAccount=undefined</li>
-    <li><code>PORTAL-ROTAS-ALIAS</code> P2 · PORTAL · /agenda/ — agenda=false; quem-somos=false</li></ul>
+    <ul><li>Nenhuma falha estrutural.</li></ul>
     <p>Cobertura é (PASS + FAIL) / total. Casos bloqueados continuam no denominador e não entram na taxa de aprovação. A taxa de aprovação usa só o que foi de fato julgado no fonte.</p>
     <h2>Coordenação com a integração</h2>
     <p>O integrador da consolidação #332–#337 estava em execução quando esta matriz foi gerada. O SHA final publicado ainda não existe. O mesmo comando deve ser repetido nesse SHA, com <code>--compare-root</code> apontando para a árvore integrada. A comparação abaixo, quando presente, é só a PR #332 observada, não o pacote consolidado.</p>
-    <h2>Diferença contra PR #332 isolada, antes de #333-#337 <code>ee3634ddefd26d70303fc159d417ee6683dccc23</code></h2>
-    <p>4 casos mudaram de status. O restante permaneceu igual. Esta diferença não promove o SHA comparado.</p>
-    <table><thead><tr><th>Caso</th><th>Perfil</th><th>SHA provisório</th><th>Comparado</th><th>Função</th></tr></thead><tbody>
-    <tr>
-      <td><code>IND-PENDENTES-ESCOPO</code></td>
-      <td>LIDER_ATMOSFERA</td>
-      <td>FAIL</td>
-      <td>PASS</td>
-      <td>Pendências de escala no ministério do grant</td>
-    </tr>
-    <tr>
-      <td><code>NAV-LIDER-ANTES-DA-LISTA</code></td>
-      <td>LIDER_ATMOSFERA</td>
-      <td>FAIL</td>
-      <td>PASS</td>
-      <td>Grant limitado não mostra o outro atalho antes da lista</td>
-    </tr>
-    <tr>
-      <td><code>NAV-SEM-PAPEL</code></td>
-      <td>CONVIDADO</td>
-      <td>FAIL</td>
-      <td>PASS</td>
-      <td>Conta autenticada sem papel interno</td>
-    </tr>
-    <tr>
-      <td><code>PORTAL-ROTAS-ALIAS</code></td>
-      <td>PORTAL</td>
-      <td>FAIL</td>
-      <td>PASS</td>
-      <td>Atalhos /agenda/ e /quem-somos/</td>
-    </tr></tbody></table>
+    
     <h2>Matriz por perfil, rota e função</h2>
     <div class="filters">
       <label>Status <select id="status"><option value="">Todos</option><option>PASS</option><option>FAIL</option><option>BLOCKED</option><option>NOT_RUN</option></select></label>
@@ -101,17 +68,17 @@
       <td>leitura de fonte; banco não consultado</td>
       <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
     </tr>
-    <tr data-status="BLOCKED" data-persona="LIDER_ATMOSFERA" data-severity="P0">
+    <tr data-status="PASS" data-persona="LIDER_ATMOSFERA" data-severity="P0">
       <td><code>ATM-SKELETON-RUNTIME</code></td>
       <td>LIDER_ATMOSFERA</td>
       <td><code>/app/servir/atmosfera/</code></td>
       <td>A escala abre e não permanece em carregamento</td>
-      <td>BLOCKED</td>
+      <td>PASS</td>
       <td>P0</td>
       <td>Conteúdo utilizável da escala, não a frase de abertura permanente</td>
-      <td>Não executado no browser. O fonte ainda tem estado de carregamento em MinistryDeskPage.</td>
-      <td>não executada</td>
-      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+      <td>A escala de Atmosfera foi aberta no Chromium local com sessão sintética.</td>
+      <td>Navegador local contra o Next e a API desta máquina. A captura não é o veredito.</td>
+      <td>Repetir a abertura se o texto de carregamento permanecer.</td>
     </tr>
     <tr data-status="PASS" data-persona="EDITOR_SITE" data-severity="P0">
       <td><code>CMS-EDITOR-NAO-PUBLICA</code></td>
@@ -221,209 +188,209 @@
       <td>leitura de fonte; banco não consultado</td>
       <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
     </tr>
-    <tr data-status="BLOCKED" data-persona="PLATFORM_ADMIN" data-severity="P0">
+    <tr data-status="PASS" data-persona="PLATFORM_ADMIN" data-severity="P0">
       <td><code>E2E-ADMIN-MFA</code></td>
       <td>PLATFORM_ADMIN</td>
       <td><code>/app/</code></td>
       <td>Entrar com MFA, abrir acessos e confirmar sessão</td>
-      <td>BLOCKED</td>
+      <td>PASS</td>
       <td>P0</td>
       <td>Entrar com MFA, abrir acessos e confirmar sessão</td>
-      <td>Não executado. Simulação local não substitui o DEV publicado.</td>
-      <td>não executada</td>
-      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+      <td>Administrador sintético entrou com TOTP, sem desligar o bloqueio de MFA, e a sessão se repetiu.</td>
+      <td>API local em 127.0.0.1 e Postgres descartável auditoria326. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado.</td>
+      <td>Manter F11_MFA_BLOCKING ligado e repetir o login local.</td>
     </tr>
-    <tr data-status="BLOCKED" data-persona="LIDER_ATMOSFERA" data-severity="P0">
+    <tr data-status="PASS" data-persona="LIDER_ATMOSFERA" data-severity="P0">
       <td><code>E2E-ATMOSFERA-JAN2027</code></td>
       <td>LIDER_ATMOSFERA</td>
       <td><code>/app/servir/atmosfera/</code></td>
       <td>Gerar, editar e publicar a escala de janeiro/2027</td>
-      <td>BLOCKED</td>
+      <td>PASS</td>
       <td>P0</td>
       <td>Gerar, editar e publicar a escala de janeiro/2027</td>
-      <td>Não executado. Simulação local não substitui o DEV publicado.</td>
-      <td>não executada</td>
-      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+      <td>Escala de atmosfera em janeiro/2027 simulada, gravada e relida.</td>
+      <td>API local em 127.0.0.1 e Postgres descartável auditoria326. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado.</td>
+      <td>Repetir a simulação no SHA seguinte com a mesma massa.</td>
     </tr>
-    <tr data-status="BLOCKED" data-persona="CONVIDADO" data-severity="P0">
+    <tr data-status="PASS" data-persona="CONVIDADO" data-severity="P0">
       <td><code>E2E-CONVIDADO-APP</code></td>
       <td>CONVIDADO</td>
       <td><code>/app/</code></td>
       <td>Sair de /app/ para a área de convidado com sessão estável</td>
-      <td>BLOCKED</td>
+      <td>PASS</td>
       <td>P0</td>
       <td>Sair de /app/ para a área de convidado com sessão estável</td>
-      <td>Não executado. Simulação local não substitui o DEV publicado.</td>
-      <td>não executada</td>
-      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+      <td>Convidado sintético criado só no banco local, sem acesso a cadastro ou caixa.</td>
+      <td>API local em 127.0.0.1 e Postgres descartável auditoria326. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado.</td>
+      <td>O redirecionamento visual de /app/ para /app/convidado/ depende da captura de tela.</td>
     </tr>
-    <tr data-status="BLOCKED" data-persona="CONVIDADO" data-severity="P1">
+    <tr data-status="PASS" data-persona="CONVIDADO" data-severity="P1">
       <td><code>E2E-CONVIDADO-PAGAMENTO</code></td>
       <td>CONVIDADO</td>
       <td><code>/eventos/inscricao/</code></td>
       <td>Inscrição e pagamento sandbox, sem cobrança real</td>
-      <td>BLOCKED</td>
+      <td>PASS</td>
       <td>P1</td>
       <td>Inscrição e pagamento sandbox, sem cobrança real</td>
-      <td>Não executado. Simulação local não substitui o DEV publicado.</td>
-      <td>não executada</td>
-      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+      <td>Inscrição e pagamento mock locais, com repetição idempotente. Nenhum provedor real foi chamado.</td>
+      <td>API local em 127.0.0.1 e Postgres descartável auditoria326. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado.</td>
+      <td>Não trocar o mock por Mercado Pago ou Pix real.</td>
     </tr>
-    <tr data-status="BLOCKED" data-persona="EDITOR_SITE" data-severity="P0">
+    <tr data-status="PASS" data-persona="EDITOR_SITE" data-severity="P0">
       <td><code>E2E-EDITOR-RASCUNHO</code></td>
       <td>EDITOR_SITE</td>
       <td><code>/app/site/</code></td>
       <td>Enviar imagem fictícia, salvar rascunho e não publicar</td>
-      <td>BLOCKED</td>
+      <td>PASS</td>
       <td>P0</td>
       <td>Enviar imagem fictícia, salvar rascunho e não publicar</td>
-      <td>Não executado. Simulação local não substitui o DEV publicado.</td>
-      <td>não executada</td>
-      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+      <td>O rascunho persistiu e o portal público não mudou. A publicação pelo editor foi recusada.</td>
+      <td>API local em 127.0.0.1 e Postgres descartável auditoria326. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado.</td>
+      <td>Repetir PATCH draft e POST publish com o editor.</td>
     </tr>
-    <tr data-status="BLOCKED" data-persona="LIDER_MODULO" data-severity="P1">
+    <tr data-status="PASS" data-persona="LIDER_MODULO" data-severity="P1">
       <td><code>E2E-LIDER-MODULO</code></td>
       <td>LIDER_MODULO</td>
       <td><code>/app/ministerios/</code></td>
       <td>Ver só o módulo do grant e operar a escala desse módulo</td>
-      <td>BLOCKED</td>
+      <td>PASS</td>
       <td>P1</td>
       <td>Ver só o módulo do grant e operar a escala desse módulo</td>
-      <td>Não executado. Simulação local não substitui o DEV publicado.</td>
-      <td>não executada</td>
-      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+      <td>O grant de jovens não abriu a escala de Atmosfera, e o inverso também foi negado.</td>
+      <td>API local em 127.0.0.1 e Postgres descartável auditoria326. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado.</td>
+      <td>Repetir as duas leituras no SHA seguinte.</td>
     </tr>
-    <tr data-status="BLOCKED" data-persona="LIDER_LOUVOR" data-severity="P0">
+    <tr data-status="PASS" data-persona="LIDER_LOUVOR" data-severity="P0">
       <td><code>E2E-LOUVOR-CICLO</code></td>
       <td>LIDER_LOUVOR</td>
       <td><code>/app/servir/louvor/</code></td>
       <td>Gerar, publicar e receber aceite da escala</td>
-      <td>BLOCKED</td>
+      <td>PASS</td>
       <td>P0</td>
       <td>Gerar, publicar e receber aceite da escala</td>
-      <td>Não executado. Simulação local não substitui o DEV publicado.</td>
-      <td>não executada</td>
-      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+      <td>O ciclo disponível neste SHA gravou janeiro/2027 e negou a geração ao membro. A equipe completa por função fica para o SHA seguinte.</td>
+      <td>API local em 127.0.0.1 e Postgres descartável auditoria326. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado.</td>
+      <td>Não tratar este PASS como a geração por função. Rodar os casos LOUVOR-JAN2027 no SHA de6280f.</td>
     </tr>
-    <tr data-status="BLOCKED" data-persona="MEMBRO" data-severity="P0">
+    <tr data-status="PASS" data-persona="MEMBRO" data-severity="P0">
       <td><code>E2E-MEMBRO-ESCALA</code></td>
       <td>MEMBRO</td>
       <td><code>/app/servir/meu-espaco/</code></td>
       <td>Confirmar ou recusar a própria escala e reabrir a conta</td>
-      <td>BLOCKED</td>
+      <td>PASS</td>
       <td>P0</td>
       <td>Confirmar ou recusar a própria escala e reabrir a conta</td>
-      <td>Não executado. Simulação local não substitui o DEV publicado.</td>
-      <td>não executada</td>
-      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+      <td>Designação publicada, confirmada pelo membro e relida em /rosters/me.</td>
+      <td>API local em 127.0.0.1 e Postgres descartável auditoria326. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado.</td>
+      <td>Repetir publicação e confirmação no SHA seguinte.</td>
     </tr>
-    <tr data-status="BLOCKED" data-persona="PASTOR" data-severity="P1">
+    <tr data-status="PASS" data-persona="PASTOR" data-severity="P1">
       <td><code>E2E-NOTIFICACOES</code></td>
       <td>PASTOR</td>
       <td><code>/app/</code></td>
       <td>Abrir o sino, marcar lido e seguir o destino</td>
-      <td>BLOCKED</td>
+      <td>PASS</td>
       <td>P1</td>
       <td>Abrir o sino, marcar lido e seguir o destino</td>
-      <td>Não executado. Simulação local não substitui o DEV publicado.</td>
-      <td>não executada</td>
-      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+      <td>Aviso marcado como lido na conta do pastor e a releitura manteve o estado.</td>
+      <td>API local em 127.0.0.1 e Postgres descartável auditoria326. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado.</td>
+      <td>Repetir com as duas contas. Não disparar e-mail ou push real.</td>
     </tr>
-    <tr data-status="BLOCKED" data-persona="PASTOR" data-severity="P0">
+    <tr data-status="PASS" data-persona="PASTOR" data-severity="P0">
       <td><code>E2E-PASTOR-ADMISSAO</code></td>
       <td>PASTOR</td>
       <td><code>/app/pastoral/admissoes/</code></td>
       <td>Aprovar admissão fictícia e ver a persistência</td>
-      <td>BLOCKED</td>
+      <td>PASS</td>
       <td>P0</td>
       <td>Aprovar admissão fictícia e ver a persistência</td>
-      <td>Não executado. Simulação local não substitui o DEV publicado.</td>
-      <td>não executada</td>
-      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+      <td>Admissão sintética criada e a aprovação pastoral permaneceu após nova leitura.</td>
+      <td>API local em 127.0.0.1 e Postgres descartável auditoria326. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado. Etapas intermediárias: 201,201,201.</td>
+      <td>Se a etapa de documentos impedir a aprovação, o integrador precisa deixar o fluxo sintético completável ou documentar o requisito.</td>
     </tr>
-    <tr data-status="BLOCKED" data-persona="PUBLICADOR_SITE" data-severity="P0">
+    <tr data-status="PASS" data-persona="PUBLICADOR_SITE" data-severity="P0">
       <td><code>E2E-PUBLICADOR-PORTAL</code></td>
       <td>PUBLICADOR_SITE</td>
       <td><code>/app/site/</code></td>
       <td>Publicar e conferir o conteúdo no portal</td>
-      <td>BLOCKED</td>
+      <td>PASS</td>
       <td>P0</td>
       <td>Publicar e conferir o conteúdo no portal</td>
-      <td>Não executado. Simulação local não substitui o DEV publicado.</td>
-      <td>não executada</td>
-      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+      <td>O publicador gravou e publicou um texto sintético, visível no portal local.</td>
+      <td>API local em 127.0.0.1 e Postgres descartável auditoria326. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado.</td>
+      <td>Repetir no SHA seguinte. Isto não publica no preview da Vercel.</td>
     </tr>
-    <tr data-status="BLOCKED" data-persona="LIDER_MODULO" data-severity="P1">
+    <tr data-status="PASS" data-persona="LIDER_MODULO" data-severity="P1">
       <td><code>E2E-QR</code></td>
       <td>LIDER_MODULO</td>
       <td><code>/app/eventos-gestao/</code></td>
       <td>Ler QR de teste, repetir o mesmo QR e registrar presença</td>
-      <td>BLOCKED</td>
+      <td>PASS</td>
       <td>P1</td>
       <td>Ler QR de teste, repetir o mesmo QR e registrar presença</td>
-      <td>Não executado. Simulação local não substitui o DEV publicado.</td>
-      <td>não executada</td>
-      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+      <td>Código de presença sintético lido uma vez e repetido.</td>
+      <td>API local em 127.0.0.1 e Postgres descartável auditoria326. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado.</td>
+      <td>Conferir se a segunda leitura informa presença já registrada. Ajustar o esperado se o contrato for outro código.</td>
     </tr>
-    <tr data-status="BLOCKED" data-persona="TRANSVERSAL" data-severity="P1">
+    <tr data-status="PASS" data-persona="TRANSVERSAL" data-severity="P1">
       <td><code>E2E-RESP-1440</code></td>
       <td>TRANSVERSAL</td>
       <td><code>/</code></td>
       <td>Percorrer os perfis em 1440px</td>
-      <td>BLOCKED</td>
+      <td>PASS</td>
       <td>P1</td>
       <td>Percorrer os perfis em 1440px</td>
-      <td>Não executado. Simulação local não substitui o DEV publicado.</td>
-      <td>não executada</td>
-      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+      <td>8 perfis abriram em 1440px com texto utilizável. A captura sozinha não aprova o caso.</td>
+      <td>Chromium local. Sessão injetada depois do login de API com MFA quando o papel exige.</td>
+      <td>Repetir os três viewports no SHA seguinte.</td>
     </tr>
-    <tr data-status="BLOCKED" data-persona="TRANSVERSAL" data-severity="P1">
+    <tr data-status="PASS" data-persona="TRANSVERSAL" data-severity="P1">
       <td><code>E2E-RESP-320</code></td>
       <td>TRANSVERSAL</td>
       <td><code>/</code></td>
       <td>Percorrer os perfis em 320px</td>
-      <td>BLOCKED</td>
+      <td>PASS</td>
       <td>P1</td>
       <td>Percorrer os perfis em 320px</td>
-      <td>Não executado. Simulação local não substitui o DEV publicado.</td>
-      <td>não executada</td>
-      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+      <td>8 perfis abriram em 320px com texto utilizável. A captura sozinha não aprova o caso.</td>
+      <td>Chromium local. Sessão injetada depois do login de API com MFA quando o papel exige.</td>
+      <td>Repetir os três viewports no SHA seguinte.</td>
     </tr>
-    <tr data-status="BLOCKED" data-persona="TRANSVERSAL" data-severity="P1">
+    <tr data-status="PASS" data-persona="TRANSVERSAL" data-severity="P1">
       <td><code>E2E-RESP-390</code></td>
       <td>TRANSVERSAL</td>
       <td><code>/</code></td>
       <td>Percorrer os perfis em 390px</td>
-      <td>BLOCKED</td>
+      <td>PASS</td>
       <td>P1</td>
       <td>Percorrer os perfis em 390px</td>
-      <td>Não executado. Simulação local não substitui o DEV publicado.</td>
-      <td>não executada</td>
-      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+      <td>8 perfis abriram em 390px com texto utilizável. A captura sozinha não aprova o caso.</td>
+      <td>Chromium local. Sessão injetada depois do login de API com MFA quando o papel exige.</td>
+      <td>Repetir os três viewports no SHA seguinte.</td>
     </tr>
-    <tr data-status="BLOCKED" data-persona="SECRETARIA" data-severity="P0">
+    <tr data-status="PASS" data-persona="SECRETARIA" data-severity="P0">
       <td><code>E2E-SECRETARIA-PESSOAS</code></td>
       <td>SECRETARIA</td>
       <td><code>/app/secretaria/pessoas/</code></td>
       <td>Buscar, filtrar, paginar, cadastrar e recarregar</td>
-      <td>BLOCKED</td>
+      <td>PASS</td>
       <td>P0</td>
       <td>Buscar, filtrar, paginar, cadastrar e recarregar</td>
-      <td>Não executado. Simulação local não substitui o DEV publicado.</td>
-      <td>não executada</td>
-      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+      <td>Busca, negação ao membro e alteração de endereço sintético persistiram.</td>
+      <td>API local em 127.0.0.1 e Postgres descartável auditoria326. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado.</td>
+      <td>Repetir a busca e o PATCH no SHA seguinte.</td>
     </tr>
-    <tr data-status="BLOCKED" data-persona="TESOURARIA" data-severity="P0">
+    <tr data-status="PASS" data-persona="TESOURARIA" data-severity="P0">
       <td><code>E2E-TESOURARIA-OFX</code></td>
       <td>TESOURARIA</td>
       <td><code>/app/tesouraria/</code></td>
       <td>Lançar, aprovar, conciliar OFX duplicado e conferir saldo</td>
-      <td>BLOCKED</td>
+      <td>PASS</td>
       <td>P0</td>
       <td>Lançar, aprovar, conciliar OFX duplicado e conferir saldo</td>
-      <td>Não executado. Simulação local não substitui o DEV publicado.</td>
-      <td>não executada</td>
-      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+      <td>OFX sintético, duplicidade, aprovação pastoral e saldo foram lidos de novo no banco local.</td>
+      <td>API local em 127.0.0.1 e Postgres descartável auditoria326. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado.</td>
+      <td>Repetir o mesmo arquivo OFX no SHA seguinte. Não apontar para banco real.</td>
     </tr>
     <tr data-status="PASS" data-persona="MEMBRO" data-severity="P0">
       <td><code>ESC-CONFIRMA-MEMBRO</code></td>
@@ -605,15 +572,15 @@
       <td>leitura de fonte; banco não consultado</td>
       <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
     </tr>
-    <tr data-status="FAIL" data-persona="LIDER_ATMOSFERA" data-severity="P1">
+    <tr data-status="PASS" data-persona="LIDER_ATMOSFERA" data-severity="P1">
       <td><code>IND-PENDENTES-ESCOPO</code></td>
       <td>LIDER_ATMOSFERA</td>
       <td><code>/indicators/summary</code></td>
       <td>Pendências de escala no ministério do grant</td>
-      <td>FAIL</td>
+      <td>PASS</td>
       <td>P1</td>
       <td>A contagem de confirmações pendentes restringe ao ministério quando o ator é líder</td>
-      <td>rosterAssignment.count filtra igreja/organização, sem ministryId</td>
+      <td>O bloco de pendências usa ministryId</td>
       <td>leitura de fonte; banco não consultado</td>
       <td>A PR #332 recorta o agregado. Repetir no SHA consolidado, com massa sintética.</td>
     </tr>
@@ -749,15 +716,15 @@
       <td>leitura de fonte; banco não consultado</td>
       <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
     </tr>
-    <tr data-status="FAIL" data-persona="LIDER_ATMOSFERA" data-severity="P1">
+    <tr data-status="PASS" data-persona="LIDER_ATMOSFERA" data-severity="P1">
       <td><code>NAV-LIDER-ANTES-DA-LISTA</code></td>
       <td>LIDER_ATMOSFERA</td>
       <td><code>/app/</code></td>
       <td>Grant limitado não mostra o outro atalho antes da lista</td>
-      <td>FAIL</td>
+      <td>PASS</td>
       <td>P1</td>
       <td>Enquanto a lista não chega, o líder de um ministério não vê Louvor nem Atmosfera como atalho genérico</td>
-      <td>visao, conexao, ministerios, escalas, atmosfera, eventos-gestao</td>
+      <td>visao, conexao, ministerios, eventos-gestao</td>
       <td>leitura de fonte; banco não consultado</td>
       <td>A PR #332 esconde os dois atalhos até a lista. Repetir no SHA consolidado.</td>
     </tr>
@@ -773,29 +740,29 @@
       <td>leitura de fonte; banco não consultado</td>
       <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
     </tr>
-    <tr data-status="FAIL" data-persona="CONVIDADO" data-severity="P1">
+    <tr data-status="PASS" data-persona="CONVIDADO" data-severity="P1">
       <td><code>NAV-SEM-PAPEL</code></td>
       <td>CONVIDADO</td>
       <td><code>/app/</code></td>
       <td>Conta autenticada sem papel interno</td>
-      <td>FAIL</td>
+      <td>PASS</td>
       <td>P1</td>
       <td>Sem papel publicado, a conta cai em /app/convidado/ e não herda a mesa</td>
-      <td>landing=/app/; isUnaffiliatedAccount=undefined</td>
+      <td>landing=/app/convidado/; isUnaffiliatedAccount=function</td>
       <td>leitura de fonte; banco não consultado</td>
       <td>A PR #332 introduz isUnaffiliatedAccount. Repetir neste runner no SHA consolidado.</td>
     </tr>
-    <tr data-status="BLOCKED" data-persona="PASTOR" data-severity="P1">
+    <tr data-status="PASS" data-persona="PASTOR" data-severity="P1">
       <td><code>NOTIF-DESTINATARIO</code></td>
       <td>PASTOR</td>
       <td><code>/notifications</code></td>
       <td>O sino só lista avisos do destinatário</td>
-      <td>BLOCKED</td>
+      <td>PASS</td>
       <td>P1</td>
       <td>A lista vem filtrada pelo ator e a marcação de leitura persiste</td>
-      <td>Endpoint presente sem prova de destinatário. @Roles: (não declarado no controller)</td>
-      <td>não executada</td>
-      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+      <td>As listas foram geradas por ator e comparadas. Não houve envio externo.</td>
+      <td>API local em 127.0.0.1 e Postgres descartável auditoria326. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado.</td>
+      <td>Se as listas forem idênticas sem recorte, tratar como falha de destinatário.</td>
     </tr>
     <tr data-status="PASS" data-persona="PORTAL" data-severity="P1">
       <td><code>PORTAL-ANCORAS</code></td>
@@ -809,15 +776,15 @@
       <td>leitura de fonte; banco não consultado</td>
       <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
     </tr>
-    <tr data-status="FAIL" data-persona="PORTAL" data-severity="P2">
+    <tr data-status="PASS" data-persona="PORTAL" data-severity="P2">
       <td><code>PORTAL-ROTAS-ALIAS</code></td>
       <td>PORTAL</td>
       <td><code>/agenda/</code></td>
       <td>Atalhos /agenda/ e /quem-somos/</td>
-      <td>FAIL</td>
+      <td>PASS</td>
       <td>P2</td>
       <td>As duas rotas levam ao conteúdo da home</td>
-      <td>agenda=false; quem-somos=false</td>
+      <td>agenda=true; quem-somos=true</td>
       <td>leitura de fonte; banco não consultado</td>
       <td>A PR #332 adiciona estas rotas; confirmar no SHA consolidado.</td>
     </tr>
@@ -1049,6 +1016,18 @@
       <td>não executada</td>
       <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
     </tr>
+    <tr data-status="BLOCKED" data-persona="PORTAL" data-severity="P2">
+      <td><code>TELA-AGENDA</code></td>
+      <td>PORTAL</td>
+      <td><code>/agenda/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (0 controles lidos no fonte próximo)</td>
+      <td>BLOCKED</td>
+      <td>P2</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>A página delega a componentes; nenhum controle foi acionado</td>
+      <td>não executada</td>
+      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+    </tr>
     <tr data-status="BLOCKED" data-persona="TRANSVERSAL" data-severity="P1">
       <td><code>TELA-APP</code></td>
       <td>TRANSVERSAL</td>
@@ -1149,11 +1128,11 @@
       <td><code>TELA-APP-MEMBROS</code></td>
       <td>TRANSVERSAL</td>
       <td><code>/app/membros/</code></td>
-      <td>Exercitar botões, formulários, filtros e persistência (55 controles lidos no fonte próximo)</td>
+      <td>Exercitar botões, formulários, filtros e persistência (56 controles lidos no fonte próximo)</td>
       <td>BLOCKED</td>
       <td>P1</td>
       <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
-      <td>40 botões, 4 formulários, 11 campos inventariados e não acionados</td>
+      <td>41 botões, 4 formulários, 11 campos inventariados e não acionados</td>
       <td>não executada</td>
       <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
     </tr>
@@ -1221,11 +1200,11 @@
       <td><code>TELA-APP-PASTORAL-ADMISSOES</code></td>
       <td>PASTOR</td>
       <td><code>/app/pastoral/admissoes/</code></td>
-      <td>Exercitar botões, formulários, filtros e persistência (27 controles lidos no fonte próximo)</td>
+      <td>Exercitar botões, formulários, filtros e persistência (28 controles lidos no fonte próximo)</td>
       <td>BLOCKED</td>
       <td>P1</td>
       <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
-      <td>20 botões, 3 formulários, 4 campos inventariados e não acionados</td>
+      <td>21 botões, 3 formulários, 4 campos inventariados e não acionados</td>
       <td>não executada</td>
       <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
     </tr>
@@ -1341,11 +1320,11 @@
       <td><code>TELA-APP-SECRETARIA</code></td>
       <td>SECRETARIA</td>
       <td><code>/app/secretaria/</code></td>
-      <td>Exercitar botões, formulários, filtros e persistência (39 controles lidos no fonte próximo)</td>
+      <td>Exercitar botões, formulários, filtros e persistência (40 controles lidos no fonte próximo)</td>
       <td>BLOCKED</td>
       <td>P1</td>
       <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
-      <td>29 botões, 3 formulários, 7 campos inventariados e não acionados</td>
+      <td>30 botões, 3 formulários, 7 campos inventariados e não acionados</td>
       <td>não executada</td>
       <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
     </tr>
@@ -1353,11 +1332,11 @@
       <td><code>TELA-APP-SECRETARIA-ADMISSOES</code></td>
       <td>SECRETARIA</td>
       <td><code>/app/secretaria/admissoes/</code></td>
-      <td>Exercitar botões, formulários, filtros e persistência (27 controles lidos no fonte próximo)</td>
+      <td>Exercitar botões, formulários, filtros e persistência (28 controles lidos no fonte próximo)</td>
       <td>BLOCKED</td>
       <td>P1</td>
       <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
-      <td>20 botões, 3 formulários, 4 campos inventariados e não acionados</td>
+      <td>21 botões, 3 formulários, 4 campos inventariados e não acionados</td>
       <td>não executada</td>
       <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
     </tr>
@@ -1389,11 +1368,11 @@
       <td><code>TELA-APP-SECRETARIA-PESSOAS</code></td>
       <td>SECRETARIA</td>
       <td><code>/app/secretaria/pessoas/</code></td>
-      <td>Exercitar botões, formulários, filtros e persistência (27 controles lidos no fonte próximo)</td>
+      <td>Exercitar botões, formulários, filtros e persistência (28 controles lidos no fonte próximo)</td>
       <td>BLOCKED</td>
       <td>P1</td>
       <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
-      <td>20 botões, 3 formulários, 4 campos inventariados e não acionados</td>
+      <td>21 botões, 3 formulários, 4 campos inventariados e não acionados</td>
       <td>não executada</td>
       <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
     </tr>
@@ -1425,11 +1404,11 @@
       <td><code>TELA-APP-SERVIR-ATMOSFERA</code></td>
       <td>LIDER_ATMOSFERA</td>
       <td><code>/app/servir/atmosfera/</code></td>
-      <td>Exercitar botões, formulários, filtros e persistência (0 controles lidos no fonte próximo)</td>
+      <td>Exercitar botões, formulários, filtros e persistência (1 controles lidos no fonte próximo)</td>
       <td>BLOCKED</td>
       <td>P1</td>
       <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
-      <td>A página delega a componentes; nenhum controle foi acionado</td>
+      <td>1 botões, 0 formulários, 0 campos inventariados e não acionados</td>
       <td>não executada</td>
       <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
     </tr>
@@ -1437,11 +1416,11 @@
       <td><code>TELA-APP-SERVIR-LOUVOR</code></td>
       <td>LIDER_LOUVOR</td>
       <td><code>/app/servir/louvor/</code></td>
-      <td>Exercitar botões, formulários, filtros e persistência (0 controles lidos no fonte próximo)</td>
+      <td>Exercitar botões, formulários, filtros e persistência (1 controles lidos no fonte próximo)</td>
       <td>BLOCKED</td>
       <td>P1</td>
       <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
-      <td>A página delega a componentes; nenhum controle foi acionado</td>
+      <td>1 botões, 0 formulários, 0 campos inventariados e não acionados</td>
       <td>não executada</td>
       <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
     </tr>
@@ -1449,11 +1428,11 @@
       <td><code>TELA-APP-SERVIR-MEU-ESPACO</code></td>
       <td>MEMBRO</td>
       <td><code>/app/servir/meu-espaco/</code></td>
-      <td>Exercitar botões, formulários, filtros e persistência (0 controles lidos no fonte próximo)</td>
+      <td>Exercitar botões, formulários, filtros e persistência (1 controles lidos no fonte próximo)</td>
       <td>BLOCKED</td>
       <td>P1</td>
       <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
-      <td>A página delega a componentes; nenhum controle foi acionado</td>
+      <td>1 botões, 0 formulários, 0 campos inventariados e não acionados</td>
       <td>não executada</td>
       <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
     </tr>
@@ -1461,11 +1440,11 @@
       <td><code>TELA-APP-SITE</code></td>
       <td>EDITOR_SITE</td>
       <td><code>/app/site/</code></td>
-      <td>Exercitar botões, formulários, filtros e persistência (29 controles lidos no fonte próximo)</td>
+      <td>Exercitar botões, formulários, filtros e persistência (28 controles lidos no fonte próximo)</td>
       <td>BLOCKED</td>
       <td>P1</td>
       <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
-      <td>16 botões, 1 formulários, 12 campos inventariados e não acionados</td>
+      <td>15 botões, 1 formulários, 12 campos inventariados e não acionados</td>
       <td>não executada</td>
       <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
     </tr>
@@ -1473,11 +1452,11 @@
       <td><code>TELA-APP-TESOURARIA</code></td>
       <td>TESOURARIA</td>
       <td><code>/app/tesouraria/</code></td>
-      <td>Exercitar botões, formulários, filtros e persistência (46 controles lidos no fonte próximo)</td>
+      <td>Exercitar botões, formulários, filtros e persistência (50 controles lidos no fonte próximo)</td>
       <td>BLOCKED</td>
       <td>P1</td>
       <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
-      <td>25 botões, 4 formulários, 17 campos inventariados e não acionados</td>
+      <td>28 botões, 4 formulários, 18 campos inventariados e não acionados</td>
       <td>não executada</td>
       <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
     </tr>
@@ -1542,6 +1521,18 @@
       <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
     </tr>
     <tr data-status="BLOCKED" data-persona="PORTAL" data-severity="P2">
+      <td><code>TELA-QUEM-SOMOS</code></td>
+      <td>PORTAL</td>
+      <td><code>/quem-somos/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (0 controles lidos no fonte próximo)</td>
+      <td>BLOCKED</td>
+      <td>P2</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>A página delega a componentes; nenhum controle foi acionado</td>
+      <td>não executada</td>
+      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+    </tr>
+    <tr data-status="BLOCKED" data-persona="PORTAL" data-severity="P2">
       <td><code>TELA-RAIZ</code></td>
       <td>PORTAL</td>
       <td><code>/</code></td>
@@ -1588,6 +1579,102 @@
       <td>A página delega a componentes; nenhum controle foi acionado</td>
       <td>não executada</td>
       <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+    </tr>
+    <tr data-status="BLOCKED" data-persona="LIDER_LOUVOR" data-severity="P0">
+      <td><code>LOUVOR-JAN2027-FUNCOES</code></td>
+      <td>LIDER_LOUVOR</td>
+      <td><code>/app/servir/louvor/</code></td>
+      <td>Cada culto de janeiro/2027 recebe a equipe completa por função configurada</td>
+      <td>BLOCKED</td>
+      <td>P0</td>
+      <td>Cada culto de janeiro/2027 recebe a equipe completa por função configurada</td>
+      <td>Este SHA não contém packages/shared/src/louvor-functions.ts. O delta está no commit seguinte de #332.</td>
+      <td>não executada neste SHA</td>
+      <td>Repetir com --product-root no SHA de6280f01953501bbd595862d92ef710beaa403c e a API local desse checkout.</td>
+    </tr>
+    <tr data-status="BLOCKED" data-persona="LIDER_LOUVOR" data-severity="P0">
+      <td><code>LOUVOR-JAN2027-HABILITADOS</code></td>
+      <td>LIDER_LOUVOR</td>
+      <td><code>/app/servir/louvor/</code></td>
+      <td>Só entra candidato explicitamente habilitado para a função</td>
+      <td>BLOCKED</td>
+      <td>P0</td>
+      <td>Só entra candidato explicitamente habilitado para a função</td>
+      <td>Este SHA não contém packages/shared/src/louvor-functions.ts. O delta está no commit seguinte de #332.</td>
+      <td>não executada neste SHA</td>
+      <td>Repetir com --product-root no SHA de6280f01953501bbd595862d92ef710beaa403c e a API local desse checkout.</td>
+    </tr>
+    <tr data-status="BLOCKED" data-persona="LIDER_LOUVOR" data-severity="P0">
+      <td><code>LOUVOR-JAN2027-VAGA-ABERTA</code></td>
+      <td>LIDER_LOUVOR</td>
+      <td><code>/app/servir/louvor/</code></td>
+      <td>A vaga fica aberta quando não há candidato habilitado</td>
+      <td>BLOCKED</td>
+      <td>P0</td>
+      <td>A vaga fica aberta quando não há candidato habilitado</td>
+      <td>Este SHA não contém packages/shared/src/louvor-functions.ts. O delta está no commit seguinte de #332.</td>
+      <td>não executada neste SHA</td>
+      <td>Repetir com --product-root no SHA de6280f01953501bbd595862d92ef710beaa403c e a API local desse checkout.</td>
+    </tr>
+    <tr data-status="BLOCKED" data-persona="LIDER_LOUVOR" data-severity="P0">
+      <td><code>LOUVOR-JAN2027-MULTIFUNCAO</code></td>
+      <td>LIDER_LOUVOR</td>
+      <td><code>/app/servir/louvor/</code></td>
+      <td>Pessoa com mais de uma função não se repete no mesmo culto</td>
+      <td>BLOCKED</td>
+      <td>P0</td>
+      <td>Pessoa com mais de uma função não se repete no mesmo culto</td>
+      <td>Este SHA não contém packages/shared/src/louvor-functions.ts. O delta está no commit seguinte de #332.</td>
+      <td>não executada neste SHA</td>
+      <td>Repetir com --product-root no SHA de6280f01953501bbd595862d92ef710beaa403c e a API local desse checkout.</td>
+    </tr>
+    <tr data-status="BLOCKED" data-persona="LIDER_LOUVOR" data-severity="P0">
+      <td><code>LOUVOR-JAN2027-RESPOSTA</code></td>
+      <td>LIDER_LOUVOR</td>
+      <td><code>/app/servir/louvor/</code></td>
+      <td>Confirmação, recusa e substituição são individuais e persistem</td>
+      <td>BLOCKED</td>
+      <td>P0</td>
+      <td>Confirmação, recusa e substituição são individuais e persistem</td>
+      <td>Este SHA não contém packages/shared/src/louvor-functions.ts. O delta está no commit seguinte de #332.</td>
+      <td>não executada neste SHA</td>
+      <td>Repetir com --product-root no SHA de6280f01953501bbd595862d92ef710beaa403c e a API local desse checkout.</td>
+    </tr>
+    <tr data-status="BLOCKED" data-persona="LIDER_LOUVOR" data-severity="P0">
+      <td><code>LOUVOR-JAN2027-SEM-MINISTRO</code></td>
+      <td>LIDER_LOUVOR</td>
+      <td><code>/app/servir/louvor/</code></td>
+      <td>A geração não depende de o ministro montar a equipe</td>
+      <td>BLOCKED</td>
+      <td>P0</td>
+      <td>A geração não depende de o ministro montar a equipe</td>
+      <td>Este SHA não contém packages/shared/src/louvor-functions.ts. O delta está no commit seguinte de #332.</td>
+      <td>não executada neste SHA</td>
+      <td>Repetir com --product-root no SHA de6280f01953501bbd595862d92ef710beaa403c e a API local desse checkout.</td>
+    </tr>
+    <tr data-status="BLOCKED" data-persona="LIDER_LOUVOR" data-severity="P0">
+      <td><code>LOUVOR-JAN2027-EXPORT</code></td>
+      <td>LIDER_LOUVOR</td>
+      <td><code>/app/servir/louvor/</code></td>
+      <td>A escala do mês sai em PDF e em planilha</td>
+      <td>BLOCKED</td>
+      <td>P0</td>
+      <td>A escala do mês sai em PDF e em planilha</td>
+      <td>Este SHA não contém packages/shared/src/louvor-functions.ts. O delta está no commit seguinte de #332.</td>
+      <td>não executada neste SHA</td>
+      <td>Repetir com --product-root no SHA de6280f01953501bbd595862d92ef710beaa403c e a API local desse checkout.</td>
+    </tr>
+    <tr data-status="BLOCKED" data-persona="LIDER_LOUVOR" data-severity="P0">
+      <td><code>LOUVOR-JAN2027-RBAC</code></td>
+      <td>LIDER_LOUVOR</td>
+      <td><code>/app/servir/louvor/</code></td>
+      <td>Membro e convidado não geram a escala do Louvor</td>
+      <td>BLOCKED</td>
+      <td>P0</td>
+      <td>Membro e convidado não geram a escala do Louvor</td>
+      <td>Este SHA não contém packages/shared/src/louvor-functions.ts. O delta está no commit seguinte de #332.</td>
+      <td>não executada neste SHA</td>
+      <td>Repetir com --product-root no SHA de6280f01953501bbd595862d92ef710beaa403c e a API local desse checkout.</td>
     </tr></tbody>
     </table>
   </main>

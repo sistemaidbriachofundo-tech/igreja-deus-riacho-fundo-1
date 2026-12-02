@@ -73,7 +73,7 @@ export function toHtml(report) {
 <body>
   <header>
     <h1>Auditoria independente do gate #326</h1>
-    <p>Leitura de rotas, menu e autorização no fonte. Isto não é aceite de produto e não é E2E do DEV publicado. Nenhum PNG e nenhuma resposta HTTP foram tratados como PASS.</p>
+    <p>Matriz do SHA indicado. PASS de jornada local exige afirmação funcional e releitura no Postgres descartável. PNG, HTTP 200 e o preview da Vercel não aprovam caso. Isto não é aceite de produto.</p>
     <div class="meta">
       <span>SHA provisório ${escapeHtml(summary.sha)}</span>
       <span>Ambiente ${escapeHtml(summary.ambiente)}</span>
@@ -86,6 +86,7 @@ export function toHtml(report) {
       <span>Aceite: não</span>
     </div>
     <p>${escapeHtml(summary.motivoAceite)}</p>
+    ${summary.louvorProximo ? `<p>Casos adicionais de Louvor em janeiro/2027, fora das 125 entradas: ${summary.louvorProximo.contagens.BLOCKED} bloqueados neste SHA. O reteste fica no commit seguinte.</p>` : ""}
   </header>
   <main>
     <h2>Falhas do fonte neste SHA</h2>

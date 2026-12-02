@@ -5,6 +5,10 @@
   "description": "Auditoria independente do gate #326. Não altera o produto e não chama serviço real.",
   "scripts": {
     "test": "node --experimental-strip-types --import ./src/register-ts.mjs --test test/*.test.mjs",
-    "audit": "node --experimental-strip-types --import ./src/register-ts.mjs src/runner.mjs"
+    "audit": "node --experimental-strip-types --import ./src/register-ts.mjs src/runner.mjs",
+    "local": "node --experimental-strip-types --import ./src/register-ts.mjs src/runner.mjs --local-api http://127.0.0.1:3001 --ambiente local-isolado-postgres"
+  },
+  "devDependencies": {
+    "playwright": "^1.49.1"
   }
 }
