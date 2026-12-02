@@ -473,13 +473,19 @@ async function responder(api, team, rosters, ministry) {
     ? await callApi(api, `/rosters/assignments/${declineTarget.id}/decline`, { method: "POST", token: declineSession.token })
     : null;
   const sameDay = new Set(assignments.filter(item => item.serviceAt === declineTarget.serviceAt && (item.status === "PENDING" || item.status === "CONFIRMED")).map(item => item.personId));
-  const replacement = team.byFunction.teclado.map(person => person.id).find(id => id !== declineTarget.personId && !sameDay.has(id));
+  const candidates = team.byFunction.teclado.map(person => person.id).filter(id => id !== declineTarget.personId && !sameDay.has(id));
   const leader = await openSession(api, "louvor.sintetico@example.test", password);
-  const substituted = leader.token && replacement
-    ? await callApi(api, `/rosters/assignments/${declineTarget.id}/substitute`, {
-      method: "POST", token: leader.token, json: { personId: replacement },
-    })
-    : null;
+  let replacement = null;
+  let substituted = null;
+  for (const candidate of candidates) {
+    replacement = candidate;
+    substituted = leader.token
+      ? await callApi(api, `/rosters/assignments/${declineTarget.id}/substitute`, {
+        method: "POST", token: leader.token, json: { personId: candidate },
+      })
+      : null;
+    if (substituted?.status < 300) break;
+  }
   const reread = leader.token
     ? await callApi(api, `/rosters/by-ministry/${ministry}`, { token: leader.token })
     : null;

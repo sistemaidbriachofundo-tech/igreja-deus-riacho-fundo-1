@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { blockedLocal, check, judge, localSeedPassword } from "./http-local.mjs";
 import { personaDaRota, telaCaseId } from "./casos.mjs";
+import { runInscricaoCase } from "./inscricao-tela.mjs";
 import { scanRoutes } from "./rotas.mjs";
 
 const PAGES = [
@@ -15,7 +16,7 @@ const PAGES = [
   ["PLATFORM_ADMIN", "/app/acessos/", "Acessos"],
 ];
 
-export async function runLocalScreens({ webUrl, sessions, outDir, productRoot }) {
+export async function runLocalScreens({ webUrl, api, databaseUrl, sessions, outDir, productRoot }) {
   if (!webUrl) {
     const motivo = "WEB_LOCAL_AUSENTE";
     const detalhe = "A API local rodou sem o Next. Viewport e skeleton ficam para a captura nesta máquina quando o web subir.";
@@ -92,7 +93,7 @@ export async function runLocalScreens({ webUrl, sessions, outDir, productRoot })
         persistencia: true,
       });
     }
-    const exercised = await exerciseRoutes({ browser, webUrl, sessions, outDir, productRoot });
+    const exercised = await exerciseRoutes({ browser, webUrl, api, databaseUrl, sessions, outDir, productRoot });
     Object.assign(results, exercised.results);
     notes.push(...exercised.notes);
   } finally {
@@ -109,12 +110,19 @@ function tokenFor(persona, sessions) {
   return sessions[persona]?.token || "";
 }
 
-async function exerciseRoutes({ browser, webUrl, sessions, outDir, productRoot }) {
+async function exerciseRoutes({ browser, webUrl, api, databaseUrl, sessions, outDir, productRoot }) {
   if (!productRoot) return { results: {}, notes: ["produto não informado para as telas"] };
   const routes = scanRoutes(productRoot);
   const results = {};
   const notes = [];
   const password = localSeedPassword();
+  if (routes.some(route => route.rota === "/eventos/inscricao/")) {
+    const staffToken = sessions.SECRETARIA?.token || sessions.PLATFORM_ADMIN?.token || "";
+    results[telaCaseId("/eventos/inscricao/")] = await runInscricaoCase({
+      browser, webUrl, api, staffToken, databaseUrl, outDir,
+    });
+    notes.push(`${telaCaseId("/eventos/inscricao/")} ${results[telaCaseId("/eventos/inscricao/")].status}`);
+  }
   for (const width of [1440, 390]) {
     const buckets = new Map();
     for (const route of routes) {
@@ -129,6 +137,7 @@ async function exerciseRoutes({ browser, webUrl, sessions, outDir, productRoot }
       if (token) await context.addInitScript(value => window.sessionStorage.setItem("idbrf_demo_token", value), token);
       const page = await context.newPage();
       for (const route of list) {
+        if (route.rota === "/eventos/inscricao/") continue;
         const id = telaCaseId(route.rota);
         const outcome = await exerciseOne(page, webUrl, route.rota, width, password).catch(error => ({
           opened: false,
@@ -183,7 +192,10 @@ function mergeWidth(id, previous, outcome, width, persona, token) {
 
 async function exerciseOne(page, webUrl, route, width, password) {
   const target = new URL(route, webUrl).toString();
-  const response = await page.goto(target, { waitUntil: "domcontentloaded", timeout: 30000 }).catch(error => error);
+  let response = await page.goto(target, { waitUntil: "domcontentloaded", timeout: 30000 }).catch(error => error);
+  if (response instanceof Error) {
+    response = await page.goto(target, { waitUntil: "domcontentloaded", timeout: 30000 }).catch(error => error);
+  }
   await page.waitForFunction(() => (document.body?.innerText || "").trim().length > 80, { timeout: 12000 }).catch(() => {});
   const before = await page.locator("body").innerText().catch(() => "");
   const gate = /indisponível neste endereço/i.test(before) || (route.startsWith("/app") && /entre na sua conta/i.test(before));
@@ -224,12 +236,36 @@ async function exerciseOne(page, webUrl, route, width, password) {
   await page.goto(target, { waitUntil: "domcontentloaded", timeout: 30000 }).catch(() => {});
   await page.waitForFunction(() => (document.body?.innerText || "").trim().length > 80, { timeout: 12000 }).catch(() => {});
   const reread = await page.locator("body").innerText().catch(() => "");
-  const rereadOk = reread.trim().length > 40 && !/application error|internal server error/i.test(reread);
+  const broken = /application error|internal server error/i.test(`${before}\n${reread}`);
+  const rereadOk = reread.trim().length > 40 && !broken;
   const controlCount = await page.locator("button, input, select, textarea").count().catch(() => 0);
   const staticPage = !acted && controlCount === 0 && rereadOk;
   if (staticPage) notes.push("página sem controle; o texto permaneceu");
-  const opened = before.trim().length > 40 && !crash;
-  return { opened, acted: acted || staticPage, notes, gate, crash, rereadOk, mobileOk, staticPage };
+  const opened = (before.trim().length > 40 || reread.trim().length > 40) && !broken;
+  return { opened, acted: acted || staticPage, notes, gate, crash: broken, rereadOk, mobileOk, staticPage };
+}
+
+export async function retestPublicRoute({ browser, webUrl, route, outDir }) {
+  const id = telaCaseId(route);
+  let combined;
+  const password = localSeedPassword();
+  for (const width of [1440, 390]) {
+    const context = await browser.newContext({ viewport: { width, height: width < 700 ? 844 : 900 } });
+    const page = await context.newPage();
+    const outcome = await exerciseOne(page, webUrl, route, width, password).catch(error => ({
+      opened: false,
+      acted: false,
+      notes: [error instanceof Error ? error.message : String(error)],
+      gate: false,
+      crash: true,
+      rereadOk: false,
+      mobileOk: width !== 390,
+    }));
+    combined = mergeWidth(id, combined, outcome, width, "PORTAL", "");
+    await page.screenshot({ path: path.join(outDir, `${id.toLowerCase()}-${width}.png`) }).catch(() => {});
+    await context.close();
+  }
+  return combined;
 }
 
 async function actuate(page, width) {

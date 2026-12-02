@@ -298,9 +298,9 @@ async function louvor(api, actor, membro) {
     check("o membro não gera o mês", denied.status === 403, `HTTP ${denied.status}`),
   ];
   return judge("E2E-LOUVOR-CICLO", checks, {
-    obtido: "O ciclo disponível neste SHA gravou janeiro/2027 e negou a geração ao membro. A equipe completa por função fica para o SHA seguinte.",
+    obtido: "O ciclo gravou janeiro/2027 e negou a geração ao membro. A equipe completa por função está nos casos LOUVOR-JAN2027.",
     etapaApiBanco: PERSIST,
-    correcaoReteste: "Não tratar este PASS como a geração por função. Rodar os casos LOUVOR-JAN2027 no SHA de6280f.",
+    correcaoReteste: "Não tratar este PASS como a geração por função. Os casos LOUVOR-JAN2027 julgam a equipe completa.",
     persistencia: true,
   });
 }
@@ -416,17 +416,21 @@ export async function membroEscala(api, membro, leaders) {
     .filter(assignment => assignment.personId === personId)
     .map(assignment => ({ roster, assignment }))));
   let assigned = null;
+  let assignedRoster = null;
   if (owned.length === 0) {
-    const openRoster = rosters.find(item => String(item.serviceAt ?? "").startsWith("2027-01") && item.status !== "CLOSED"
+    assignedRoster = rosters.find(item => String(item.serviceAt ?? "").startsWith("2027-01") && item.status !== "CLOSED"
       && item.slots?.some(slot => !(slot.assignments ?? []).some(assignment => ["PENDING", "CONFIRMED"].includes(assignment.status))));
-    const slot = openRoster?.slots?.find(item => !(item.assignments ?? []).some(assignment => ["PENDING", "CONFIRMED"].includes(assignment.status)));
+    const slot = assignedRoster?.slots?.find(item => !(item.assignments ?? []).some(assignment => ["PENDING", "CONFIRMED"].includes(assignment.status)));
     assigned = slot
-      ? await callApi(api, `/rosters/slots/${slot.id}/assign`, { method: "POST", token: openRoster.leader.token, json: { personId } })
+      ? await callApi(api, `/rosters/slots/${slot.id}/assign`, { method: "POST", token: assignedRoster.leader.token, json: { personId } })
       : null;
   }
   const drafts = new Map();
   for (const item of owned) {
     if (item.roster.status === "DRAFT") drafts.set(item.roster.ministry, item.roster.leader);
+  }
+  if (assigned?.status < 300 && assignedRoster && assignedRoster.status !== "PUBLISHED") {
+    drafts.set(assignedRoster.ministry, assignedRoster.leader);
   }
   for (const [ministry, leader] of drafts) {
     await callApi(api, `/rosters/by-ministry/${ministry}/month/2027-01/publish`, { method: "POST", token: leader.token });

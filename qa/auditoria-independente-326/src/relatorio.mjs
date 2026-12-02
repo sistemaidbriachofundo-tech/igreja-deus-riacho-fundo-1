@@ -20,6 +20,24 @@ export function toCsv(cases) {
   return `${lines.join("\n")}\n`;
 }
 
+function externosSection(externos) {
+  const casos = externos?.casos ?? [];
+  if (!casos.length) {
+    return `<h2>Casos externos e publicados</h2><p>Sem leitura separada nesta geração. Esses casos não entram na contagem da matriz.</p>`;
+  }
+  const rows = casos.map(item => `
+    <tr>
+      <td><code>${escapeHtml(item.id)}</code></td>
+      <td>${escapeHtml(item.ambiente)}</td>
+      <td>${escapeHtml(item.status)}</td>
+      <td>${escapeHtml(item.esperado)}</td>
+      <td>${escapeHtml(item.obtido)}</td>
+    </tr>`).join("");
+  return `<h2>Casos externos e publicados</h2>
+    <p>${escapeHtml(externos.nota ?? "")} Esta seção não entra na contagem, na cobertura nem na aprovação da matriz. Nenhum item daqui é PASS funcional.</p>
+    <table><thead><tr><th>ID</th><th>Ambiente</th><th>Leitura</th><th>Esperado</th><th>Obtido</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+
 export function toHtml(report) {
   const summary = report.resumo;
   const rows = report.casos.map(item => `
@@ -86,14 +104,15 @@ export function toHtml(report) {
       <span>Aceite: não</span>
     </div>
     <p>${escapeHtml(summary.motivoAceite)}</p>
-    ${summary.louvorProximo ? `<p>Casos adicionais de Louvor em janeiro/2027, fora das 125 entradas: ${summary.louvorProximo.contagens.BLOCKED} bloqueados neste SHA. O reteste fica no commit seguinte.</p>` : ""}
+    ${summary.louvorProximo?.contagens?.BLOCKED ? `<p>Casos de Louvor em janeiro/2027 ainda bloqueados neste SHA: ${summary.louvorProximo.contagens.BLOCKED}.</p>` : "<p>Os oito casos de Louvor em janeiro/2027 entram na matriz quando a jornada local produz veredito.</p>"}
   </header>
   <main>
-    <h2>Falhas do fonte neste SHA</h2>
+    <h2>Falhas deste SHA</h2>
     <ul>${failRows || "<li>Nenhuma falha estrutural.</li>"}</ul>
     <p>Cobertura é (PASS + FAIL) / total. Casos bloqueados continuam no denominador e não entram na taxa de aprovação. A taxa de aprovação usa só o que foi de fato julgado no fonte.</p>
-    <h2>Coordenação com a integração</h2>
-    <p>O integrador da consolidação #332–#337 estava em execução quando esta matriz foi gerada. O SHA final publicado ainda não existe. O mesmo comando deve ser repetido nesse SHA, com <code>--compare-root</code> apontando para a árvore integrada. A comparação abaixo, quando presente, é só a PR #332 observada, não o pacote consolidado.</p>
+    <h2>Coordenação</h2>
+    <p>Reteste do SHA <code>671c1c9ca1342191e4e4e86c1f2285198625c6aa</code>, PR #344, sobre o único FAIL da auditoria no <code>de6280f</code>. A matriz local não aprova o preview, a API QA publicada nem o DEV autenticado.</p>
+    ${externosSection(report.externos)}
     ${report.delta ? `<h2>Diferença contra ${escapeHtml(report.compareLabel)} <code>${escapeHtml(report.compareSha)}</code></h2>
     <p>${report.delta.length} casos mudaram de status. O restante permaneceu igual. Esta diferença não promove o SHA comparado.</p>
     <table><thead><tr><th>Caso</th><th>Perfil</th><th>Este SHA</th><th>Comparado</th><th>Função</th></tr></thead><tbody>${deltaRows || "<tr><td colspan=\"5\">Nenhuma mudança de status.</td></tr>"}</tbody></table>` : ""}

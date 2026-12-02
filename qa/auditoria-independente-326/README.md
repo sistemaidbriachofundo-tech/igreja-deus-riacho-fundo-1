@@ -19,11 +19,13 @@ npm run local -- --product-root <checkout> --sha <sha> --database-url "$DATABASE
 
 O comando não desliga MFA, não usa o preview como aceite e não grava senha nem token no relatório.
 
-Para o SHA consolidado `de6280f`, com as oito jornadas de Louvor em janeiro/2027 e as telas no Chromium:
+Para o SHA `671c1c9`, com a expectativa corrigida da inscrição sem evento:
 
 ```bash
-npm run local -- --product-root <checkout-de6280f> --sha de6280f01953501bbd595862d92ef710beaa403c --database-url "$DATABASE_URL" --web-url http://127.0.0.1:3000
+npm run local -- --product-root <checkout-671c1c9> --sha 671c1c9ca1342191e4e4e86c1f2285198625c6aa --database-url "$DATABASE_URL" --web-url http://127.0.0.1:3000
 ```
+
+Os casos do preview, da API QA publicada e do DEV autenticado saem em `reports/casos-externos.json` e não entram na contagem da matriz.
 
 `DATABASE_URL` precisa apontar para Postgres em localhost. O script `src/subir-isolado.sh` sobe a API e o Next desse checkout sem seed de produção e sem provedor real de e-mail, WhatsApp ou pagamento. O relatório sai em `reports/relatorio.html` e `reports/relatorio.pdf`. Aceite publicado permanece falso.
 

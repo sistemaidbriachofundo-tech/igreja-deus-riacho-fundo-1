@@ -2,6 +2,10 @@ import { currentTotpCode } from "./totp.mjs";
 
 const secrets = new Map();
 
+export function rememberLocalTotp(email, secret) {
+  if (email && secret) secrets.set(email, secret);
+}
+
 export function localSeedPassword() {
   return process.env.QA_DEMO_PASSWORD?.trim() || "admin";
 }

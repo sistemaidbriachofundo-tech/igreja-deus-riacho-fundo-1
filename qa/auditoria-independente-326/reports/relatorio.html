@@ -27,26 +27,56 @@
     <h1>Auditoria independente do gate #326</h1>
     <p>Matriz do SHA indicado. PASS de jornada local exige afirmação funcional e releitura no Postgres descartável. PNG, HTTP 200 e o preview da Vercel não aprovam caso. Isto não é aceite de produto.</p>
     <div class="meta">
-      <span>SHA de6280f01953501bbd595862d92ef710beaa403c</span>
-      <span>Ambiente local-isolado-de6280f</span>
-      <span>PASS 134</span>
-      <span>FAIL 1</span>
+      <span>SHA 671c1c9ca1342191e4e4e86c1f2285198625c6aa</span>
+      <span>Ambiente local-isolado-postgres</span>
+      <span>PASS 135</span>
+      <span>FAIL 0</span>
       <span>BLOCKED 0</span>
       <span>NOT_RUN 0</span>
       <span>Cobertura 100.0%</span>
-      <span>Aprovação dos executados 99.3%</span>
+      <span>Aprovação dos executados 100.0%</span>
       <span>Aceite: não</span>
     </div>
     <p>Aceite não declarado. A execução local isolada não substitui o DEV publicado nem o preview.</p>
-    <p>Casos adicionais de Louvor em janeiro/2027, fora das 125 entradas: 0 bloqueados neste SHA. O reteste fica no commit seguinte.</p>
+    <p>Os oito casos de Louvor em janeiro/2027 entram na matriz quando a jornada local produz veredito.</p>
   </header>
   <main>
-    <h2>Falhas do fonte neste SHA</h2>
-    <ul>
-    <li><code>TELA-EVENTOS-INSCRICAO</code> P2 · PORTAL · /eventos/inscricao/ — A rota abre o título Inscrição em evento e permanece em Carregando evento, sem formulário, em 1440 e em 390. A captura está em reports/evidence/tela-eventos-inscricao-1440.png.</li></ul>
+    <h2>Falhas deste SHA</h2>
+    <ul><li>Nenhuma falha estrutural.</li></ul>
     <p>Cobertura é (PASS + FAIL) / total. Casos bloqueados continuam no denominador e não entram na taxa de aprovação. A taxa de aprovação usa só o que foi de fato julgado no fonte.</p>
-    <h2>Coordenação com a integração</h2>
-    <p>O integrador da consolidação #332–#337 estava em execução quando esta matriz foi gerada. O SHA final publicado ainda não existe. O mesmo comando deve ser repetido nesse SHA, com <code>--compare-root</code> apontando para a árvore integrada. A comparação abaixo, quando presente, é só a PR #332 observada, não o pacote consolidado.</p>
+    <h2>Coordenação</h2>
+    <p>Reteste do SHA <code>671c1c9ca1342191e4e4e86c1f2285198625c6aa</code>, PR #344, sobre o único FAIL da auditoria no <code>de6280f</code>. A matriz local não aprova o preview, a API QA publicada nem o DEV autenticado.</p>
+    <h2>Casos externos e publicados</h2>
+    <p>Leituras fora do Postgres e do Chromium locais. Não alteram o veredito dos 135 casos. Esta seção não entra na contagem, na cobertura nem na aprovação da matriz. Nenhum item daqui é PASS funcional.</p>
+    <table><thead><tr><th>ID</th><th>Ambiente</th><th>Leitura</th><th>Esperado</th><th>Obtido</th></tr></thead><tbody>
+    <tr>
+      <td><code>EXT-API-QA-PUBLICADA</code></td>
+      <td>API QA publicada</td>
+      <td>OBSERVADO</td>
+      <td>GET público /meta informa sourceSha de6280f01953501bbd595862d92ef710beaa403c, distinto do checkout local 671c1c9ca1342191e4e4e86c1f2285198625c6aa.</td>
+      <td>HTTP 200; sourceSha de6280f01953501bbd595862d92ef710beaa403c; stage non-production. Sem credencial e sem usar esta API na matriz local.</td>
+    </tr>
+    <tr>
+      <td><code>EXT-DEV-AUTENTICADO</code></td>
+      <td>DEV publicado</td>
+      <td>BLOQUEADO</td>
+      <td>Sessão autorizada no DEV, com SSO e MFA ligados.</td>
+      <td>Não executado. Nenhuma credencial foi usada e o SSO não foi desligado. O ambiente local não substitui o DEV autenticado.</td>
+    </tr>
+    <tr>
+      <td><code>EXT-PREVIEW-VERCEL</code></td>
+      <td>Vercel Preview</td>
+      <td>BLOQUEADO</td>
+      <td>Comparar /404 e /eventos/inscricao/ no build dpl_Fg3KnDXc6MSyo3F2hjh2qUPa3sw4 sem tratar HTTP 200 como aprovação.</td>
+      <td>O hostname derivado de dpl_Fg3KnDXc6MSyo3F2hjh2qUPa3sw4 respondeu DEPLOYMENT_NOT_FOUND. O preview anterior id-riacho1-web-g0p4hrr2d devolveu 302 para o SSO da Vercel. Nenhum login foi feito e o corpo da página não foi lido.</td>
+    </tr>
+    <tr>
+      <td><code>EXT-BUILD-404-LOCAL</code></td>
+      <td>next build local</td>
+      <td>DIVERGENTE</td>
+      <td>O next build local deste SHA falha no prerender de /404 com Html fora de _document, como relatado na PR #344.</td>
+      <td>npm run build -w @idbrf/web saiu 0 nas duas tentativas: sem VERCEL e com VERCEL=1 mais NEXT_PUBLIC_BASE_PATH vazio. out/404.html foi gerado, traz Página não encontrada e não traz a tag Html de _document. O erro descrito na PR #344 não se reproduziu nesta máquina.</td>
+    </tr></tbody></table>
     
     <h2>Matriz por perfil, rota e função</h2>
     <div class="filters">
@@ -269,9 +299,9 @@
       <td>PASS</td>
       <td>P0</td>
       <td>Gerar, publicar e receber aceite da escala</td>
-      <td>O ciclo disponível neste SHA gravou janeiro/2027 e negou a geração ao membro. A equipe completa por função fica para o SHA seguinte.</td>
+      <td>O ciclo gravou janeiro/2027 e negou a geração ao membro. A equipe completa por função está nos casos LOUVOR-JAN2027.</td>
       <td>API local em 127.0.0.1 e Postgres descartável auditoria326. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado.</td>
-      <td>Não tratar este PASS como a geração por função. Rodar os casos LOUVOR-JAN2027 no SHA de6280f.</td>
+      <td>Não tratar este PASS como a geração por função. Os casos LOUVOR-JAN2027 julgam a equipe completa.</td>
     </tr>
     <tr data-status="PASS" data-persona="MEMBRO" data-severity="P0">
       <td><code>E2E-MEMBRO-ESCALA</code></td>
@@ -584,6 +614,102 @@
       <td>O bloco de pendências usa ministryId</td>
       <td>leitura de fonte; banco não consultado</td>
       <td>A PR #332 recorta o agregado. Repetir no SHA consolidado, com massa sintética.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="LIDER_LOUVOR" data-severity="P0">
+      <td><code>LOUVOR-JAN2027-EXPORT</code></td>
+      <td>LIDER_LOUVOR</td>
+      <td><code>/app/servir/louvor/</code></td>
+      <td>A escala do mês sai em PDF e em planilha</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>A escala do mês sai em PDF e em planilha</td>
+      <td>PDF pela API e planilha pela função da tela, com a mesa aberta no navegador.</td>
+      <td>API local em 127.0.0.1 e Postgres descartável. A releitura do banco confirma a escala. MFA permaneceu ligado. Nenhum e-mail, WhatsApp ou pagamento saiu da máquina. Cultos previstos 14; gravados 14; banco 14.</td>
+      <td>Repetir a geração de janeiro/2027 no mesmo SHA com a massa sintética.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="LIDER_LOUVOR" data-severity="P0">
+      <td><code>LOUVOR-JAN2027-FUNCOES</code></td>
+      <td>LIDER_LOUVOR</td>
+      <td><code>/app/servir/louvor/</code></td>
+      <td>Cada culto de janeiro/2027 recebe a equipe completa por função configurada</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>Cada culto de janeiro/2027 recebe a equipe completa por função configurada</td>
+      <td>Janeiro/2027 saiu com a equipe completa por função, no banco e na prévia da tela.</td>
+      <td>API local em 127.0.0.1 e Postgres descartável. A releitura do banco confirma a escala. MFA permaneceu ligado. Nenhum e-mail, WhatsApp ou pagamento saiu da máquina. Cultos previstos 14; gravados 14; banco 14.</td>
+      <td>Repetir a geração de janeiro/2027 no mesmo SHA com a massa sintética.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="LIDER_LOUVOR" data-severity="P0">
+      <td><code>LOUVOR-JAN2027-HABILITADOS</code></td>
+      <td>LIDER_LOUVOR</td>
+      <td><code>/app/servir/louvor/</code></td>
+      <td>Só entra candidato explicitamente habilitado para a função</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>Só entra candidato explicitamente habilitado para a função</td>
+      <td>A habilitação foi explícita e a pessoa sem função não entrou em vaga nenhuma.</td>
+      <td>API local em 127.0.0.1 e Postgres descartável. A releitura do banco confirma a escala. MFA permaneceu ligado. Nenhum e-mail, WhatsApp ou pagamento saiu da máquina. Cultos previstos 14; gravados 14; banco 14.</td>
+      <td>Repetir a geração de janeiro/2027 no mesmo SHA com a massa sintética.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="LIDER_LOUVOR" data-severity="P0">
+      <td><code>LOUVOR-JAN2027-MULTIFUNCAO</code></td>
+      <td>LIDER_LOUVOR</td>
+      <td><code>/app/servir/louvor/</code></td>
+      <td>Pessoa com mais de uma função não se repete no mesmo culto</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>Pessoa com mais de uma função não se repete no mesmo culto</td>
+      <td>A pessoa habilitada em ministro e guitarra não ocupou as duas vagas no mesmo culto.</td>
+      <td>API local em 127.0.0.1 e Postgres descartável. A releitura do banco confirma a escala. MFA permaneceu ligado. Nenhum e-mail, WhatsApp ou pagamento saiu da máquina. Cultos previstos 14; gravados 14; banco 14.</td>
+      <td>Repetir a geração de janeiro/2027 no mesmo SHA com a massa sintética.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="LIDER_LOUVOR" data-severity="P0">
+      <td><code>LOUVOR-JAN2027-RBAC</code></td>
+      <td>LIDER_LOUVOR</td>
+      <td><code>/app/servir/louvor/</code></td>
+      <td>Membro e convidado não geram a escala do Louvor</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>Membro e convidado não geram a escala do Louvor</td>
+      <td>Membro e convidado receberam 403 na geração. A escala do líder permaneceu.</td>
+      <td>API local em 127.0.0.1 e Postgres descartável. A releitura do banco confirma a escala. MFA permaneceu ligado. Nenhum e-mail, WhatsApp ou pagamento saiu da máquina. Cultos previstos 14; gravados 14; banco 14.</td>
+      <td>Repetir a geração de janeiro/2027 no mesmo SHA com a massa sintética.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="LIDER_LOUVOR" data-severity="P0">
+      <td><code>LOUVOR-JAN2027-RESPOSTA</code></td>
+      <td>LIDER_LOUVOR</td>
+      <td><code>/app/servir/louvor/</code></td>
+      <td>Confirmação, recusa e substituição são individuais e persistem</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>Confirmação, recusa e substituição são individuais e persistem</td>
+      <td>Confirmação, recusa e substituição foram individuais e continuaram no banco.</td>
+      <td>API local em 127.0.0.1 e Postgres descartável. A releitura do banco confirma a escala. MFA permaneceu ligado. Nenhum e-mail, WhatsApp ou pagamento saiu da máquina. Cultos previstos 14; gravados 14; banco 14.</td>
+      <td>Repetir a geração de janeiro/2027 no mesmo SHA com a massa sintética.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="LIDER_LOUVOR" data-severity="P0">
+      <td><code>LOUVOR-JAN2027-SEM-MINISTRO</code></td>
+      <td>LIDER_LOUVOR</td>
+      <td><code>/app/servir/louvor/</code></td>
+      <td>A geração não depende de o ministro montar a equipe</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>A geração não depende de o ministro montar a equipe</td>
+      <td>A geração automática do líder preencheu as funções. O ministro não precisou montar a equipe.</td>
+      <td>API local em 127.0.0.1 e Postgres descartável. A releitura do banco confirma a escala. MFA permaneceu ligado. Nenhum e-mail, WhatsApp ou pagamento saiu da máquina. Cultos previstos 14; gravados 14; banco 14.</td>
+      <td>Repetir a geração de janeiro/2027 no mesmo SHA com a massa sintética.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="LIDER_LOUVOR" data-severity="P0">
+      <td><code>LOUVOR-JAN2027-VAGA-ABERTA</code></td>
+      <td>LIDER_LOUVOR</td>
+      <td><code>/app/servir/louvor/</code></td>
+      <td>A vaga fica aberta quando não há candidato habilitado</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>A vaga fica aberta quando não há candidato habilitado</td>
+      <td>A bateria ficou aberta quando não havia candidato habilitado, sem usar outra função.</td>
+      <td>API local em 127.0.0.1 e Postgres descartável. A releitura do banco confirma a escala. MFA permaneceu ligado. Nenhum e-mail, WhatsApp ou pagamento saiu da máquina. Cultos previstos 14; gravados 14; banco 14.</td>
+      <td>Repetir a geração de janeiro/2027 no mesmo SHA com a massa sintética.</td>
     </tr>
     <tr data-status="PASS" data-persona="PLATFORM_ADMIN" data-severity="P0">
       <td><code>MENU-ADMIN</code></td>
@@ -1013,7 +1139,7 @@
       <td>PASS</td>
       <td>P2</td>
       <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
-      <td>Tela TELA-A-IGREJA exercitada em 1440 e 390. botão Reproduzir Quinta do Encontro - 19/11/26; botão →; o estado visível mudou</td>
+      <td>Tela TELA-A-IGREJA exercitada em 1440 e 390. botão Reproduzir Quinta do Encontro - 19/11/26; botão Culto Santa Ceia Manhã - 08/11/26; o estado visível mudou</td>
       <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
       <td>Repetir o mesmo controle nas duas larguras.</td>
     </tr>
@@ -1421,7 +1547,7 @@
       <td>PASS</td>
       <td>P1</td>
       <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
-      <td>Tela TELA-APP-SERVIR-LOUVOR exercitada em 1440 e 390. botão Recolher a barra lateral; botão Ministérios; o estado visível mudou</td>
+      <td>Tela TELA-APP-SERVIR-LOUVOR exercitada em 1440 e 390. campo text; campo text; botão Recolher a barra lateral</td>
       <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
       <td>Repetir o mesmo controle nas duas larguras.</td>
     </tr>
@@ -1497,17 +1623,17 @@
       <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
       <td>Repetir o mesmo controle nas duas larguras.</td>
     </tr>
-    <tr data-status="FAIL" data-persona="PORTAL" data-severity="P2">
+    <tr data-status="PASS" data-persona="PORTAL" data-severity="P2">
       <td><code>TELA-EVENTOS-INSCRICAO</code></td>
       <td>PORTAL</td>
       <td><code>/eventos/inscricao/</code></td>
-      <td>Exercitar botões, formulários, filtros e persistência (4 controles lidos no fonte próximo)</td>
-      <td>FAIL</td>
+      <td>Abrir a inscrição sem evento, com slug inválido, com consulta lenta e com slug válido</td>
+      <td>PASS</td>
       <td>P2</td>
-      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
-      <td>A rota abre o título Inscrição em evento e permanece em Carregando evento, sem formulário, em 1440 e em 390. A captura está em reports/evidence/tela-eventos-inscricao-1440.png.</td>
-      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
-      <td>Repetir o mesmo controle nas duas larguras.</td>
+      <td>Sem o parâmetro evento, a página mostra na hora um estado útil com Voltar à agenda e não abre formulário. Slug inválido não consulta a API e não abre formulário. Consulta lenta mostra o tempo esgotado, e Tentar novamente troca o estado. Slug válido carrega o evento; a conta de convidado volta para ele, confirma a inscrição gratuita e vê o QR, sem intenção de pagamento.</td>
+      <td>Sem slug e com slug inválido, 1440 e 390 mostram Voltar à agenda, sem formulário e sem Carregando evento. A consulta lenta mostrou o tempo esgotado e a nova tentativa trocou o estado. O convidado sintético voltou ao evento, confirmou a inscrição gratuita, viu o QR, e o Postgres releu CONFIRMED sem intenção de pagamento.</td>
+      <td>Chromium local, API em 127.0.0.1 e releitura de event_registrations e event_payment_intents no Postgres descartável. A captura não é o veredito.</td>
+      <td>Repetir sem slug, slug inválido, consulta lenta e slug válido nas duas larguras.</td>
     </tr>
     <tr data-status="PASS" data-persona="PORTAL" data-severity="P2">
       <td><code>TELA-LOGIN</code></td>
@@ -1529,7 +1655,7 @@
       <td>PASS</td>
       <td>P2</td>
       <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
-      <td>Tela TELA-QUEM-SOMOS exercitada em 1440 e 390. botão Reproduzir Quinta do Encontro - 19/11/26; botão →; o estado visível mudou</td>
+      <td>Tela TELA-QUEM-SOMOS exercitada em 1440 e 390. botão Reproduzir Quinta do Encontro - 19/11/26; botão Culto Santa Ceia Manhã - 08/11/26; o estado visível mudou</td>
       <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
       <td>Repetir o mesmo controle nas duas larguras.</td>
     </tr>
@@ -1580,102 +1706,6 @@
       <td>Tela TELA-VALIDAR-CARTEIRINHA exercitada em 1440 e 390. botão Open Next.js Dev Tools</td>
       <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
       <td>Repetir o mesmo controle nas duas larguras.</td>
-    </tr>
-    <tr data-status="PASS" data-persona="LIDER_LOUVOR" data-severity="P0">
-      <td><code>LOUVOR-JAN2027-FUNCOES</code></td>
-      <td>LIDER_LOUVOR</td>
-      <td><code>/app/servir/louvor/</code></td>
-      <td>Cada culto de janeiro/2027 recebe a equipe completa por função configurada</td>
-      <td>PASS</td>
-      <td>P0</td>
-      <td>Cada culto de janeiro/2027 recebe a equipe completa por função configurada</td>
-      <td>Janeiro/2027 saiu com a equipe completa por função, no banco e na prévia da tela.</td>
-      <td>API local em 127.0.0.1 e Postgres descartável. A releitura do banco confirma a escala. MFA permaneceu ligado. Nenhum e-mail, WhatsApp ou pagamento saiu da máquina. Cultos previstos 14; gravados 14; banco 14.</td>
-      <td>Repetir a geração de janeiro/2027 no mesmo SHA com a massa sintética.</td>
-    </tr>
-    <tr data-status="PASS" data-persona="LIDER_LOUVOR" data-severity="P0">
-      <td><code>LOUVOR-JAN2027-HABILITADOS</code></td>
-      <td>LIDER_LOUVOR</td>
-      <td><code>/app/servir/louvor/</code></td>
-      <td>Só entra candidato explicitamente habilitado para a função</td>
-      <td>PASS</td>
-      <td>P0</td>
-      <td>Só entra candidato explicitamente habilitado para a função</td>
-      <td>A habilitação foi explícita e a pessoa sem função não entrou em vaga nenhuma.</td>
-      <td>API local em 127.0.0.1 e Postgres descartável. A releitura do banco confirma a escala. MFA permaneceu ligado. Nenhum e-mail, WhatsApp ou pagamento saiu da máquina. Cultos previstos 14; gravados 14; banco 14.</td>
-      <td>Repetir a geração de janeiro/2027 no mesmo SHA com a massa sintética.</td>
-    </tr>
-    <tr data-status="PASS" data-persona="LIDER_LOUVOR" data-severity="P0">
-      <td><code>LOUVOR-JAN2027-VAGA-ABERTA</code></td>
-      <td>LIDER_LOUVOR</td>
-      <td><code>/app/servir/louvor/</code></td>
-      <td>A vaga fica aberta quando não há candidato habilitado</td>
-      <td>PASS</td>
-      <td>P0</td>
-      <td>A vaga fica aberta quando não há candidato habilitado</td>
-      <td>A bateria ficou aberta quando não havia candidato habilitado, sem usar outra função.</td>
-      <td>API local em 127.0.0.1 e Postgres descartável. A releitura do banco confirma a escala. MFA permaneceu ligado. Nenhum e-mail, WhatsApp ou pagamento saiu da máquina. Cultos previstos 14; gravados 14; banco 14.</td>
-      <td>Repetir a geração de janeiro/2027 no mesmo SHA com a massa sintética.</td>
-    </tr>
-    <tr data-status="PASS" data-persona="LIDER_LOUVOR" data-severity="P0">
-      <td><code>LOUVOR-JAN2027-MULTIFUNCAO</code></td>
-      <td>LIDER_LOUVOR</td>
-      <td><code>/app/servir/louvor/</code></td>
-      <td>Pessoa com mais de uma função não se repete no mesmo culto</td>
-      <td>PASS</td>
-      <td>P0</td>
-      <td>Pessoa com mais de uma função não se repete no mesmo culto</td>
-      <td>A pessoa habilitada em ministro e guitarra não ocupou as duas vagas no mesmo culto.</td>
-      <td>API local em 127.0.0.1 e Postgres descartável. A releitura do banco confirma a escala. MFA permaneceu ligado. Nenhum e-mail, WhatsApp ou pagamento saiu da máquina. Cultos previstos 14; gravados 14; banco 14.</td>
-      <td>Repetir a geração de janeiro/2027 no mesmo SHA com a massa sintética.</td>
-    </tr>
-    <tr data-status="PASS" data-persona="LIDER_LOUVOR" data-severity="P0">
-      <td><code>LOUVOR-JAN2027-RESPOSTA</code></td>
-      <td>LIDER_LOUVOR</td>
-      <td><code>/app/servir/louvor/</code></td>
-      <td>Confirmação, recusa e substituição são individuais e persistem</td>
-      <td>PASS</td>
-      <td>P0</td>
-      <td>Confirmação, recusa e substituição são individuais e persistem</td>
-      <td>Confirmação, recusa e substituição foram individuais e continuaram no banco.</td>
-      <td>API local em 127.0.0.1 e Postgres descartável. A releitura do banco confirma a escala. MFA permaneceu ligado. Nenhum e-mail, WhatsApp ou pagamento saiu da máquina. Cultos previstos 14; gravados 14; banco 14.</td>
-      <td>Repetir a geração de janeiro/2027 no mesmo SHA com a massa sintética.</td>
-    </tr>
-    <tr data-status="PASS" data-persona="LIDER_LOUVOR" data-severity="P0">
-      <td><code>LOUVOR-JAN2027-SEM-MINISTRO</code></td>
-      <td>LIDER_LOUVOR</td>
-      <td><code>/app/servir/louvor/</code></td>
-      <td>A geração não depende de o ministro montar a equipe</td>
-      <td>PASS</td>
-      <td>P0</td>
-      <td>A geração não depende de o ministro montar a equipe</td>
-      <td>A geração automática do líder preencheu as funções. O ministro não precisou montar a equipe.</td>
-      <td>API local em 127.0.0.1 e Postgres descartável. A releitura do banco confirma a escala. MFA permaneceu ligado. Nenhum e-mail, WhatsApp ou pagamento saiu da máquina. Cultos previstos 14; gravados 14; banco 14.</td>
-      <td>Repetir a geração de janeiro/2027 no mesmo SHA com a massa sintética.</td>
-    </tr>
-    <tr data-status="PASS" data-persona="LIDER_LOUVOR" data-severity="P0">
-      <td><code>LOUVOR-JAN2027-EXPORT</code></td>
-      <td>LIDER_LOUVOR</td>
-      <td><code>/app/servir/louvor/</code></td>
-      <td>A escala do mês sai em PDF e em planilha</td>
-      <td>PASS</td>
-      <td>P0</td>
-      <td>A escala do mês sai em PDF e em planilha</td>
-      <td>PDF pela API e planilha pela função da tela, com a mesa aberta no navegador.</td>
-      <td>API local em 127.0.0.1 e Postgres descartável. A releitura do banco confirma a escala. MFA permaneceu ligado. Nenhum e-mail, WhatsApp ou pagamento saiu da máquina. Cultos previstos 14; gravados 14; banco 14.</td>
-      <td>Repetir a geração de janeiro/2027 no mesmo SHA com a massa sintética.</td>
-    </tr>
-    <tr data-status="PASS" data-persona="LIDER_LOUVOR" data-severity="P0">
-      <td><code>LOUVOR-JAN2027-RBAC</code></td>
-      <td>LIDER_LOUVOR</td>
-      <td><code>/app/servir/louvor/</code></td>
-      <td>Membro e convidado não geram a escala do Louvor</td>
-      <td>PASS</td>
-      <td>P0</td>
-      <td>Membro e convidado não geram a escala do Louvor</td>
-      <td>Membro e convidado receberam 403 na geração. A escala do líder permaneceu.</td>
-      <td>API local em 127.0.0.1 e Postgres descartável. A releitura do banco confirma a escala. MFA permaneceu ligado. Nenhum e-mail, WhatsApp ou pagamento saiu da máquina. Cultos previstos 14; gravados 14; banco 14.</td>
-      <td>Repetir a geração de janeiro/2027 no mesmo SHA com a massa sintética.</td>
     </tr></tbody>
     </table>
   </main>
