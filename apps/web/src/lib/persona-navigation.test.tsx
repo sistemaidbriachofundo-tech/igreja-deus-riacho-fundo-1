@@ -422,7 +422,7 @@ describe("convidado e escopo do menu ministerial", () => {
       </AppShell>,
     );
     expect(html).toContain('data-guest-redirect="true"');
-    expect(html).toContain('href="/app/convidado/"');
+    expect(hrefs(html)).toContain("/app/convidado/");
     expect(html).not.toContain("PAINEL-ADMIN");
     expect(html).not.toContain("Seu perfil não tem acesso a esta página");
     expect(html).not.toContain("/app/secretaria/");
@@ -445,8 +445,11 @@ describe("convidado e escopo do menu ministerial", () => {
     );
     expect(html).toContain('data-guest-home="true"');
     expect(html).toContain("Seu acesso fica na sua inscrição");
-    expect(html).toContain('href="/eventos/inscricao/"');
-    expect(html).toContain('href="/app/minha-conta/"');
+    expect(hrefs(html)).toEqual(expect.arrayContaining([
+      "/#agenda",
+      "/eventos/inscricao/",
+      "/app/minha-conta/",
+    ]));
     expect(html).not.toContain('data-guest-redirect="true"');
     expect(html).not.toContain("/app/secretaria/");
     expect(html).not.toContain("/app/tesouraria/");
