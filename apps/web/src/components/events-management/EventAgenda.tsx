@@ -1,8 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   WEEKDAYS,
+  agendaSearch,
   buildMonthGrid,
   eventStatusLabel,
   eventDayKey,
@@ -10,6 +11,8 @@ import {
   formatAgendaWhen,
   initialMonth,
   monthTitle,
+  readAgendaMonth,
+  resolveAgendaMonth,
   shiftMonth,
   type AgendaItem,
 } from "./calendar";
@@ -24,18 +27,45 @@ export function EventAgenda({
   events,
   selectedId,
   onChoose,
+  today,
 }: {
   events: AgendaItem[];
   selectedId: string;
   onChoose: (id: string) => void;
+  today?: Date;
 }) {
   const [mode, setMode] = useState<Mode>("lista");
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("");
-  const [month, setMonth] = useState(() => initialMonth(events));
+  const [month, setMonth] = useState(() => initialMonth(events, today));
   const [allMonths, setAllMonths] = useState(false);
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
   const [showAllCalendar, setShowAllCalendar] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const stored = readAgendaMonth(window.location.search);
+    const resolved = resolveAgendaMonth(events, stored, today ?? new Date());
+    setMonth(resolved.month);
+    setAllMonths(resolved.allMonths);
+  }, [events, today]);
+
+  function remember(next: string | "all") {
+    if (typeof window === "undefined") return;
+    const search = agendaSearch(window.location.search, next);
+    window.history.replaceState(window.history.state, "", `${window.location.pathname}${search}${window.location.hash}`);
+  }
+
+  function moveMonth(delta: number) {
+    setMonth(current => {
+      const next = shiftMonth(current, delta);
+      remember(next);
+      return next;
+    });
+    setAllMonths(false);
+    setSelectedDay(null);
+    setShowAllCalendar(false);
+  }
   const monthFilter = mode === "lista" && allMonths ? undefined : month;
   const visible = useMemo(
     () => filterAgenda(events, { query, status, month: monthFilter }),
@@ -52,11 +82,11 @@ export function EventAgenda({
     <div className={s.agenda}>
       <div className={s.calendarControls}>
         {monthFilter && <div className={s.monthNav} role="group" aria-label="Mês da agenda">
-          <button type="button" className={ui.workspaceQuiet} aria-label="Mês anterior" onClick={() => { setMonth(current => shiftMonth(current, -1)); setSelectedDay(null); setShowAllCalendar(false); }}>
+          <button type="button" className={ui.workspaceQuiet} aria-label="Mês anterior" onClick={() => moveMonth(-1)}>
             <span className={s.previousArrow}><UIIcon name="chevron" size={19} /></span>
           </button>
           <strong aria-live="polite">{monthTitle(month)}</strong>
-          <button type="button" className={ui.workspaceQuiet} aria-label="Próximo mês" onClick={() => { setMonth(current => shiftMonth(current, 1)); setSelectedDay(null); setShowAllCalendar(false); }}>
+          <button type="button" className={ui.workspaceQuiet} aria-label="Próximo mês" onClick={() => moveMonth(1)}>
             <UIIcon name="chevron" size={19} />
           </button>
         </div>}
@@ -85,7 +115,11 @@ export function EventAgenda({
       </div>
       {mode === "lista" && (
         <label className={s.checkline}>
-          <input type="checkbox" checked={allMonths} onChange={(event) => setAllMonths(event.target.checked)} />
+          <input type="checkbox" checked={allMonths} onChange={(event) => {
+            const checked = event.target.checked;
+            setAllMonths(checked);
+            remember(checked ? "all" : month);
+          }} />
           <span>Mostrar todos os meses</span>
         </label>
       )}

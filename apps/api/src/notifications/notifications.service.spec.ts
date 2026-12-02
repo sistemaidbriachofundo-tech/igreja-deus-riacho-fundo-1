@@ -20,12 +20,13 @@ describe("NotificationsService", () => {
         assignments: [{ status: "CONFIRMED" }],
       },
     }]) };
-    const ledger = { findMany: jest.fn() };
+    const ledger = { findMany: jest.fn().mockResolvedValue([]) };
+    const birthdayNotice = { findMany: jest.fn().mockResolvedValue([]) };
     const admissionProtocol = { findMany: jest.fn().mockResolvedValue([]) };
     const auditLog = { findMany: jest.fn().mockResolvedValue([]) };
-    const db = { workspaceNotificationRead: seen, ministry: ministries, rosterAssignment: assignments, ledgerEntry: ledger, admissionProtocol, auditLog };
+    const db = { workspaceNotificationRead: seen, ministry: ministries, rosterAssignment: assignments, ledgerEntry: ledger, admissionProtocol, auditLog, birthdayNotice };
     return { service: new NotificationsService(db as never, { getPilotChurch: async () => scope } as never, roster as never, groups as never),
-      seen, roster, ministries, ledger, assignments, admissionProtocol, readAt };
+      seen, roster, ministries, ledger, assignments, admissionProtocol, readAt, birthdayNotice };
   }
 
   it("opens the volunteer's exact assignment and uses account-scoped read receipts", async () => {
@@ -80,5 +81,43 @@ describe("NotificationsService", () => {
       expect.objectContaining({ href: "/app/pastoral/despesas/?despesa=expense-1" }),
       expect.objectContaining({ href: "/app/pastoral/admissoes/?protocolo=admission-1" }),
     ]));
+  });
+
+  it("entrega o aniversário só ao destinatário e abre a página do papel", async () => {
+    const { service, birthdayNotice, seen } = fixture();
+    const now = new Date("2026-12-02T15:00:00.000Z");
+    birthdayNotice.findMany.mockImplementation(async ({ where }: { where: { recipientPersonId?: string } }) =>
+      where.recipientPersonId === "me" ? [{ id: "n1", createdAt: now }] : []);
+    const pastor = { ...volunteer, grants: [{ ...scope, roleCode: "PASTOR" }] };
+    const secretary = { ...volunteer, grants: [{ ...scope, roleCode: "SECRETARIA" }] };
+    const leader = { ...volunteer, grants: [{ ...scope, roleCode: "LIDER_MINISTERIO", ministryId: "atmosfera" }] };
+
+    const pastoral = await service.list(pastor, now);
+    expect(pastoral.items).toEqual(expect.arrayContaining([expect.objectContaining({
+      id: "birthday:n1", category: "Aniversariantes", href: "/app/pastoral/aniversariantes/", readAt: null,
+    })]));
+    expect(pastoral.unread).toBe(pastoral.items.filter(item => !item.readAt).length);
+    expect(birthdayNotice.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({
+        churchId: scope.churchId, recipientPersonId: "me", occasionDate: new Date("2026-12-02T00:00:00.000Z"),
+      }),
+    }));
+
+    expect((await service.list(secretary, now)).items).toEqual(expect.arrayContaining([
+      expect.objectContaining({ href: "/app/secretaria/aniversariantes/", detail: "Na congregação" }),
+    ]));
+    expect((await service.list(leader, now)).items).toEqual(expect.arrayContaining([
+      expect.objectContaining({ href: "/app/servir/aniversariantes/", detail: "Na sua equipe, grupo ou acompanhamento" }),
+    ]));
+
+    const other = await service.list({ ...volunteer, personId: "outra", userId: "user-outra" }, now);
+    expect(other.items.some(item => item.category === "Aniversariantes")).toBe(false);
+    const missingPerson = await service.list({ ...volunteer, personId: "" }, now);
+    expect(missingPerson.items.some(item => item.category === "Aniversariantes")).toBe(false);
+
+    expect(await service.markRead(pastor, ["birthday:n1", "birthday:de-outra-pessoa"])).toEqual({ marked: 1 });
+    expect(seen.createMany).toHaveBeenCalledWith({ skipDuplicates: true, data: [{
+      userId: pastor.userId, churchId: scope.churchId, noticeId: "birthday:n1",
+    }] });
   });
 });

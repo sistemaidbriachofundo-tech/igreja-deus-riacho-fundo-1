@@ -20,6 +20,12 @@ const DAY = 86_400_000;
 const HOUR = 3_600_000;
 // A periodic run can land at either end of the hosting platform's 15-minute window.
 const REMINDER_GRACE = 30 * 60_000;
+
+/** Uma vez, de 24 h antes até o culto. A simulação não depende da janela de 30 min do cron. */
+export function scaleReminderDue(serviceAt: Date, now: Date): boolean {
+  const at = +serviceAt;
+  return at > +now && at - DAY <= +now;
+}
 const PUSH_HOSTS = new Set(["fcm.googleapis.com", "updates.push.services.mozilla.com", "web.push.apple.com"]);
 
 @Injectable()
@@ -207,7 +213,7 @@ export class RosterNoticesService {
         notices.push({ id: ["published", assignment.id, personId].join(":"), churchId, personId, kind: "published",
           title: "Você tem uma nova escala", body: "Consulte sua escala e responda pelo portal.", path: PORTAL });
         const serviceAt = +assignment.slot.roster.serviceAt;
-        if (assignment.status === "CONFIRMED" && serviceAt - DAY <= +now && serviceAt - DAY > +now - REMINDER_GRACE) {
+        if (assignment.status === "CONFIRMED" && scaleReminderDue(assignment.slot.roster.serviceAt, now)) {
           notices.push({ id: ["reminder", assignment.id, serviceAt, personId].join(":"), churchId, personId, kind: "reminder",
             title: "Lembrete da sua escala", body: "Seu culto está próximo. Consulte os detalhes no portal.", path: PORTAL });
         }
