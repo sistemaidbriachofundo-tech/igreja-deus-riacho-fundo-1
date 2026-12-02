@@ -412,7 +412,12 @@ export function ministrySubmenu(
   return [...catalog, ...dynamic];
 }
 
-export type AppDestination = "/app/" | "/app/operacao/" | "/app/site/" | "/app/servir/meu-espaco/";
+export type AppDestination =
+  | "/app/"
+  | "/app/operacao/"
+  | "/app/site/"
+  | "/app/servir/meu-espaco/"
+  | "/app/convidado/";
 
 const ADMIN_SHELL_ROLES = [
   "PLATFORM_ADMIN",
@@ -431,6 +436,40 @@ export function isMemberOnly(roles: readonly string[]): boolean {
   return roles.includes("MEMBRO") && !roles.some(role => (ADMIN_SHELL_ROLES as readonly string[]).includes(role));
 }
 
+/** Conta autenticada sem nenhum papel interno. Não herda a mesa administrativa. */
+export function isGuestAccount(roles: readonly string[]): boolean {
+  return !roles.some(role => (BUILTIN_ROLES as readonly string[]).includes(role));
+}
+
+const STAFF_MENU_ROLES = ["SECRETARIA", "PASTOR", "PLATFORM_ADMIN"] as const;
+
+/**
+ * Atalhos de escala no menu do líder.
+ * `null` mantém Louvor e Atmosfera. Um conjunto restringe ao que a API
+ * devolveu para essa conta, para o líder de Atmosfera não ver o atalho de Louvor.
+ * Antes da lista carregar, um grant já limitado a um ministério não mostra o outro.
+ */
+export function leaderServingKeys(
+  roles: readonly string[],
+  grants: readonly { roleCode: string; ministryId?: string | null }[],
+  ministries: readonly { slug: string }[] | null,
+): ReadonlySet<"escalas" | "atmosfera"> | null {
+  if (roles.some(role => (STAFF_MENU_ROLES as readonly string[]).includes(role))) return null;
+  if (!roles.includes("LIDER_MINISTERIO")) return null;
+  if (ministries) {
+    const keys = new Set<"escalas" | "atmosfera">();
+    for (const item of ministries) {
+      if (item.slug === "atmosfera") keys.add("atmosfera");
+      if (item.slug === "louvor" || item.slug === "louvor-demo") keys.add("escalas");
+    }
+    return keys;
+  }
+  const leaderGrants = grants.filter(grant => grant.roleCode === "LIDER_MINISTERIO");
+  const scoped = leaderGrants.filter(grant => Boolean(grant.ministryId));
+  if (leaderGrants.length > 0 && scoped.length === leaderGrants.length) return new Set();
+  return null;
+}
+
 /**
  * Menu visível. Não inclui a operação genérica nem Meu Espaço na administração.
  * A autorização da rota direta continua em `areaAllowed`.
@@ -445,6 +484,7 @@ export function shellAreasForRoles(roles: readonly string[], preview = false): P
 }
 
 export function landingForRoles(roles: readonly string[]): AppDestination {
+  if (isGuestAccount(roles)) return "/app/convidado/";
   const has = (role: string) => roles.includes(role);
   if (has("LIDER_MINISTERIO") && !has("SECRETARIA") && !has("PASTOR") && !has("TESOURARIA")) {
     return "/app/";

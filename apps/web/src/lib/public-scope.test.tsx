@@ -66,6 +66,7 @@ describe("separação entre site institucional e operação autenticada",()=>{
     const person={userId:"user1",personId:"person1",email:"test@example.test"};
     const leader={...person,grants:[{roleCode:"LIDER_MINISTERIO",ministryId:"homens"}]};
     const treasurer={...person,grants:[{roleCode:"TESOURARIA"}]};
+    expect(authenticatedLanding({ ...person, grants: [] })).toBe("/app/convidado/");
     expect(authenticatedLanding(leader)).toBe("/app/");
     expect(authenticatedLanding(treasurer)).toBe("/app/");
     expect(authenticatedLanding({...person,grants:[{roleCode:"LIDER_MINISTERIO"},{roleCode:"SECRETARIA"}]})).toBe("/app/");

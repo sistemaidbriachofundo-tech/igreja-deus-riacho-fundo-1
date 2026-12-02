@@ -27,6 +27,10 @@ describe("portal V1: Início, Quem somos, Agenda e Login", () => {
     const agenda = read("app/eventos/page.tsx");
     expect(about).toContain('sectionId="quem-somos"');
     expect(agenda).toContain('sectionId="agenda"');
+    expect(read("app/quem-somos/page.tsx")).toContain('sectionId="quem-somos"');
+    expect(read("app/agenda/page.tsx")).toContain('sectionId="agenda"');
+    expect(shell).toContain('href: "/#quem-somos"');
+    expect(shell).toContain('href: "/#agenda"');
     for (const name of ["contato", "visita", "ministerios", "novidades", "status", "design-system", "w1-estudio"]) {
       expect(existsSync(file("app/" + name + "/page.tsx")), name).toBe(false);
     }

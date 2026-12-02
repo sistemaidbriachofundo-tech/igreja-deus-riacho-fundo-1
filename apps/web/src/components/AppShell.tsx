@@ -22,7 +22,8 @@ import { AdminSessionContext } from "./AdminAccessGate";
 import {
   SHELL_MINISTRY_STORAGE_KEY, SHELL_RAIL_STORAGE_KEY,
   accountInitials, areaAllowed, canListMinistries,
-  isMemberOnly, isMinistryGroupKey, landingForRoles, ministryContextHref, ministrySubmenu, parseMinistryNav,
+  isGuestAccount, isMemberOnly, isMinistryGroupKey, landingForRoles, leaderServingKeys,
+  ministryContextHref, ministrySubmenu, parseMinistryNav,
   personaLabel, readGroupPreference, readRailPreference, shellAreasForRoles,
   type AppNavKey, type MinistryNavItem, type MinistrySubmenuEntry, type PersonaArea,
 } from "../lib/persona-navigation";
@@ -71,7 +72,11 @@ type LoadedAccess =
 
 function mobileItems(menu: readonly PersonaArea[], member: boolean): PersonaArea[] {
   if (member) return menu.slice(0, 4);
-  const preferred = MOBILE_PRIMARY.flatMap(key => {
+  const serving = menu.filter(item => item.key === "escalas" || item.key === "atmosfera");
+  const primary = serving.length === 1
+    ? ["visao", serving[0].key, "ministerios"] as const
+    : MOBILE_PRIMARY;
+  const preferred = primary.flatMap(key => {
     const item = menu.find(entry => entry.key === key);
     return item ? [item] : [];
   });
@@ -179,7 +184,7 @@ function focusRailItem(current: HTMLElement, direction: 1 | -1 | "first" | "last
 }
 
 export function AppShell({
-  active, meta, children, viewer, secretarySection,
+  active, meta, children, viewer, secretarySection, guestHome = false,
 }: {
   active?: AppNavKey | null;
   meta: string;
@@ -187,6 +192,8 @@ export function AppShell({
   secretarySection?: "resumo" | "pessoas" | "admissoes" | "aniversariantes";
   /** Sessão já resolvida. Usada por testes e por quem já confirmou /auth/me. */
   viewer?: AuthUser;
+  /** Página /app/convidado/. As demais rotas do painel redirecionam o convidado para cá. */
+  guestHome?: boolean;
 }) {
   const personaMode = isAdminEnabled();
   const preview = !personaMode && !viewer;
@@ -259,15 +266,23 @@ export function AppShell({
           ? "held"
           : "pending";
   const memberShell = !preview && accessKind === "ready" && isMemberOnly(roles);
+  const guest = !preview && accessKind === "ready" && isGuestAccount(roles);
+  const guestAllowedHere = guestHome || !active;
+  const guestRedirect = guest && !guestAllowedHere;
+  const servingKeys = leaderServingKeys(roles, readyUser?.grants ?? [], ministries);
   const menu = preview
     ? shellAreasForRoles(roles, true)
-    : accessKind === "ready"
-      ? shellAreasForRoles(roles).filter(item => item.key !== "conexao" || readyUser?.canManageConnection === true)
+    : guest
+      ? []
+      : accessKind === "ready"
+      ? shellAreasForRoles(roles)
+        .filter(item => item.key !== "conexao" || readyUser?.canManageConnection === true)
+        .filter(item => !servingKeys || (item.key !== "escalas" && item.key !== "atmosfera") || servingKeys.has(item.key))
       : [];
-  const allowed = areaAllowed(roles, active, preview) &&
-    (preview || active !== "conexao" || readyUser?.canManageConnection === true);
-  const showModule = preview || (accessKind === "ready" && allowed);
-  const denied = accessKind === "ready" && !allowed;
+  const allowed = (guest && guestAllowedHere) || (areaAllowed(roles, active, preview) &&
+    (preview || active !== "conexao" || readyUser?.canManageConnection === true));
+  const showModule = !guestRedirect && (preview || (accessKind === "ready" && allowed));
+  const denied = accessKind === "ready" && !allowed && !guestRedirect;
   const query = searchable(term);
   const matches = (label: string) => searchable(label).includes(query);
   const filtered = menu.filter(item => matches(item.label + " " + item.hint));
@@ -537,6 +552,17 @@ export function AppShell({
   }, [paletteOpen, viewport]);
   useEffect(() => { if (denied) deniedRef.current?.focus(); }, [denied]);
   useEffect(() => {
+    if (!guestRedirect) return;
+    const target = withBasePath("/app/convidado/");
+    const bare = (path: string) => {
+      let end = path.length;
+      while (end > 1 && path.charCodeAt(end - 1) === 47) end -= 1;
+      return path.slice(0, end);
+    };
+    if (bare(window.location.pathname) === bare(target)) return;
+    window.location.replace(target);
+  }, [guestRedirect]);
+  useEffect(() => {
     if (viewport === "mobile" && drawerOpen) drawerCloseRef.current?.focus();
   }, [drawerOpen, viewport]);
 
@@ -691,6 +717,11 @@ export function AppShell({
         <main className={s.content}>
           <div className={s.workspace}>
           {showModule && children}
+          {guestRedirect && <section className={s.denied} role="status" data-guest-redirect="true">
+            <h1>Abrindo o espaço do convidado</h1>
+            <p>Esta conta não abre secretaria, tesouraria, pessoas da congregação nem escalas de liderança.</p>
+            <AppNavLink href="/app/convidado/">Continuar</AppNavLink>
+          </section>}
           {accessKind === "pending" && <div className={s.accessLoading} role="status" aria-label="Carregando painel"><span className={s.accessSpinner} aria-hidden="true" /><span className={s.screenReaderOnly}>Carregando painel</span></div>}
           {denied && <section className={s.denied} role="alert" data-nav-denied={active ?? "rota"}>
             <h1 tabIndex={-1} ref={deniedRef}>Seu perfil não tem acesso a esta página</h1>
