@@ -98,6 +98,14 @@ describe("mesa por persona", () => {
     expect(hrefs.some(href => href.endsWith("/app/secretaria/"))).toBe(false);
     expect(hrefs.some(href => href.endsWith("/app/membros/"))).toBe(false);
     expect(hrefs.some(href => href.endsWith("/app/editorial/"))).toBe(false);
+    const actionsStart = html.indexOf('aria-label="Ações rápidas"');
+    const scale = html.indexOf('data-featured="minha-escala"');
+    expect(actionsStart).toBeGreaterThan(-1);
+    expect(scale).toBeGreaterThan(actionsStart);
+    const actions = html.slice(actionsStart, scale);
+    expect(actions).toContain("Minha escala");
+    expect(actions).not.toContain("Trilha da Conexão");
+    expect(actions.indexOf("Minha escala")).toBeLessThan(actions.indexOf("Abrir carteirinha"));
   });
 
   it("não transforma campo ausente em zero", () => {

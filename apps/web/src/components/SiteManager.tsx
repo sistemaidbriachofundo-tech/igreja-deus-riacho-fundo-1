@@ -15,6 +15,7 @@ import { ApiRequestError, apiLogin, clearToken, getApiBaseUrl, isInvalidSession,
 import type { RiachinhoParsedSuggestion } from "../lib/riachinho-suggestion";
 import { defaultSiteLayout, parseSiteLayout, resolveSitePhoto, sectionNames, validSiteImage, type SiteLayout } from "../lib/site-layout";
 import { SITE_IDENTITY_PHOTO } from "@idbrf/shared";
+import { SURFACE_LOAD_TIMEOUT_MS, surfaceLoadPhase } from "../lib/surface-load";
 import { withBasePath } from "../lib/paths";
 import { officialLogoAsset } from "../lib/brand";
 import ui from "./ui/ui.module.css";
@@ -120,8 +121,18 @@ export function SiteManager() {
     const saved=loadStoredToken();
     if(!saved){setChecking(false);return;}
     let cancelled=false;
-    void refresh(saved).then(()=>{if(!cancelled)setToken(saved);})
+    let settled=false;
+    const started=Date.now();
+    const timer=window.setTimeout(()=>{
+      if(cancelled||settled)return;
+      if(surfaceLoadPhase({hasToken:true,elapsedMs:Date.now()-started,settled:false})==="unavailable"){
+        setChecking(false);
+        setError(current=>current||"A verificação de acesso demorou demais. Atualize a página ou entre novamente.");
+      }
+    },SURFACE_LOAD_TIMEOUT_MS);
+    void refresh(saved).then(()=>{settled=true;if(!cancelled)setToken(saved);})
       .catch(err=>{
+        settled=true;
         if(cancelled)return;
         setError(err instanceof Error?err.message:"Falha no acesso.");
         const denied=err instanceof Error && err.message.includes("não tem autorização");
@@ -129,7 +140,7 @@ export function SiteManager() {
         else if(!denied)setToken(saved);
       })
       .finally(()=>{if(!cancelled)setChecking(false);});
-    return()=>{cancelled=true;};
+    return()=>{cancelled=true;window.clearTimeout(timer);};
   },[refresh]);
 
   function update(next:SiteLayout){setLayout(next);setDirty(true);setNotice("");setPreviewMode("rascunho");}

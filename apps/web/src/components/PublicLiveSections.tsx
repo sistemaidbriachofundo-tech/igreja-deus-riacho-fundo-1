@@ -62,7 +62,7 @@ export function PublishedHomeSpotlight() {
             <VisitFallback compact />}
         </div>
         <div className={s.spotlightNews}>
-          <div className={s.columnHeading}><span>NOTÍCIAS E HISTÓRIAS</span><Link href="/novidades/">Ver novidades <span aria-hidden="true">↗</span></Link></div>
+          <div className={s.columnHeading}><span>NOTÍCIAS E HISTÓRIAS</span><PortalSectionLink sectionId="agenda">Ver agenda <span aria-hidden="true">↗</span></PortalSectionLink></div>
           {news.length > 0 ? news.map((item, index) =>
             <article className={s.newsTeaser} key={item.id}>
               <span className={s.newsNumber}>0{index + 1}</span>
@@ -229,7 +229,7 @@ export function PublishedMinistryInfo({ slug }: { slug: string }) {
       {status !== "loading" && !hasDetails && <div className={s.ministryEmpty}>
         <strong>Detalhes em preparação</strong>
         <p>Equipe, próximos encontros e horários serão exibidos assim que forem confirmados. Você já pode se conectar e conhecer o ministério.</p>
-        <Link href={"/visita/?ministerio=" + encodeURIComponent(slug)}>Quero conhecer <span aria-hidden="true">↗</span></Link>
+        <PortalSectionLink sectionId="quem-somos">Quero conhecer <span aria-hidden="true">↗</span></PortalSectionLink>
       </div>}
       {hasDetails && valid && <div className={s.ministryLiveGrid}>
         <div>

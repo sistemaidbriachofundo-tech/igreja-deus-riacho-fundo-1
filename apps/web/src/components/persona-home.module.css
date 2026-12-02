@@ -281,7 +281,11 @@
 .board[data-layout="membro"] .actions a { border-radius:11px; min-height:48px; padding:9px 10px; line-height:1.25; text-align:center; }
 .board[data-layout="membro"] .columns { align-items:start; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); gap:12px; }
 .board[data-layout="membro"] .panel { padding:16px; }
-.memberStack { display:grid; align-content:start; gap:12px; min-width:0; }
+.board[data-layout="membro"] .panel[data-featured="minha-escala"] { order: -1; border: 2px solid #1d5146; background: #f4faf7; }
+.memberTrail { margin-top: 12px; border: 1px solid var(--app-border, #dfe3e7); border-radius: 13px; background: var(--app-surface, #fff); }
+.memberTrail > summary { display: flex; align-items: center; min-height: 44px; padding: 8px 14px; cursor: pointer; font-weight: 700; }
+.memberTrail[open] > summary { border-bottom: 1px solid var(--app-border, #dfe3e7); }
+.memberTrail > :not(summary) { padding: 12px 14px 14px; }
 .memberNext { display:flex; align-items:flex-start; gap:12px; padding:14px; border-radius:12px; background:var(--app-success-bg,#edf6f2); min-width:0; }
 .memberNext[data-member-next="empty"] { background:var(--app-subtle,#f3f4f5); }
 .memberIcon { display:grid; place-items:center; width:42px; height:42px; border-radius:10px; background:var(--app-surface,#fff); color:var(--app-accent,#242424); flex:none; }
