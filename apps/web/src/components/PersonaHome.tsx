@@ -98,7 +98,7 @@ const PRIMARY_TASKS: Record<DeskKey, readonly AppNavKey[]> = {
   LIDER_MINISTERIO: ["ministerios"],
   EDITOR_SITE: ["site"],
   PUBLICADOR_SITE: ["site"],
-  MEMBRO: ["carteirinha", "meu-espaco", "eventos-membro"],
+  MEMBRO: ["meu-espaco", "carteirinha", "eventos-membro"],
 };
 
 const STATUS_LABEL: Record<string, string> = {
@@ -557,9 +557,9 @@ function RowList({ rows, hrefFor, empty }: {
   );
 }
 
-function Panel({ title, action, children, id }: { title: string; action?: ReactNode; children: ReactNode; id?: string }) {
+function Panel({ title, action, children, id, featured = false }: { title: string; action?: ReactNode; children: ReactNode; id?: string; featured?: boolean }) {
   return (
-    <section className={s.panel} id={id} aria-labelledby={id ? `${id}-titulo` : undefined}>
+    <section className={s.panel} id={id} data-featured={featured ? "minha-escala" : undefined} aria-labelledby={id ? `${id}-titulo` : undefined}>
       <header className={s.panelHead}>
         <h2 id={id ? `${id}-titulo` : undefined}>{title}</h2>
         {action}
@@ -770,7 +770,6 @@ export function PersonaBoard() {
             <AppNavLink key={task.key} href={task.href}><UIIcon name={task.icon} size={17} />{TASK_LABEL[task.key]}</AppNavLink>
           ))}
           {memberView && <AppNavLink href="/app/servir/meu-espaco/#pesquisa-de-servico"><UIIcon name="calendar" size={17} /> Disponibilidade</AppNavLink>}
-          {memberView && <a href="#trilha-da-conexao"><UIIcon name="layers" size={17} /> Trilha da Conexão</a>}
       </nav>
 
       {(staff || leader) && <WorkspacePriorities showService={leader} showDecisions={staff} revision={reload} />}
@@ -783,7 +782,7 @@ export function PersonaBoard() {
 
       <div className={s.columns}>
         {memberView && <div className={s.memberStack}>
-          <Panel id="avisos" title="Minha escala" action={<AppNavLink href="/app/servir/meu-espaco/">Ver todas</AppNavLink>}>
+          <Panel id="avisos" title="Minha escala" featured action={<AppNavLink href="/app/servir/meu-espaco/">Ver todas</AppNavLink>}>
             {mesa.assignments === null ? <p className={s.empty} role="status">{loading ? "Carregando sua escala…" : "Não foi possível consultar sua escala."}</p>
               : <>
                 <div className={s.memberNext} data-member-next={nextAssignment ? "scheduled" : "empty"}>
@@ -891,7 +890,10 @@ export function PersonaBoard() {
           </Panel>
         )}
       </div>}
-      {memberView && <ConnectionJourney compact />}
+      {memberView && <details className={s.memberTrail}>
+        <summary>Trilha da Conexão</summary>
+        <ConnectionJourney compact />
+      </details>}
     </div>
   );
 }

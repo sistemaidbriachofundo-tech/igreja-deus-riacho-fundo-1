@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { apiGet, apiPost, loadStoredToken } from "../lib/api";
 import { dasError } from "../lib/das-operations";
+import { SURFACE_LOAD_TIMEOUT_MS } from "../lib/surface-load";
 import { AppNavLink, usePersonaAccess } from "./AppShell";
 import { Alert, Button, Input, Loading, PageHeader } from "./ui";
 import s from "./pastoral-desk.module.css";
@@ -23,17 +24,24 @@ export function CongregationSummary({ revision }: { revision: number }) {
   const [error, setError] = useState("");
   useEffect(() => {
     const token = loadStoredToken();
-    if (!token) return;
+    if (!token) {
+      setError("Entre novamente para consultar os indicadores da congregação.");
+      return;
+    }
     let live = true;
+    let settled = false;
     setError("");
+    const timer = window.setTimeout(() => {
+      if (live && !settled) setError("A consulta da congregação demorou. Atualize a mesa.");
+    }, SURFACE_LOAD_TIMEOUT_MS);
     void apiGet<Congregation>(congregationPath, token)
       .catch(async () => {
         const report = await apiGet<{ totals: { activeMembers: number; pendingAdmission: number } }>("/reports/membership-insights", token);
         return { members: report.totals.activeMembers, pendingAdmissions: report.totals.pendingAdmission };
       })
-      .then(data => { if (live) setTotals(data); })
-      .catch(() => { if (live) setError("Não foi possível consultar os indicadores da congregação."); });
-    return () => { live = false; };
+      .then(data => { settled = true; if (live) { setTotals(data); setError(""); } })
+      .catch(() => { settled = true; if (live) setError("Não foi possível consultar os indicadores da congregação."); });
+    return () => { live = false; window.clearTimeout(timer); };
   }, [revision]);
 
   return <section className={s.desk} aria-labelledby="congregation-summary">
@@ -146,13 +154,21 @@ export function PastoralPrayerQueue() {
   const [open, setOpen] = useState<{ id: string; body: string }>();
   useEffect(() => {
     const token = loadStoredToken();
-    if (!allowed || !token) return;
+    if (!allowed) return;
+    if (!token) {
+      setError("Entre novamente para acompanhar os pedidos de oração.");
+      return;
+    }
     let live = true;
+    let settled = false;
     setError("");
+    const timer = window.setTimeout(() => {
+      if (live && !settled) setError("Os pedidos de oração demoraram para carregar. Use Atualizar.");
+    }, SURFACE_LOAD_TIMEOUT_MS);
     void apiGet<{ requests: MinistryPrayer[] }>("/pastoral/prayers", token, { fresh: true })
-      .then(data => { if (live) setItems(data.requests); })
-      .catch(problem => { if (live) setError(dasError(problem)); });
-    return () => { live = false; };
+      .then(data => { settled = true; if (live) { setItems(data.requests); setError(""); } })
+      .catch(problem => { settled = true; if (live) setError(dasError(problem)); });
+    return () => { live = false; window.clearTimeout(timer); };
   }, [allowed, revision]);
 
   async function view(item: MinistryPrayer) {

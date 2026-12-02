@@ -1,18 +1,18 @@
-.overline,.meta{font-size:10px;letter-spacing:.16em;font-weight:850;color:#af8553}
-.meta{font-size:10px;color:#b8a07e}
+.overline,.meta{font-size:10px;letter-spacing:.16em;font-weight:850;color:#7A4A16}
+.meta{font-size:10px;color:#4A3828}
 .spotlight{background:#f8f7f4;color:#162d34;padding:108px clamp(23px,6vw,92px);scroll-margin-top:80px}
 .spotlightHeading{display:grid;grid-template-columns:1fr 350px;gap:70px;align-items:end;max-width:1380px;margin:0 auto 60px}
 .spotlightHeading h2,.agendaHeader h2,.ministryLiveHead h2,.newsPageIntro h2{font:var(--site-heading-weight) clamp(1.5rem,8vw,88px)/1.15 var(--site-font);letter-spacing:var(--site-heading-tracking);margin:20px 0 0;max-width:100%;overflow-wrap:break-word;text-wrap:balance}
-.spotlightHeading h2 em,.agendaHeader h2 em,.ministryLiveHead h2 em,.newsPageIntro h2 em{font-style:normal;color:#b48850}
+.spotlightHeading h2 em,.agendaHeader h2 em,.ministryLiveHead h2 em,.newsPageIntro h2 em{font-style:normal;color:#7A4A16}
 .spotlightHeading>p,.agendaHeader>p,.ministryLiveHead>p,.newsPageIntro>p{color:var(--ds-support);font-size:16px;line-height:1.75;max-width:420px;margin:0}
 .spotlightGrid{display:grid;grid-template-columns:1.25fr .75fr;gap:clamp(50px,6vw,110px);max-width:1380px;margin:auto}
 .columnHeading{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:18px 0;border-top:1px solid #a9b5b4;border-bottom:1px solid #d1d9d6;margin-bottom:6px}
-.columnHeading>span{font-size:10px;font-weight:850;letter-spacing:.17em;color:#758083}
+.columnHeading>span{font-size:10px;font-weight:850;letter-spacing:.17em;color:#3F4A4E}
 .columnHeading a{color:#3d5156;font-size:12px;font-weight:800}
 .eventLine{display:grid;grid-template-columns:85px minmax(0,1fr) 35px;gap:21px;border-bottom:1px solid #d3dcd8;padding:29px 0;align-items:start}
 .eventCalendar{display:flex;flex-direction:column;align-items:center;justify-content:center;width:75px;height:79px;background:#eae4d6;color:#1d3439}
 .eventCalendar strong{font:800 36px/1 var(--site-font);letter-spacing:-.06em}
-.eventCalendar span{font-size:10px;letter-spacing:.18em;font-weight:800;color:#9f7847;margin-top:4px}
+.eventCalendar span{font-size:10px;letter-spacing:.18em;font-weight:800;color:#6B4E2E;margin-top:4px}
 .eventBody h3{font:800 clamp(21px,2.4vw,32px)/1.2 var(--site-font);letter-spacing:-.045em;margin:10px 0}
 .eventBody p{font-size:14px;line-height:1.7;color:#64777a;margin:0 0 12px}
 .place{display:block;color:#7a694d;font-size:11px;line-height:1.4;letter-spacing:.08em;font-weight:800}
@@ -110,6 +110,10 @@
   letter-spacing: -.025em;
 }
 .serviceGroups { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: clamp(9px, 1.6vw, 18px); }
+@media (max-width: 390px) {
+  .serviceGroups { grid-template-columns: minmax(0, 1fr); }
+  .visitAgenda h2 { overflow-wrap: anywhere; }
+}
 .familyService, .sundayServices {
   min-width: 0;
   padding: clamp(13px, 2.2vw, 24px);
@@ -341,7 +345,7 @@
   .agendaEventNavigation { gap: 10px; }
   .agendaEventCount { font-size: 11px; }
   .agendaEventControls { gap: 6px; }
-  .agendaEventControls button { width: 38px; height: 38px; font-size: 20px; }
+  .agendaEventControls button { width: 44px; height: 44px; font-size: 20px; }
   .eventStrip > li { flex: 0 0 min(82%, 340px); }
   .eventStrip > li:only-child { flex-basis: 100%; }
   .agendaEventContent { min-height: 225px; padding: 16px; }

@@ -68,6 +68,11 @@ describe("portal V1: Início, Quem somos, Agenda e Login", () => {
     expect(shell).toContain("Pular para o conteúdo");
     expect(read("components/PortalDesktopNavigation.tsx")).toContain('aria-label="Navegação do site público"');
     expect(read("components/PublicSectionLink.tsx")).toContain('id: "quem-somos"');
+    expect(read("app/agenda/page.tsx")).toContain('sectionId="agenda"');
+    expect(read("app/quem-somos/page.tsx")).toContain('sectionId="quem-somos"');
+    expect(read("components/PublicPortal.tsx")).toContain('href="/#quem-somos"');
+    expect(read("components/PublicPortal.tsx")).not.toContain('href="/visita/"');
+    expect(read("components/PublicLiveSections.tsx")).not.toContain('href="/novidades/"');
     expect(read("components/MobilePortalMenu.tsx")).toContain('aria-label="Navegação do site público no celular"');
   });
 });
