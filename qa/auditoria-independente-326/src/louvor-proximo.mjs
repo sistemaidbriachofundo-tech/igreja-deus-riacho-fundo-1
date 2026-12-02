@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { caseRow } from "./veredito.mjs";
 
-const LABELS = ["ministro", "bateria", "guitarra", "baixo", "teclado", "violão", "backing"];
+const LABELS = ["ministro", "bateria", "guitarra", "baixo", "teclado", "violão", "back vocal"];
 
 const CASES = [
   ["LOUVOR-JAN2027-FUNCOES", "Cada culto de janeiro/2027 recebe a equipe completa por função configurada"],
@@ -22,29 +22,50 @@ export function louvorSourceReady(root) {
   return LABELS.every(label => text.includes(label));
 }
 
-export function louvorFollowUp(root) {
+export function louvorFollowUp(root, results = {}) {
   const ready = louvorSourceReady(root);
-  return CASES.map(([id, funcao]) => caseRow({
-    id,
-    persona: "LIDER_LOUVOR",
-    rota: "/app/servir/louvor/",
-    funcao,
-    modulo: "louvor-proximo",
-    severidade: "P0",
-    jornadaObrigatoria: true,
-    classe: "louvor-proximo",
-    esperado: funcao,
-    obtido: ready
-      ? "O fonte deste SHA tem o catálogo de funções. A jornada local ainda precisa rodar contra a API deste mesmo SHA."
-      : "Este SHA não contém packages/shared/src/louvor-functions.ts. O delta está no commit seguinte de #332.",
-    status: "BLOCKED",
-    etapaApiBanco: "não executada neste SHA",
-    correcaoReteste: "Repetir com --product-root no SHA de6280f01953501bbd595862d92ef710beaa403c e a API local desse checkout.",
-    evidencia: {
-      tipo: "bloqueio",
-      motivo: ready ? "JORNADA_LOCAL_PENDENTE" : "AGUARDA_SHA_LOUVOR",
-      e2ePublicado: false,
-      detalhe: ready ? "Catálogo presente." : "Catálogo de funções ausente em 7af5200a.",
-    },
-  }));
+  return CASES.map(([id, funcao]) => {
+    const local = results[id];
+    if (local) {
+      return caseRow({
+        id,
+        persona: "LIDER_LOUVOR",
+        rota: "/app/servir/louvor/",
+        funcao,
+        modulo: "louvor-proximo",
+        severidade: "P0",
+        jornadaObrigatoria: true,
+        classe: local.classe ?? "local-isolado",
+        esperado: funcao,
+        obtido: local.obtido,
+        status: local.status,
+        etapaApiBanco: local.etapaApiBanco ?? "API local e Postgres descartável",
+        correcaoReteste: local.correcaoReteste ?? "Repetir a jornada de janeiro/2027 neste SHA.",
+        evidencia: local.evidencia,
+      });
+    }
+    return caseRow({
+      id,
+      persona: "LIDER_LOUVOR",
+      rota: "/app/servir/louvor/",
+      funcao,
+      modulo: "louvor-proximo",
+      severidade: "P0",
+      jornadaObrigatoria: true,
+      classe: "louvor-proximo",
+      esperado: funcao,
+      obtido: ready
+        ? "O fonte deste SHA tem o catálogo de funções. A jornada local ainda não rodou contra a API."
+        : "Este SHA não contém o catálogo de funções de Louvor.",
+      status: "BLOCKED",
+      etapaApiBanco: "não executada neste SHA",
+      correcaoReteste: "Repetir com --product-root, --local-api e o Postgres descartável.",
+      evidencia: {
+        tipo: "bloqueio",
+        motivo: ready ? "JORNADA_LOCAL_PENDENTE" : "AGUARDA_SHA_LOUVOR",
+        e2ePublicado: false,
+        detalhe: ready ? "Catálogo presente." : "Catálogo de funções ausente.",
+      },
+    });
+  });
 }

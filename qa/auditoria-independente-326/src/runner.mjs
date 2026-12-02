@@ -12,6 +12,7 @@ import { applyLocalResults } from "./aplicar-local.mjs";
 import { runLocalJourneys } from "./jornadas-locais.mjs";
 import { runLocalScreens } from "./telas-locais.mjs";
 import { louvorFollowUp } from "./louvor-proximo.mjs";
+import { runLouvorJanuary } from "./louvor-janeiro.mjs";
 import { provisionLocalLeaders } from "./provisionar-local.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -55,10 +56,10 @@ function productDrift(root, sha) {
 
 const productRoot = path.resolve(arg("--product-root", repoRoot));
 const outDir = path.resolve(arg("--out", path.join(qaRoot, "reports")));
-const sha = arg("--sha", "4fac7266a1d987a7d812050dc52b5898b56726cb");
-const ambiente = arg("--ambiente", "fonte do SHA provisório DEV; E2E publicado não executado");
+const sha = arg("--sha", "de6280f01953501bbd595862d92ef710beaa403c");
+const ambiente = arg("--ambiente", "fonte do SHA consolidado; E2E publicado não executado");
 const compareRoot = arg("--compare-root", "");
-const compareLabel = arg("--compare-label", "PR #332 ainda não consolidada");
+const compareLabel = arg("--compare-label", "SHA anterior 7af5200a");
 const localApi = arg("--local-api", "");
 const databaseUrl = arg("--database-url", process.env.DATABASE_URL ?? "");
 const webUrl = arg("--web-url", "");
@@ -66,19 +67,38 @@ const webUrl = arg("--web-url", "");
 const scanned = await runTree(productRoot);
 let localMeta = null;
 let localLog = "";
+let louvorResults = {};
 if (localApi) {
-  if (databaseUrl) await provisionLocalLeaders(databaseUrl, productRoot);
+  assertLocalDatabase(databaseUrl);
+  let provision = null;
+  if (databaseUrl) provision = await provisionLocalLeaders(databaseUrl, productRoot);
   const journeys = await runLocalJourneys({
     api: localApi,
     qaRoot,
     webhookSecret: process.env.EVENT_PAYMENT_WEBHOOK_SECRET ?? "",
   });
+  let louvorRun = { results: {}, log: "" };
+  try {
+    louvorRun = await runLouvorJanuary({
+      api: localApi,
+      productRoot,
+      databaseUrl,
+      webUrl,
+      sessions: journeys.sessions,
+      team: provision?.louvor,
+      outDir: path.join(outDir, "evidence"),
+    });
+  } catch (error) {
+    louvorRun = { results: {}, log: `louvor local falhou: ${error instanceof Error ? error.message : String(error)}` };
+  }
+  louvorResults = louvorRun.results ?? {};
   let screens = { results: {}, note: "" };
   try {
     screens = await runLocalScreens({
       webUrl,
       sessions: journeys.sessions,
       outDir: path.join(outDir, "evidence"),
+      productRoot,
     });
   } catch (error) {
     screens = {
@@ -88,10 +108,10 @@ if (localApi) {
   }
   const localResults = { ...journeys.results, ...screens.results };
   scanned.casos = applyLocalResults(scanned.casos, localResults);
-  localLog = `${journeys.log}\n${screens.note ?? ""}`;
+  localLog = `${journeys.log}\n${louvorRun.log ?? ""}\n${screens.note ?? ""}`;
   localMeta = journeys.meta;
 }
-scanned.casos = [...scanned.casos, ...louvorFollowUp(productRoot)];
+scanned.casos = [...scanned.casos, ...louvorFollowUp(productRoot, louvorResults)];
 const fixtures = fixtureSafety(qaRoot);
 if (!fixtures.safeEmails || !fixtures.noSecret || !fixtures.ofxSafe) {
   throw new Error("A massa sintética contém dado que este runner não aceita.");
@@ -143,6 +163,7 @@ fs.mkdirSync(outDir, { recursive: true });
 fs.writeFileSync(path.join(outDir, "matriz.json"), JSON.stringify(report, null, 2));
 fs.writeFileSync(path.join(outDir, "matriz.csv"), toCsv(scanned.casos));
 fs.writeFileSync(path.join(outDir, "relatorio.html"), toHtml(report));
+writePdf(path.join(outDir, "relatorio.html"), path.join(outDir, "relatorio.pdf"));
 fs.writeFileSync(path.join(outDir, "inventario.json"), JSON.stringify({
   sha,
   rotas: scanned.routes,
@@ -153,11 +174,11 @@ fs.writeFileSync(path.join(outDir, "defeitos-integrador.md"), defeitosMarkdown(s
 fs.writeFileSync(path.join(outDir, "coordenacao-326.json"), JSON.stringify({
   issue: "https://github.com/sistemaidbriachofundo-tech/igreja-deus-riacho-fundo-1/issues/326",
   shaAvaliado: sha,
-  shaLouvorSeguinte: "de6280f01953501bbd595862d92ef710beaa403c",
-  observacao: "O SHA 7af5200a é o checkout pedido para esta rodada. O HEAD de #332 avançou com o delta de Louvor. Repetir os casos LOUVOR-JAN2027 nesse SHA, com a API local desse checkout. Não usar o preview HTTP 200 como aceite.",
+  shaLouvorSeguinte: null,
+  observacao: "Rodada no SHA consolidado de6280f, com Louvor janeiro/2027 e as telas no Chromium local. Aceite publicado não declarado. O preview HTTP 200 não entra.",
   integracaoObservada: compareSha,
-  comandoLocal: "EVENT_PAYMENT_WEBHOOK_SECRET=<segredo-local> DATABASE_URL=<postgres-descartavel> npm run local -- --product-root <checkout> --sha <sha> --local-api http://127.0.0.1:3001",
-  comandoLouvor: "npm run audit -- --product-root <checkout-de6280f> --sha de6280f01953501bbd595862d92ef710beaa403c --local-api http://127.0.0.1:3001 --ambiente local-isolado-louvor",
+  comandoLocal: "EVENT_PAYMENT_WEBHOOK_SECRET=<segredo-local> DATABASE_URL=<postgres-descartavel> npm run local -- --product-root <checkout-de6280f> --sha de6280f01953501bbd595862d92ef710beaa403c --web-url http://127.0.0.1:3000",
+  comandoLouvor: "npm run local -- --product-root <checkout-de6280f> --sha de6280f01953501bbd595862d92ef710beaa403c --web-url http://127.0.0.1:3000",
   bloqueios: [
     "Sem credencial de DEV publicado",
     "SSO da Vercel e MFA permanecem ligados",
@@ -206,10 +227,42 @@ function defeitosMarkdown(shaAvaliado, items) {
     }
   }
   lines.push("## O que não está aprovado");
-  lines.push("- As quatro falhas de fonte do SHA provisório (pendências sem ministério, atalhos de Louvor e Atmosfera, conta sem papel e rotas /agenda/ e /quem-somos/) não se repetem em 7af5200a.");
-  lines.push("- A geração de Louvor por função em janeiro/2027 não está neste SHA. Os oito casos LOUVOR-JAN2027 ficam bloqueados até o commit de6280f01953501bbd595862d92ef710beaa403c.");
-  lines.push("- Os casos TELA continuam bloqueados: a abertura da tela não exercita cada botão, filtro e formulário.");
-  lines.push("- O preview da Vercel e o HTTP 200 não entram como aprovação. A API QA publicada segue no SHA anterior.");
+  lines.push("- Aceite publicado: não. Esta rodada é local, com Postgres descartável e contas @example.test.");
   lines.push("- MFA e SSO não foram desligados. Nenhum banco de HML ou produção foi usado.");
+  lines.push("- PNG, HTTP 200 e o preview da Vercel não entram como aprovação.");
+  lines.push("- A API QA publicada e o DEV com SSO continuam sem sessão autorizada.");
   return `${lines.join("\n")}\n`;
+}
+
+function assertLocalDatabase(url) {
+  if (!url) return;
+  let parsed;
+  try {
+    parsed = new URL(url);
+  } catch {
+    throw new Error("DATABASE_URL inválida.");
+  }
+  if (!["localhost", "127.0.0.1", "::1"].includes(parsed.hostname)) {
+    throw new Error("O runner só aceita Postgres em localhost.");
+  }
+  if (/neon|vercel|hostinger|amazonaws|supabase|render\.com/i.test(url)) {
+    throw new Error("O runner recusou um banco que não é local.");
+  }
+}
+
+function writePdf(htmlPath, pdfPath) {
+  try {
+    execFileSync("google-chrome", [
+      "--headless=new",
+      "--disable-gpu",
+      "--no-sandbox",
+      "--no-pdf-header-footer",
+      `--print-to-pdf=${pdfPath}`,
+      `file://${htmlPath}`,
+    ], { stdio: "ignore", timeout: 20000 });
+  } catch (error) {
+    if (!fs.existsSync(pdfPath)) {
+      fs.writeFileSync(`${pdfPath}.erro.txt`, error instanceof Error ? error.message : String(error));
+    }
+  }
 }

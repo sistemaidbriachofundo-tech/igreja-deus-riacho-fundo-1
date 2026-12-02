@@ -148,7 +148,11 @@ function menuCase(nav, id, persona, roles, deniedKeys, requiredKeys = []) {
   return ok ? pass(row) : fail(row);
 }
 
-function personaDaRota(rota) {
+export function telaCaseId(rota) {
+  return `TELA-${rota.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toUpperCase() || "RAIZ"}`;
+}
+
+export function personaDaRota(rota) {
   if (rota.startsWith("/app/secretaria")) return "SECRETARIA";
   if (rota.startsWith("/app/pastoral")) return "PASTOR";
   if (rota.startsWith("/app/tesouraria")) return "TESOURARIA";
@@ -415,7 +419,7 @@ export function evaluateProduct(ctx) {
     const persona = personaDaRota(route.rota);
     const controlCount = route.botoes.length + route.formularios + route.campos;
     cases.push(blocked({
-      id: `TELA-${route.rota.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toUpperCase() || "RAIZ"}`,
+      id: telaCaseId(route.rota),
       persona,
       rota: route.rota,
       funcao: `Exercitar botões, formulários, filtros e persistência (${controlCount} controles lidos no fonte próximo)`,

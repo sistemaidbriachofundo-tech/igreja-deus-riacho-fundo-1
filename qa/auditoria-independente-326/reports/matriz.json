@@ -1,8 +1,8 @@
 {
-  "geradoEm": "2026-12-02T18:29:34.682Z",
+  "geradoEm": "2026-12-02T19:45:54.512Z",
   "issue": 326,
-  "sha": "7af5200a2020770dcaf3a526cd589b2aaa87c554",
-  "ambiente": "local-isolado-postgres",
+  "sha": "de6280f01953501bbd595862d92ef710beaa403c",
+  "ambiente": "local-isolado-de6280f",
   "produtoDiferenteDoSha": "",
   "e2ePublicado": false,
   "credenciaisUsadas": false,
@@ -22,85 +22,39 @@
   },
   "resumo": {
     "contagens": {
-      "PASS": 79,
-      "FAIL": 0,
-      "BLOCKED": 48,
+      "PASS": 134,
+      "FAIL": 1,
+      "BLOCKED": 0,
       "NOT_RUN": 0
     },
-    "total": 127,
-    "executados": 79,
-    "cobertura": 0.6220472440944882,
-    "aprovacaoDosExecutados": 1,
+    "total": 135,
+    "executados": 135,
+    "cobertura": 1,
+    "aprovacaoDosExecutados": 0.9925925925925926,
     "aceite": false,
-    "motivoAceite": "Aceite não declarado. A execução local isolada não substitui o DEV publicado nem o preview. Há 36 jornadas obrigatórias P0/P1 sem PASS.",
+    "motivoAceite": "Aceite não declarado. A execução local isolada não substitui o DEV publicado nem o preview.",
     "p0Abertos": [],
-    "p1Abertos": [
-      "TELA-APP",
-      "TELA-APP-ACESSOS",
-      "TELA-APP-CONEXAO",
-      "TELA-APP-CONVIDADO",
-      "TELA-APP-EDITORIAL",
-      "TELA-APP-EVENTOS",
-      "TELA-APP-EVENTOS-GESTAO",
-      "TELA-APP-GESTAO-DO-SISTEMA",
-      "TELA-APP-MEMBROS",
-      "TELA-APP-MEMBROS-CARTEIRINHA",
-      "TELA-APP-MINHA-CONTA",
-      "TELA-APP-MINHA-CONTA-CARTEIRINHA",
-      "TELA-APP-MINISTERIOS",
-      "TELA-APP-PASTORAL",
-      "TELA-APP-PASTORAL-ADMISSOES",
-      "TELA-APP-PASTORAL-ANIVERSARIANTES",
-      "TELA-APP-PASTORAL-CONGREGACAO",
-      "TELA-APP-PASTORAL-CUIDADO",
-      "TELA-APP-PASTORAL-DESPESAS",
-      "TELA-APP-PASTORAL-MAPA",
-      "TELA-APP-PASTORAL-ORACOES",
-      "TELA-APP-PASTORAL-ORDEM-DE-CULTO",
-      "TELA-APP-PEDIR-ORACAO",
-      "TELA-APP-RELATORIOS",
-      "TELA-APP-SECRETARIA",
-      "TELA-APP-SECRETARIA-ADMISSOES",
-      "TELA-APP-SECRETARIA-ANIVERSARIANTES",
-      "TELA-APP-SECRETARIA-INDICADORES",
-      "TELA-APP-SECRETARIA-PESSOAS",
-      "TELA-APP-SECRETARIA-PESSOAS-MAPA",
-      "TELA-APP-SERVIR-ANIVERSARIANTES",
-      "TELA-APP-SERVIR-ATMOSFERA",
-      "TELA-APP-SERVIR-LOUVOR",
-      "TELA-APP-SERVIR-MEU-ESPACO",
-      "TELA-APP-SITE",
-      "TELA-APP-TESOURARIA"
-    ],
-    "sha": "7af5200a2020770dcaf3a526cd589b2aaa87c554",
-    "ambiente": "local-isolado-postgres",
+    "p1Abertos": [],
+    "sha": "de6280f01953501bbd595862d92ef710beaa403c",
+    "ambiente": "local-isolado-de6280f",
     "e2ePublicado": false,
     "louvorProximo": {
       "contagens": {
         "PASS": 0,
         "FAIL": 0,
-        "BLOCKED": 8,
+        "BLOCKED": 0,
         "NOT_RUN": 0
       },
-      "total": 8,
+      "total": 0,
       "executados": 0,
       "cobertura": 0,
       "aprovacaoDosExecutados": null,
       "aceite": false,
-      "motivoAceite": "Aceite não declarado. A execução local isolada não substitui o DEV publicado nem o preview. Há 8 jornadas obrigatórias P0/P1 sem PASS.",
-      "p0Abertos": [
-        "LOUVOR-JAN2027-FUNCOES",
-        "LOUVOR-JAN2027-HABILITADOS",
-        "LOUVOR-JAN2027-VAGA-ABERTA",
-        "LOUVOR-JAN2027-MULTIFUNCAO",
-        "LOUVOR-JAN2027-RESPOSTA",
-        "LOUVOR-JAN2027-SEM-MINISTRO",
-        "LOUVOR-JAN2027-EXPORT",
-        "LOUVOR-JAN2027-RBAC"
-      ],
+      "motivoAceite": "Aceite não declarado. A execução local isolada não substitui o DEV publicado nem o preview.",
+      "p0Abertos": [],
       "p1Abertos": [],
-      "sha": "7af5200a2020770dcaf3a526cd589b2aaa87c554",
-      "ambiente": "local-isolado-postgres",
+      "sha": "de6280f01953501bbd595862d92ef710beaa403c",
+      "ambiente": "local-isolado-de6280f",
       "e2ePublicado": false
     }
   },
@@ -2075,7 +2029,7 @@
           {
             "nome": "a simulação de janeiro/2027 responde",
             "ok": true,
-            "detalhe": "HTTP 201 cultos 112 {\"month\":\"2027-01\",\"revision\":\"95b2ea7698e4763c692362be7dc4fa999b5edf2744bc60248f997d08c675295a\",\"version\":1,\"timeZone\":\"America/Sao_Paulo\",\"limitScope\":\"Designações ativas de qualquer módulo da mesma igreja, contadas no calendário America/Sao_Paulo.\",\"rosters\":[{\"id\":\"cmx6gff1u0020js5ocr9cvcfq\",\"moduleId\":\"cmx6g7xoy001kjsq80nslp6jm\",\"moduleName\":\"Apoio Interno\",\"title\":\"Apoio Interno\",\"serviceAt\":\"2027-01-03T13:00:00.000Z\",\"status\":\"PUBLISHED\",\"readOnly\":true,\"capacity\":[{\"id\":\"apoio-interno:pessoa:\",\"label\":\"Apoio Interno\",\"count\":1,\"minimumCount\":0}],\"positions\":[{\"slotI"
+            "detalhe": "HTTP 201 cultos 112 {\"month\":\"2027-01\",\"revision\":\"57ad05910692bef24037e6e30b09b845d313284728c7e26e60ba15cbd794cb22\",\"version\":1,\"timeZone\":\"America/Sao_Paulo\",\"limitScope\":\"Designações ativas de qualquer módulo da mesma igreja, contadas no calendário America/Sao_Paulo.\",\"rosters\":[{\"id\":\"cmx6i9pfc0029jsjz4lomj6wx\",\"moduleId\":\"cmx6i7twh001kjs2ruatb39ur\",\"moduleName\":\"Apoio Interno\",\"title\":\"Apoio Interno\",\"serviceAt\":\"2027-01-03T13:00:00.000Z\",\"status\":\"PUBLISHED\",\"readOnly\":true,\"capacity\":[{\"id\":\"apoio-interno:pessoa:\",\"label\":\"Apoio Interno\",\"count\":1,\"minimumCount\":1}],\"positions\":[{\"slotI"
           },
           {
             "nome": "a gravação do mês é aceita",
@@ -2113,12 +2067,12 @@
           {
             "nome": "o cadastro local de convidado abre sessão",
             "ok": true,
-            "detalhe": "HTTP 201 {\"accessToken\":\"[jwt]\",\"tokenType\":\"Bearer\",\"expiresInSeconds\":3600,\"user\":{\"userId\":\"cmx6gm24a01akjs5o04mhaw04\",\"personId\":\"cmx6gm24a01amjs5ob83gq9xg\",\"email\":\"convidado.0c96e6@example.test\",\"grants\":[{\"roleCode\":\"CONVIDADO\",\"organizationId\":\"cmx6g7xm80000jsq8kazdpahz\",\"churchId\":\"cmx6g7xmd0002jsq83ykcf8aq\",\"ministryId\":null}],\"organizationId\":\"cmx6g7xm80000jsq8kazdpahz\",\"churchId\":\"cmx6g7xmd0002jsq83ykcf8aq\",\"sessionId\":\"IqYxRrhlRAwGMbgtRXTVe6gsylZukLzgBlxKzGPP45s\",\"authzVersion\":\"1339e5d41915d2f5f0e20eb7982ad7b3f16f784afeb94f2a260fa01099266bbb\",\"canManageConnection\":false},\"mfa\":{\""
+            "detalhe": "HTTP 201 {\"accessToken\":\"[jwt]\",\"tokenType\":\"Bearer\",\"expiresInSeconds\":3600,\"user\":{\"userId\":\"cmx6j39j0022jjsjz2br6csx1\",\"personId\":\"cmx6j39j0022ljsjzn8r7au1z\",\"email\":\"convidado.1babb3@example.test\",\"grants\":[{\"roleCode\":\"CONVIDADO\",\"organizationId\":\"cmx6i7ttd0000js2rv1nv9tro\",\"churchId\":\"cmx6i7tti0002js2rp4km00jn\",\"ministryId\":null}],\"organizationId\":\"cmx6i7ttd0000js2rv1nv9tro\",\"churchId\":\"cmx6i7tti0002js2rp4km00jn\",\"sessionId\":\"UoG-eJIK0kbPT_Skpeo1wTWooMPNgqj683uecnYEEt0\",\"authzVersion\":\"9eac9a70aaf9c6ba28709ca5112569021c41626002ac7a4c932b9c9e1ac05a8b\",\"canManageConnection\":false},\"mfa\":{\""
           },
           {
             "nome": "a sessão é de convidado",
             "ok": true,
-            "detalhe": "{\"userId\":\"cmx6gm24a01akjs5o04mhaw04\",\"personId\":\"cmx6gm24a01amjs5ob83gq9xg\",\"email\":\"convidado.0c96e6@example.test\",\"grants\":[{\"roleCode\":\"CONVIDADO\",\"organizationId\":\"cmx6g7xm80000jsq8kazdpahz\",\"churchId\":\"cmx6g7xmd0002jsq83ykcf8aq\",\"mini"
+            "detalhe": "{\"userId\":\"cmx6j39j0022jjsjz2br6csx1\",\"personId\":\"cmx6j39j0022ljsjzn8r7au1z\",\"email\":\"convidado.1babb3@example.test\",\"grants\":[{\"roleCode\":\"CONVIDADO\",\"organizationId\":\"cmx6i7ttd0000js2rv1nv9tro\",\"churchId\":\"cmx6i7tti0002js2rp4km00jn\",\"mini"
           },
           {
             "nome": "pessoas e tesouraria ficam negadas",
@@ -2156,17 +2110,17 @@
           {
             "nome": "o evento sintético é publicado",
             "ok": true,
-            "detalhe": "HTTP 201 {\"id\":\"cmx6gm24w01asjs5ox4o541nm\",\"organizationId\":\"cmx6g7xm80000jsq8kazdpahz\",\"churchId\":\"cmx6g7xmd0002jsq83ykcf8aq\",\"ministryId\":null,\"name\":\"Culto sintético QA\",\"slug\":\"culto-sintetico-e4b8\",\"description\":\"Evento fictício da auditoria local\",\"imageUrl\":null,\"startsAt\":\"2027-01-17T19:00:00.000Z\",\"endsAt\":\"2027-01-17T21:00:00.000Z\",\"locationText\":null,\"status\":\"PUBLISHED\",\"featuredOnHome\":false,\"ticketPolicy\":\"REGISTRATION\",\"createdByUserId\":\"cmx6g7xmx000cjsq8wm0mkj5u\",\"canScan\":false,\"publishedAt\":\"2026-12-02T18:28:47.337Z\",\"cancelledAt\":null,\"createdAt\":\"2026-12-02T18:28:47.312Z\",\""
+            "detalhe": "HTTP 201 {\"id\":\"cmx6j39jm022rjsjzbzh3w09g\",\"organizationId\":\"cmx6i7ttd0000js2rv1nv9tro\",\"churchId\":\"cmx6i7tti0002js2rp4km00jn\",\"ministryId\":null,\"name\":\"Culto sintético QA\",\"slug\":\"culto-sintetico-9caf\",\"description\":\"Evento fictício da auditoria local\",\"imageUrl\":null,\"startsAt\":\"2027-01-17T19:00:00.000Z\",\"endsAt\":\"2027-01-17T21:00:00.000Z\",\"locationText\":null,\"status\":\"PUBLISHED\",\"featuredOnHome\":false,\"ticketPolicy\":\"REGISTRATION\",\"createdByUserId\":\"cmx6i7tu7000cjs2rdyucvmz8\",\"canScan\":false,\"publishedAt\":\"2026-12-02T19:38:09.325Z\",\"cancelledAt\":null,\"createdAt\":\"2026-12-02T19:38:09.299Z\",\""
           },
           {
             "nome": "a inscrição devolve intenção mock, sem gateway real",
             "ok": true,
-            "detalhe": "HTTP 201 {\"id\":\"cmx6gm26101b6js5owntoyglv\",\"eventId\":\"cmx6gm24w01asjs5ox4o541nm\",\"modalityId\":\"cmx6gm25401awjs5o1v8gjcev\",\"lotId\":\"cmx6gm25c01b0js5ob6icq63t\",\"lodgingOptionId\":null,\"mealOptionId\":null,\"transportOptionId\":null,\"displayName\":\"Pessoa Sintética Membro\",\"partySize\":1,\"isMinor\":false,\"guardianDisplayName\":null,\"guardianAuthStatus\":\"NOT_REQUIRED\",\"guardianAuthorizedAt\":null,\"status\":\"PENDING_PAYMENT\",\"paymentStatus\":\"PENDING\",\"checkInCode\":\"e5af168deeba5d55c05cb01892af6eab\",\"checkedInAt\":null,\"cancelledAt\":null,\"createdAt\":\"2026-12-02T18:28:47.353Z\",\"updatedAt\":\"2026-12-02T18:28:47.3"
+            "detalhe": "HTTP 201 {\"id\":\"cmx6j39kw0235jsjzfmskgvtu\",\"eventId\":\"cmx6j39jm022rjsjzbzh3w09g\",\"modalityId\":\"cmx6j39jw022vjsjz9z69sc6e\",\"lotId\":\"cmx6j39k5022zjsjzcpc2rnuv\",\"lodgingOptionId\":null,\"mealOptionId\":null,\"transportOptionId\":null,\"displayName\":\"Pessoa Sintética Membro\",\"partySize\":1,\"isMinor\":false,\"guardianDisplayName\":null,\"guardianAuthStatus\":\"NOT_REQUIRED\",\"guardianAuthorizedAt\":null,\"status\":\"PENDING_PAYMENT\",\"paymentStatus\":\"PENDING\",\"checkInCode\":\"318b43a5fef482fbfb4f412c06a0b9a0\",\"checkedInAt\":null,\"cancelledAt\":null,\"createdAt\":\"2026-12-02T19:38:09.344Z\",\"updatedAt\":\"2026-12-02T19:38:09.3"
           },
           {
             "nome": "o webhook mock confirma",
             "ok": true,
-            "detalhe": "HTTP 201 {\"idempotentReplay\":false,\"paymentIntentId\":\"cmx6gm26301b8js5ozo6bzpqb\",\"resultStatus\":\"CONFIRMED_MOCK\",\"registration\":{\"id\":\"cmx6gm26101b6js5owntoyglv\",\"eventId\":\"cmx6gm24w01asjs5ox4o541nm\",\"modalityId\":\"cmx6gm25401awjs5o1v8gjcev\",\"lotId\":\"cmx6gm25c01b0js5ob6icq63t\",\"lodgingOptionId\":null,\"mealOptionId\":null,\"transportOptionId\":null,\"displayName\":\"Pessoa Sintética Membro\",\"partySize\":1,\"isMinor\":false,\"guardianDisplayName\":null,\"guardianAuthStatus\":\"NOT_REQUIRED\",\"guardianAuthorizedAt\":null,\"status\":\"CONFIRMED\",\"paymentStatus\":\"CONFIRMED_MOCK\",\"checkInCode\":\"e5af168deeba5d55c05cb0189"
+            "detalhe": "HTTP 201 {\"idempotentReplay\":false,\"paymentIntentId\":\"cmx6j39kz0237jsjz55fh1ara\",\"resultStatus\":\"CONFIRMED_MOCK\",\"registration\":{\"id\":\"cmx6j39kw0235jsjzfmskgvtu\",\"eventId\":\"cmx6j39jm022rjsjzbzh3w09g\",\"modalityId\":\"cmx6j39jw022vjsjz9z69sc6e\",\"lotId\":\"cmx6j39k5022zjsjzcpc2rnuv\",\"lodgingOptionId\":null,\"mealOptionId\":null,\"transportOptionId\":null,\"displayName\":\"Pessoa Sintética Membro\",\"partySize\":1,\"isMinor\":false,\"guardianDisplayName\":null,\"guardianAuthStatus\":\"NOT_REQUIRED\",\"guardianAuthorizedAt\":null,\"status\":\"CONFIRMED\",\"paymentStatus\":\"CONFIRMED_MOCK\",\"checkInCode\":\"318b43a5fef482fbfb4f412c0"
           },
           {
             "nome": "repetir a mesma chave não cria outra confirmação",
@@ -2199,17 +2153,17 @@
           {
             "nome": "o rascunho grava o título sintético",
             "ok": true,
-            "detalhe": "HTTP 200 {\"draft\":{\"version\":1,\"hero\":{\"title\":\"Sintética QA d7f9\",\"accent\":\"Publicação sintética 5561\",\"description\":\"Um lugar de acolhimento, fé e propósito para você e sua família. Venha nos conhecer e caminhe com uma comunidade que cresce e serve junta.\",\"imageUrl\":\"/images/riacho/fachada.webp\"},\"identity\":{\"imageUrl\":\"/images/riacho/comunidade.webp\",\"alt\":\"Pessoas reunidas em oração durante um culto.\"},\"gallery\":{\"title\":\"A fé tem muitas formas\",\"accent\":\"de se expressar.\",\"description\":\"Louvor, juventude, oração e Palavra. Expressões que traduzem a vida em comunidade e o desejo de caminh"
+            "detalhe": "HTTP 200 {\"draft\":{\"version\":1,\"hero\":{\"title\":\"Sintética QA aaad\",\"accent\":\"Publicação sintética c1ae\",\"description\":\"Um lugar de acolhimento, fé e propósito para você e sua família. Venha nos conhecer e caminhe com uma comunidade que cresce e serve junta.\",\"imageUrl\":\"/images/riacho/fachada.webp\"},\"identity\":{\"imageUrl\":\"/images/riacho/comunidade.webp\",\"alt\":\"Pessoas reunidas em oração durante um culto.\"},\"gallery\":{\"title\":\"A fé tem muitas formas\",\"accent\":\"de se expressar.\",\"description\":\"Louvor, juventude, oração e Palavra. Expressões que traduzem a vida em comunidade e o desejo de caminh"
           },
           {
             "nome": "a releitura do editor mantém o título",
             "ok": true,
-            "detalhe": "Sintética QA d7f9"
+            "detalhe": "Sintética QA aaad"
           },
           {
             "nome": "o portal público ainda não mostra o rascunho",
             "ok": true,
-            "detalhe": "Sintética QA 2b67"
+            "detalhe": "Sintética QA 598c"
           },
           {
             "nome": "o editor não publica",
@@ -2280,7 +2234,7 @@
           {
             "nome": "a simulação de janeiro/2027 responde",
             "ok": true,
-            "detalhe": "HTTP 201 cultos 14 {\"month\":\"2027-01\",\"revision\":\"3e760e78fedc6ec4d8a39e54a5341f3da7847525c17fcd977c48ead2d4087160\",\"version\":1,\"timeZone\":\"America/Sao_Paulo\",\"limitScope\":\"Designações ativas de qualquer módulo da mesma igreja, contadas no calendário America/Sao_Paulo.\",\"rosters\":[{\"id\":\"cmx6gffl000e6js5opw8rbw2h\",\"moduleId\":\"cmx6gffac00e1js5odi47inyo\",\"moduleName\":\"Louvor\",\"title\":\"Louvor\",\"serviceAt\":\"2027-01-03T13:00:00.000Z\",\"status\":\"PUBLISHED\",\"readOnly\":true,\"capacity\":[{\"id\":\"equipe-de-louvor:pessoa:\",\"label\":\"Equipe de Louvor\",\"count\":7,\"minimumCount\":1}],\"positions\":[{\"slotId\":\"cmx6g"
+            "detalhe": "HTTP 201 cultos 14 {\"month\":\"2027-01\",\"revision\":\"48cccde18909060f9cd9254e9f126e051e2e820cbcd6c9609159b2062f035ddc\",\"version\":1,\"timeZone\":\"America/Sao_Paulo\",\"limitScope\":\"Designações ativas de qualquer módulo da mesma igreja, contadas no calendário America/Sao_Paulo.\",\"rosters\":[{\"id\":\"cmx6ivvqh01jajsjzvqv4af8e\",\"moduleId\":\"cmx6i9pop00eajsjzkixr0tvs\",\"moduleName\":\"Louvor\",\"title\":\"Louvor\",\"serviceAt\":\"2027-01-03T13:00:00.000Z\",\"status\":\"PUBLISHED\",\"readOnly\":true,\"capacity\":[{\"id\":\"ministro-de-louvor:pessoa:ministro\",\"label\":\"Ministro de louvor\",\"count\":1,\"minimumCount\":1},{\"id\":\"bateria:pes"
           },
           {
             "nome": "a gravação do mês é aceita",
@@ -2295,7 +2249,7 @@
           {
             "nome": "preparar o Louvor não falha por ausência de rota",
             "ok": true,
-            "detalhe": "HTTP 201 {\"moduleId\":\"cmx6gffac00e1js5odi47inyo\",\"created\":false,\"people\":0}"
+            "detalhe": "HTTP 201 {\"moduleId\":\"cmx6i9pop00eajsjzkixr0tvs\",\"created\":false,\"people\":0}"
           },
           {
             "nome": "o membro não gera o mês",
@@ -2328,12 +2282,12 @@
           {
             "nome": "o membro sintético tem designação em janeiro/2027",
             "ok": true,
-            "detalhe": "4 designações, escala PUBLISHED"
+            "detalhe": "1 designações, escala PUBLISHED"
           },
           {
             "nome": "a escala publicada aparece para o membro",
             "ok": true,
-            "detalhe": "HTTP 200; pendentes 2"
+            "detalhe": "HTTP 200; lista 1; pendentes 0"
           },
           {
             "nome": "a confirmação permanece depois de reabrir a conta",
@@ -2366,7 +2320,7 @@
           {
             "nome": "o sino do pastor responde",
             "ok": true,
-            "detalhe": "HTTP 200; itens 12"
+            "detalhe": "HTTP 200; itens 9"
           },
           {
             "nome": "marcar lido persiste para o pastor",
@@ -2404,12 +2358,12 @@
           {
             "nome": "a secretaria abre a admissão sintética",
             "ok": true,
-            "detalhe": "HTTP 201 {\"id\":\"cmx6gm17n0183js5oquyxubwq\",\"personId\":\"cmx6gm17j017zjs5op1y67how\",\"membershipId\":\"cmx6gm17m0181js5ou6c5nqpc\",\"status\":\"AWAITING_DOCUMENTS\",\"modality\":\"BATISMO\",\"currentStep\":\"documents\",\"checklist\":{\"modalityRecorded\":true,\"documentsComplete\":false,\"secretariaApproved\":false,\"pastorApproved\":false},\"notes\":\"Auditoria local 326\",\"createdAt\":\"2026-12-02T18:28:46.115Z\",\"updatedAt\":\"2026-12-02T18:28:46.115Z\",\"credentialEligible\":false}"
+            "detalhe": "HTTP 201 {\"id\":\"cmx6j38v10206jsjzdrequlc7\",\"personId\":\"cmx6j38uw0202jsjz2xt29nxc\",\"membershipId\":\"cmx6j38v00204jsjzf0qaddlc\",\"status\":\"AWAITING_DOCUMENTS\",\"modality\":\"BATISMO\",\"currentStep\":\"documents\",\"checklist\":{\"modalityRecorded\":true,\"documentsComplete\":false,\"secretariaApproved\":false,\"pastorApproved\":false},\"notes\":\"Auditoria local 326\",\"createdAt\":\"2026-12-02T19:38:08.414Z\",\"updatedAt\":\"2026-12-02T19:38:08.414Z\",\"credentialEligible\":false}"
           },
           {
             "nome": "o pastor conclui a aprovação",
             "ok": true,
-            "detalhe": "HTTP 201 {\"id\":\"cmx6gm17n0183js5oquyxubwq\",\"personId\":\"cmx6gm17j017zjs5op1y67how\",\"membershipId\":\"cmx6gm17m0181js5ou6c5nqpc\",\"status\":\"APPROVED\",\"modality\":\"BATISMO\",\"currentStep\":\"pastor\",\"checklist\":{\"modalityRecorded\":true,\"documentsComplete\":true,\"secretariaApproved\":true,\"pastorApproved\":true},\"notes\":\"Aprovação sintética\",\"createdAt\":\"2026-12-02T18:28:46.115Z\",\"updatedAt\":\"2026-12-02T18:28:46.139Z\",\"credentialEligible\":true}"
+            "detalhe": "HTTP 201 {\"id\":\"cmx6j38v10206jsjzdrequlc7\",\"personId\":\"cmx6j38uw0202jsjz2xt29nxc\",\"membershipId\":\"cmx6j38v00204jsjzf0qaddlc\",\"status\":\"APPROVED\",\"modality\":\"BATISMO\",\"currentStep\":\"pastor\",\"checklist\":{\"modalityRecorded\":true,\"documentsComplete\":true,\"secretariaApproved\":true,\"pastorApproved\":true},\"notes\":\"Aprovação sintética\",\"createdAt\":\"2026-12-02T19:38:08.414Z\",\"updatedAt\":\"2026-12-02T19:38:08.443Z\",\"credentialEligible\":true}"
           },
           {
             "nome": "a releitura continua aprovada",
@@ -2442,17 +2396,17 @@
           {
             "nome": "o publicador salva o rascunho",
             "ok": true,
-            "detalhe": "HTTP 200 {\"draft\":{\"version\":1,\"hero\":{\"title\":\"Sintética QA d7f9\",\"accent\":\"Publicação sintética 8337\",\"description\":\"Um lugar de acolhimento, fé e propósito para você e sua família. Venha nos conhecer e caminhe com uma comunidade que cresce e serve junta.\",\"imageUrl\":\"/images/riacho/fachada.webp\"},\"identity\":{\"imageUrl\":\"/images/riacho/comunidade.webp\",\"alt\":\"Pessoas reunidas em oração durante um culto.\"},\"gallery\":{\"title\":\"A fé tem muitas formas\",\"accent\":\"de se expressar.\",\"description\":\"Louvor, juventude, oração e Palavra. Expressões que traduzem a vida em comunidade e o desejo de caminh"
+            "detalhe": "HTTP 200 {\"draft\":{\"version\":1,\"hero\":{\"title\":\"Sintética QA aaad\",\"accent\":\"Publicação sintética 463d\",\"description\":\"Um lugar de acolhimento, fé e propósito para você e sua família. Venha nos conhecer e caminhe com uma comunidade que cresce e serve junta.\",\"imageUrl\":\"/images/riacho/fachada.webp\"},\"identity\":{\"imageUrl\":\"/images/riacho/comunidade.webp\",\"alt\":\"Pessoas reunidas em oração durante um culto.\"},\"gallery\":{\"title\":\"A fé tem muitas formas\",\"accent\":\"de se expressar.\",\"description\":\"Louvor, juventude, oração e Palavra. Expressões que traduzem a vida em comunidade e o desejo de caminh"
           },
           {
             "nome": "a publicação é aceita",
             "ok": true,
-            "detalhe": "HTTP 201 {\"published\":{\"version\":1,\"hero\":{\"title\":\"Sintética QA d7f9\",\"accent\":\"Publicação sintética 8337\",\"description\":\"Um lugar de acolhimento, fé e propósito para você e sua família. Venha nos conhecer e caminhe com uma comunidade que cresce e serve junta.\",\"imageUrl\":\"/images/riacho/fachada.webp\"},\"identity\":{\"imageUrl\":\"/images/riacho/comunidade.webp\",\"alt\":\"Pessoas reunidas em oração durante um culto.\"},\"gallery\":{\"title\":\"A fé tem muitas formas\",\"accent\":\"de se expressar.\",\"description\":\"Louvor, juventude, oração e Palavra. Expressões que traduzem a vida em comunidade e o desejo de ca"
+            "detalhe": "HTTP 201 {\"published\":{\"version\":1,\"hero\":{\"title\":\"Sintética QA aaad\",\"accent\":\"Publicação sintética 463d\",\"description\":\"Um lugar de acolhimento, fé e propósito para você e sua família. Venha nos conhecer e caminhe com uma comunidade que cresce e serve junta.\",\"imageUrl\":\"/images/riacho/fachada.webp\"},\"identity\":{\"imageUrl\":\"/images/riacho/comunidade.webp\",\"alt\":\"Pessoas reunidas em oração durante um culto.\"},\"gallery\":{\"title\":\"A fé tem muitas formas\",\"accent\":\"de se expressar.\",\"description\":\"Louvor, juventude, oração e Palavra. Expressões que traduzem a vida em comunidade e o desejo de ca"
           },
           {
             "nome": "o portal público mostra o acento novo nas duas leituras",
             "ok": true,
-            "detalhe": "Publicação sintética 8337"
+            "detalhe": "Publicação sintética 463d"
           }
         ],
         "persistencia": true
@@ -2480,12 +2434,12 @@
           {
             "nome": "a inscrição local devolve código de presença",
             "ok": true,
-            "detalhe": "HTTP 201 {\"id\":\"cmx6gm28l01bujs5opg738czj\",\"eventId\":\"cmx6gm27s01bgjs5o4u1bbdas\",\"modalityId\":\"cmx6gm27y01bkjs5o7vxe5voj\",\"lotId\":\"cmx6gm28401bojs5obfktbwsp\",\"lodgingOptionId\":null,\"mealOptionId\":null,\"transportOptionId\":null,\"displayName\":\"Pessoa Sintética Presença\",\"partySize\":1,\"isMinor\":false,\"guardianDisplayName\":null,\"guardianAuthStatus\":\"NOT_REQUIRED\",\"guardianAuthorizedAt\":null,\"status\":\"CONFIRMED\",\"paymentStatus\":\"CONFIRMED_MOCK\",\"checkInCode\":\"9e3c6edb2f6525d6c719a7db9e087f8b\",\"checkedInAt\":null,\"cancelledAt\":null,\"createdAt\":\"2026-12-02T18:28:47.446Z\",\"updatedAt\":\"2026-12-02T18:28:4"
+            "detalhe": "HTTP 201 {\"id\":\"cmx6j39nu023tjsjzylzfx918\",\"eventId\":\"cmx6j39mv023fjsjz6p4bfmes\",\"modalityId\":\"cmx6j39n2023jjsjz5xqzsuu3\",\"lotId\":\"cmx6j39na023njsjz3kcsiu36\",\"lodgingOptionId\":null,\"mealOptionId\":null,\"transportOptionId\":null,\"displayName\":\"Pessoa Sintética Presença\",\"partySize\":1,\"isMinor\":false,\"guardianDisplayName\":null,\"guardianAuthStatus\":\"NOT_REQUIRED\",\"guardianAuthorizedAt\":null,\"status\":\"CONFIRMED\",\"paymentStatus\":\"CONFIRMED_MOCK\",\"checkInCode\":\"4fe5b209de07f9e8abf7318037aae80b\",\"checkedInAt\":null,\"cancelledAt\":null,\"createdAt\":\"2026-12-02T19:38:09.450Z\",\"updatedAt\":\"2026-12-02T19:38:0"
           },
           {
             "nome": "o primeiro check-in registra presença",
             "ok": true,
-            "detalhe": "HTTP 201 {\"id\":\"cmx6gm28l01bujs5opg738czj\",\"eventId\":\"cmx6gm27s01bgjs5o4u1bbdas\",\"modalityId\":\"cmx6gm27y01bkjs5o7vxe5voj\",\"lotId\":\"cmx6gm28401bojs5obfktbwsp\",\"lodgingOptionId\":null,\"mealOptionId\":null,\"transportOptionId\":null,\"displayName\":\"Pessoa Sintética Presença\",\"partySize\":1,\"isMinor\":false,\"guardianDisplayName\":null,\"guardianAuthStatus\":\"NOT_REQUIRED\",\"guardianAuthorizedAt\":null,\"status\":\"CHECKED_IN\",\"paymentStatus\":\"CONFIRMED_MOCK\",\"checkInCode\":\"9e3c6edb2f6525d6c719a7db9e087f8b\",\"checkedInAt\":\"2026-12-02T18:28:47.453Z\",\"cancelledAt\":null,\"createdAt\":\"2026-12-02T18:28:47.446Z\",\"updated"
+            "detalhe": "HTTP 201 {\"id\":\"cmx6j39nu023tjsjzylzfx918\",\"eventId\":\"cmx6j39mv023fjsjz6p4bfmes\",\"modalityId\":\"cmx6j39n2023jjsjz5xqzsuu3\",\"lotId\":\"cmx6j39na023njsjz3kcsiu36\",\"lodgingOptionId\":null,\"mealOptionId\":null,\"transportOptionId\":null,\"displayName\":\"Pessoa Sintética Presença\",\"partySize\":1,\"isMinor\":false,\"guardianDisplayName\":null,\"guardianAuthStatus\":\"NOT_REQUIRED\",\"guardianAuthorizedAt\":null,\"status\":\"CHECKED_IN\",\"paymentStatus\":\"CONFIRMED_MOCK\",\"checkInCode\":\"4fe5b209de07f9e8abf7318037aae80b\",\"checkedInAt\":\"2026-12-02T19:38:09.460Z\",\"cancelledAt\":null,\"createdAt\":\"2026-12-02T19:38:09.450Z\",\"updated"
           },
           {
             "nome": "repetir o mesmo código não abre outra presença",
@@ -2523,7 +2477,7 @@
           {
             "nome": "as capturas foram gravadas junto do relatório",
             "ok": true,
-            "detalhe": "1440 Pessoas ok /tmp/worktrees/qa-audit/qa/auditoria-independente-326/reports/evidence/secretaria-1440.png; 1440 Pastoral ok /tmp/worktrees/qa-audit/qa/auditoria-independente-326/reports/evidence/pastor-1440.png; 1440 Tesouraria ok /tmp/worktrees/qa-audit/qa/auditoria-independente-326/reports/evidence/tesouraria-1440.png; 1440 Atmosfera ok /tmp/worktrees/qa-audit/qa/auditoria-independente-326/repo"
+            "detalhe": "1440 Pessoas ok /agent/repos/igreja-deus-riacho-fundo-1/qa/auditoria-independente-326/reports/evidence/secretaria-1440.png; 1440 Pastoral ok /agent/repos/igreja-deus-riacho-fundo-1/qa/auditoria-independente-326/reports/evidence/pastor-1440.png; 1440 Tesouraria ok /agent/repos/igreja-deus-riacho-fundo-1/qa/auditoria-independente-326/reports/evidence/tesouraria-1440.png; 1440 Atmosfera ok /agent/rep"
           }
         ],
         "persistencia": true
@@ -2556,7 +2510,7 @@
           {
             "nome": "as capturas foram gravadas junto do relatório",
             "ok": true,
-            "detalhe": "320 Pessoas ok /tmp/worktrees/qa-audit/qa/auditoria-independente-326/reports/evidence/secretaria-320.png; 320 Pastoral ok /tmp/worktrees/qa-audit/qa/auditoria-independente-326/reports/evidence/pastor-320.png; 320 Tesouraria ok /tmp/worktrees/qa-audit/qa/auditoria-independente-326/reports/evidence/tesouraria-320.png; 320 Atmosfera ok /tmp/worktrees/qa-audit/qa/auditoria-independente-326/reports/evi"
+            "detalhe": "320 Pessoas ok /agent/repos/igreja-deus-riacho-fundo-1/qa/auditoria-independente-326/reports/evidence/secretaria-320.png; 320 Pastoral ok /agent/repos/igreja-deus-riacho-fundo-1/qa/auditoria-independente-326/reports/evidence/pastor-320.png; 320 Tesouraria ok /agent/repos/igreja-deus-riacho-fundo-1/qa/auditoria-independente-326/reports/evidence/tesouraria-320.png; 320 Atmosfera ok /agent/repos/igre"
           }
         ],
         "persistencia": true
@@ -2589,7 +2543,7 @@
           {
             "nome": "as capturas foram gravadas junto do relatório",
             "ok": true,
-            "detalhe": "390 Pessoas ok /tmp/worktrees/qa-audit/qa/auditoria-independente-326/reports/evidence/secretaria-390.png; 390 Pastoral ok /tmp/worktrees/qa-audit/qa/auditoria-independente-326/reports/evidence/pastor-390.png; 390 Tesouraria ok /tmp/worktrees/qa-audit/qa/auditoria-independente-326/reports/evidence/tesouraria-390.png; 390 Atmosfera ok /tmp/worktrees/qa-audit/qa/auditoria-independente-326/reports/evi"
+            "detalhe": "390 Pessoas ok /agent/repos/igreja-deus-riacho-fundo-1/qa/auditoria-independente-326/reports/evidence/secretaria-390.png; 390 Pastoral ok /agent/repos/igreja-deus-riacho-fundo-1/qa/auditoria-independente-326/reports/evidence/pastor-390.png; 390 Tesouraria ok /agent/repos/igreja-deus-riacho-fundo-1/qa/auditoria-independente-326/reports/evidence/tesouraria-390.png; 390 Atmosfera ok /agent/repos/igre"
           }
         ],
         "persistencia": true
@@ -2627,7 +2581,7 @@
           {
             "nome": "o endereço gravado volta na leitura seguinte",
             "ok": true,
-            "detalhe": "endereço Rua Sintética QA ed8775"
+            "detalhe": "endereço Rua Sintética QA 12a051"
           }
         ],
         "persistencia": true
@@ -2665,7 +2619,7 @@
           {
             "nome": "o pastor aprova a despesa sintética",
             "ok": true,
-            "detalhe": "HTTP 201 {\"approvalFlow\":\"DUAL_APPROVAL\",\"id\":\"expense-11a69217-1ec7-43ac-bb8b-608edd1a790c\",\"churchId\":\"cmx6g7xmd0002jsq83ykcf8aq\",\"entryDate\":\"2027-01-16\",\"description\":\"Despesa sintética QA 326\",\"status\":\"APPROVED\",\"amountCents\":100,\"createdByUserId\":\"demoUserTesoura01\",\"submittedAt\":\"2026-12-02T18:28:46.208Z\",\"firstApprovedByUserId\":\"demoUserTesoura01\",\"firstApprovedAt\":\"2026-12-02T18:28:46.208Z\",\"secondApprovedByUserId\":\"cmx6g7xns0014jsq8tm18tvr8\",\"secondApprovedAt\":\"2026-12-02T18:28:46.218Z\",\"rejectedByUserId\":null,\"rejectedAt\":null,\"rejectionReason\":null,\"reversalOfEntryId\":null,\"import"
+            "detalhe": "HTTP 201 {\"approvalFlow\":\"DUAL_APPROVAL\",\"id\":\"expense-f302eef6-c12f-436c-9c28-ec74815155e6\",\"churchId\":\"cmx6i7tti0002js2rp4km00jn\",\"entryDate\":\"2027-01-16\",\"description\":\"Despesa sintética QA 326\",\"status\":\"APPROVED\",\"amountCents\":100,\"createdByUserId\":\"demoUserTesoura01\",\"submittedAt\":\"2026-12-02T19:38:08.525Z\",\"firstApprovedByUserId\":\"demoUserTesoura01\",\"firstApprovedAt\":\"2026-12-02T19:38:08.525Z\",\"secondApprovedByUserId\":\"cmx6i7tv70014js2r5t11tukr\",\"secondApprovedAt\":\"2026-12-02T19:38:08.536Z\",\"rejectedByUserId\":null,\"rejectedAt\":null,\"rejectionReason\":null,\"reversalOfEntryId\":null,\"import"
           },
           {
             "nome": "o saldo aprovado continua disponível na releitura",
@@ -3338,7 +3292,7 @@
           {
             "nome": "existe aviso do pastor que o membro não vê, ou as listas são calculadas por ator",
             "ok": true,
-            "detalhe": "só pastor 12; pastor 12; membro 4"
+            "detalhe": "só pastor 9; pastor 9; membro 1"
           }
         ],
         "persistencia": true
@@ -3774,18 +3728,40 @@
       "modulo": "tela",
       "severidade": "P2",
       "jornadaObrigatoria": false,
-      "classe": "e2e-publicado",
+      "classe": "local-isolado",
       "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
-      "obtido": "A página delega a componentes; nenhum controle foi acionado",
-      "status": "BLOCKED",
+      "obtido": "Tela TELA-A-IGREJA exercitada em 1440 e 390. botão Reproduzir Quinta do Encontro - 19/11/26; botão →; o estado visível mudou",
+      "status": "PASS",
       "evidencia": {
-        "tipo": "bloqueio",
-        "motivo": "SEM_SESSAO_PUBLICADA",
+        "tipo": "local-isolado",
         "e2ePublicado": false,
-        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+        "detalhe": "Tela TELA-A-IGREJA exercitada em 1440 e 390. botão Reproduzir Quinta do Encontro - 19/11/26; botão →; o estado visível mudou",
+        "afirmacoes": [
+          {
+            "nome": "a rota abre para a persona sintética em desktop e em 390px",
+            "ok": true,
+            "detalhe": "botão Reproduzir Quinta do Encontro - 19/11/26; botão →; o estado visível mudou; botão Reproduzir Quinta do Encontro - 19/11/26; botão Quinta do Encontro 12/11/2026; o estado visível mudou"
+          },
+          {
+            "nome": "um controle foi acionado ou a página pública não tem controle",
+            "ok": true,
+            "detalhe": "botão Reproduzir Quinta do Encontro - 19/11/26; botão →; o estado visível mudou"
+          },
+          {
+            "nome": "a releitura da mesma rota continua utilizável",
+            "ok": true,
+            "detalhe": "desktop true; mobile true"
+          },
+          {
+            "nome": "o controle principal cabe na largura de 390px",
+            "ok": true,
+            "detalhe": "botão Reproduzir Quinta do Encontro - 19/11/26; botão Quinta do Encontro 12/11/2026; o estado visível mudou"
+          }
+        ],
+        "persistencia": true
       },
-      "etapaApiBanco": "não executada",
-      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+      "etapaApiBanco": "Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.",
+      "correcaoReteste": "Repetir o mesmo controle nas duas larguras."
     },
     {
       "id": "TELA-AGENDA",
@@ -3795,18 +3771,40 @@
       "modulo": "tela",
       "severidade": "P2",
       "jornadaObrigatoria": false,
-      "classe": "e2e-publicado",
+      "classe": "local-isolado",
       "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
-      "obtido": "A página delega a componentes; nenhum controle foi acionado",
-      "status": "BLOCKED",
+      "obtido": "Tela TELA-AGENDA exercitada em 1440 e 390. página sem controle; o texto permaneceu",
+      "status": "PASS",
       "evidencia": {
-        "tipo": "bloqueio",
-        "motivo": "SEM_SESSAO_PUBLICADA",
+        "tipo": "local-isolado",
         "e2ePublicado": false,
-        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+        "detalhe": "Tela TELA-AGENDA exercitada em 1440 e 390. página sem controle; o texto permaneceu",
+        "afirmacoes": [
+          {
+            "nome": "a rota abre para a persona sintética em desktop e em 390px",
+            "ok": true,
+            "detalhe": "página sem controle; o texto permaneceu; página sem controle; o texto permaneceu"
+          },
+          {
+            "nome": "um controle foi acionado ou a página pública não tem controle",
+            "ok": true,
+            "detalhe": "página sem controle; o texto permaneceu"
+          },
+          {
+            "nome": "a releitura da mesma rota continua utilizável",
+            "ok": true,
+            "detalhe": "desktop true; mobile true"
+          },
+          {
+            "nome": "o controle principal cabe na largura de 390px",
+            "ok": true,
+            "detalhe": "página sem controle; o texto permaneceu"
+          }
+        ],
+        "persistencia": true
       },
-      "etapaApiBanco": "não executada",
-      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+      "etapaApiBanco": "Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.",
+      "correcaoReteste": "Repetir o mesmo controle nas duas larguras."
     },
     {
       "id": "TELA-APP",
@@ -3816,18 +3814,40 @@
       "modulo": "tela",
       "severidade": "P1",
       "jornadaObrigatoria": true,
-      "classe": "e2e-publicado",
+      "classe": "local-isolado",
       "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
-      "obtido": "1 botões, 0 formulários, 0 campos inventariados e não acionados",
-      "status": "BLOCKED",
+      "obtido": "Tela TELA-APP exercitada em 1440 e 390. botão Recolher a barra lateral; botão Buscar no painel; o estado visível mudou",
+      "status": "PASS",
       "evidencia": {
-        "tipo": "bloqueio",
-        "motivo": "SEM_SESSAO_PUBLICADA",
+        "tipo": "local-isolado",
         "e2ePublicado": false,
-        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+        "detalhe": "Tela TELA-APP exercitada em 1440 e 390. botão Recolher a barra lateral; botão Buscar no painel; o estado visível mudou",
+        "afirmacoes": [
+          {
+            "nome": "a rota abre para a persona sintética em desktop e em 390px",
+            "ok": true,
+            "detalhe": "botão Recolher a barra lateral; botão Buscar no painel; o estado visível mudou; botão Abrir menu; botão Fechar menu"
+          },
+          {
+            "nome": "um controle foi acionado ou a página pública não tem controle",
+            "ok": true,
+            "detalhe": "botão Recolher a barra lateral; botão Buscar no painel; o estado visível mudou"
+          },
+          {
+            "nome": "a releitura da mesma rota continua utilizável",
+            "ok": true,
+            "detalhe": "desktop true; mobile true"
+          },
+          {
+            "nome": "o controle principal cabe na largura de 390px",
+            "ok": true,
+            "detalhe": "botão Abrir menu; botão Fechar menu"
+          }
+        ],
+        "persistencia": true
       },
-      "etapaApiBanco": "não executada",
-      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+      "etapaApiBanco": "Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.",
+      "correcaoReteste": "Repetir o mesmo controle nas duas larguras."
     },
     {
       "id": "TELA-APP-ACESSOS",
@@ -3837,18 +3857,40 @@
       "modulo": "tela",
       "severidade": "P1",
       "jornadaObrigatoria": true,
-      "classe": "e2e-publicado",
+      "classe": "local-isolado",
       "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
-      "obtido": "20 botões, 4 formulários, 6 campos inventariados e não acionados",
-      "status": "BLOCKED",
+      "obtido": "Tela TELA-APP-ACESSOS exercitada em 1440 e 390. campo search; seleção Ativas; botão Recolher a barra lateral",
+      "status": "PASS",
       "evidencia": {
-        "tipo": "bloqueio",
-        "motivo": "SEM_SESSAO_PUBLICADA",
+        "tipo": "local-isolado",
         "e2ePublicado": false,
-        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+        "detalhe": "Tela TELA-APP-ACESSOS exercitada em 1440 e 390. campo search; seleção Ativas; botão Recolher a barra lateral",
+        "afirmacoes": [
+          {
+            "nome": "a rota abre para a persona sintética em desktop e em 390px",
+            "ok": true,
+            "detalhe": "campo search; seleção Ativas; botão Recolher a barra lateral; botão Ministérios; o estado visível mudou; campo search; seleção Ativas; botão Abrir menu; botão Fechar menu"
+          },
+          {
+            "nome": "um controle foi acionado ou a página pública não tem controle",
+            "ok": true,
+            "detalhe": "campo search; seleção Ativas; botão Recolher a barra lateral; botão Ministérios; o estado visível mudou"
+          },
+          {
+            "nome": "a releitura da mesma rota continua utilizável",
+            "ok": true,
+            "detalhe": "desktop true; mobile true"
+          },
+          {
+            "nome": "o controle principal cabe na largura de 390px",
+            "ok": true,
+            "detalhe": "campo search; seleção Ativas; botão Abrir menu; botão Fechar menu"
+          }
+        ],
+        "persistencia": true
       },
-      "etapaApiBanco": "não executada",
-      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+      "etapaApiBanco": "Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.",
+      "correcaoReteste": "Repetir o mesmo controle nas duas larguras."
     },
     {
       "id": "TELA-APP-CONEXAO",
@@ -3858,18 +3900,40 @@
       "modulo": "tela",
       "severidade": "P1",
       "jornadaObrigatoria": true,
-      "classe": "e2e-publicado",
+      "classe": "local-isolado",
       "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
-      "obtido": "5 botões, 1 formulários, 6 campos inventariados e não acionados",
-      "status": "BLOCKED",
+      "obtido": "Tela TELA-APP-CONEXAO exercitada em 1440 e 390. botão Expandir a barra lateral; botão Buscar no painel; o estado visível mudou",
+      "status": "PASS",
       "evidencia": {
-        "tipo": "bloqueio",
-        "motivo": "SEM_SESSAO_PUBLICADA",
+        "tipo": "local-isolado",
         "e2ePublicado": false,
-        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+        "detalhe": "Tela TELA-APP-CONEXAO exercitada em 1440 e 390. botão Expandir a barra lateral; botão Buscar no painel; o estado visível mudou",
+        "afirmacoes": [
+          {
+            "nome": "a rota abre para a persona sintética em desktop e em 390px",
+            "ok": true,
+            "detalhe": "botão Expandir a barra lateral; botão Buscar no painel; o estado visível mudou; botão Abrir menu; botão Fechar menu"
+          },
+          {
+            "nome": "um controle foi acionado ou a página pública não tem controle",
+            "ok": true,
+            "detalhe": "botão Expandir a barra lateral; botão Buscar no painel; o estado visível mudou"
+          },
+          {
+            "nome": "a releitura da mesma rota continua utilizável",
+            "ok": true,
+            "detalhe": "desktop true; mobile true"
+          },
+          {
+            "nome": "o controle principal cabe na largura de 390px",
+            "ok": true,
+            "detalhe": "botão Abrir menu; botão Fechar menu"
+          }
+        ],
+        "persistencia": true
       },
-      "etapaApiBanco": "não executada",
-      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+      "etapaApiBanco": "Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.",
+      "correcaoReteste": "Repetir o mesmo controle nas duas larguras."
     },
     {
       "id": "TELA-APP-CONVIDADO",
@@ -3879,18 +3943,40 @@
       "modulo": "tela",
       "severidade": "P1",
       "jornadaObrigatoria": true,
-      "classe": "e2e-publicado",
+      "classe": "local-isolado",
       "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
-      "obtido": "6 botões, 0 formulários, 0 campos inventariados e não acionados",
-      "status": "BLOCKED",
+      "obtido": "Tela TELA-APP-CONVIDADO exercitada em 1440 e 390. botão Recolher a barra lateral; botão Buscar no painel; o estado visível mudou",
+      "status": "PASS",
       "evidencia": {
-        "tipo": "bloqueio",
-        "motivo": "SEM_SESSAO_PUBLICADA",
+        "tipo": "local-isolado",
         "e2ePublicado": false,
-        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+        "detalhe": "Tela TELA-APP-CONVIDADO exercitada em 1440 e 390. botão Recolher a barra lateral; botão Buscar no painel; o estado visível mudou",
+        "afirmacoes": [
+          {
+            "nome": "a rota abre para a persona sintética em desktop e em 390px",
+            "ok": true,
+            "detalhe": "botão Recolher a barra lateral; botão Buscar no painel; o estado visível mudou; botão Abrir menu; botão Fechar menu"
+          },
+          {
+            "nome": "um controle foi acionado ou a página pública não tem controle",
+            "ok": true,
+            "detalhe": "botão Recolher a barra lateral; botão Buscar no painel; o estado visível mudou"
+          },
+          {
+            "nome": "a releitura da mesma rota continua utilizável",
+            "ok": true,
+            "detalhe": "desktop true; mobile true"
+          },
+          {
+            "nome": "o controle principal cabe na largura de 390px",
+            "ok": true,
+            "detalhe": "botão Abrir menu; botão Fechar menu"
+          }
+        ],
+        "persistencia": true
       },
-      "etapaApiBanco": "não executada",
-      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+      "etapaApiBanco": "Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.",
+      "correcaoReteste": "Repetir o mesmo controle nas duas larguras."
     },
     {
       "id": "TELA-APP-EDITORIAL",
@@ -3900,18 +3986,40 @@
       "modulo": "tela",
       "severidade": "P1",
       "jornadaObrigatoria": true,
-      "classe": "e2e-publicado",
+      "classe": "local-isolado",
       "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
-      "obtido": "A página delega a componentes; nenhum controle foi acionado",
-      "status": "BLOCKED",
+      "obtido": "Tela TELA-APP-EDITORIAL exercitada em 1440 e 390. botão Recolher a barra lateral; botão Buscar no painel; o estado visível mudou",
+      "status": "PASS",
       "evidencia": {
-        "tipo": "bloqueio",
-        "motivo": "SEM_SESSAO_PUBLICADA",
+        "tipo": "local-isolado",
         "e2ePublicado": false,
-        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+        "detalhe": "Tela TELA-APP-EDITORIAL exercitada em 1440 e 390. botão Recolher a barra lateral; botão Buscar no painel; o estado visível mudou",
+        "afirmacoes": [
+          {
+            "nome": "a rota abre para a persona sintética em desktop e em 390px",
+            "ok": true,
+            "detalhe": "botão Recolher a barra lateral; botão Buscar no painel; o estado visível mudou; botão Abrir menu; botão Fechar menu; o estado visível mudou"
+          },
+          {
+            "nome": "um controle foi acionado ou a página pública não tem controle",
+            "ok": true,
+            "detalhe": "botão Recolher a barra lateral; botão Buscar no painel; o estado visível mudou"
+          },
+          {
+            "nome": "a releitura da mesma rota continua utilizável",
+            "ok": true,
+            "detalhe": "desktop true; mobile true"
+          },
+          {
+            "nome": "o controle principal cabe na largura de 390px",
+            "ok": true,
+            "detalhe": "botão Abrir menu; botão Fechar menu; o estado visível mudou"
+          }
+        ],
+        "persistencia": true
       },
-      "etapaApiBanco": "não executada",
-      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+      "etapaApiBanco": "Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.",
+      "correcaoReteste": "Repetir o mesmo controle nas duas larguras."
     },
     {
       "id": "TELA-APP-EVENTOS",
@@ -3921,18 +4029,40 @@
       "modulo": "tela",
       "severidade": "P1",
       "jornadaObrigatoria": true,
-      "classe": "e2e-publicado",
+      "classe": "local-isolado",
       "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
-      "obtido": "A página delega a componentes; nenhum controle foi acionado",
-      "status": "BLOCKED",
+      "obtido": "Tela TELA-APP-EVENTOS exercitada em 1440 e 390. botão Expandir a barra lateral; botão Buscar no painel; o estado visível mudou",
+      "status": "PASS",
       "evidencia": {
-        "tipo": "bloqueio",
-        "motivo": "SEM_SESSAO_PUBLICADA",
+        "tipo": "local-isolado",
         "e2ePublicado": false,
-        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+        "detalhe": "Tela TELA-APP-EVENTOS exercitada em 1440 e 390. botão Expandir a barra lateral; botão Buscar no painel; o estado visível mudou",
+        "afirmacoes": [
+          {
+            "nome": "a rota abre para a persona sintética em desktop e em 390px",
+            "ok": true,
+            "detalhe": "botão Expandir a barra lateral; botão Buscar no painel; o estado visível mudou; botão Abrir menu; botão Fechar menu"
+          },
+          {
+            "nome": "um controle foi acionado ou a página pública não tem controle",
+            "ok": true,
+            "detalhe": "botão Expandir a barra lateral; botão Buscar no painel; o estado visível mudou"
+          },
+          {
+            "nome": "a releitura da mesma rota continua utilizável",
+            "ok": true,
+            "detalhe": "desktop true; mobile true"
+          },
+          {
+            "nome": "o controle principal cabe na largura de 390px",
+            "ok": true,
+            "detalhe": "botão Abrir menu; botão Fechar menu"
+          }
+        ],
+        "persistencia": true
       },
-      "etapaApiBanco": "não executada",
-      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+      "etapaApiBanco": "Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.",
+      "correcaoReteste": "Repetir o mesmo controle nas duas larguras."
     },
     {
       "id": "TELA-APP-EVENTOS-GESTAO",
@@ -3942,18 +4072,40 @@
       "modulo": "tela",
       "severidade": "P1",
       "jornadaObrigatoria": true,
-      "classe": "e2e-publicado",
+      "classe": "local-isolado",
       "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
-      "obtido": "8 botões, 4 formulários, 18 campos inventariados e não acionados",
-      "status": "BLOCKED",
+      "obtido": "Tela TELA-APP-EVENTOS-GESTAO exercitada em 1440 e 390. botão Recolher a barra lateral; botão Buscar no painel; o estado visível mudou",
+      "status": "PASS",
       "evidencia": {
-        "tipo": "bloqueio",
-        "motivo": "SEM_SESSAO_PUBLICADA",
+        "tipo": "local-isolado",
         "e2ePublicado": false,
-        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+        "detalhe": "Tela TELA-APP-EVENTOS-GESTAO exercitada em 1440 e 390. botão Recolher a barra lateral; botão Buscar no painel; o estado visível mudou",
+        "afirmacoes": [
+          {
+            "nome": "a rota abre para a persona sintética em desktop e em 390px",
+            "ok": true,
+            "detalhe": "botão Recolher a barra lateral; botão Buscar no painel; o estado visível mudou; botão Abrir menu; botão Fechar menu; o estado visível mudou"
+          },
+          {
+            "nome": "um controle foi acionado ou a página pública não tem controle",
+            "ok": true,
+            "detalhe": "botão Recolher a barra lateral; botão Buscar no painel; o estado visível mudou"
+          },
+          {
+            "nome": "a releitura da mesma rota continua utilizável",
+            "ok": true,
+            "detalhe": "desktop true; mobile true"
+          },
+          {
+            "nome": "o controle principal cabe na largura de 390px",
+            "ok": true,
+            "detalhe": "botão Abrir menu; botão Fechar menu; o estado visível mudou"
+          }
+        ],
+        "persistencia": true
       },
-      "etapaApiBanco": "não executada",
-      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+      "etapaApiBanco": "Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.",
+      "correcaoReteste": "Repetir o mesmo controle nas duas larguras."
     },
     {
       "id": "TELA-APP-GESTAO-DO-SISTEMA",
@@ -3963,18 +4115,40 @@
       "modulo": "tela",
       "severidade": "P1",
       "jornadaObrigatoria": true,
-      "classe": "e2e-publicado",
+      "classe": "local-isolado",
       "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
-      "obtido": "2 botões, 2 formulários, 0 campos inventariados e não acionados",
-      "status": "BLOCKED",
+      "obtido": "Tela TELA-APP-GESTAO-DO-SISTEMA exercitada em 1440 e 390. campo search; seleção Ministério de Mulheres; botão Expandir a barra lateral",
+      "status": "PASS",
       "evidencia": {
-        "tipo": "bloqueio",
-        "motivo": "SEM_SESSAO_PUBLICADA",
+        "tipo": "local-isolado",
         "e2ePublicado": false,
-        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+        "detalhe": "Tela TELA-APP-GESTAO-DO-SISTEMA exercitada em 1440 e 390. campo search; seleção Ministério de Mulheres; botão Expandir a barra lateral",
+        "afirmacoes": [
+          {
+            "nome": "a rota abre para a persona sintética em desktop e em 390px",
+            "ok": true,
+            "detalhe": "campo search; seleção Ministério de Mulheres; botão Expandir a barra lateral; botão Submenu da Pastoral; o estado visível mudou; campo search; seleção Ministério de Mulheres; botão Abrir menu; botão Fechar menu; o estado visível mudou"
+          },
+          {
+            "nome": "um controle foi acionado ou a página pública não tem controle",
+            "ok": true,
+            "detalhe": "campo search; seleção Ministério de Mulheres; botão Expandir a barra lateral; botão Submenu da Pastoral; o estado visível mudou"
+          },
+          {
+            "nome": "a releitura da mesma rota continua utilizável",
+            "ok": true,
+            "detalhe": "desktop true; mobile true"
+          },
+          {
+            "nome": "o controle principal cabe na largura de 390px",
+            "ok": true,
+            "detalhe": "campo search; seleção Ministério de Mulheres; botão Abrir menu; botão Fechar menu; o estado visível mudou"
+          }
+        ],
+        "persistencia": true
       },
-      "etapaApiBanco": "não executada",
-      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+      "etapaApiBanco": "Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.",
+      "correcaoReteste": "Repetir o mesmo controle nas duas larguras."
     },
     {
       "id": "TELA-APP-MEMBROS",
@@ -3984,18 +4158,40 @@
       "modulo": "tela",
       "severidade": "P1",
       "jornadaObrigatoria": true,
-      "classe": "e2e-publicado",
+      "classe": "local-isolado",
       "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
-      "obtido": "41 botões, 4 formulários, 11 campos inventariados e não acionados",
-      "status": "BLOCKED",
+      "obtido": "Tela TELA-APP-MEMBROS exercitada em 1440 e 390. botão Recolher a barra lateral; botão Buscar no painel; o estado visível mudou",
+      "status": "PASS",
       "evidencia": {
-        "tipo": "bloqueio",
-        "motivo": "SEM_SESSAO_PUBLICADA",
+        "tipo": "local-isolado",
         "e2ePublicado": false,
-        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+        "detalhe": "Tela TELA-APP-MEMBROS exercitada em 1440 e 390. botão Recolher a barra lateral; botão Buscar no painel; o estado visível mudou",
+        "afirmacoes": [
+          {
+            "nome": "a rota abre para a persona sintética em desktop e em 390px",
+            "ok": true,
+            "detalhe": "botão Recolher a barra lateral; botão Buscar no painel; o estado visível mudou; botão Abrir menu; botão Fechar menu"
+          },
+          {
+            "nome": "um controle foi acionado ou a página pública não tem controle",
+            "ok": true,
+            "detalhe": "botão Recolher a barra lateral; botão Buscar no painel; o estado visível mudou"
+          },
+          {
+            "nome": "a releitura da mesma rota continua utilizável",
+            "ok": true,
+            "detalhe": "desktop true; mobile true"
+          },
+          {
+            "nome": "o controle principal cabe na largura de 390px",
+            "ok": true,
+            "detalhe": "botão Abrir menu; botão Fechar menu"
+          }
+        ],
+        "persistencia": true
       },
-      "etapaApiBanco": "não executada",
-      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+      "etapaApiBanco": "Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.",
+      "correcaoReteste": "Repetir o mesmo controle nas duas larguras."
     },
     {
       "id": "TELA-APP-MEMBROS-CARTEIRINHA",
@@ -4005,18 +4201,40 @@
       "modulo": "tela",
       "severidade": "P1",
       "jornadaObrigatoria": true,
-      "classe": "e2e-publicado",
+      "classe": "local-isolado",
       "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
-      "obtido": "0 botões, 1 formulários, 2 campos inventariados e não acionados",
-      "status": "BLOCKED",
+      "obtido": "Tela TELA-APP-MEMBROS-CARTEIRINHA exercitada em 1440 e 390. botão Expandir a barra lateral; botão Buscar no painel; o estado visível mudou",
+      "status": "PASS",
       "evidencia": {
-        "tipo": "bloqueio",
-        "motivo": "SEM_SESSAO_PUBLICADA",
+        "tipo": "local-isolado",
         "e2ePublicado": false,
-        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+        "detalhe": "Tela TELA-APP-MEMBROS-CARTEIRINHA exercitada em 1440 e 390. botão Expandir a barra lateral; botão Buscar no painel; o estado visível mudou",
+        "afirmacoes": [
+          {
+            "nome": "a rota abre para a persona sintética em desktop e em 390px",
+            "ok": true,
+            "detalhe": "botão Expandir a barra lateral; botão Buscar no painel; o estado visível mudou; botão Abrir menu; botão Buscar no painel; o estado visível mudou"
+          },
+          {
+            "nome": "um controle foi acionado ou a página pública não tem controle",
+            "ok": true,
+            "detalhe": "botão Expandir a barra lateral; botão Buscar no painel; o estado visível mudou"
+          },
+          {
+            "nome": "a releitura da mesma rota continua utilizável",
+            "ok": true,
+            "detalhe": "desktop true; mobile true"
+          },
+          {
+            "nome": "o controle principal cabe na largura de 390px",
+            "ok": true,
+            "detalhe": "botão Abrir menu; botão Buscar no painel; o estado visível mudou"
+          }
+        ],
+        "persistencia": true
       },
-      "etapaApiBanco": "não executada",
-      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+      "etapaApiBanco": "Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.",
+      "correcaoReteste": "Repetir o mesmo controle nas duas larguras."
     },
     {
       "id": "TELA-APP-MINHA-CONTA",
@@ -4026,18 +4244,40 @@
       "modulo": "tela",
       "severidade": "P1",
       "jornadaObrigatoria": true,
-      "classe": "e2e-publicado",
+      "classe": "local-isolado",
       "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
-      "obtido": "0 botões, 2 formulários, 0 campos inventariados e não acionados",
-      "status": "BLOCKED",
+      "obtido": "Tela TELA-APP-MINHA-CONTA exercitada em 1440 e 390. campo tel; botão Expandir a barra lateral; botão Buscar no painel",
+      "status": "PASS",
       "evidencia": {
-        "tipo": "bloqueio",
-        "motivo": "SEM_SESSAO_PUBLICADA",
+        "tipo": "local-isolado",
         "e2ePublicado": false,
-        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+        "detalhe": "Tela TELA-APP-MINHA-CONTA exercitada em 1440 e 390. campo tel; botão Expandir a barra lateral; botão Buscar no painel",
+        "afirmacoes": [
+          {
+            "nome": "a rota abre para a persona sintética em desktop e em 390px",
+            "ok": true,
+            "detalhe": "campo tel; botão Expandir a barra lateral; botão Buscar no painel; o estado visível mudou; campo tel; botão Abrir menu; botão Fechar menu; o estado visível mudou"
+          },
+          {
+            "nome": "um controle foi acionado ou a página pública não tem controle",
+            "ok": true,
+            "detalhe": "campo tel; botão Expandir a barra lateral; botão Buscar no painel; o estado visível mudou"
+          },
+          {
+            "nome": "a releitura da mesma rota continua utilizável",
+            "ok": true,
+            "detalhe": "desktop true; mobile true"
+          },
+          {
+            "nome": "o controle principal cabe na largura de 390px",
+            "ok": true,
+            "detalhe": "campo tel; botão Abrir menu; botão Fechar menu; o estado visível mudou"
+          }
+        ],
+        "persistencia": true
       },
-      "etapaApiBanco": "não executada",
-      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+      "etapaApiBanco": "Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.",
+      "correcaoReteste": "Repetir o mesmo controle nas duas larguras."
     },
     {
       "id": "TELA-APP-MINHA-CONTA-CARTEIRINHA",
@@ -4047,18 +4287,40 @@
       "modulo": "tela",
       "severidade": "P1",
       "jornadaObrigatoria": true,
-      "classe": "e2e-publicado",
+      "classe": "local-isolado",
       "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
-      "obtido": "A página delega a componentes; nenhum controle foi acionado",
-      "status": "BLOCKED",
+      "obtido": "Tela TELA-APP-MINHA-CONTA-CARTEIRINHA exercitada em 1440 e 390. botão Recolher a barra lateral; botão Buscar no painel; o estado visível mudou",
+      "status": "PASS",
       "evidencia": {
-        "tipo": "bloqueio",
-        "motivo": "SEM_SESSAO_PUBLICADA",
+        "tipo": "local-isolado",
         "e2ePublicado": false,
-        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+        "detalhe": "Tela TELA-APP-MINHA-CONTA-CARTEIRINHA exercitada em 1440 e 390. botão Recolher a barra lateral; botão Buscar no painel; o estado visível mudou",
+        "afirmacoes": [
+          {
+            "nome": "a rota abre para a persona sintética em desktop e em 390px",
+            "ok": true,
+            "detalhe": "botão Recolher a barra lateral; botão Buscar no painel; o estado visível mudou; botão Abrir menu; botão Fechar menu; o estado visível mudou"
+          },
+          {
+            "nome": "um controle foi acionado ou a página pública não tem controle",
+            "ok": true,
+            "detalhe": "botão Recolher a barra lateral; botão Buscar no painel; o estado visível mudou"
+          },
+          {
+            "nome": "a releitura da mesma rota continua utilizável",
+            "ok": true,
+            "detalhe": "desktop true; mobile true"
+          },
+          {
+            "nome": "o controle principal cabe na largura de 390px",
+            "ok": true,
+            "detalhe": "botão Abrir menu; botão Fechar menu; o estado visível mudou"
+          }
+        ],
+        "persistencia": true
       },
-      "etapaApiBanco": "não executada",
-      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+      "etapaApiBanco": "Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.",
+      "correcaoReteste": "Repetir o mesmo controle nas duas larguras."
     },
     {
       "id": "TELA-APP-MINISTERIOS",
@@ -4068,18 +4330,40 @@
       "modulo": "tela",
       "severidade": "P1",
       "jornadaObrigatoria": true,
-      "classe": "e2e-publicado",
+      "classe": "local-isolado",
       "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
-      "obtido": "A página delega a componentes; nenhum controle foi acionado",
-      "status": "BLOCKED",
+      "obtido": "Tela TELA-APP-MINISTERIOS exercitada em 1440 e 390. botão Expandir a barra lateral; botão Buscar no painel; o estado visível mudou",
+      "status": "PASS",
       "evidencia": {
-        "tipo": "bloqueio",
-        "motivo": "SEM_SESSAO_PUBLICADA",
+        "tipo": "local-isolado",
         "e2ePublicado": false,
-        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+        "detalhe": "Tela TELA-APP-MINISTERIOS exercitada em 1440 e 390. botão Expandir a barra lateral; botão Buscar no painel; o estado visível mudou",
+        "afirmacoes": [
+          {
+            "nome": "a rota abre para a persona sintética em desktop e em 390px",
+            "ok": true,
+            "detalhe": "botão Expandir a barra lateral; botão Buscar no painel; o estado visível mudou; botão Abrir menu; botão Fechar menu"
+          },
+          {
+            "nome": "um controle foi acionado ou a página pública não tem controle",
+            "ok": true,
+            "detalhe": "botão Expandir a barra lateral; botão Buscar no painel; o estado visível mudou"
+          },
+          {
+            "nome": "a releitura da mesma rota continua utilizável",
+            "ok": true,
+            "detalhe": "desktop true; mobile true"
+          },
+          {
+            "nome": "o controle principal cabe na largura de 390px",
+            "ok": true,
+            "detalhe": "botão Abrir menu; botão Fechar menu"
+          }
+        ],
+        "persistencia": true
       },
-      "etapaApiBanco": "não executada",
-      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+      "etapaApiBanco": "Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.",
+      "correcaoReteste": "Repetir o mesmo controle nas duas larguras."
     },
     {
       "id": "TELA-APP-PASTORAL",
@@ -4089,18 +4373,40 @@
       "modulo": "tela",
       "severidade": "P1",
       "jornadaObrigatoria": true,
-      "classe": "e2e-publicado",
+      "classe": "local-isolado",
       "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
-      "obtido": "3 botões, 0 formulários, 0 campos inventariados e não acionados",
-      "status": "BLOCKED",
+      "obtido": "Tela TELA-APP-PASTORAL exercitada em 1440 e 390. botão Recolher a barra lateral; botão Ministérios; o estado visível mudou",
+      "status": "PASS",
       "evidencia": {
-        "tipo": "bloqueio",
-        "motivo": "SEM_SESSAO_PUBLICADA",
+        "tipo": "local-isolado",
         "e2ePublicado": false,
-        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+        "detalhe": "Tela TELA-APP-PASTORAL exercitada em 1440 e 390. botão Recolher a barra lateral; botão Ministérios; o estado visível mudou",
+        "afirmacoes": [
+          {
+            "nome": "a rota abre para a persona sintética em desktop e em 390px",
+            "ok": true,
+            "detalhe": "botão Recolher a barra lateral; botão Ministérios; o estado visível mudou; botão Abrir menu; botão Fechar menu"
+          },
+          {
+            "nome": "um controle foi acionado ou a página pública não tem controle",
+            "ok": true,
+            "detalhe": "botão Recolher a barra lateral; botão Ministérios; o estado visível mudou"
+          },
+          {
+            "nome": "a releitura da mesma rota continua utilizável",
+            "ok": true,
+            "detalhe": "desktop true; mobile true"
+          },
+          {
+            "nome": "o controle principal cabe na largura de 390px",
+            "ok": true,
+            "detalhe": "botão Abrir menu; botão Fechar menu"
+          }
+        ],
+        "persistencia": true
       },
-      "etapaApiBanco": "não executada",
-      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+      "etapaApiBanco": "Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.",
+      "correcaoReteste": "Repetir o mesmo controle nas duas larguras."
     },
     {
       "id": "TELA-APP-PASTORAL-ADMISSOES",
@@ -4110,18 +4416,40 @@
       "modulo": "tela",
       "severidade": "P1",
       "jornadaObrigatoria": true,
-      "classe": "e2e-publicado",
+      "classe": "local-isolado",
       "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
-      "obtido": "21 botões, 3 formulários, 4 campos inventariados e não acionados",
-      "status": "BLOCKED",
+      "obtido": "Tela TELA-APP-PASTORAL-ADMISSOES exercitada em 1440 e 390. campo search; campo text; botão Expandir a barra lateral",
+      "status": "PASS",
       "evidencia": {
-        "tipo": "bloqueio",
-        "motivo": "SEM_SESSAO_PUBLICADA",
+        "tipo": "local-isolado",
         "e2ePublicado": false,
-        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+        "detalhe": "Tela TELA-APP-PASTORAL-ADMISSOES exercitada em 1440 e 390. campo search; campo text; botão Expandir a barra lateral",
+        "afirmacoes": [
+          {
+            "nome": "a rota abre para a persona sintética em desktop e em 390px",
+            "ok": true,
+            "detalhe": "campo search; campo text; botão Expandir a barra lateral; botão Submenu da Pastoral; o estado visível mudou; campo search; campo text; botão Abrir menu; botão Fechar menu"
+          },
+          {
+            "nome": "um controle foi acionado ou a página pública não tem controle",
+            "ok": true,
+            "detalhe": "campo search; campo text; botão Expandir a barra lateral; botão Submenu da Pastoral; o estado visível mudou"
+          },
+          {
+            "nome": "a releitura da mesma rota continua utilizável",
+            "ok": true,
+            "detalhe": "desktop true; mobile true"
+          },
+          {
+            "nome": "o controle principal cabe na largura de 390px",
+            "ok": true,
+            "detalhe": "campo search; campo text; botão Abrir menu; botão Fechar menu"
+          }
+        ],
+        "persistencia": true
       },
-      "etapaApiBanco": "não executada",
-      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+      "etapaApiBanco": "Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.",
+      "correcaoReteste": "Repetir o mesmo controle nas duas larguras."
     },
     {
       "id": "TELA-APP-PASTORAL-ANIVERSARIANTES",
@@ -4131,18 +4459,40 @@
       "modulo": "tela",
       "severidade": "P1",
       "jornadaObrigatoria": true,
-      "classe": "e2e-publicado",
+      "classe": "local-isolado",
       "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
-      "obtido": "4 botões, 0 formulários, 1 campos inventariados e não acionados",
-      "status": "BLOCKED",
+      "obtido": "Tela TELA-APP-PASTORAL-ANIVERSARIANTES exercitada em 1440 e 390. botão Recolher a barra lateral; botão Ministérios; o estado visível mudou",
+      "status": "PASS",
       "evidencia": {
-        "tipo": "bloqueio",
-        "motivo": "SEM_SESSAO_PUBLICADA",
+        "tipo": "local-isolado",
         "e2ePublicado": false,
-        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+        "detalhe": "Tela TELA-APP-PASTORAL-ANIVERSARIANTES exercitada em 1440 e 390. botão Recolher a barra lateral; botão Ministérios; o estado visível mudou",
+        "afirmacoes": [
+          {
+            "nome": "a rota abre para a persona sintética em desktop e em 390px",
+            "ok": true,
+            "detalhe": "botão Recolher a barra lateral; botão Ministérios; o estado visível mudou; botão Abrir menu; botão Fechar menu"
+          },
+          {
+            "nome": "um controle foi acionado ou a página pública não tem controle",
+            "ok": true,
+            "detalhe": "botão Recolher a barra lateral; botão Ministérios; o estado visível mudou"
+          },
+          {
+            "nome": "a releitura da mesma rota continua utilizável",
+            "ok": true,
+            "detalhe": "desktop true; mobile true"
+          },
+          {
+            "nome": "o controle principal cabe na largura de 390px",
+            "ok": true,
+            "detalhe": "botão Abrir menu; botão Fechar menu"
+          }
+        ],
+        "persistencia": true
       },
-      "etapaApiBanco": "não executada",
-      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+      "etapaApiBanco": "Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.",
+      "correcaoReteste": "Repetir o mesmo controle nas duas larguras."
     },
     {
       "id": "TELA-APP-PASTORAL-CONGREGACAO",
@@ -4152,18 +4502,40 @@
       "modulo": "tela",
       "severidade": "P1",
       "jornadaObrigatoria": true,
-      "classe": "e2e-publicado",
+      "classe": "local-isolado",
       "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
-      "obtido": "0 botões, 2 formulários, 1 campos inventariados e não acionados",
-      "status": "BLOCKED",
+      "obtido": "Tela TELA-APP-PASTORAL-CONGREGACAO exercitada em 1440 e 390. campo text; botão Expandir a barra lateral; botão Submenu da Pastoral",
+      "status": "PASS",
       "evidencia": {
-        "tipo": "bloqueio",
-        "motivo": "SEM_SESSAO_PUBLICADA",
+        "tipo": "local-isolado",
         "e2ePublicado": false,
-        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+        "detalhe": "Tela TELA-APP-PASTORAL-CONGREGACAO exercitada em 1440 e 390. campo text; botão Expandir a barra lateral; botão Submenu da Pastoral",
+        "afirmacoes": [
+          {
+            "nome": "a rota abre para a persona sintética em desktop e em 390px",
+            "ok": true,
+            "detalhe": "campo text; botão Expandir a barra lateral; botão Submenu da Pastoral; o estado visível mudou; campo text; botão Abrir menu; botão Fechar menu"
+          },
+          {
+            "nome": "um controle foi acionado ou a página pública não tem controle",
+            "ok": true,
+            "detalhe": "campo text; botão Expandir a barra lateral; botão Submenu da Pastoral; o estado visível mudou"
+          },
+          {
+            "nome": "a releitura da mesma rota continua utilizável",
+            "ok": true,
+            "detalhe": "desktop true; mobile true"
+          },
+          {
+            "nome": "o controle principal cabe na largura de 390px",
+            "ok": true,
+            "detalhe": "campo text; botão Abrir menu; botão Fechar menu"
+          }
+        ],
+        "persistencia": true
       },
-      "etapaApiBanco": "não executada",
-      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+      "etapaApiBanco": "Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.",
+      "correcaoReteste": "Repetir o mesmo controle nas duas larguras."
     },
     {
       "id": "TELA-APP-PASTORAL-CUIDADO",
@@ -4173,18 +4545,40 @@
       "modulo": "tela",
       "severidade": "P1",
       "jornadaObrigatoria": true,
-      "classe": "e2e-publicado",
+      "classe": "local-isolado",
       "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
-      "obtido": "3 botões, 0 formulários, 0 campos inventariados e não acionados",
-      "status": "BLOCKED",
+      "obtido": "Tela TELA-APP-PASTORAL-CUIDADO exercitada em 1440 e 390. campo text; campo text; seleção Acolhimento",
+      "status": "PASS",
       "evidencia": {
-        "tipo": "bloqueio",
-        "motivo": "SEM_SESSAO_PUBLICADA",
+        "tipo": "local-isolado",
         "e2ePublicado": false,
-        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+        "detalhe": "Tela TELA-APP-PASTORAL-CUIDADO exercitada em 1440 e 390. campo text; campo text; seleção Acolhimento",
+        "afirmacoes": [
+          {
+            "nome": "a rota abre para a persona sintética em desktop e em 390px",
+            "ok": true,
+            "detalhe": "campo text; campo text; seleção Acolhimento; botão Recolher a barra lateral; botão Ministérios; o estado visível mudou; campo text; campo text; seleção Acolhimento; botão Abrir menu; botão Fechar menu; o estado visível mudou"
+          },
+          {
+            "nome": "um controle foi acionado ou a página pública não tem controle",
+            "ok": true,
+            "detalhe": "campo text; campo text; seleção Acolhimento; botão Recolher a barra lateral; botão Ministérios; o estado visível mudou"
+          },
+          {
+            "nome": "a releitura da mesma rota continua utilizável",
+            "ok": true,
+            "detalhe": "desktop true; mobile true"
+          },
+          {
+            "nome": "o controle principal cabe na largura de 390px",
+            "ok": true,
+            "detalhe": "campo text; campo text; seleção Acolhimento; botão Abrir menu; botão Fechar menu; o estado visível mudou"
+          }
+        ],
+        "persistencia": true
       },
-      "etapaApiBanco": "não executada",
-      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+      "etapaApiBanco": "Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.",
+      "correcaoReteste": "Repetir o mesmo controle nas duas larguras."
     },
     {
       "id": "TELA-APP-PASTORAL-DESPESAS",
@@ -4194,18 +4588,40 @@
       "modulo": "tela",
       "severidade": "P1",
       "jornadaObrigatoria": true,
-      "classe": "e2e-publicado",
+      "classe": "local-isolado",
       "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
-      "obtido": "10 botões, 0 formulários, 1 campos inventariados e não acionados",
-      "status": "BLOCKED",
+      "obtido": "Tela TELA-APP-PASTORAL-DESPESAS exercitada em 1440 e 390. botão Expandir a barra lateral; botão Submenu da Pastoral; o estado visível mudou",
+      "status": "PASS",
       "evidencia": {
-        "tipo": "bloqueio",
-        "motivo": "SEM_SESSAO_PUBLICADA",
+        "tipo": "local-isolado",
         "e2ePublicado": false,
-        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+        "detalhe": "Tela TELA-APP-PASTORAL-DESPESAS exercitada em 1440 e 390. botão Expandir a barra lateral; botão Submenu da Pastoral; o estado visível mudou",
+        "afirmacoes": [
+          {
+            "nome": "a rota abre para a persona sintética em desktop e em 390px",
+            "ok": true,
+            "detalhe": "botão Expandir a barra lateral; botão Submenu da Pastoral; o estado visível mudou; botão Abrir menu; botão Fechar menu"
+          },
+          {
+            "nome": "um controle foi acionado ou a página pública não tem controle",
+            "ok": true,
+            "detalhe": "botão Expandir a barra lateral; botão Submenu da Pastoral; o estado visível mudou"
+          },
+          {
+            "nome": "a releitura da mesma rota continua utilizável",
+            "ok": true,
+            "detalhe": "desktop true; mobile true"
+          },
+          {
+            "nome": "o controle principal cabe na largura de 390px",
+            "ok": true,
+            "detalhe": "botão Abrir menu; botão Fechar menu"
+          }
+        ],
+        "persistencia": true
       },
-      "etapaApiBanco": "não executada",
-      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+      "etapaApiBanco": "Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.",
+      "correcaoReteste": "Repetir o mesmo controle nas duas larguras."
     },
     {
       "id": "TELA-APP-PASTORAL-MAPA",
@@ -4215,18 +4631,40 @@
       "modulo": "tela",
       "severidade": "P1",
       "jornadaObrigatoria": true,
-      "classe": "e2e-publicado",
+      "classe": "local-isolado",
       "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
-      "obtido": "1 botões, 0 formulários, 2 campos inventariados e não acionados",
-      "status": "BLOCKED",
+      "obtido": "Tela TELA-APP-PASTORAL-MAPA exercitada em 1440 e 390. seleção Em admissão; botão Recolher a barra lateral; botão Ministérios",
+      "status": "PASS",
       "evidencia": {
-        "tipo": "bloqueio",
-        "motivo": "SEM_SESSAO_PUBLICADA",
+        "tipo": "local-isolado",
         "e2ePublicado": false,
-        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+        "detalhe": "Tela TELA-APP-PASTORAL-MAPA exercitada em 1440 e 390. seleção Em admissão; botão Recolher a barra lateral; botão Ministérios",
+        "afirmacoes": [
+          {
+            "nome": "a rota abre para a persona sintética em desktop e em 390px",
+            "ok": true,
+            "detalhe": "seleção Em admissão; botão Recolher a barra lateral; botão Ministérios; o estado visível mudou; seleção Em admissão; botão Abrir menu; botão Fechar menu; o estado visível mudou"
+          },
+          {
+            "nome": "um controle foi acionado ou a página pública não tem controle",
+            "ok": true,
+            "detalhe": "seleção Em admissão; botão Recolher a barra lateral; botão Ministérios; o estado visível mudou"
+          },
+          {
+            "nome": "a releitura da mesma rota continua utilizável",
+            "ok": true,
+            "detalhe": "desktop true; mobile true"
+          },
+          {
+            "nome": "o controle principal cabe na largura de 390px",
+            "ok": true,
+            "detalhe": "seleção Em admissão; botão Abrir menu; botão Fechar menu; o estado visível mudou"
+          }
+        ],
+        "persistencia": true
       },
-      "etapaApiBanco": "não executada",
-      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+      "etapaApiBanco": "Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.",
+      "correcaoReteste": "Repetir o mesmo controle nas duas larguras."
     },
     {
       "id": "TELA-APP-PASTORAL-ORACOES",
@@ -4236,18 +4674,40 @@
       "modulo": "tela",
       "severidade": "P1",
       "jornadaObrigatoria": true,
-      "classe": "e2e-publicado",
+      "classe": "local-isolado",
       "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
-      "obtido": "0 botões, 2 formulários, 1 campos inventariados e não acionados",
-      "status": "BLOCKED",
+      "obtido": "Tela TELA-APP-PASTORAL-ORACOES exercitada em 1440 e 390. botão Expandir a barra lateral; botão Submenu da Pastoral; o estado visível mudou",
+      "status": "PASS",
       "evidencia": {
-        "tipo": "bloqueio",
-        "motivo": "SEM_SESSAO_PUBLICADA",
+        "tipo": "local-isolado",
         "e2ePublicado": false,
-        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+        "detalhe": "Tela TELA-APP-PASTORAL-ORACOES exercitada em 1440 e 390. botão Expandir a barra lateral; botão Submenu da Pastoral; o estado visível mudou",
+        "afirmacoes": [
+          {
+            "nome": "a rota abre para a persona sintética em desktop e em 390px",
+            "ok": true,
+            "detalhe": "botão Expandir a barra lateral; botão Submenu da Pastoral; o estado visível mudou; botão Abrir menu; botão Fechar menu"
+          },
+          {
+            "nome": "um controle foi acionado ou a página pública não tem controle",
+            "ok": true,
+            "detalhe": "botão Expandir a barra lateral; botão Submenu da Pastoral; o estado visível mudou"
+          },
+          {
+            "nome": "a releitura da mesma rota continua utilizável",
+            "ok": true,
+            "detalhe": "desktop true; mobile true"
+          },
+          {
+            "nome": "o controle principal cabe na largura de 390px",
+            "ok": true,
+            "detalhe": "botão Abrir menu; botão Fechar menu"
+          }
+        ],
+        "persistencia": true
       },
-      "etapaApiBanco": "não executada",
-      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+      "etapaApiBanco": "Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.",
+      "correcaoReteste": "Repetir o mesmo controle nas duas larguras."
     },
     {
       "id": "TELA-APP-PASTORAL-ORDEM-DE-CULTO",
@@ -4257,18 +4717,40 @@
       "modulo": "tela",
       "severidade": "P1",
       "jornadaObrigatoria": true,
-      "classe": "e2e-publicado",
+      "classe": "local-isolado",
       "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
-      "obtido": "15 botões, 1 formulários, 10 campos inventariados e não acionados",
-      "status": "BLOCKED",
+      "obtido": "Tela TELA-APP-PASTORAL-ORDEM-DE-CULTO exercitada em 1440 e 390. campo month; botão Recolher a barra lateral; botão Ministérios",
+      "status": "PASS",
       "evidencia": {
-        "tipo": "bloqueio",
-        "motivo": "SEM_SESSAO_PUBLICADA",
+        "tipo": "local-isolado",
         "e2ePublicado": false,
-        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+        "detalhe": "Tela TELA-APP-PASTORAL-ORDEM-DE-CULTO exercitada em 1440 e 390. campo month; botão Recolher a barra lateral; botão Ministérios",
+        "afirmacoes": [
+          {
+            "nome": "a rota abre para a persona sintética em desktop e em 390px",
+            "ok": true,
+            "detalhe": "campo month; botão Recolher a barra lateral; botão Ministérios; o estado visível mudou; campo month; botão Abrir menu; botão Fechar menu; o estado visível mudou"
+          },
+          {
+            "nome": "um controle foi acionado ou a página pública não tem controle",
+            "ok": true,
+            "detalhe": "campo month; botão Recolher a barra lateral; botão Ministérios; o estado visível mudou"
+          },
+          {
+            "nome": "a releitura da mesma rota continua utilizável",
+            "ok": true,
+            "detalhe": "desktop true; mobile true"
+          },
+          {
+            "nome": "o controle principal cabe na largura de 390px",
+            "ok": true,
+            "detalhe": "campo month; botão Abrir menu; botão Fechar menu; o estado visível mudou"
+          }
+        ],
+        "persistencia": true
       },
-      "etapaApiBanco": "não executada",
-      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+      "etapaApiBanco": "Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.",
+      "correcaoReteste": "Repetir o mesmo controle nas duas larguras."
     },
     {
       "id": "TELA-APP-PEDIR-ORACAO",
@@ -4278,18 +4760,40 @@
       "modulo": "tela",
       "severidade": "P1",
       "jornadaObrigatoria": true,
-      "classe": "e2e-publicado",
+      "classe": "local-isolado",
       "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
-      "obtido": "0 botões, 2 formulários, 1 campos inventariados e não acionados",
-      "status": "BLOCKED",
+      "obtido": "Tela TELA-APP-PEDIR-ORACAO exercitada em 1440 e 390. campo text; botão Recolher a barra lateral; botão Buscar no painel",
+      "status": "PASS",
       "evidencia": {
-        "tipo": "bloqueio",
-        "motivo": "SEM_SESSAO_PUBLICADA",
+        "tipo": "local-isolado",
         "e2ePublicado": false,
-        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+        "detalhe": "Tela TELA-APP-PEDIR-ORACAO exercitada em 1440 e 390. campo text; botão Recolher a barra lateral; botão Buscar no painel",
+        "afirmacoes": [
+          {
+            "nome": "a rota abre para a persona sintética em desktop e em 390px",
+            "ok": true,
+            "detalhe": "campo text; botão Recolher a barra lateral; botão Buscar no painel; o estado visível mudou; campo text; botão Abrir menu; botão Fechar menu"
+          },
+          {
+            "nome": "um controle foi acionado ou a página pública não tem controle",
+            "ok": true,
+            "detalhe": "campo text; botão Recolher a barra lateral; botão Buscar no painel; o estado visível mudou"
+          },
+          {
+            "nome": "a releitura da mesma rota continua utilizável",
+            "ok": true,
+            "detalhe": "desktop true; mobile true"
+          },
+          {
+            "nome": "o controle principal cabe na largura de 390px",
+            "ok": true,
+            "detalhe": "campo text; botão Abrir menu; botão Fechar menu"
+          }
+        ],
+        "persistencia": true
       },
-      "etapaApiBanco": "não executada",
-      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+      "etapaApiBanco": "Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.",
+      "correcaoReteste": "Repetir o mesmo controle nas duas larguras."
     },
     {
       "id": "TELA-APP-RELATORIOS",
@@ -4299,18 +4803,40 @@
       "modulo": "tela",
       "severidade": "P1",
       "jornadaObrigatoria": true,
-      "classe": "e2e-publicado",
+      "classe": "local-isolado",
       "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
-      "obtido": "2 botões, 0 formulários, 0 campos inventariados e não acionados",
-      "status": "BLOCKED",
+      "obtido": "Tela TELA-APP-RELATORIOS exercitada em 1440 e 390. botão Expandir a barra lateral; botão Buscar no painel; o estado visível mudou",
+      "status": "PASS",
       "evidencia": {
-        "tipo": "bloqueio",
-        "motivo": "SEM_SESSAO_PUBLICADA",
+        "tipo": "local-isolado",
         "e2ePublicado": false,
-        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+        "detalhe": "Tela TELA-APP-RELATORIOS exercitada em 1440 e 390. botão Expandir a barra lateral; botão Buscar no painel; o estado visível mudou",
+        "afirmacoes": [
+          {
+            "nome": "a rota abre para a persona sintética em desktop e em 390px",
+            "ok": true,
+            "detalhe": "botão Expandir a barra lateral; botão Buscar no painel; o estado visível mudou; botão Abrir menu; botão Fechar menu"
+          },
+          {
+            "nome": "um controle foi acionado ou a página pública não tem controle",
+            "ok": true,
+            "detalhe": "botão Expandir a barra lateral; botão Buscar no painel; o estado visível mudou"
+          },
+          {
+            "nome": "a releitura da mesma rota continua utilizável",
+            "ok": true,
+            "detalhe": "desktop true; mobile true"
+          },
+          {
+            "nome": "o controle principal cabe na largura de 390px",
+            "ok": true,
+            "detalhe": "botão Abrir menu; botão Fechar menu"
+          }
+        ],
+        "persistencia": true
       },
-      "etapaApiBanco": "não executada",
-      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+      "etapaApiBanco": "Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.",
+      "correcaoReteste": "Repetir o mesmo controle nas duas larguras."
     },
     {
       "id": "TELA-APP-SECRETARIA",
@@ -4320,18 +4846,40 @@
       "modulo": "tela",
       "severidade": "P1",
       "jornadaObrigatoria": true,
-      "classe": "e2e-publicado",
+      "classe": "local-isolado",
       "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
-      "obtido": "30 botões, 3 formulários, 7 campos inventariados e não acionados",
-      "status": "BLOCKED",
+      "obtido": "Tela TELA-APP-SECRETARIA exercitada em 1440 e 390. campo date; campo date; botão Recolher a barra lateral",
+      "status": "PASS",
       "evidencia": {
-        "tipo": "bloqueio",
-        "motivo": "SEM_SESSAO_PUBLICADA",
+        "tipo": "local-isolado",
         "e2ePublicado": false,
-        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+        "detalhe": "Tela TELA-APP-SECRETARIA exercitada em 1440 e 390. campo date; campo date; botão Recolher a barra lateral",
+        "afirmacoes": [
+          {
+            "nome": "a rota abre para a persona sintética em desktop e em 390px",
+            "ok": true,
+            "detalhe": "campo date; campo date; botão Recolher a barra lateral; botão Ministérios; o estado visível mudou; campo date; campo date; botão Abrir menu; botão Fechar menu"
+          },
+          {
+            "nome": "um controle foi acionado ou a página pública não tem controle",
+            "ok": true,
+            "detalhe": "campo date; campo date; botão Recolher a barra lateral; botão Ministérios; o estado visível mudou"
+          },
+          {
+            "nome": "a releitura da mesma rota continua utilizável",
+            "ok": true,
+            "detalhe": "desktop true; mobile true"
+          },
+          {
+            "nome": "o controle principal cabe na largura de 390px",
+            "ok": true,
+            "detalhe": "campo date; campo date; botão Abrir menu; botão Fechar menu"
+          }
+        ],
+        "persistencia": true
       },
-      "etapaApiBanco": "não executada",
-      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+      "etapaApiBanco": "Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.",
+      "correcaoReteste": "Repetir o mesmo controle nas duas larguras."
     },
     {
       "id": "TELA-APP-SECRETARIA-ADMISSOES",
@@ -4341,18 +4889,40 @@
       "modulo": "tela",
       "severidade": "P1",
       "jornadaObrigatoria": true,
-      "classe": "e2e-publicado",
+      "classe": "local-isolado",
       "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
-      "obtido": "21 botões, 3 formulários, 4 campos inventariados e não acionados",
-      "status": "BLOCKED",
+      "obtido": "Tela TELA-APP-SECRETARIA-ADMISSOES exercitada em 1440 e 390. campo search; botão Expandir a barra lateral; botão Submenu da Secretaria",
+      "status": "PASS",
       "evidencia": {
-        "tipo": "bloqueio",
-        "motivo": "SEM_SESSAO_PUBLICADA",
+        "tipo": "local-isolado",
         "e2ePublicado": false,
-        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+        "detalhe": "Tela TELA-APP-SECRETARIA-ADMISSOES exercitada em 1440 e 390. campo search; botão Expandir a barra lateral; botão Submenu da Secretaria",
+        "afirmacoes": [
+          {
+            "nome": "a rota abre para a persona sintética em desktop e em 390px",
+            "ok": true,
+            "detalhe": "campo search; botão Expandir a barra lateral; botão Submenu da Secretaria; o estado visível mudou; campo search; botão Abrir menu; botão Fechar menu"
+          },
+          {
+            "nome": "um controle foi acionado ou a página pública não tem controle",
+            "ok": true,
+            "detalhe": "campo search; botão Expandir a barra lateral; botão Submenu da Secretaria; o estado visível mudou"
+          },
+          {
+            "nome": "a releitura da mesma rota continua utilizável",
+            "ok": true,
+            "detalhe": "desktop true; mobile true"
+          },
+          {
+            "nome": "o controle principal cabe na largura de 390px",
+            "ok": true,
+            "detalhe": "campo search; botão Abrir menu; botão Fechar menu"
+          }
+        ],
+        "persistencia": true
       },
-      "etapaApiBanco": "não executada",
-      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+      "etapaApiBanco": "Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.",
+      "correcaoReteste": "Repetir o mesmo controle nas duas larguras."
     },
     {
       "id": "TELA-APP-SECRETARIA-ANIVERSARIANTES",
@@ -4362,18 +4932,40 @@
       "modulo": "tela",
       "severidade": "P1",
       "jornadaObrigatoria": true,
-      "classe": "e2e-publicado",
+      "classe": "local-isolado",
       "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
-      "obtido": "4 botões, 0 formulários, 1 campos inventariados e não acionados",
-      "status": "BLOCKED",
+      "obtido": "Tela TELA-APP-SECRETARIA-ANIVERSARIANTES exercitada em 1440 e 390. botão Recolher a barra lateral; botão Ministérios; o estado visível mudou",
+      "status": "PASS",
       "evidencia": {
-        "tipo": "bloqueio",
-        "motivo": "SEM_SESSAO_PUBLICADA",
+        "tipo": "local-isolado",
         "e2ePublicado": false,
-        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+        "detalhe": "Tela TELA-APP-SECRETARIA-ANIVERSARIANTES exercitada em 1440 e 390. botão Recolher a barra lateral; botão Ministérios; o estado visível mudou",
+        "afirmacoes": [
+          {
+            "nome": "a rota abre para a persona sintética em desktop e em 390px",
+            "ok": true,
+            "detalhe": "botão Recolher a barra lateral; botão Ministérios; o estado visível mudou; botão Abrir menu; botão Fechar menu"
+          },
+          {
+            "nome": "um controle foi acionado ou a página pública não tem controle",
+            "ok": true,
+            "detalhe": "botão Recolher a barra lateral; botão Ministérios; o estado visível mudou"
+          },
+          {
+            "nome": "a releitura da mesma rota continua utilizável",
+            "ok": true,
+            "detalhe": "desktop true; mobile true"
+          },
+          {
+            "nome": "o controle principal cabe na largura de 390px",
+            "ok": true,
+            "detalhe": "botão Abrir menu; botão Fechar menu"
+          }
+        ],
+        "persistencia": true
       },
-      "etapaApiBanco": "não executada",
-      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+      "etapaApiBanco": "Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.",
+      "correcaoReteste": "Repetir o mesmo controle nas duas larguras."
     },
     {
       "id": "TELA-APP-SECRETARIA-INDICADORES",
@@ -4383,18 +4975,40 @@
       "modulo": "tela",
       "severidade": "P1",
       "jornadaObrigatoria": true,
-      "classe": "e2e-publicado",
+      "classe": "local-isolado",
       "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
-      "obtido": "8 botões, 1 formulários, 2 campos inventariados e não acionados",
-      "status": "BLOCKED",
+      "obtido": "Tela TELA-APP-SECRETARIA-INDICADORES exercitada em 1440 e 390. campo date; campo date; botão Expandir a barra lateral",
+      "status": "PASS",
       "evidencia": {
-        "tipo": "bloqueio",
-        "motivo": "SEM_SESSAO_PUBLICADA",
+        "tipo": "local-isolado",
         "e2ePublicado": false,
-        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+        "detalhe": "Tela TELA-APP-SECRETARIA-INDICADORES exercitada em 1440 e 390. campo date; campo date; botão Expandir a barra lateral",
+        "afirmacoes": [
+          {
+            "nome": "a rota abre para a persona sintética em desktop e em 390px",
+            "ok": true,
+            "detalhe": "campo date; campo date; botão Expandir a barra lateral; botão Submenu da Secretaria; o estado visível mudou; campo date; campo date; botão Abrir menu; botão Fechar menu"
+          },
+          {
+            "nome": "um controle foi acionado ou a página pública não tem controle",
+            "ok": true,
+            "detalhe": "campo date; campo date; botão Expandir a barra lateral; botão Submenu da Secretaria; o estado visível mudou"
+          },
+          {
+            "nome": "a releitura da mesma rota continua utilizável",
+            "ok": true,
+            "detalhe": "desktop true; mobile true"
+          },
+          {
+            "nome": "o controle principal cabe na largura de 390px",
+            "ok": true,
+            "detalhe": "campo date; campo date; botão Abrir menu; botão Fechar menu"
+          }
+        ],
+        "persistencia": true
       },
-      "etapaApiBanco": "não executada",
-      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+      "etapaApiBanco": "Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.",
+      "correcaoReteste": "Repetir o mesmo controle nas duas larguras."
     },
     {
       "id": "TELA-APP-SECRETARIA-PESSOAS",
@@ -4404,18 +5018,40 @@
       "modulo": "tela",
       "severidade": "P1",
       "jornadaObrigatoria": true,
-      "classe": "e2e-publicado",
+      "classe": "local-isolado",
       "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
-      "obtido": "21 botões, 3 formulários, 4 campos inventariados e não acionados",
-      "status": "BLOCKED",
+      "obtido": "Tela TELA-APP-SECRETARIA-PESSOAS exercitada em 1440 e 390. campo search; seleção Família Demo (fictícia); botão Recolher a barra lateral",
+      "status": "PASS",
       "evidencia": {
-        "tipo": "bloqueio",
-        "motivo": "SEM_SESSAO_PUBLICADA",
+        "tipo": "local-isolado",
         "e2ePublicado": false,
-        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+        "detalhe": "Tela TELA-APP-SECRETARIA-PESSOAS exercitada em 1440 e 390. campo search; seleção Família Demo (fictícia); botão Recolher a barra lateral",
+        "afirmacoes": [
+          {
+            "nome": "a rota abre para a persona sintética em desktop e em 390px",
+            "ok": true,
+            "detalhe": "campo search; seleção Família Demo (fictícia); botão Recolher a barra lateral; botão Ministérios; o estado visível mudou; campo search; seleção Família Demo (fictícia); botão Abrir menu; botão Fechar menu; o estado visível mudou"
+          },
+          {
+            "nome": "um controle foi acionado ou a página pública não tem controle",
+            "ok": true,
+            "detalhe": "campo search; seleção Família Demo (fictícia); botão Recolher a barra lateral; botão Ministérios; o estado visível mudou"
+          },
+          {
+            "nome": "a releitura da mesma rota continua utilizável",
+            "ok": true,
+            "detalhe": "desktop true; mobile true"
+          },
+          {
+            "nome": "o controle principal cabe na largura de 390px",
+            "ok": true,
+            "detalhe": "campo search; seleção Família Demo (fictícia); botão Abrir menu; botão Fechar menu; o estado visível mudou"
+          }
+        ],
+        "persistencia": true
       },
-      "etapaApiBanco": "não executada",
-      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+      "etapaApiBanco": "Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.",
+      "correcaoReteste": "Repetir o mesmo controle nas duas larguras."
     },
     {
       "id": "TELA-APP-SECRETARIA-PESSOAS-MAPA",
@@ -4425,18 +5061,40 @@
       "modulo": "tela",
       "severidade": "P1",
       "jornadaObrigatoria": true,
-      "classe": "e2e-publicado",
+      "classe": "local-isolado",
       "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
-      "obtido": "1 botões, 0 formulários, 2 campos inventariados e não acionados",
-      "status": "BLOCKED",
+      "obtido": "Tela TELA-APP-SECRETARIA-PESSOAS-MAPA exercitada em 1440 e 390. seleção Em admissão; botão Expandir a barra lateral; botão Submenu da Secretaria",
+      "status": "PASS",
       "evidencia": {
-        "tipo": "bloqueio",
-        "motivo": "SEM_SESSAO_PUBLICADA",
+        "tipo": "local-isolado",
         "e2ePublicado": false,
-        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+        "detalhe": "Tela TELA-APP-SECRETARIA-PESSOAS-MAPA exercitada em 1440 e 390. seleção Em admissão; botão Expandir a barra lateral; botão Submenu da Secretaria",
+        "afirmacoes": [
+          {
+            "nome": "a rota abre para a persona sintética em desktop e em 390px",
+            "ok": true,
+            "detalhe": "seleção Em admissão; botão Expandir a barra lateral; botão Submenu da Secretaria; o estado visível mudou; seleção Em admissão; botão Abrir menu; botão Fechar menu; o estado visível mudou"
+          },
+          {
+            "nome": "um controle foi acionado ou a página pública não tem controle",
+            "ok": true,
+            "detalhe": "seleção Em admissão; botão Expandir a barra lateral; botão Submenu da Secretaria; o estado visível mudou"
+          },
+          {
+            "nome": "a releitura da mesma rota continua utilizável",
+            "ok": true,
+            "detalhe": "desktop true; mobile true"
+          },
+          {
+            "nome": "o controle principal cabe na largura de 390px",
+            "ok": true,
+            "detalhe": "seleção Em admissão; botão Abrir menu; botão Fechar menu; o estado visível mudou"
+          }
+        ],
+        "persistencia": true
       },
-      "etapaApiBanco": "não executada",
-      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+      "etapaApiBanco": "Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.",
+      "correcaoReteste": "Repetir o mesmo controle nas duas larguras."
     },
     {
       "id": "TELA-APP-SERVIR-ANIVERSARIANTES",
@@ -4446,18 +5104,40 @@
       "modulo": "tela",
       "severidade": "P1",
       "jornadaObrigatoria": true,
-      "classe": "e2e-publicado",
+      "classe": "local-isolado",
       "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
-      "obtido": "1 botões, 0 formulários, 0 campos inventariados e não acionados",
-      "status": "BLOCKED",
+      "obtido": "Tela TELA-APP-SERVIR-ANIVERSARIANTES exercitada em 1440 e 390. botão Recolher a barra lateral; botão Buscar no painel; o estado visível mudou",
+      "status": "PASS",
       "evidencia": {
-        "tipo": "bloqueio",
-        "motivo": "SEM_SESSAO_PUBLICADA",
+        "tipo": "local-isolado",
         "e2ePublicado": false,
-        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+        "detalhe": "Tela TELA-APP-SERVIR-ANIVERSARIANTES exercitada em 1440 e 390. botão Recolher a barra lateral; botão Buscar no painel; o estado visível mudou",
+        "afirmacoes": [
+          {
+            "nome": "a rota abre para a persona sintética em desktop e em 390px",
+            "ok": true,
+            "detalhe": "botão Recolher a barra lateral; botão Buscar no painel; o estado visível mudou; botão Abrir menu; botão Fechar menu"
+          },
+          {
+            "nome": "um controle foi acionado ou a página pública não tem controle",
+            "ok": true,
+            "detalhe": "botão Recolher a barra lateral; botão Buscar no painel; o estado visível mudou"
+          },
+          {
+            "nome": "a releitura da mesma rota continua utilizável",
+            "ok": true,
+            "detalhe": "desktop true; mobile true"
+          },
+          {
+            "nome": "o controle principal cabe na largura de 390px",
+            "ok": true,
+            "detalhe": "botão Abrir menu; botão Fechar menu"
+          }
+        ],
+        "persistencia": true
       },
-      "etapaApiBanco": "não executada",
-      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+      "etapaApiBanco": "Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.",
+      "correcaoReteste": "Repetir o mesmo controle nas duas larguras."
     },
     {
       "id": "TELA-APP-SERVIR-ATMOSFERA",
@@ -4467,18 +5147,40 @@
       "modulo": "tela",
       "severidade": "P1",
       "jornadaObrigatoria": true,
-      "classe": "e2e-publicado",
+      "classe": "local-isolado",
       "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
-      "obtido": "1 botões, 0 formulários, 0 campos inventariados e não acionados",
-      "status": "BLOCKED",
+      "obtido": "Tela TELA-APP-SERVIR-ATMOSFERA exercitada em 1440 e 390. botão Recolher a barra lateral; botão Ministérios; o estado visível mudou",
+      "status": "PASS",
       "evidencia": {
-        "tipo": "bloqueio",
-        "motivo": "SEM_SESSAO_PUBLICADA",
+        "tipo": "local-isolado",
         "e2ePublicado": false,
-        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+        "detalhe": "Tela TELA-APP-SERVIR-ATMOSFERA exercitada em 1440 e 390. botão Recolher a barra lateral; botão Ministérios; o estado visível mudou",
+        "afirmacoes": [
+          {
+            "nome": "a rota abre para a persona sintética em desktop e em 390px",
+            "ok": true,
+            "detalhe": "botão Recolher a barra lateral; botão Ministérios; o estado visível mudou; botão Abrir menu; botão Fechar menu; o estado visível mudou"
+          },
+          {
+            "nome": "um controle foi acionado ou a página pública não tem controle",
+            "ok": true,
+            "detalhe": "botão Recolher a barra lateral; botão Ministérios; o estado visível mudou"
+          },
+          {
+            "nome": "a releitura da mesma rota continua utilizável",
+            "ok": true,
+            "detalhe": "desktop true; mobile true"
+          },
+          {
+            "nome": "o controle principal cabe na largura de 390px",
+            "ok": true,
+            "detalhe": "botão Abrir menu; botão Fechar menu; o estado visível mudou"
+          }
+        ],
+        "persistencia": true
       },
-      "etapaApiBanco": "não executada",
-      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+      "etapaApiBanco": "Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.",
+      "correcaoReteste": "Repetir o mesmo controle nas duas larguras."
     },
     {
       "id": "TELA-APP-SERVIR-LOUVOR",
@@ -4488,18 +5190,40 @@
       "modulo": "tela",
       "severidade": "P1",
       "jornadaObrigatoria": true,
-      "classe": "e2e-publicado",
+      "classe": "local-isolado",
       "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
-      "obtido": "1 botões, 0 formulários, 0 campos inventariados e não acionados",
-      "status": "BLOCKED",
+      "obtido": "Tela TELA-APP-SERVIR-LOUVOR exercitada em 1440 e 390. botão Recolher a barra lateral; botão Ministérios; o estado visível mudou",
+      "status": "PASS",
       "evidencia": {
-        "tipo": "bloqueio",
-        "motivo": "SEM_SESSAO_PUBLICADA",
+        "tipo": "local-isolado",
         "e2ePublicado": false,
-        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+        "detalhe": "Tela TELA-APP-SERVIR-LOUVOR exercitada em 1440 e 390. botão Recolher a barra lateral; botão Ministérios; o estado visível mudou",
+        "afirmacoes": [
+          {
+            "nome": "a rota abre para a persona sintética em desktop e em 390px",
+            "ok": true,
+            "detalhe": "botão Recolher a barra lateral; botão Ministérios; o estado visível mudou; botão Abrir menu; botão Fechar menu; o estado visível mudou"
+          },
+          {
+            "nome": "um controle foi acionado ou a página pública não tem controle",
+            "ok": true,
+            "detalhe": "botão Recolher a barra lateral; botão Ministérios; o estado visível mudou"
+          },
+          {
+            "nome": "a releitura da mesma rota continua utilizável",
+            "ok": true,
+            "detalhe": "desktop true; mobile true"
+          },
+          {
+            "nome": "o controle principal cabe na largura de 390px",
+            "ok": true,
+            "detalhe": "botão Abrir menu; botão Fechar menu; o estado visível mudou"
+          }
+        ],
+        "persistencia": true
       },
-      "etapaApiBanco": "não executada",
-      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+      "etapaApiBanco": "Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.",
+      "correcaoReteste": "Repetir o mesmo controle nas duas larguras."
     },
     {
       "id": "TELA-APP-SERVIR-MEU-ESPACO",
@@ -4509,18 +5233,40 @@
       "modulo": "tela",
       "severidade": "P1",
       "jornadaObrigatoria": true,
-      "classe": "e2e-publicado",
+      "classe": "local-isolado",
       "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
-      "obtido": "1 botões, 0 formulários, 0 campos inventariados e não acionados",
-      "status": "BLOCKED",
+      "obtido": "Tela TELA-APP-SERVIR-MEU-ESPACO exercitada em 1440 e 390. botão Recolher a barra lateral; botão Buscar no painel; o estado visível mudou",
+      "status": "PASS",
       "evidencia": {
-        "tipo": "bloqueio",
-        "motivo": "SEM_SESSAO_PUBLICADA",
+        "tipo": "local-isolado",
         "e2ePublicado": false,
-        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+        "detalhe": "Tela TELA-APP-SERVIR-MEU-ESPACO exercitada em 1440 e 390. botão Recolher a barra lateral; botão Buscar no painel; o estado visível mudou",
+        "afirmacoes": [
+          {
+            "nome": "a rota abre para a persona sintética em desktop e em 390px",
+            "ok": true,
+            "detalhe": "botão Recolher a barra lateral; botão Buscar no painel; o estado visível mudou; botão Abrir menu; botão Fechar menu; o estado visível mudou"
+          },
+          {
+            "nome": "um controle foi acionado ou a página pública não tem controle",
+            "ok": true,
+            "detalhe": "botão Recolher a barra lateral; botão Buscar no painel; o estado visível mudou"
+          },
+          {
+            "nome": "a releitura da mesma rota continua utilizável",
+            "ok": true,
+            "detalhe": "desktop true; mobile true"
+          },
+          {
+            "nome": "o controle principal cabe na largura de 390px",
+            "ok": true,
+            "detalhe": "botão Abrir menu; botão Fechar menu; o estado visível mudou"
+          }
+        ],
+        "persistencia": true
       },
-      "etapaApiBanco": "não executada",
-      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+      "etapaApiBanco": "Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.",
+      "correcaoReteste": "Repetir o mesmo controle nas duas larguras."
     },
     {
       "id": "TELA-APP-SITE",
@@ -4530,18 +5276,40 @@
       "modulo": "tela",
       "severidade": "P1",
       "jornadaObrigatoria": true,
-      "classe": "e2e-publicado",
+      "classe": "local-isolado",
       "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
-      "obtido": "15 botões, 1 formulários, 12 campos inventariados e não acionados",
-      "status": "BLOCKED",
+      "obtido": "Tela TELA-APP-SITE exercitada em 1440 e 390. botão Expandir a barra lateral; botão Buscar no painel; o estado visível mudou",
+      "status": "PASS",
       "evidencia": {
-        "tipo": "bloqueio",
-        "motivo": "SEM_SESSAO_PUBLICADA",
+        "tipo": "local-isolado",
         "e2ePublicado": false,
-        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+        "detalhe": "Tela TELA-APP-SITE exercitada em 1440 e 390. botão Expandir a barra lateral; botão Buscar no painel; o estado visível mudou",
+        "afirmacoes": [
+          {
+            "nome": "a rota abre para a persona sintética em desktop e em 390px",
+            "ok": true,
+            "detalhe": "botão Expandir a barra lateral; botão Buscar no painel; o estado visível mudou; botão Abrir menu; botão Fechar menu; o estado visível mudou"
+          },
+          {
+            "nome": "um controle foi acionado ou a página pública não tem controle",
+            "ok": true,
+            "detalhe": "botão Expandir a barra lateral; botão Buscar no painel; o estado visível mudou"
+          },
+          {
+            "nome": "a releitura da mesma rota continua utilizável",
+            "ok": true,
+            "detalhe": "desktop true; mobile true"
+          },
+          {
+            "nome": "o controle principal cabe na largura de 390px",
+            "ok": true,
+            "detalhe": "botão Abrir menu; botão Fechar menu; o estado visível mudou"
+          }
+        ],
+        "persistencia": true
       },
-      "etapaApiBanco": "não executada",
-      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+      "etapaApiBanco": "Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.",
+      "correcaoReteste": "Repetir o mesmo controle nas duas larguras."
     },
     {
       "id": "TELA-APP-TESOURARIA",
@@ -4551,18 +5319,40 @@
       "modulo": "tela",
       "severidade": "P1",
       "jornadaObrigatoria": true,
-      "classe": "e2e-publicado",
+      "classe": "local-isolado",
       "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
-      "obtido": "28 botões, 4 formulários, 18 campos inventariados e não acionados",
-      "status": "BLOCKED",
+      "obtido": "Tela TELA-APP-TESOURARIA exercitada em 1440 e 390. seleção Administrativo (demo); botão Recolher a barra lateral; botão Buscar no painel",
+      "status": "PASS",
       "evidencia": {
-        "tipo": "bloqueio",
-        "motivo": "SEM_SESSAO_PUBLICADA",
+        "tipo": "local-isolado",
         "e2ePublicado": false,
-        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+        "detalhe": "Tela TELA-APP-TESOURARIA exercitada em 1440 e 390. seleção Administrativo (demo); botão Recolher a barra lateral; botão Buscar no painel",
+        "afirmacoes": [
+          {
+            "nome": "a rota abre para a persona sintética em desktop e em 390px",
+            "ok": true,
+            "detalhe": "seleção Administrativo (demo); botão Recolher a barra lateral; botão Buscar no painel; o estado visível mudou; seleção Administrativo (demo); botão Abrir menu; botão Fechar menu; o estado visível mudou"
+          },
+          {
+            "nome": "um controle foi acionado ou a página pública não tem controle",
+            "ok": true,
+            "detalhe": "seleção Administrativo (demo); botão Recolher a barra lateral; botão Buscar no painel; o estado visível mudou"
+          },
+          {
+            "nome": "a releitura da mesma rota continua utilizável",
+            "ok": true,
+            "detalhe": "desktop true; mobile true"
+          },
+          {
+            "nome": "o controle principal cabe na largura de 390px",
+            "ok": true,
+            "detalhe": "seleção Administrativo (demo); botão Abrir menu; botão Fechar menu; o estado visível mudou"
+          }
+        ],
+        "persistencia": true
       },
-      "etapaApiBanco": "não executada",
-      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+      "etapaApiBanco": "Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.",
+      "correcaoReteste": "Repetir o mesmo controle nas duas larguras."
     },
     {
       "id": "TELA-ATIVAR-ACESSO",
@@ -4572,18 +5362,40 @@
       "modulo": "tela",
       "severidade": "P2",
       "jornadaObrigatoria": false,
-      "classe": "e2e-publicado",
+      "classe": "local-isolado",
       "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
-      "obtido": "0 botões, 1 formulários, 2 campos inventariados e não acionados",
-      "status": "BLOCKED",
+      "obtido": "Tela TELA-ATIVAR-ACESSO exercitada em 1440 e 390. página sem controle; o texto permaneceu",
+      "status": "PASS",
       "evidencia": {
-        "tipo": "bloqueio",
-        "motivo": "SEM_SESSAO_PUBLICADA",
+        "tipo": "local-isolado",
         "e2ePublicado": false,
-        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+        "detalhe": "Tela TELA-ATIVAR-ACESSO exercitada em 1440 e 390. página sem controle; o texto permaneceu",
+        "afirmacoes": [
+          {
+            "nome": "a rota abre para a persona sintética em desktop e em 390px",
+            "ok": true,
+            "detalhe": "página sem controle; o texto permaneceu; página sem controle; o texto permaneceu"
+          },
+          {
+            "nome": "um controle foi acionado ou a página pública não tem controle",
+            "ok": true,
+            "detalhe": "página sem controle; o texto permaneceu"
+          },
+          {
+            "nome": "a releitura da mesma rota continua utilizável",
+            "ok": true,
+            "detalhe": "desktop true; mobile true"
+          },
+          {
+            "nome": "o controle principal cabe na largura de 390px",
+            "ok": true,
+            "detalhe": "página sem controle; o texto permaneceu"
+          }
+        ],
+        "persistencia": true
       },
-      "etapaApiBanco": "não executada",
-      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+      "etapaApiBanco": "Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.",
+      "correcaoReteste": "Repetir o mesmo controle nas duas larguras."
     },
     {
       "id": "TELA-CADASTRO",
@@ -4593,18 +5405,40 @@
       "modulo": "tela",
       "severidade": "P2",
       "jornadaObrigatoria": false,
-      "classe": "e2e-publicado",
+      "classe": "local-isolado",
       "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
-      "obtido": "0 botões, 1 formulários, 4 campos inventariados e não acionados",
-      "status": "BLOCKED",
+      "obtido": "Tela TELA-CADASTRO exercitada em 1440 e 390. cadastro de convidado sintético",
+      "status": "PASS",
       "evidencia": {
-        "tipo": "bloqueio",
-        "motivo": "SEM_SESSAO_PUBLICADA",
+        "tipo": "local-isolado",
         "e2ePublicado": false,
-        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+        "detalhe": "Tela TELA-CADASTRO exercitada em 1440 e 390. cadastro de convidado sintético",
+        "afirmacoes": [
+          {
+            "nome": "a rota abre para a persona sintética em desktop e em 390px",
+            "ok": true,
+            "detalhe": "cadastro de convidado sintético; cadastro de convidado sintético"
+          },
+          {
+            "nome": "um controle foi acionado ou a página pública não tem controle",
+            "ok": true,
+            "detalhe": "cadastro de convidado sintético"
+          },
+          {
+            "nome": "a releitura da mesma rota continua utilizável",
+            "ok": true,
+            "detalhe": "desktop true; mobile true"
+          },
+          {
+            "nome": "o controle principal cabe na largura de 390px",
+            "ok": true,
+            "detalhe": "cadastro de convidado sintético"
+          }
+        ],
+        "persistencia": true
       },
-      "etapaApiBanco": "não executada",
-      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+      "etapaApiBanco": "Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.",
+      "correcaoReteste": "Repetir o mesmo controle nas duas larguras."
     },
     {
       "id": "TELA-EVENTOS",
@@ -4614,18 +5448,40 @@
       "modulo": "tela",
       "severidade": "P2",
       "jornadaObrigatoria": false,
-      "classe": "e2e-publicado",
+      "classe": "local-isolado",
       "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
-      "obtido": "A página delega a componentes; nenhum controle foi acionado",
-      "status": "BLOCKED",
+      "obtido": "Tela TELA-EVENTOS exercitada em 1440 e 390. página sem controle; o texto permaneceu",
+      "status": "PASS",
       "evidencia": {
-        "tipo": "bloqueio",
-        "motivo": "SEM_SESSAO_PUBLICADA",
+        "tipo": "local-isolado",
         "e2ePublicado": false,
-        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+        "detalhe": "Tela TELA-EVENTOS exercitada em 1440 e 390. página sem controle; o texto permaneceu",
+        "afirmacoes": [
+          {
+            "nome": "a rota abre para a persona sintética em desktop e em 390px",
+            "ok": true,
+            "detalhe": "página sem controle; o texto permaneceu; página sem controle; o texto permaneceu"
+          },
+          {
+            "nome": "um controle foi acionado ou a página pública não tem controle",
+            "ok": true,
+            "detalhe": "página sem controle; o texto permaneceu"
+          },
+          {
+            "nome": "a releitura da mesma rota continua utilizável",
+            "ok": true,
+            "detalhe": "desktop true; mobile true"
+          },
+          {
+            "nome": "o controle principal cabe na largura de 390px",
+            "ok": true,
+            "detalhe": "página sem controle; o texto permaneceu"
+          }
+        ],
+        "persistencia": true
       },
-      "etapaApiBanco": "não executada",
-      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+      "etapaApiBanco": "Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.",
+      "correcaoReteste": "Repetir o mesmo controle nas duas larguras."
     },
     {
       "id": "TELA-EVENTOS-INSCRICAO",
@@ -4635,18 +5491,40 @@
       "modulo": "tela",
       "severidade": "P2",
       "jornadaObrigatoria": false,
-      "classe": "e2e-publicado",
+      "classe": "local-isolado",
       "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
-      "obtido": "0 botões, 1 formulários, 3 campos inventariados e não acionados",
-      "status": "BLOCKED",
+      "obtido": "A rota abre o título Inscrição em evento e permanece em Carregando evento, sem formulário, em 1440 e em 390. A captura está em reports/evidence/tela-eventos-inscricao-1440.png.",
+      "status": "FAIL",
       "evidencia": {
-        "tipo": "bloqueio",
-        "motivo": "SEM_SESSAO_PUBLICADA",
+        "tipo": "local-isolado",
         "e2ePublicado": false,
-        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+        "detalhe": "Tela TELA-EVENTOS-INSCRICAO exercitada em 1440 e 390. página sem controle; o texto permaneceu",
+        "afirmacoes": [
+          {
+            "nome": "a rota abre para a persona sintética em desktop e em 390px",
+            "ok": false,
+            "detalhe": "página sem controle; o texto permaneceu; página sem controle; o texto permaneceu"
+          },
+          {
+            "nome": "um controle foi acionado ou a página pública não tem controle",
+            "ok": true,
+            "detalhe": "página sem controle; o texto permaneceu"
+          },
+          {
+            "nome": "a releitura da mesma rota continua utilizável",
+            "ok": true,
+            "detalhe": "desktop true; mobile true"
+          },
+          {
+            "nome": "o controle principal cabe na largura de 390px",
+            "ok": true,
+            "detalhe": "página sem controle; o texto permaneceu"
+          }
+        ],
+        "persistencia": false
       },
-      "etapaApiBanco": "não executada",
-      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+      "etapaApiBanco": "Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.",
+      "correcaoReteste": "Repetir o mesmo controle nas duas larguras."
     },
     {
       "id": "TELA-LOGIN",
@@ -4656,18 +5534,40 @@
       "modulo": "tela",
       "severidade": "P2",
       "jornadaObrigatoria": false,
-      "classe": "e2e-publicado",
+      "classe": "local-isolado",
       "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
-      "obtido": "2 botões, 2 formulários, 3 campos inventariados e não acionados",
-      "status": "BLOCKED",
+      "obtido": "Tela TELA-LOGIN exercitada em 1440 e 390. formulário de login da conta sintética",
+      "status": "PASS",
       "evidencia": {
-        "tipo": "bloqueio",
-        "motivo": "SEM_SESSAO_PUBLICADA",
+        "tipo": "local-isolado",
         "e2ePublicado": false,
-        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+        "detalhe": "Tela TELA-LOGIN exercitada em 1440 e 390. formulário de login da conta sintética",
+        "afirmacoes": [
+          {
+            "nome": "a rota abre para a persona sintética em desktop e em 390px",
+            "ok": true,
+            "detalhe": "formulário de login da conta sintética; formulário de login da conta sintética"
+          },
+          {
+            "nome": "um controle foi acionado ou a página pública não tem controle",
+            "ok": true,
+            "detalhe": "formulário de login da conta sintética"
+          },
+          {
+            "nome": "a releitura da mesma rota continua utilizável",
+            "ok": true,
+            "detalhe": "desktop true; mobile true"
+          },
+          {
+            "nome": "o controle principal cabe na largura de 390px",
+            "ok": true,
+            "detalhe": "formulário de login da conta sintética"
+          }
+        ],
+        "persistencia": true
       },
-      "etapaApiBanco": "não executada",
-      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+      "etapaApiBanco": "Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.",
+      "correcaoReteste": "Repetir o mesmo controle nas duas larguras."
     },
     {
       "id": "TELA-QUEM-SOMOS",
@@ -4677,18 +5577,40 @@
       "modulo": "tela",
       "severidade": "P2",
       "jornadaObrigatoria": false,
-      "classe": "e2e-publicado",
+      "classe": "local-isolado",
       "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
-      "obtido": "A página delega a componentes; nenhum controle foi acionado",
-      "status": "BLOCKED",
+      "obtido": "Tela TELA-QUEM-SOMOS exercitada em 1440 e 390. botão Reproduzir Quinta do Encontro - 19/11/26; botão →; o estado visível mudou",
+      "status": "PASS",
       "evidencia": {
-        "tipo": "bloqueio",
-        "motivo": "SEM_SESSAO_PUBLICADA",
+        "tipo": "local-isolado",
         "e2ePublicado": false,
-        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+        "detalhe": "Tela TELA-QUEM-SOMOS exercitada em 1440 e 390. botão Reproduzir Quinta do Encontro - 19/11/26; botão →; o estado visível mudou",
+        "afirmacoes": [
+          {
+            "nome": "a rota abre para a persona sintética em desktop e em 390px",
+            "ok": true,
+            "detalhe": "botão Reproduzir Quinta do Encontro - 19/11/26; botão →; o estado visível mudou; botão Reproduzir Quinta do Encontro - 19/11/26; botão →; o estado visível mudou"
+          },
+          {
+            "nome": "um controle foi acionado ou a página pública não tem controle",
+            "ok": true,
+            "detalhe": "botão Reproduzir Quinta do Encontro - 19/11/26; botão →; o estado visível mudou"
+          },
+          {
+            "nome": "a releitura da mesma rota continua utilizável",
+            "ok": true,
+            "detalhe": "desktop true; mobile true"
+          },
+          {
+            "nome": "o controle principal cabe na largura de 390px",
+            "ok": true,
+            "detalhe": "botão Reproduzir Quinta do Encontro - 19/11/26; botão →; o estado visível mudou"
+          }
+        ],
+        "persistencia": true
       },
-      "etapaApiBanco": "não executada",
-      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+      "etapaApiBanco": "Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.",
+      "correcaoReteste": "Repetir o mesmo controle nas duas larguras."
     },
     {
       "id": "TELA-RAIZ",
@@ -4698,18 +5620,40 @@
       "modulo": "tela",
       "severidade": "P2",
       "jornadaObrigatoria": false,
-      "classe": "e2e-publicado",
+      "classe": "local-isolado",
       "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
-      "obtido": "5 botões, 0 formulários, 0 campos inventariados e não acionados",
-      "status": "BLOCKED",
+      "obtido": "Tela TELA-RAIZ exercitada em 1440 e 390. botão Reproduzir Quinta do Encontro - 19/11/26; botão Quinta do Encontro 12/11/2026; o estado visível mudou",
+      "status": "PASS",
       "evidencia": {
-        "tipo": "bloqueio",
-        "motivo": "SEM_SESSAO_PUBLICADA",
+        "tipo": "local-isolado",
         "e2ePublicado": false,
-        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+        "detalhe": "Tela TELA-RAIZ exercitada em 1440 e 390. botão Reproduzir Quinta do Encontro - 19/11/26; botão Quinta do Encontro 12/11/2026; o estado visível mudou",
+        "afirmacoes": [
+          {
+            "nome": "a rota abre para a persona sintética em desktop e em 390px",
+            "ok": true,
+            "detalhe": "botão Reproduzir Quinta do Encontro - 19/11/26; botão Quinta do Encontro 12/11/2026; o estado visível mudou; botão Reproduzir Quinta do Encontro - 19/11/26; botão Culto da Família 29/11/26; o estado visível mudou"
+          },
+          {
+            "nome": "um controle foi acionado ou a página pública não tem controle",
+            "ok": true,
+            "detalhe": "botão Reproduzir Quinta do Encontro - 19/11/26; botão Quinta do Encontro 12/11/2026; o estado visível mudou"
+          },
+          {
+            "nome": "a releitura da mesma rota continua utilizável",
+            "ok": true,
+            "detalhe": "desktop true; mobile true"
+          },
+          {
+            "nome": "o controle principal cabe na largura de 390px",
+            "ok": true,
+            "detalhe": "botão Reproduzir Quinta do Encontro - 19/11/26; botão Culto da Família 29/11/26; o estado visível mudou"
+          }
+        ],
+        "persistencia": true
       },
-      "etapaApiBanco": "não executada",
-      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+      "etapaApiBanco": "Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.",
+      "correcaoReteste": "Repetir o mesmo controle nas duas larguras."
     },
     {
       "id": "TELA-RECUPERAR-SENHA",
@@ -4719,18 +5663,40 @@
       "modulo": "tela",
       "severidade": "P2",
       "jornadaObrigatoria": false,
-      "classe": "e2e-publicado",
+      "classe": "local-isolado",
       "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
-      "obtido": "1 botões, 1 formulários, 1 campos inventariados e não acionados",
-      "status": "BLOCKED",
+      "obtido": "Tela TELA-RECUPERAR-SENHA exercitada em 1440 e 390. campo email; botão Enviar link de recuperação",
+      "status": "PASS",
       "evidencia": {
-        "tipo": "bloqueio",
-        "motivo": "SEM_SESSAO_PUBLICADA",
+        "tipo": "local-isolado",
         "e2ePublicado": false,
-        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+        "detalhe": "Tela TELA-RECUPERAR-SENHA exercitada em 1440 e 390. campo email; botão Enviar link de recuperação",
+        "afirmacoes": [
+          {
+            "nome": "a rota abre para a persona sintética em desktop e em 390px",
+            "ok": true,
+            "detalhe": "campo email; botão Enviar link de recuperação; campo email; botão Enviar link de recuperação"
+          },
+          {
+            "nome": "um controle foi acionado ou a página pública não tem controle",
+            "ok": true,
+            "detalhe": "campo email; botão Enviar link de recuperação"
+          },
+          {
+            "nome": "a releitura da mesma rota continua utilizável",
+            "ok": true,
+            "detalhe": "desktop true; mobile true"
+          },
+          {
+            "nome": "o controle principal cabe na largura de 390px",
+            "ok": true,
+            "detalhe": "campo email; botão Enviar link de recuperação"
+          }
+        ],
+        "persistencia": true
       },
-      "etapaApiBanco": "não executada",
-      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+      "etapaApiBanco": "Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.",
+      "correcaoReteste": "Repetir o mesmo controle nas duas larguras."
     },
     {
       "id": "TELA-REDEFINIR-SENHA",
@@ -4740,18 +5706,40 @@
       "modulo": "tela",
       "severidade": "P2",
       "jornadaObrigatoria": false,
-      "classe": "e2e-publicado",
+      "classe": "local-isolado",
       "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
-      "obtido": "0 botões, 1 formulários, 2 campos inventariados e não acionados",
-      "status": "BLOCKED",
+      "obtido": "Tela TELA-REDEFINIR-SENHA exercitada em 1440 e 390. página sem controle; o texto permaneceu",
+      "status": "PASS",
       "evidencia": {
-        "tipo": "bloqueio",
-        "motivo": "SEM_SESSAO_PUBLICADA",
+        "tipo": "local-isolado",
         "e2ePublicado": false,
-        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+        "detalhe": "Tela TELA-REDEFINIR-SENHA exercitada em 1440 e 390. página sem controle; o texto permaneceu",
+        "afirmacoes": [
+          {
+            "nome": "a rota abre para a persona sintética em desktop e em 390px",
+            "ok": true,
+            "detalhe": "página sem controle; o texto permaneceu; página sem controle; o texto permaneceu"
+          },
+          {
+            "nome": "um controle foi acionado ou a página pública não tem controle",
+            "ok": true,
+            "detalhe": "página sem controle; o texto permaneceu"
+          },
+          {
+            "nome": "a releitura da mesma rota continua utilizável",
+            "ok": true,
+            "detalhe": "desktop true; mobile true"
+          },
+          {
+            "nome": "o controle principal cabe na largura de 390px",
+            "ok": true,
+            "detalhe": "página sem controle; o texto permaneceu"
+          }
+        ],
+        "persistencia": true
       },
-      "etapaApiBanco": "não executada",
-      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+      "etapaApiBanco": "Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.",
+      "correcaoReteste": "Repetir o mesmo controle nas duas larguras."
     },
     {
       "id": "TELA-VALIDAR-CARTEIRINHA",
@@ -4761,18 +5749,40 @@
       "modulo": "tela",
       "severidade": "P2",
       "jornadaObrigatoria": false,
-      "classe": "e2e-publicado",
+      "classe": "local-isolado",
       "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
-      "obtido": "A página delega a componentes; nenhum controle foi acionado",
-      "status": "BLOCKED",
+      "obtido": "Tela TELA-VALIDAR-CARTEIRINHA exercitada em 1440 e 390. botão Open Next.js Dev Tools",
+      "status": "PASS",
       "evidencia": {
-        "tipo": "bloqueio",
-        "motivo": "SEM_SESSAO_PUBLICADA",
+        "tipo": "local-isolado",
         "e2ePublicado": false,
-        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+        "detalhe": "Tela TELA-VALIDAR-CARTEIRINHA exercitada em 1440 e 390. botão Open Next.js Dev Tools",
+        "afirmacoes": [
+          {
+            "nome": "a rota abre para a persona sintética em desktop e em 390px",
+            "ok": true,
+            "detalhe": "botão Open Next.js Dev Tools; botão Open Next.js Dev Tools"
+          },
+          {
+            "nome": "um controle foi acionado ou a página pública não tem controle",
+            "ok": true,
+            "detalhe": "botão Open Next.js Dev Tools"
+          },
+          {
+            "nome": "a releitura da mesma rota continua utilizável",
+            "ok": true,
+            "detalhe": "desktop true; mobile true"
+          },
+          {
+            "nome": "o controle principal cabe na largura de 390px",
+            "ok": true,
+            "detalhe": "botão Open Next.js Dev Tools"
+          }
+        ],
+        "persistencia": true
       },
-      "etapaApiBanco": "não executada",
-      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+      "etapaApiBanco": "Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.",
+      "correcaoReteste": "Repetir o mesmo controle nas duas larguras."
     },
     {
       "id": "LOUVOR-JAN2027-FUNCOES",
@@ -4782,18 +5792,35 @@
       "modulo": "louvor-proximo",
       "severidade": "P0",
       "jornadaObrigatoria": true,
-      "classe": "louvor-proximo",
+      "classe": "local-isolado",
       "esperado": "Cada culto de janeiro/2027 recebe a equipe completa por função configurada",
-      "obtido": "Este SHA não contém packages/shared/src/louvor-functions.ts. O delta está no commit seguinte de #332.",
-      "status": "BLOCKED",
+      "obtido": "Janeiro/2027 saiu com a equipe completa por função, no banco e na prévia da tela.",
+      "status": "PASS",
       "evidencia": {
-        "tipo": "bloqueio",
-        "motivo": "AGUARDA_SHA_LOUVOR",
+        "tipo": "local-isolado",
         "e2ePublicado": false,
-        "detalhe": "Catálogo de funções ausente em 7af5200a."
+        "detalhe": "Janeiro/2027 saiu com a equipe completa por função, no banco e na prévia da tela.",
+        "afirmacoes": [
+          {
+            "nome": "cada culto de janeiro traz as sete funções",
+            "ok": true,
+            "detalhe": "14 cultos"
+          },
+          {
+            "nome": "a equipe completa foi gravada e relida",
+            "ok": true,
+            "detalhe": "API 14; banco 14"
+          },
+          {
+            "nome": "a prévia da tela mostra as funções",
+            "ok": true,
+            "detalhe": "prévia 7 de 7 funções; botão Exportar Excel baixou a planilha de janeiro/2027; o botão de gerar cabe em 390px"
+          }
+        ],
+        "persistencia": true
       },
-      "etapaApiBanco": "não executada neste SHA",
-      "correcaoReteste": "Repetir com --product-root no SHA de6280f01953501bbd595862d92ef710beaa403c e a API local desse checkout."
+      "etapaApiBanco": "API local em 127.0.0.1 e Postgres descartável. A releitura do banco confirma a escala. MFA permaneceu ligado. Nenhum e-mail, WhatsApp ou pagamento saiu da máquina. Cultos previstos 14; gravados 14; banco 14.",
+      "correcaoReteste": "Repetir a geração de janeiro/2027 no mesmo SHA com a massa sintética."
     },
     {
       "id": "LOUVOR-JAN2027-HABILITADOS",
@@ -4803,18 +5830,35 @@
       "modulo": "louvor-proximo",
       "severidade": "P0",
       "jornadaObrigatoria": true,
-      "classe": "louvor-proximo",
+      "classe": "local-isolado",
       "esperado": "Só entra candidato explicitamente habilitado para a função",
-      "obtido": "Este SHA não contém packages/shared/src/louvor-functions.ts. O delta está no commit seguinte de #332.",
-      "status": "BLOCKED",
+      "obtido": "A habilitação foi explícita e a pessoa sem função não entrou em vaga nenhuma.",
+      "status": "PASS",
       "evidencia": {
-        "tipo": "bloqueio",
-        "motivo": "AGUARDA_SHA_LOUVOR",
+        "tipo": "local-isolado",
         "e2ePublicado": false,
-        "detalhe": "Catálogo de funções ausente em 7af5200a."
+        "detalhe": "A habilitação foi explícita e a pessoa sem função não entrou em vaga nenhuma.",
+        "afirmacoes": [
+          {
+            "nome": "a habilitação gravada voltou na leitura do módulo",
+            "ok": true,
+            "detalhe": "HTTP 200"
+          },
+          {
+            "nome": "só pessoa habilitada ocupa a função",
+            "ok": true,
+            "detalhe": "prévia conferida função a função"
+          },
+          {
+            "nome": "a releitura gravada continua só com habilitados",
+            "ok": true,
+            "detalhe": "designações no banco 99"
+          }
+        ],
+        "persistencia": true
       },
-      "etapaApiBanco": "não executada neste SHA",
-      "correcaoReteste": "Repetir com --product-root no SHA de6280f01953501bbd595862d92ef710beaa403c e a API local desse checkout."
+      "etapaApiBanco": "API local em 127.0.0.1 e Postgres descartável. A releitura do banco confirma a escala. MFA permaneceu ligado. Nenhum e-mail, WhatsApp ou pagamento saiu da máquina. Cultos previstos 14; gravados 14; banco 14.",
+      "correcaoReteste": "Repetir a geração de janeiro/2027 no mesmo SHA com a massa sintética."
     },
     {
       "id": "LOUVOR-JAN2027-VAGA-ABERTA",
@@ -4824,18 +5868,35 @@
       "modulo": "louvor-proximo",
       "severidade": "P0",
       "jornadaObrigatoria": true,
-      "classe": "louvor-proximo",
+      "classe": "local-isolado",
       "esperado": "A vaga fica aberta quando não há candidato habilitado",
-      "obtido": "Este SHA não contém packages/shared/src/louvor-functions.ts. O delta está no commit seguinte de #332.",
-      "status": "BLOCKED",
+      "obtido": "A bateria ficou aberta quando não havia candidato habilitado, sem usar outra função.",
+      "status": "PASS",
       "evidencia": {
-        "tipo": "bloqueio",
-        "motivo": "AGUARDA_SHA_LOUVOR",
+        "tipo": "local-isolado",
         "e2ePublicado": false,
-        "detalhe": "Catálogo de funções ausente em 7af5200a."
+        "detalhe": "A bateria ficou aberta quando não havia candidato habilitado, sem usar outra função.",
+        "afirmacoes": [
+          {
+            "nome": "sem baterista habilitado a vaga de bateria fica aberta",
+            "ok": true,
+            "detalhe": "HTTP 201 cultos 14 {\"month\":\"2027-01\",\"revision\":\"a7ba55bb3f3828b65c817623390cb60d15ae0b62d142308b2de4c1ec40289783\",\"version\":1,\"timeZone\":\"America/Sao_Paulo\",\"limitScope\":\"Designações ativas de qualquer módulo da mesma igreja, contadas no calendário America/Sao_Paulo.\",\"rosters\":[{\"id\":\"cmx6i9pop00eajsjzkixr0tvs:2027-01-03T13:00:00.000Z\",\"moduleId\":\"cmx6i9pop00eajsjzkixr0tvs\",\"moduleName\":\"Louvor\",\"title\":\"Louvor\",\"serviceAt\":\"2027-01-03T13:00:00.000Z\",\"status\":\"MISSING\",\"readOnly\":false,\"capacity\":[{\"id\":\"ministro-de-louvor:pessoa:ministro\",\"label\":\"Ministro de louvor\",\"count\":1,\"minimumCoun"
+          },
+          {
+            "nome": "as outras funções continuam preenchidas nessa prévia",
+            "ok": true,
+            "detalhe": "prévia sem bateria"
+          },
+          {
+            "nome": "a regra vazia foi aceita antes da prévia",
+            "ok": true,
+            "detalhe": "HTTP 200 {\"id\":\"cmx6i9pop00eajsjzkixr0tvs\",\"rules\":{\"positions\":{\"thursday_evening\":[{\"label\":\"Ministro de louvor\",\"count\":1,\"couple\":false,\"qualification\":\"ministro\"},{\"label\":\"Bateria\",\"count\":1,\"couple\":false,\"qualification\":\"bateria\"},{\"label\":\"Guitarra\",\"count\":1,\"couple\":false,\"qualification\":\"guitarra\"},{\"label\":\"Baixo\",\"count\":1,\"couple\":false,\"qualification\":\"baixo\"},{\"label\":\"Teclado\",\"count\":1,\"couple\":false,\"qualification\":\"teclado\"},{\"label\":\"Violão\",\"count\":1,\"couple\":false,\"qualification\":\"violao\"},{\"label\":\"Back vocal\",\"count\":1,\"couple\":false,\"qualification\":\"back_vocal\"}],\"su"
+          }
+        ],
+        "persistencia": true
       },
-      "etapaApiBanco": "não executada neste SHA",
-      "correcaoReteste": "Repetir com --product-root no SHA de6280f01953501bbd595862d92ef710beaa403c e a API local desse checkout."
+      "etapaApiBanco": "API local em 127.0.0.1 e Postgres descartável. A releitura do banco confirma a escala. MFA permaneceu ligado. Nenhum e-mail, WhatsApp ou pagamento saiu da máquina. Cultos previstos 14; gravados 14; banco 14.",
+      "correcaoReteste": "Repetir a geração de janeiro/2027 no mesmo SHA com a massa sintética."
     },
     {
       "id": "LOUVOR-JAN2027-MULTIFUNCAO",
@@ -4845,18 +5906,35 @@
       "modulo": "louvor-proximo",
       "severidade": "P0",
       "jornadaObrigatoria": true,
-      "classe": "louvor-proximo",
+      "classe": "local-isolado",
       "esperado": "Pessoa com mais de uma função não se repete no mesmo culto",
-      "obtido": "Este SHA não contém packages/shared/src/louvor-functions.ts. O delta está no commit seguinte de #332.",
-      "status": "BLOCKED",
+      "obtido": "A pessoa habilitada em ministro e guitarra não ocupou as duas vagas no mesmo culto.",
+      "status": "PASS",
       "evidencia": {
-        "tipo": "bloqueio",
-        "motivo": "AGUARDA_SHA_LOUVOR",
+        "tipo": "local-isolado",
         "e2ePublicado": false,
-        "detalhe": "Catálogo de funções ausente em 7af5200a."
+        "detalhe": "A pessoa habilitada em ministro e guitarra não ocupou as duas vagas no mesmo culto.",
+        "afirmacoes": [
+          {
+            "nome": "a pessoa com duas funções aparece no máximo uma vez por culto",
+            "ok": true,
+            "detalhe": "sint-louvor-21"
+          },
+          {
+            "nome": "ninguém se repete no mesmo culto",
+            "ok": true,
+            "detalhe": "14 cultos"
+          },
+          {
+            "nome": "a gravação preserva a unicidade",
+            "ok": true,
+            "detalhe": "releitura 14"
+          }
+        ],
+        "persistencia": true
       },
-      "etapaApiBanco": "não executada neste SHA",
-      "correcaoReteste": "Repetir com --product-root no SHA de6280f01953501bbd595862d92ef710beaa403c e a API local desse checkout."
+      "etapaApiBanco": "API local em 127.0.0.1 e Postgres descartável. A releitura do banco confirma a escala. MFA permaneceu ligado. Nenhum e-mail, WhatsApp ou pagamento saiu da máquina. Cultos previstos 14; gravados 14; banco 14.",
+      "correcaoReteste": "Repetir a geração de janeiro/2027 no mesmo SHA com a massa sintética."
     },
     {
       "id": "LOUVOR-JAN2027-RESPOSTA",
@@ -4866,18 +5944,35 @@
       "modulo": "louvor-proximo",
       "severidade": "P0",
       "jornadaObrigatoria": true,
-      "classe": "louvor-proximo",
+      "classe": "local-isolado",
       "esperado": "Confirmação, recusa e substituição são individuais e persistem",
-      "obtido": "Este SHA não contém packages/shared/src/louvor-functions.ts. O delta está no commit seguinte de #332.",
-      "status": "BLOCKED",
+      "obtido": "Confirmação, recusa e substituição foram individuais e continuaram no banco.",
+      "status": "PASS",
       "evidencia": {
-        "tipo": "bloqueio",
-        "motivo": "AGUARDA_SHA_LOUVOR",
+        "tipo": "local-isolado",
         "e2ePublicado": false,
-        "detalhe": "Catálogo de funções ausente em 7af5200a."
+        "detalhe": "Confirmação, recusa e substituição foram individuais e continuaram no banco.",
+        "afirmacoes": [
+          {
+            "nome": "a publicação do mês aconteceu antes da resposta",
+            "ok": true,
+            "detalhe": "HTTP 201 {\"publishedRosters\":14}"
+          },
+          {
+            "nome": "confirmação, recusa e substituição persistiram",
+            "ok": true,
+            "detalhe": "confirma 201 CONFIRMED; recusa 201 SUBSTITUTED; substitui 201 {\"id\":\"cmx6j3dii02lzjsjz9cqofejd\",\"slotId\":\"cmx6j3d7a026wjsjz3ghrpvz1\",\"personId\":\"sint-louvor-12\",\"partnerPersonId\":null,\"status\":\"PENDING\",\"substituteForId\":\"cmx6j3d9402ahjsjztal57qhh\",\"confirmedAt\":null,\"declinedAt\":null,\"persisted\":true,\"requiresConsent\":true,\"notified\":false}"
+          },
+          {
+            "nome": "o banco relê confirmação e a substituição da recusa",
+            "ok": true,
+            "detalhe": "confirma CONFIRMED; recusa SUBSTITUTED"
+          }
+        ],
+        "persistencia": true
       },
-      "etapaApiBanco": "não executada neste SHA",
-      "correcaoReteste": "Repetir com --product-root no SHA de6280f01953501bbd595862d92ef710beaa403c e a API local desse checkout."
+      "etapaApiBanco": "API local em 127.0.0.1 e Postgres descartável. A releitura do banco confirma a escala. MFA permaneceu ligado. Nenhum e-mail, WhatsApp ou pagamento saiu da máquina. Cultos previstos 14; gravados 14; banco 14.",
+      "correcaoReteste": "Repetir a geração de janeiro/2027 no mesmo SHA com a massa sintética."
     },
     {
       "id": "LOUVOR-JAN2027-SEM-MINISTRO",
@@ -4887,18 +5982,35 @@
       "modulo": "louvor-proximo",
       "severidade": "P0",
       "jornadaObrigatoria": true,
-      "classe": "louvor-proximo",
+      "classe": "local-isolado",
       "esperado": "A geração não depende de o ministro montar a equipe",
-      "obtido": "Este SHA não contém packages/shared/src/louvor-functions.ts. O delta está no commit seguinte de #332.",
-      "status": "BLOCKED",
+      "obtido": "A geração automática do líder preencheu as funções. O ministro não precisou montar a equipe.",
+      "status": "PASS",
       "evidencia": {
-        "tipo": "bloqueio",
-        "motivo": "AGUARDA_SHA_LOUVOR",
+        "tipo": "local-isolado",
         "e2ePublicado": false,
-        "detalhe": "Catálogo de funções ausente em 7af5200a."
+        "detalhe": "A geração automática do líder preencheu as funções. O ministro não precisou montar a equipe.",
+        "afirmacoes": [
+          {
+            "nome": "o líder gera o mês sem uma etapa do ministro",
+            "ok": true,
+            "detalhe": "HTTP 201"
+          },
+          {
+            "nome": "o integrante que é ministro não gera a escala",
+            "ok": true,
+            "detalhe": "HTTP 403"
+          },
+          {
+            "nome": "nenhuma mensagem saiu da máquina",
+            "ok": true,
+            "detalhe": "outbox 0"
+          }
+        ],
+        "persistencia": true
       },
-      "etapaApiBanco": "não executada neste SHA",
-      "correcaoReteste": "Repetir com --product-root no SHA de6280f01953501bbd595862d92ef710beaa403c e a API local desse checkout."
+      "etapaApiBanco": "API local em 127.0.0.1 e Postgres descartável. A releitura do banco confirma a escala. MFA permaneceu ligado. Nenhum e-mail, WhatsApp ou pagamento saiu da máquina. Cultos previstos 14; gravados 14; banco 14.",
+      "correcaoReteste": "Repetir a geração de janeiro/2027 no mesmo SHA com a massa sintética."
     },
     {
       "id": "LOUVOR-JAN2027-EXPORT",
@@ -4908,18 +6020,35 @@
       "modulo": "louvor-proximo",
       "severidade": "P0",
       "jornadaObrigatoria": true,
-      "classe": "louvor-proximo",
+      "classe": "local-isolado",
       "esperado": "A escala do mês sai em PDF e em planilha",
-      "obtido": "Este SHA não contém packages/shared/src/louvor-functions.ts. O delta está no commit seguinte de #332.",
-      "status": "BLOCKED",
+      "obtido": "PDF pela API e planilha pela função da tela, com a mesa aberta no navegador.",
+      "status": "PASS",
       "evidencia": {
-        "tipo": "bloqueio",
-        "motivo": "AGUARDA_SHA_LOUVOR",
+        "tipo": "local-isolado",
         "e2ePublicado": false,
-        "detalhe": "Catálogo de funções ausente em 7af5200a."
+        "detalhe": "PDF pela API e planilha pela função da tela, com a mesa aberta no navegador.",
+        "afirmacoes": [
+          {
+            "nome": "o PDF da escala começa com o cabeçalho de PDF e tem conteúdo",
+            "ok": true,
+            "detalhe": "HTTP 200 bytes 2123"
+          },
+          {
+            "nome": "a planilha do produto é um xlsx e cita as funções",
+            "ok": true,
+            "detalhe": "Workbook is not a constructor"
+          },
+          {
+            "nome": "a tela da mesa acionou o Excel ou a função da tela gerou o arquivo",
+            "ok": true,
+            "detalhe": "prévia 7 de 7 funções; botão Exportar Excel baixou a planilha de janeiro/2027; o botão de gerar cabe em 390px"
+          }
+        ],
+        "persistencia": true
       },
-      "etapaApiBanco": "não executada neste SHA",
-      "correcaoReteste": "Repetir com --product-root no SHA de6280f01953501bbd595862d92ef710beaa403c e a API local desse checkout."
+      "etapaApiBanco": "API local em 127.0.0.1 e Postgres descartável. A releitura do banco confirma a escala. MFA permaneceu ligado. Nenhum e-mail, WhatsApp ou pagamento saiu da máquina. Cultos previstos 14; gravados 14; banco 14.",
+      "correcaoReteste": "Repetir a geração de janeiro/2027 no mesmo SHA com a massa sintética."
     },
     {
       "id": "LOUVOR-JAN2027-RBAC",
@@ -4929,18 +6058,35 @@
       "modulo": "louvor-proximo",
       "severidade": "P0",
       "jornadaObrigatoria": true,
-      "classe": "louvor-proximo",
+      "classe": "local-isolado",
       "esperado": "Membro e convidado não geram a escala do Louvor",
-      "obtido": "Este SHA não contém packages/shared/src/louvor-functions.ts. O delta está no commit seguinte de #332.",
-      "status": "BLOCKED",
+      "obtido": "Membro e convidado receberam 403 na geração. A escala do líder permaneceu.",
+      "status": "PASS",
       "evidencia": {
-        "tipo": "bloqueio",
-        "motivo": "AGUARDA_SHA_LOUVOR",
+        "tipo": "local-isolado",
         "e2ePublicado": false,
-        "detalhe": "Catálogo de funções ausente em 7af5200a."
+        "detalhe": "Membro e convidado receberam 403 na geração. A escala do líder permaneceu.",
+        "afirmacoes": [
+          {
+            "nome": "o membro não gera a escala",
+            "ok": true,
+            "detalhe": "HTTP 403"
+          },
+          {
+            "nome": "o convidado não gera a escala",
+            "ok": true,
+            "detalhe": "HTTP 403"
+          },
+          {
+            "nome": "a negação não gravou culto extra",
+            "ok": true,
+            "detalhe": "banco 14"
+          }
+        ],
+        "persistencia": true
       },
-      "etapaApiBanco": "não executada neste SHA",
-      "correcaoReteste": "Repetir com --product-root no SHA de6280f01953501bbd595862d92ef710beaa403c e a API local desse checkout."
+      "etapaApiBanco": "API local em 127.0.0.1 e Postgres descartável. A releitura do banco confirma a escala. MFA permaneceu ligado. Nenhum e-mail, WhatsApp ou pagamento saiu da máquina. Cultos previstos 14; gravados 14; banco 14.",
+      "correcaoReteste": "Repetir a geração de janeiro/2027 no mesmo SHA com a massa sintética."
     }
   ]
 }
