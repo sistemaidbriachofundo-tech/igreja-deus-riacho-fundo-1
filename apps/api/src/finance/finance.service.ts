@@ -37,7 +37,7 @@ import { PrivateStorageService } from "../storage/private-storage.service";
 import { listBankAdapters, requireBankAdapter } from "./bank-adapters";
 import { parseMercadoPagoReleases } from "./mercado-pago-releases";
 import { pastoralExpenseLines } from "./pastoral-expense";
-import { projectBankBalances } from "./statement-balances";
+import { entryMatchesChannel, projectBankBalances } from "./statement-balances";
 import { renderStatementPdf, renderStatementSheet } from "./statement-export";
 
 type PilotScope = {
@@ -47,6 +47,13 @@ type PilotScope = {
 
 const PAYABLE_PAYMENT_ACTION = "ledger.payable.paid";
 type PayablePaymentMethod = "CASH" | "EXTERNAL" | "EXISTING";
+
+export interface StatementRange {
+  from?: string;
+  to?: string;
+  accountId?: string;
+  channel?: string;
+}
 
 function isPayableAccount(account: { type: string; code: string }) {
   return account.type === "LIABILITY" && /^2\.1(\.|$)/.test(account.code);
@@ -321,19 +328,29 @@ export class FinanceService {
     }, `expense-${input.requestId}`);
   }
 
-  async listEntries(actor: AuthUser, status?: string, bucket?: "payables" | "settled") {
+  async listEntries(
+    actor: AuthUser,
+    status?: string,
+    bucket?: "payables" | "settled",
+    range?: StatementRange,
+  ) {
     const pilot = await this.requireFinance(actor, "read");
+    const bounds = this.statementBounds(range);
     const rows = await this.prisma.ledgerEntry.findMany({
       where: {
         organizationId: pilot.organizationId,
         churchId: pilot.churchId,
         ...(status ? { status: status as never } : {}),
+        ...(bounds.fromDate || bounds.toDate
+          ? { entryDate: { ...(bounds.fromDate ? { gte: bounds.fromDate } : {}), ...(bounds.toDate ? { lte: bounds.toDate } : {}) } }
+          : {}),
       },
       orderBy: [{ entryDate: "desc" }, { createdAt: "desc" }],
       include: { lines: { include: { account: { select: { type: true, code: true } } } } },
     });
     const payments = await this.approvedPayablePayments(this.prisma, pilot, rows.map(row => row.id));
     const entries = rows.flatMap(row => {
+      if (!this.entryInBounds(row, bounds)) return [];
       const payableAccountId = this.payableAccountId(row);
       const payment = payments.get(row.id) ?? null;
       const item = { ...this.toEntryDto(row), payment, payableAccountId };
@@ -344,18 +361,21 @@ export class FinanceService {
     return {
       churchId: pilot.churchId,
       bucket: bucket ?? "all",
+      period: bounds.period,
       entries,
     };
   }
 
-  async balances(actor: AuthUser) {
+  async balances(actor: AuthUser, asOf?: string) {
     const pilot = await this.requireFinance(actor, "read");
+    const bounds = asOf?.trim() ? this.statementBounds({ to: asOf }) : undefined;
     const lines = await this.prisma.ledgerEntryLine.findMany({
       where: {
         entry: {
           organizationId: pilot.organizationId,
           churchId: pilot.churchId,
           status: { in: ["APPROVED", "REVERSED"] },
+          ...(bounds?.toDate ? { entryDate: { lte: bounds.toDate } } : {}),
         },
       },
       select: {
@@ -363,14 +383,18 @@ export class FinanceService {
         amountCents: true,
         accountId: true,
         account: { select: { id: true, code: true, name: true, type: true } },
-        entry: { select: { costCenterId: true } },
+        entry: { select: { costCenterId: true, entryDate: true } },
       },
     });
-    return { churchId: pilot.churchId, ...projectBankBalances(lines) };
+    const visible = bounds?.toDate
+      ? lines.filter(line => line.entry.entryDate instanceof Date && line.entry.entryDate.getTime() <= bounds.toDate!.getTime())
+      : lines;
+    return { churchId: pilot.churchId, asOf: bounds?.period.to ?? null, ...projectBankBalances(visible) };
   }
 
-  async exportStatement(actor: AuthUser, format: "pdf" | "xls") {
-    const listed = await this.listEntries(actor);
+  async exportStatement(actor: AuthUser, format: "pdf" | "xls", range?: StatementRange) {
+    const bounds = this.statementBounds(range);
+    const listed = await this.listEntries(actor, undefined, undefined, range);
     const rows = listed.entries.map(entry => ({
       date: entry.entryDate,
       description: entry.description,
@@ -378,11 +402,12 @@ export class FinanceService {
       status: entry.payableAccountId && !entry.payment ? "A pagar" : entry.payment ? "Baixada" : entry.status,
       costCenterId: entry.costCenterId,
     }));
+    const note = `${bounds.label}. Nenhuma conta bancária foi consultada.`;
     if (format === "pdf") {
-      return { bytes: await renderStatementPdf(rows), contentType: "application/pdf", filename: "extrato.pdf" };
+      return { bytes: await renderStatementPdf(rows, note), contentType: "application/pdf", filename: "extrato.pdf" };
     }
     return {
-      bytes: Buffer.from(renderStatementSheet(rows), "utf8"),
+      bytes: Buffer.from(renderStatementSheet(rows, note), "utf8"),
       contentType: "application/vnd.ms-excel",
       filename: "extrato.xls",
     };
@@ -831,6 +856,10 @@ export class FinanceService {
     entryId: string,
     reason?: string,
   ) {
+    const cleaned = reason?.trim() ?? "";
+    if (cleaned.length < 6 || cleaned.length > 500) {
+      throw new BadRequestException("Informe o motivo da devolução com pelo menos 6 caracteres.");
+    }
     const { organizationId, churchId } = await this.pilot.getPilotChurch();
     const pilot = { organizationId, churchId };
     const row = await this.requireEntryInPilot(pilot, entryId);
@@ -859,7 +888,7 @@ export class FinanceService {
             status: "REJECTED",
             rejectedByUserId: actor.userId,
             rejectedAt: new Date(),
-            rejectionReason: reason?.trim() || null,
+            rejectionReason: cleaned,
           },
           include: { lines: true },
         });
@@ -1005,11 +1034,10 @@ export class FinanceService {
     const parsed = format === "CSV" ? await parseMercadoPagoReleases(content) : this.readBankOfx(content);
     const fileHash = createHash("sha256").update(file.buffer).digest("hex");
     try {
-      const batch = await this.saveBankImport(actor, pilot, {
+      return await this.saveBankImport(actor, pilot, {
         format, filename: file.originalname, adapter: "FILE", status: "PARSED",
         stubNote: null, parsed, accountId: account.id, fileHash,
       });
-      return { ...batch, alreadyImported: false };
     } catch (error) {
       if ((error as { code?: string } | null)?.code !== "P2002") throw error;
       const existing = await this.prisma.bankImportBatch.findUnique({
@@ -1107,7 +1135,15 @@ export class FinanceService {
         : "PDF_META: somente metadados do arquivo (META_ONLY) — 0 linhas; OCR/tabela não implementados";
     }
 
-    return this.saveBankImport(actor, pilot, { format, filename, adapter, status, stubNote, parsed });
+    const fileHash = input.textContent?.trim()
+      ? createHash("sha256").update(input.textContent).digest("hex")
+      : undefined;
+    const duplicate = await this.findTextImportDuplicate(pilot, format, fileHash);
+    if (duplicate) {
+      return { ...this.toImportDto(duplicate), alreadyImported: true as const, skippedLineCount: 0 };
+    }
+
+    return this.saveBankImport(actor, pilot, { format, filename, adapter, status, stubNote, parsed, fileHash });
   }
 
   private saveBankImport(actor: AuthUser, pilot: PilotScope, input: {
@@ -1122,6 +1158,26 @@ export class FinanceService {
   }) {
     const { format, filename, adapter, status, stubNote, accountId, fileHash } = input;
     return this.prisma.$transaction(async (tx) => {
+      if (fileHash && !accountId && typeof tx.$executeRaw === "function") {
+        const lock = "bank-import-text:" + fileHash;
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${lock}, 0))`;
+      }
+      if (fileHash && !accountId && typeof tx.bankImportBatch.findFirst === "function") {
+        const prior = await tx.bankImportBatch.findFirst({
+          where: {
+            organizationId: pilot.organizationId,
+            churchId: pilot.churchId,
+            format,
+            fileHash,
+            accountId: null,
+          },
+          include: { lines: true },
+        });
+        if (prior?.fileHash === fileHash && prior.format === format &&
+            prior.organizationId === pilot.organizationId && prior.churchId === pilot.churchId) {
+          return { ...this.toImportDto(prior), alreadyImported: true as const, skippedLineCount: 0 };
+        }
+      }
       let parsed = input.parsed;
       let existing: Array<{ postedAt: string; amountCents: number; description: string; externalRef: string | null }> = [];
       if (accountId) {
@@ -1186,7 +1242,7 @@ export class FinanceService {
         },
       });
 
-      return { ...this.toImportDto(batch), skippedLineCount: input.parsed.length - parsed.length };
+      return { ...this.toImportDto(batch), skippedLineCount: input.parsed.length - parsed.length, alreadyImported: false as const };
     });
   }
 
@@ -2310,6 +2366,139 @@ export class FinanceService {
       throw new BadRequestException("format de importação inválido");
     }
     return format as BankImportFormatCode;
+  }
+
+  async suggestBankMatches(actor: AuthUser, range?: Pick<StatementRange, "from" | "to">) {
+    const bounds = this.statementBounds(range);
+    const pilot = await this.requireFinance(actor, "read");
+    const lines = await this.prisma.bankStatementLine.findMany({
+      where: {
+        matchStatus: "UNMATCHED",
+        batch: { organizationId: pilot.organizationId, churchId: pilot.churchId, accountId: { not: null } },
+        ...(bounds.fromDate || bounds.toDate
+          ? { postedAt: { ...(bounds.fromDate ? { gte: bounds.fromDate } : {}), ...(bounds.toDate ? { lte: bounds.toDate } : {}) } }
+          : {}),
+      },
+      include: { batch: { select: { accountId: true } } },
+    });
+    const entries = await this.prisma.ledgerEntry.findMany({
+      where: {
+        organizationId: pilot.organizationId,
+        churchId: pilot.churchId,
+        status: "APPROVED",
+        ...(bounds.fromDate || bounds.toDate
+          ? { entryDate: { ...(bounds.fromDate ? { gte: bounds.fromDate } : {}), ...(bounds.toDate ? { lte: bounds.toDate } : {}) } }
+          : {}),
+      },
+      include: { lines: true },
+    });
+    const used = new Set<string>();
+    const suggestions = lines.flatMap(line => {
+      const postedAt = line.postedAt instanceof Date ? line.postedAt.toISOString().slice(0, 10) : "";
+      if (!this.dateInBounds(line.postedAt, bounds)) return [];
+      const accountId = line.batch?.accountId;
+      if (!accountId) return [];
+      const match = entries.find(entry => {
+        if (used.has(entry.id) || !this.dateInBounds(entry.entryDate, bounds)) return false;
+        if (entry.entryDate.toISOString().slice(0, 10) !== postedAt) return false;
+        const bankAmount = entry.lines.reduce((total, part) => {
+          if (part.accountId !== accountId) return total;
+          return total + (part.side === "DEBIT" ? part.amountCents : -part.amountCents);
+        }, 0);
+        return bankAmount === line.amountCents;
+      });
+      if (!match) return [];
+      used.add(match.id);
+      return [{
+        lineId: line.id,
+        entryId: match.id,
+        amountCents: line.amountCents,
+        postedAt,
+        description: line.description,
+        entryDescription: match.description,
+      }];
+    });
+    return { liveBankApi: false as const, suggestions };
+  }
+
+  private async findTextImportDuplicate(
+    pilot: PilotScope,
+    format: BankImportFormatCode,
+    fileHash: string | undefined,
+  ) {
+    if (!fileHash || typeof this.prisma.bankImportBatch?.findMany !== "function") return null;
+    const rows = await this.prisma.bankImportBatch.findMany({
+      where: {
+        organizationId: pilot.organizationId,
+        churchId: pilot.churchId,
+        format,
+        fileHash,
+        accountId: null,
+      },
+      include: { lines: true },
+      take: 5,
+    });
+    if (!Array.isArray(rows)) return null;
+    return rows.find(row => row?.fileHash === fileHash && row?.format === format) ?? null;
+  }
+
+  private statementBounds(range?: StatementRange) {
+    const from = range?.from?.trim() || undefined;
+    const to = range?.to?.trim() || undefined;
+    const accountId = range?.accountId?.trim() || undefined;
+    const channel = range?.channel?.trim() || undefined;
+    if (channel && !["pix", "cartao", "dinheiro", "outras", "movimentacao"].includes(channel)) {
+      throw new BadRequestException("O canal deve ser pix, cartao, dinheiro, outras ou movimentacao.");
+    }
+    const fromDate = from ? this.parseIsoDate(from, "from") : undefined;
+    const toDate = to ? this.endOfIsoDate(to, "to") : undefined;
+    if (fromDate && toDate && toDate.getTime() < fromDate.getTime()) {
+      throw new BadRequestException("A data final precisa ser igual ou posterior à inicial.");
+    }
+    const parts = [
+      from && to ? `Período ${from} a ${to}` : from ? `A partir de ${from}` : to ? `Até ${to}` : "Todos os lançamentos consultados",
+    ];
+    if (accountId) parts.push("conta filtrada");
+    if (channel) parts.push(`canal ${channel}`);
+    return {
+      fromDate,
+      toDate,
+      accountId,
+      channel,
+      label: parts.join(" · "),
+      period: { from: from ?? null, to: to ?? null, accountId: accountId ?? null, channel: channel ?? null },
+    };
+  }
+
+  private entryInBounds(
+    row: { entryDate: Date; lines: Array<{ accountId: string; account?: { type: string; code: string } | null }> },
+    bounds: ReturnType<FinanceService["statementBounds"]>,
+  ) {
+    if (!this.dateInBounds(row.entryDate, bounds)) return false;
+    if (bounds.accountId && !row.lines.some(line => line.accountId === bounds.accountId)) return false;
+    if (bounds.channel && !entryMatchesChannel(row.lines, bounds.channel)) return false;
+    return true;
+  }
+
+  private dateInBounds(value: Date | null | undefined, bounds: { fromDate?: Date; toDate?: Date }) {
+    if (!(value instanceof Date) || Number.isNaN(value.getTime())) return !bounds.fromDate && !bounds.toDate;
+    if (bounds.fromDate && value.getTime() < bounds.fromDate.getTime()) return false;
+    if (bounds.toDate && value.getTime() > bounds.toDate.getTime()) return false;
+    return true;
+  }
+
+  private parseIsoDate(raw: string, field: string): Date {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) throw new BadRequestException(`${field} deve ser AAAA-MM-DD`);
+    const date = new Date(`${raw}T00:00:00.000Z`);
+    if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== raw) {
+      throw new BadRequestException(`${field} inválido`);
+    }
+    return date;
+  }
+
+  private endOfIsoDate(raw: string, field: string): Date {
+    this.parseIsoDate(raw, field);
+    return new Date(`${raw}T23:59:59.999Z`);
   }
 
   private parseDateOnly(raw: string, field: string): Date {

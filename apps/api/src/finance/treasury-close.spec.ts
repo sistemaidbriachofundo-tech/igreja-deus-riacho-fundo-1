@@ -1,4 +1,5 @@
-import { ForbiddenException } from "@nestjs/common";
+import { createHash } from "node:crypto";
+import { BadRequestException, ForbiddenException } from "@nestjs/common";
 import type { AuthUser } from "../auth/types/auth-user";
 import { FinanceService } from "./finance.service";
 
@@ -68,6 +69,8 @@ describe("fechamento da tesouraria", () => {
     await expect(service.listAccounts(leader)).rejects.toBeInstanceOf(ForbiddenException);
     await expect(service.balances(leader)).rejects.toBeInstanceOf(ForbiddenException);
     await expect(service.exportStatement(leader, "pdf")).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(service.suggestBankMatches(leader)).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(service.rejectEntry(treasurer, "e1", "nao")).rejects.toBeInstanceOf(BadRequestException);
     await expect(service.markPayablePaid(admin, "ap", { method: "EXTERNAL", paidOn: "2026-11-06" })).rejects.toBeInstanceOf(ForbiddenException);
   });
 
@@ -102,6 +105,252 @@ describe("fechamento da tesouraria", () => {
     expect(pdf.bytes.subarray(0, 4).toString()).toBe("%PDF");
     expect(sheet.bytes.toString("utf8")).toContain("Extrato");
     expect(sheet.bytes.toString("utf8")).not.toContain("http");
+  });
+
+  it("restringe extrato, exportação e saldo ao período, à conta e ao canal", async () => {
+    const rows = [
+      {
+        ...entry("dentro", [
+          { side: "DEBIT", accountId: "banco", type: "ASSET", code: "1.1.10.01" },
+          { side: "CREDIT", accountId: "pix", type: "REVENUE", code: "4.2.10.01" },
+        ]),
+        entryDate: new Date("2026-11-10T12:00:00.000Z"),
+        description: "Oferta do culto",
+      },
+      {
+        ...entry("fora", [
+          { side: "DEBIT", accountId: "banco", type: "ASSET", code: "1.1.10.01" },
+        ]),
+        entryDate: new Date("2026-10-01T12:00:00.000Z"),
+        description: "Oferta antiga",
+      },
+      {
+        ...entry("outra", [
+          { side: "DEBIT", accountId: "caixa", type: "ASSET", code: "1.1.01" },
+          { side: "CREDIT", accountId: "desp", type: "EXPENSE", code: "5.1.01" },
+        ]),
+        entryDate: new Date("2026-11-12T12:00:00.000Z"),
+        description: "Caixa local",
+      },
+    ];
+    const service = new FinanceService({
+      ledgerEntry: { findMany: async () => rows },
+      ledgerEntryLine: { findMany: async () => [
+        { side: "DEBIT", amountCents: 1000, accountId: "banco", account: { id: "banco", code: "1.1.10.01", name: "Banco", type: "ASSET" }, entry: { costCenterId: null, entryDate: new Date("2026-11-10T00:00:00.000Z") } },
+        { side: "DEBIT", amountCents: 5000, accountId: "banco", account: { id: "banco", code: "1.1.10.01", name: "Banco", type: "ASSET" }, entry: { costCenterId: null, entryDate: new Date("2026-12-01T00:00:00.000Z") } },
+        { side: "DEBIT", amountCents: 700, accountId: "card", account: { id: "card", code: "1.2.20.01", name: "Cartão", type: "ASSET" }, entry: { costCenterId: null, entryDate: new Date("2026-11-02T00:00:00.000Z") } },
+      ] },
+      auditLog: { findMany: async () => [] },
+    } as never, { getPilotChurch: async () => pilot } as never, {} as never);
+
+    const listed = await service.listEntries(treasurer, undefined, undefined, {
+      from: "2026-11-01", to: "2026-11-30", accountId: "banco", channel: "pix",
+    });
+    expect(listed.entries.map(item => item.id)).toEqual(["dentro"]);
+    expect(listed.period).toEqual({ from: "2026-11-01", to: "2026-11-30", accountId: "banco", channel: "pix" });
+
+    const sheet = await service.exportStatement(treasurer, "xls", { from: "2026-11-01", to: "2026-11-30" });
+    const xml = sheet.bytes.toString("utf8");
+    expect(xml).toContain("Oferta do culto");
+    expect(xml).toContain("Caixa local");
+    expect(xml).not.toContain("Oferta antiga");
+    expect(xml).toContain("Período 2026-11-01 a 2026-11-30");
+    expect(xml).toContain("Nenhuma conta bancária foi consultada");
+    expect(xml).not.toContain("http");
+    const pdf = await service.exportStatement(treasurer, "pdf", { from: "2026-11-01", to: "2026-11-30" });
+    expect(pdf.bytes.subarray(0, 4).toString()).toBe("%PDF");
+
+    const position = await service.balances(treasurer, "2026-11-30");
+    expect(position.liveBankApis).toBe(false);
+    expect(position.asOf).toBe("2026-11-30");
+    expect(position.banks).toEqual([expect.objectContaining({ accountId: "banco", balanceCents: 1000 })]);
+    expect(position.channels).toEqual(expect.arrayContaining([
+      { id: "cartao", name: "Cartão a receber", balanceCents: 700 },
+      { id: "bancos", name: "Caixa e bancos", balanceCents: 1000 },
+    ]));
+    await expect(service.listEntries(treasurer, undefined, undefined, { from: "2026-11-30", to: "2026-11-01" }))
+      .rejects.toBeInstanceOf(BadRequestException);
+    await expect(service.listEntries(treasurer, undefined, undefined, { channel: "boleto" }))
+      .rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it("reimportar o mesmo OFX devolve o lote existente", async () => {
+    const batches: Array<{ id: string; fileHash?: string; format: string; lines: unknown[] }> = [];
+    const service = new FinanceService({
+      bankImportBatch: {
+        findMany: async ({ where }: { where: { fileHash?: string; format?: string } }) =>
+          batches.filter(batch => batch.fileHash === where.fileHash && batch.format === where.format),
+      },
+      $transaction: async (fn: (tx: unknown) => Promise<unknown>) => fn({
+        bankImportBatch: {
+          create: async ({ data }: { data: { fileHash?: string; format: string; status: string; adapter: string; filename: string; stubNote: string | null; lineCount: number; lines: { create: Array<{ postedAt: Date; amountCents: number; description: string; externalRef: string | null; matchStatus: string }> } } }) => {
+            const batch = {
+              id: "lote-" + (batches.length + 1),
+              churchId: pilot.churchId,
+              format: data.format,
+              status: data.status,
+              adapter: data.adapter,
+              filename: data.filename,
+              stubNote: data.stubNote,
+              lineCount: data.lineCount,
+              fileHash: data.fileHash,
+              createdByUserId: treasurer.userId,
+              createdAt: now,
+              updatedAt: now,
+              lines: data.lines.create,
+            };
+            batches.push(batch);
+            return batch;
+          },
+        },
+        auditLog: { create: async () => ({}) },
+      }),
+    } as never, { getPilotChurch: async () => pilot } as never, {} as never);
+    const payload = "<OFX><STMTTRN><DTPOSTED>20261102<TRNAMT>10.00<FITID>SYN-329<NAME>Oferta teste</STMTTRN></OFX>";
+    const first = await service.createImport(treasurer, { format: "OFX", filename: "culto.ofx", textContent: payload });
+    const second = await service.createImport(treasurer, { format: "OFX", filename: "culto-copia.ofx", textContent: payload });
+    expect(first.alreadyImported).toBe(false);
+    expect(first.lineCount).toBe(1);
+    expect(second.alreadyImported).toBe(true);
+    expect(second.id).toBe(first.id);
+    expect(batches).toHaveLength(1);
+  });
+
+  it("recheck concorrente devolve o mesmo lote e não grava outra linha", async () => {
+    const payload = "<OFX><STMTTRN><DTPOSTED>20261102<TRNAMT>10.00<FITID>SYN-RACE<NAME>Oferta concorrente</STMTTRN></OFX>";
+    const fileHash = createHash("sha256").update(payload).digest("hex");
+    const winner = {
+      id: "lote-vencedor",
+      organizationId: pilot.organizationId,
+      churchId: pilot.churchId,
+      format: "OFX",
+      status: "PARSED",
+      adapter: "FILE",
+      filename: "culto.ofx",
+      stubNote: "OFX já gravado pelo primeiro pedido",
+      lineCount: 1,
+      fileHash,
+      createdByUserId: treasurer.userId,
+      createdAt: now,
+      updatedAt: now,
+      lines: [{
+        id: "ln-vencedor",
+        postedAt: new Date("2026-11-02T00:00:00.000Z"),
+        amountCents: 1000,
+        description: "Oferta concorrente",
+        externalRef: "SYN-RACE",
+        matchStatus: "UNMATCHED",
+        matchedEntryId: null,
+      }],
+    };
+    let creates = 0;
+    const service = new FinanceService({
+      bankImportBatch: { findMany: async () => [] },
+      $transaction: async (fn: (tx: unknown) => Promise<unknown>) => fn({
+        $executeRaw: async () => 1,
+        bankImportBatch: {
+          findFirst: async ({ where }: { where: { organizationId?: string; churchId?: string; accountId?: string | null; fileHash?: string } }) => {
+            expect(where.organizationId).toBe(pilot.organizationId);
+            expect(where.churchId).toBe(pilot.churchId);
+            expect(where.accountId).toBeNull();
+            expect(where.fileHash).toBe(fileHash);
+            return winner;
+          },
+          create: async () => {
+            creates += 1;
+            throw new Error("o recheck não pode abrir outro lote");
+          },
+        },
+        auditLog: { create: async () => ({}) },
+      }),
+    } as never, { getPilotChurch: async () => pilot } as never, {} as never);
+    const again = await service.createImport(treasurer, { format: "OFX", filename: "culto-2.ofx", textContent: payload });
+    expect(again.alreadyImported).toBe(true);
+    expect(again.id).toBe(winner.id);
+    expect(again.lineCount).toBe(1);
+    expect(again.lines).toHaveLength(1);
+    expect(creates).toBe(0);
+  });
+
+  it("não reutiliza OFX de outra organização ou igreja", async () => {
+    const payload = "<OFX><STMTTRN><DTPOSTED>20261102<TRNAMT>10.00<FITID>SYN-OUTRA<NAME>Oferta alheia</STMTTRN></OFX>";
+    const fileHash = createHash("sha256").update(payload).digest("hex");
+    const created: string[] = [];
+    const service = new FinanceService({
+      bankImportBatch: { findMany: async () => [] },
+      $transaction: async (fn: (tx: unknown) => Promise<unknown>) => fn({
+        $executeRaw: async () => 1,
+        bankImportBatch: {
+          findFirst: async () => ({
+            id: "lote-alheio",
+            organizationId: "outra-org",
+            churchId: "outra-igreja",
+            format: "OFX",
+            status: "PARSED",
+            fileHash,
+            filename: "alheio.ofx",
+            stubNote: null,
+            lineCount: 1,
+            createdByUserId: "u-outro",
+            createdAt: now,
+            updatedAt: now,
+            lines: [],
+          }),
+          create: async ({ data }: { data: { lines: { create: unknown[] } } }) => {
+            created.push("lote");
+            return {
+              id: "lote-local",
+              churchId: pilot.churchId,
+              format: "OFX",
+              status: "PARSED",
+              adapter: "FILE",
+              filename: "local.ofx",
+              stubNote: null,
+              lineCount: data.lines.create.length,
+              createdByUserId: treasurer.userId,
+              createdAt: now,
+              updatedAt: now,
+              lines: data.lines.create,
+            };
+          },
+        },
+        auditLog: { create: async () => ({}) },
+      }),
+    } as never, { getPilotChurch: async () => pilot } as never, {} as never);
+    const local = await service.createImport(treasurer, { format: "OFX", filename: "local.ofx", textContent: payload });
+    expect(local.alreadyImported).toBe(false);
+    expect(local.id).toBe("lote-local");
+    expect(local.lineCount).toBe(1);
+    expect(created).toEqual(["lote"]);
+  });
+
+  it("sugere vínculo só quando o dia e o valor da conta coincidem", async () => {
+    const writes: string[] = [];
+    const service = new FinanceService({
+      bankStatementLine: {
+        findMany: async () => [
+          { id: "l1", postedAt: new Date("2026-11-02T12:00:00.000Z"), amountCents: 1000, description: "PIX TESTE", matchStatus: "UNMATCHED", batch: { accountId: "banco" } },
+          { id: "l2", postedAt: new Date("2026-11-03T12:00:00.000Z"), amountCents: 1000, description: "SEM PAR", matchStatus: "UNMATCHED", batch: { accountId: "banco" } },
+          { id: "l3", postedAt: new Date("2026-10-01T12:00:00.000Z"), amountCents: 500, description: "FORA", matchStatus: "UNMATCHED", batch: { accountId: "banco" } },
+        ],
+        update: async () => { writes.push("bank-line"); },
+      },
+      ledgerEntry: {
+        findMany: async () => [
+          { id: "e1", entryDate: new Date("2026-11-02T15:00:00.000Z"), description: "Oferta", status: "APPROVED", lines: [{ accountId: "banco", side: "DEBIT", amountCents: 1000 }] },
+          { id: "e2", entryDate: new Date("2026-10-01T15:00:00.000Z"), description: "Antiga", status: "APPROVED", lines: [{ accountId: "banco", side: "DEBIT", amountCents: 500 }] },
+        ],
+        update: async () => { writes.push("entry"); },
+      },
+      $transaction: async () => { writes.push("transaction"); },
+    } as never, { getPilotChurch: async () => pilot } as never, {} as never);
+    const result = await service.suggestBankMatches(treasurer, { from: "2026-11-01", to: "2026-11-30" });
+    expect(result.liveBankApi).toBe(false);
+    expect(result.suggestions).toEqual([
+      { lineId: "l1", entryId: "e1", amountCents: 1000, postedAt: "2026-11-02", description: "PIX TESTE", entryDescription: "Oferta" },
+    ]);
+    expect(writes).toEqual([]);
+    expect(result.suggestions.some(item => "matchedEntryId" in item)).toBe(false);
   });
 
   it("descarta linha repetida e neutraliza fórmula do CSV", async () => {
