@@ -1,0 +1,193 @@
+{
+  "issue": 330,
+  "base": "fix/dev-sonar-20261130",
+  "baseSha": "4fac7266a1d987a7d812050dc52b5898b56726cb",
+  "session": "https://cursor.com/agents/bc-94267edf-267f-4180-b640-787554dd722f",
+  "note": "PASS exige asserção de estado, URL ou consulta. Captura e HTTP 200 não contam. Nenhuma cobrança, e-mail ou push real foi enviado. SSO e MFA não foram desligados.",
+  "cases": [
+    {
+      "id": "EVT-MES-ATUAL",
+      "area": "eventos",
+      "action": "Abrir a agenda em 02/12 com eventos de setembro e dezembro",
+      "expected": "O mês visível é dezembro e o evento de setembro não entra na lista",
+      "result": "PASS",
+      "evidence": "apps/web/src/components/events-management/calendar.test.ts; event-management.test.tsx; /opt/cursor/artifacts/agenda-dezembro.webp"
+    },
+    {
+      "id": "EVT-MES-HISTORICO",
+      "area": "eventos",
+      "action": "Guardar setembro ou todos os meses na consulta mes",
+      "expected": "mes=2026-09 reabre o histórico e mes=todos mostra a lista inteira; valor inválido é ignorado",
+      "result": "PASS",
+      "evidence": "calendar.test.ts resolveAgendaMonth, readAgendaMonth, agendaSearch"
+    },
+    {
+      "id": "EVT-LOGIN",
+      "area": "eventos",
+      "action": "Inscrever sem sessão",
+      "expected": "A inscrição não é enviada",
+      "result": "PASS",
+      "evidence": "apps/web/src/lib/public-event-registration.test.ts"
+    },
+    {
+      "id": "EVT-RETORNO",
+      "area": "eventos",
+      "action": "Login de membro e de convidado com evento",
+      "expected": "Os dois voltam para /eventos/inscricao/?evento=; destino externo cai na área do convidado",
+      "result": "PASS",
+      "evidence": "public-event-registration.test.ts authenticatedLanding"
+    },
+    {
+      "id": "EVT-MP-SEM-COBRANCA",
+      "area": "pagamentos",
+      "action": "Preferência live, sandbox sem token e mock",
+      "expected": "Live é recusado, sandbox sem token não abre cobrança, mock não consulta o provedor",
+      "result": "PASS",
+      "evidence": "apps/api/src/piloto/event-mercado-pago-flow.spec.ts"
+    },
+    {
+      "id": "EVT-WEBHOOK",
+      "area": "pagamentos",
+      "action": "Webhook assinado e repetido",
+      "expected": "A primeira confirmação grava um lançamento; a repetição devolve replay e não duplica",
+      "result": "PASS",
+      "evidence": "event-mercado-pago-flow.spec.ts"
+    },
+    {
+      "id": "EVT-QR-EMAIL",
+      "area": "eventos",
+      "action": "Emitir ingresso e e-mail de teste",
+      "expected": "Um código por participante e destinatário somente @example.test",
+      "result": "PASS",
+      "evidence": "event-mercado-pago-flow.spec.ts"
+    },
+    {
+      "id": "EVT-QR-REPETIDO",
+      "area": "eventos",
+      "action": "Ler o mesmo QR duas vezes",
+      "expected": "A segunda leitura é ALREADY_READ e não cria outra presença",
+      "result": "PASS",
+      "evidence": "event-mercado-pago-flow.spec.ts"
+    },
+    {
+      "id": "EVT-QR-OUTRO-EVENTO",
+      "area": "eventos",
+      "action": "Ler QR de outro evento e depois de estorno",
+      "expected": "Os dois são recusados",
+      "result": "PASS",
+      "evidence": "event-mercado-pago-flow.spec.ts; apps/api/src/events/event-check-in.spec.ts"
+    },
+    {
+      "id": "EVT-EXPORT",
+      "area": "eventos",
+      "action": "Exportar participação e isolar ministério",
+      "expected": "CSV e PDF saem do relatório; outro líder não lê o evento; membro não exporta a congregação",
+      "result": "PASS",
+      "evidence": "apps/api/src/reports/participation-journey.spec.ts; reports.service.spec.ts"
+    },
+    {
+      "id": "NTF-ANIVERSARIO",
+      "area": "notificacoes",
+      "action": "Avisar aniversário para pastor, secretaria e líder",
+      "expected": "Cada papel abre a própria página; outra pessoa e conta sem pessoa não recebem o aviso",
+      "result": "PASS",
+      "evidence": "apps/api/src/notifications/notifications.service.spec.ts"
+    },
+    {
+      "id": "NTF-LEITURA",
+      "area": "notificacoes",
+      "action": "Marcar leitura e filtrar não lidas",
+      "expected": "Só o aviso do próprio usuário é gravado; a contagem acompanha os itens sem readAt",
+      "result": "PASS",
+      "evidence": "notifications.service.spec.ts; apps/web/src/lib/notification-feed.test.ts"
+    },
+    {
+      "id": "NTF-DEEPLINK",
+      "area": "notificacoes",
+      "action": "Abrir o destino do aviso",
+      "expected": "Links /app internos permanecem; link externo, protocolo e e-mail são descartados",
+      "result": "PASS",
+      "evidence": "notification-feed.test.ts"
+    },
+    {
+      "id": "NTF-SINO-FECHADO",
+      "area": "notificacoes",
+      "action": "Renderizar o sino sem sessão de clique",
+      "expected": "O botão anuncia um diálogo e começa fechado",
+      "result": "PASS",
+      "evidence": "apps/web/src/components/notification-center.test.tsx"
+    },
+    {
+      "id": "NTF-SINO-ABERTO",
+      "area": "notificacoes",
+      "action": "Clicar o sino no navegador autenticado",
+      "expected": "A gaveta abre, filtra lidas e segue o deep link",
+      "result": "NOT_RUN",
+      "evidence": "O drawer é portal de cliente. Esta sessão não clicou o sino com sessão de pastor."
+    },
+    {
+      "id": "NTF-24H",
+      "area": "notificacoes",
+      "action": "Simular lembrete de escala",
+      "expected": "Nasce de 24 h antes até o culto, uma vez, e não 25 h antes",
+      "result": "PASS",
+      "evidence": "apps/api/src/rosters/roster-notices.service.spec.ts scaleReminderDue e run"
+    },
+    {
+      "id": "NTF-PESQUISA",
+      "area": "notificacoes",
+      "action": "Simular a pesquisa do dia 25",
+      "expected": "Só quem está no módulo recebe a pesquisa; Ofertas não entra na Recepção",
+      "result": "PASS",
+      "evidence": "roster-notices.service.spec.ts"
+    },
+    {
+      "id": "NTF-WHATSAPP",
+      "area": "notificacoes",
+      "action": "Entregar sem provedor de WhatsApp",
+      "expected": "O canal fica SKIPPED e nada é enviado",
+      "result": "PASS",
+      "evidence": "roster-notices.service.spec.ts"
+    },
+    {
+      "id": "NTF-PUSH",
+      "area": "notificacoes",
+      "action": "Push em dispositivo",
+      "expected": "Entrega no aparelho do voluntário",
+      "result": "BLOCKED",
+      "evidence": "Sem aparelho e sem VAPID nesta sessão. O teste local só cobre a guarda com webPush simulado."
+    },
+    {
+      "id": "PAY-SANDBOX-REAL",
+      "area": "pagamentos",
+      "action": "Abrir checkout sandbox no Mercado Pago",
+      "expected": "Transação de teste no provedor",
+      "result": "BLOCKED",
+      "evidence": "MERCADO_PAGO_ACCESS_TOKEN de teste não está nesta sessão. Nenhuma chamada de cobrança foi feita."
+    },
+    {
+      "id": "MAIL-REAL",
+      "area": "notificacoes",
+      "action": "Enviar e-mail pelo provedor",
+      "expected": "Caixa de teste real",
+      "result": "BLOCKED",
+      "evidence": "Os testes usam destinatário @example.test e mail simulado."
+    },
+    {
+      "id": "DEV-SSO",
+      "area": "eventos",
+      "action": "Repetir a jornada no DEV publicado",
+      "expected": "Fluxo autenticado atrás do SSO",
+      "result": "BLOCKED",
+      "evidence": "O web DEV responde 302 para o SSO da Vercel. MFA e proteção permaneceram ligados."
+    },
+    {
+      "id": "CAM-FISICA",
+      "area": "eventos",
+      "action": "Ler QR com a câmera do aparelho",
+      "expected": "Check-in pela câmera",
+      "result": "BLOCKED",
+      "evidence": "Sem iPhone ou câmera. O leitor só aceita código opaco de 32 hex no teste de validRegistrationCode."
+    }
+  ]
+}
