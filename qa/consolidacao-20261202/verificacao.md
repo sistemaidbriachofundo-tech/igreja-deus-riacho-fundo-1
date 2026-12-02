@@ -37,3 +37,35 @@ DEV publicado, MFA do admin e Safari/iPhone: BLOCKED
 Checkout sandbox real, push e e-mail real: NOT_RUN
 HML e produção: NOT_RUN
 Nenhuma massa foi gravada e nenhum banco real foi alterado.
+
+Delta OFX da #336
+Origem d74e096bc46ca63835e2901e6724b63ebe0fc50c, pai 5ba599f8c732c68f93380f1e3f35e3459d46fa32.
+Cherry-pick e8fccdae960c4a5a0a4c8ae63ef5fbfed09c26c6 em finance.service.ts e treasury-close.spec.ts.
+O recheck dentro da transação devolve o lote existente com alreadyImported verdadeiro. Arquivo de outra organização ou igreja não é reutilizado.
+A PR #336 inteira não foi reaplicada.
+
+Regressão depois do cherry-pick
+finance jest: 4 suítes, 41 testes, 0 falhas. OFX_JEST 0
+api tsc: API_TSC 0
+api jest completa: 150 suítes passaram, 1 pulada; 1050 testes passaram, 3 pulados, 1053 no total. API_REG 0
+eslint dos dois arquivos: OFX_LINT 0
+vitest tesouraria: 2 arquivos, 4 testes. VITEST 0
+
+SHA-256
+72949b5df44603dafcfef1da7e3d9de6f1bf3609bb1bc4045c1e7b20703a8b72  ofx-jest.log
+41d0013bcb5ac668429ac355babe3ddd96a018b0bc8a9ed5c502091332b9c338  api-tsc.log
+21da5ead6bbcf740b3a9cacd78e3ff099f745cdb59a3f40241c5621423d05413  api-regression.log
+cfc8f03c6fe35834ff20a019e951deac5fb6ddc0f768f00cb97a1304f107df7e  ofx-lint.log
+1a4bffe8dcf3b7c9e28931594030434de072e05fd75ebc91ae40a356d89509d6  treasury-vitest.log
+d894544e94beea28715b448bf03c887320c741f680dd9ba6eccd421fb13f682e  api-qa-smoke.json
+
+API QA publicada, sem login
+origin https://id-riacho1-api-qa.vercel.app
+commit observado 5f32bb3fd400
+mfaBlocking true
+/ready e /health 200; /auth/me, /audit-logs e /credentials/me 401; métricas internas 404
+Esse alcance não publica o delta OFX e não autentica ninguém.
+
+Louvor P0 da #328
+A branch cursor/ministerios-escalas-328-3bc3 segue em 44fcb51287a868e981892c67f013be66f48ea785.
+O agente bc-44f1c7a7-25b8-49ec-bfad-1159c3574d08 ainda não publicou branch. Nada desse P0 entrou aqui.

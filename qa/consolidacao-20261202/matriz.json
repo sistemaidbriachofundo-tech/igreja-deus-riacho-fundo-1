@@ -60,6 +60,10 @@
     { "id": "SAFARI-IPHONE", "result": "BLOCKED", "detail": "sem aparelho nesta sessão" },
     { "id": "PAGAMENTO-SANDBOX-REAL", "result": "NOT_RUN", "detail": "sem token de checkout; nenhuma cobrança foi aberta" },
     { "id": "PUSH-EMAIL-REAL", "result": "NOT_RUN", "detail": "sem dispositivo e sem envio real" },
-    { "id": "HML-PROD", "result": "NOT_RUN", "detail": "fora do escopo; nada foi promovido" }
+    { "id": "HML-PROD", "result": "NOT_RUN", "detail": "fora do escopo; nada foi promovido" },
+    { "id": "OFX-RECHECK", "result": "PASS", "detail": "cherry-pick d74e096; recheck concorrente e lote de outra organização; 41 testes de tesouraria e 1050 da API" },
+    { "id": "LOUVOR-P0-328", "result": "NOT_RUN", "detail": "agente bc-44f1c7a7 ainda sem branch; a #335 permanece em 44fcb512" },
+    { "id": "API-QA-ANON", "result": "PASS", "detail": "alcance anônimo da API QA no commit 5f32bb3fd400; MFA ligado; não é a jornada autenticada nem este SHA" },
+    { "id": "PREVIEW-AUTENTICADO", "result": "BLOCKED", "detail": "roteiro em preview-dev.md; SSO e MFA permanecem; fixture local não substitui o preview" }
   ]
 }
