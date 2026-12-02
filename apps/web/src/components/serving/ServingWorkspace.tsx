@@ -11,10 +11,12 @@ import {
   parseMinistryList,
   parseMyAgenda,
   parseRosterList,
+  parseRosterScope,
   pickSurfaceMinistry,
   rostersForMinistry,
   type PersonalAssignment,
   type MinistryView,
+  type RosterModuleOption,
   type RosterView,
   type ServingSurfaceId,
 } from "../../lib/serving-rosters";
@@ -25,6 +27,7 @@ import { RosterNotifications } from "./RosterNotifications";
 import { GroupRequests } from "../GroupRequests";
 import { MemberSpace } from "./MemberSpace";
 import { ServingTeamInvitations } from "./ServingTeamInvitations";
+import { MonthlyRosterPreview } from "../ministry/MonthlyRosterPreview";
 import { MinistryRosterDesk } from "./MinistryRosterDesk";
 import { ServingFrame } from "./ServingFrame";
 import styles from "./serving.module.css";
@@ -54,6 +57,10 @@ export function ServingWorkspace({ surface }: { surface: Surface }) {
   const [user, setUser] = useState<LoginResult["user"] | null>(null);
   const [ministries, setMinistries] = useState<MinistryView[]>([]);
   const [rosters, setRosters] = useState<RosterView[]>([]);
+  const [modules, setModules] = useState<RosterModuleOption[]>([]);
+  const [manageMonth, setManageMonth] = useState(false);
+  const [monthOpen, setMonthOpen] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [agenda, setAgenda] = useState<PersonalAssignment[]>([]);
@@ -71,7 +78,8 @@ export function ServingWorkspace({ surface }: { surface: Surface }) {
       return;
     }
     let cancelled = false;
-    setPhase(current => current === "ready" && surface === "membro" ? current : "loading");
+    setRefreshing(true);
+    setPhase(current => current === "ready" ? current : "loading");
     void (async () => {
       try {
         const profile = apiGet<LoginResult["user"]>("/auth/me", stored);
@@ -80,6 +88,8 @@ export function ServingWorkspace({ surface }: { surface: Surface }) {
           : [await profile, null];
         if (cancelled) return;
         setScopeDenied(false);
+        setModules([]);
+        setManageMonth(false);
         if (surface === "membro") {
           const parsed = parseMyAgenda(agendaBody);
           if (parsed.personId !== me.personId) {
@@ -114,11 +124,18 @@ export function ServingWorkspace({ surface }: { surface: Surface }) {
           if (parsedRosters.some((roster) => roster.ministryId !== selected.id)) {
             throw new Error("Formato inesperado: a resposta trouxe escala de outro ministério.");
           }
+          const scope = parseRosterScope(rosterBody, selected.id);
           setRosters(parsedRosters);
+          setModules(scope.modules);
+          setManageMonth(scope.manageRosterMonth);
+          if (!scope.manageRosterMonth) setMonthOpen(false);
         } catch (error) {
           if (error instanceof ApiRequestError && error.status === 403) {
             if (cancelled) return;
             setRosters([]);
+            setModules([]);
+            setManageMonth(false);
+            setMonthOpen(false);
             setScopeDenied(true);
             setToken(stored);
             setUser(me);
@@ -133,8 +150,10 @@ export function ServingWorkspace({ surface }: { surface: Surface }) {
       } catch (error) {
         if (!cancelled) {
           setNotice(servingError(error));
-          setPhase("error");
+          setPhase(current => current === "ready" ? "ready" : "error");
         }
+      } finally {
+        if (!cancelled) setRefreshing(false);
       }
     })();
     return () => {
@@ -197,6 +216,9 @@ export function ServingWorkspace({ surface }: { surface: Surface }) {
           Carregando escalas…
         </section>
       )}
+      {refreshing && phase === "ready" && (
+        <p className={styles.notice} role="status">Atualizando escalas…</p>
+      )}
       {phase === "error" && (
         <p className={styles.conflict} role="alert">
           {notice}
@@ -247,6 +269,20 @@ export function ServingWorkspace({ surface }: { surface: Surface }) {
       )}
       {phase === "ready" && user && (surface === "louvor" || surface === "atmosfera") && ministry && !scopeDenied && (
         <section className={styles.card} aria-label={`Mesa mensal de ${COPY[surface].title}`}>
+          {manageMonth && (
+            monthOpen
+              ? <MonthlyRosterPreview
+                  token={token}
+                  ministryId={ministry.id}
+                  modules={modules}
+                  louvor={surface === "louvor"}
+                  onRefresh={() => setReload(value => value + 1)}
+                  onClose={() => setMonthOpen(false)}
+                />
+              : <button type="button" className={styles.primary} onClick={() => setMonthOpen(true)}>
+                  Gerar escala do mês
+                </button>
+          )}
           <AppNavLink href={ministryHref(ministry.id, "escalas")}>
             Abrir mesa mensal de {COPY[surface].title}
           </AppNavLink>

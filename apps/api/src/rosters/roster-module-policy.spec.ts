@@ -289,6 +289,19 @@ describe("escalas do Atmosfera", () => {
     expect(captured).toMatchObject([{ nameKey: "ceia", name: "Santa Ceia", keepId: "diaconos", dropIds: ["barra"] }]);
     expect(standardPositions("Recepcao", "sunday_morning", {}).length).toBeGreaterThan(0);
     expect(standardPositions("Diaconia", "sunday_morning", { communionStages: 1 })).toHaveLength(1);
+    expect(standardPositions("Maquininhas", "sunday_morning", {})).toEqual([
+      expect.objectContaining({ label: "Maquininhas", count: 2 }),
+    ]);
+    expect(standardPositions("Diáconos", "thursday_evening", {})).toEqual([
+      expect.objectContaining({ label: "Diáconos", count: 2 }),
+    ]);
+    expect(standardPositions("Ofertas e Maquininhas", "sunday_morning", {})[0]).toMatchObject({ label: "Ofertas" });
+    const configured = planModuleConsolidation([
+      { id: "ofertas", ministryId: "atmosfera", name: "Ofertas", nameKey: "ofertas", rules: {}, rosterCount: 1 },
+      { id: "maq", ministryId: "atmosfera", name: "Maquininhas", nameKey: "maquininhas", rules: { positions: { sunday_morning: [{ label: "Maquininhas", count: 2 }] } }, rosterCount: 1 },
+      { id: "dia", ministryId: "atmosfera", name: "Diáconos", nameKey: "diaconos", rules: {}, rosterCount: 1 },
+    ]);
+    expect(configured).toEqual([]);
   });
 
   it("ajusta a quantidade futura sem apagar habilitação, casal ou outra regra", () => {

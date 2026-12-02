@@ -274,6 +274,11 @@ export function RosterShowcase({ ministryId, ministryName, panel, escalaId, shor
         </button>}
       </div>
     </header>
+    <dl className={s.scopeBoard} aria-label={moduleOnly ? "Painel deste módulo" : "Painel deste ministério"}>
+      <div><dt>Escalas neste recorte</dt><dd>{items.length}</dd></div>
+      <div><dt>Confirmações pendentes</dt><dd>{totals.pending}</dd></div>
+      <div><dt>Vagas abertas</dt><dd>{totals.open}</dd></div>
+    </dl>
     {louvor && !modules.length && canEditModules && <div className={s.empty} role="status">
       <strong>Sorteio automático de todo o mês</strong>
       <p>O primeiro sorteio prepara uma equipe genérica com os integrantes ativos do Louvor e monta todos os cultos de quinta-feira e domingo. Depois você pode configurar instrumentos, vozes e habilitações em “Módulos e regras” para sortear por função.</p>

@@ -241,6 +241,49 @@ describe("telas de escala — o que a pessoa vê", () => {
     expect(member).not.toContain("Registrar escala");
   });
 
+  it("mostra setor, zona e lado e o nome, sem identificador sintético", () => {
+    const located: RosterView = {
+      ...louvor,
+      slots: [{
+        ...louvor.slots[0],
+        sector: "Entrada",
+        zone: "A",
+        side: "Direito",
+        assignments: [{
+          ...louvor.slots[0].assignments[0],
+          personName: "rf1iso_p_recepcao_01",
+          partnerPersonId: "p-par",
+          partnerName: "Marina Costa",
+        }],
+      }],
+    };
+    const html = renderToStaticMarkup(
+      <MinistryRosterDesk
+        surface="atmosfera"
+        ministry={{ id: "m-atmosfera", name: "Atmosfera", slug: "atmosfera", scheduleText: null, leaderPersonId: null }}
+        rosters={[located]}
+        blocks={[]}
+        roles={["LIDER_MINISTERIO"]}
+        actorPersonId="p-lider"
+        token="token-teste"
+        busy={false}
+        notice=""
+        onCreate={noop}
+        onAddSlot={noop}
+        onAssign={noop}
+        onConfirm={noop}
+        onDecline={noop}
+        onSubstitute={noop}
+        onPublish={noop}
+        onClose={noop}
+      />,
+    );
+    expect(html).toContain("Setor Entrada · Zona A · Lado Direito");
+    expect(html).toContain("Marina Costa");
+    expect(html).toContain("Pessoa escalada");
+    expect(html).not.toContain("rf1iso_p_recepcao_01");
+  });
+
   it("Meu Espaço lista só a agenda recebida e não outra pessoa", () => {
     const mine: PersonalAssignment = {
       id: "a-minha",

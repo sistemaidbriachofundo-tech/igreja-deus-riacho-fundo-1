@@ -252,6 +252,8 @@ export class IndicatorsService {
   /**
    * Líder de um ministério não herda a fila de confirmações da congregação.
    * Secretaria, pastor e administração continuam no total da igreja.
+   * Sem ministryId no grant, a consulta usa o líder cadastrado; se não houver,
+   * a fila dos outros ministérios permanece fechada.
    */
   private async leaderRosterMinistry(
     actor: AuthUser,

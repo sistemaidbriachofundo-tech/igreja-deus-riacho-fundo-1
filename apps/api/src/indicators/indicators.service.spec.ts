@@ -131,6 +131,7 @@ describe("IndicatorsService", () => {
         },
       },
     });
+    expect(prisma.ministry.findMany).not.toHaveBeenCalled();
   });
 
   it("conta confirmações pendentes só no ministério do líder", async () => {
@@ -174,6 +175,46 @@ describe("IndicatorsService", () => {
       expect.objectContaining({ status: "DRAFT", ministryId: { in: ["min-atmosfera"] } }),
       expect.objectContaining({ status: "PUBLISHED", ministryId: { in: ["min-atmosfera"] } }),
     ]);
+  });
+
+  it("não abre a fila de outro ministério quando o líder não tem grant de ministério", async () => {
+    const prisma = prismaStub();
+    prisma.ministry.findMany.mockResolvedValue([]);
+    const service = new IndicatorsService(
+      prisma as never,
+      { getPilotChurch: jest.fn().mockResolvedValue(pilot) } as never,
+    );
+    const leader: AuthUser = {
+      userId: "u-sem",
+      personId: "p-sem",
+      email: "sem.ministerio@example.test",
+      organizationId: "org1",
+      churchId: "church-rf1",
+      grants: [
+        {
+          roleCode: "LIDER_MINISTERIO",
+          organizationId: "org1",
+          churchId: "church-rf1",
+        },
+      ],
+    };
+    await service.summary(leader);
+    expect(prisma.ministry.findMany).toHaveBeenCalledWith({
+      where: { organizationId: "org1", churchId: "church-rf1", leaderPersonId: "p-sem" },
+      select: { id: true },
+    });
+    expect(prisma.rosterAssignment.count).toHaveBeenCalledWith({
+      where: {
+        status: "PENDING",
+        slot: {
+          roster: {
+            organizationId: "org1",
+            churchId: "church-rf1",
+            ministryId: { in: [] },
+          },
+        },
+      },
+    });
   });
 
   it("allows PLATFORM_ADMIN org-wide summary via scope=organization", async () => {
