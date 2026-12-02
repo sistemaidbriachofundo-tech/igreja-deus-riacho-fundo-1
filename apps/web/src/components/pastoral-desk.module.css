@@ -31,6 +31,9 @@
 .queue div { display: grid; gap: 4px; }
 .queue span { color: var(--app-muted); font-size: .875rem; }
 .queue:hover { border-color: var(--app-accent); }
+.pending, .alert { margin: 0; padding: 14px 16px; border-radius: 12px; line-height: 1.5; }
+.pending { background: var(--app-subtle, #f5f6f7); color: #171717; }
+.alert { background: #fbecee; color: #7a2433; }
 
 .summaryHead {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .summaryHead h2 {margin:0}
