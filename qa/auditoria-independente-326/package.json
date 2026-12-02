@@ -1,0 +1,10 @@
+{
+  "name": "auditoria-independente-326",
+  "private": true,
+  "type": "module",
+  "description": "Auditoria independente do gate #326. Não altera o produto e não chama serviço real.",
+  "scripts": {
+    "test": "node --experimental-strip-types --import ./src/register-ts.mjs --test test/*.test.mjs",
+    "audit": "node --experimental-strip-types --import ./src/register-ts.mjs src/runner.mjs"
+  }
+}

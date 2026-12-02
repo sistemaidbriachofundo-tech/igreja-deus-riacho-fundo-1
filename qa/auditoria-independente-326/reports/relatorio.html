@@ -1,0 +1,1613 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Auditoria independente #326</title>
+  <style>
+    :root { color-scheme: light; --ink: #1c1917; --line: #d6d3d1; --paper: #fafaf9; --mark: #9f1239; }
+    body { margin: 0; font: 16px/1.45 "Iowan Old Style", Palatino, Georgia, serif; color: var(--ink); background: var(--paper); }
+    header, main { max-width: 1180px; margin: 0 auto; padding: 24px 20px; }
+    h1 { font-size: 2rem; line-height: 1.15; margin: 0 0 8px; }
+    h2 { font-size: 1.25rem; margin: 28px 0 8px; }
+    p, li { max-width: 74ch; }
+    .meta { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
+    .meta span, .filters label { border: 1px solid var(--line); padding: 6px 10px; background: white; }
+    table { width: 100%; border-collapse: collapse; background: white; font-size: 0.92rem; }
+    th, td { border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; padding: 8px; }
+    th { position: sticky; top: 0; background: #f5f5f4; }
+    tr[data-status="FAIL"] td:nth-child(5) { color: var(--mark); font-weight: 700; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.84em; }
+    .filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 16px; }
+    a { color: #1d4ed8; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Auditoria independente do gate #326</h1>
+    <p>Leitura de rotas, menu e autorização no fonte. Isto não é aceite de produto e não é E2E do DEV publicado. Nenhum PNG e nenhuma resposta HTTP foram tratados como PASS.</p>
+    <div class="meta">
+      <span>SHA provisório 4fac7266a1d987a7d812050dc52b5898b56726cb</span>
+      <span>Ambiente fonte do SHA provisório DEV; E2E publicado não executado</span>
+      <span>PASS 56</span>
+      <span>FAIL 4</span>
+      <span>BLOCKED 65</span>
+      <span>NOT_RUN 0</span>
+      <span>Cobertura 48.0%</span>
+      <span>Aprovação dos executados 93.3%</span>
+      <span>Aceite: não</span>
+    </div>
+    <p>Aceite não declarado: há jornada obrigatória P0/P1 sem PASS e o E2E publicado não foi executado.</p>
+  </header>
+  <main>
+    <h2>Falhas do fonte neste SHA</h2>
+    <ul>
+    <li><code>IND-PENDENTES-ESCOPO</code> P1 · LIDER_ATMOSFERA · /indicators/summary — rosterAssignment.count filtra igreja/organização, sem ministryId</li>
+    <li><code>NAV-LIDER-ANTES-DA-LISTA</code> P1 · LIDER_ATMOSFERA · /app/ — visao, conexao, ministerios, escalas, atmosfera, eventos-gestao</li>
+    <li><code>NAV-SEM-PAPEL</code> P1 · CONVIDADO · /app/ — landing=/app/; isUnaffiliatedAccount=undefined</li>
+    <li><code>PORTAL-ROTAS-ALIAS</code> P2 · PORTAL · /agenda/ — agenda=false; quem-somos=false</li></ul>
+    <p>Cobertura é (PASS + FAIL) / total. Casos bloqueados continuam no denominador e não entram na taxa de aprovação. A taxa de aprovação usa só o que foi de fato julgado no fonte.</p>
+    <h2>Coordenação com a integração</h2>
+    <p>O integrador da consolidação #332–#337 estava em execução quando esta matriz foi gerada. O SHA final publicado ainda não existe. O mesmo comando deve ser repetido nesse SHA, com <code>--compare-root</code> apontando para a árvore integrada. A comparação abaixo, quando presente, é só a PR #332 observada, não o pacote consolidado.</p>
+    <h2>Diferença contra PR #332 isolada, antes de #333-#337 <code>ee3634ddefd26d70303fc159d417ee6683dccc23</code></h2>
+    <p>4 casos mudaram de status. O restante permaneceu igual. Esta diferença não promove o SHA comparado.</p>
+    <table><thead><tr><th>Caso</th><th>Perfil</th><th>SHA provisório</th><th>Comparado</th><th>Função</th></tr></thead><tbody>
+    <tr>
+      <td><code>IND-PENDENTES-ESCOPO</code></td>
+      <td>LIDER_ATMOSFERA</td>
+      <td>FAIL</td>
+      <td>PASS</td>
+      <td>Pendências de escala no ministério do grant</td>
+    </tr>
+    <tr>
+      <td><code>NAV-LIDER-ANTES-DA-LISTA</code></td>
+      <td>LIDER_ATMOSFERA</td>
+      <td>FAIL</td>
+      <td>PASS</td>
+      <td>Grant limitado não mostra o outro atalho antes da lista</td>
+    </tr>
+    <tr>
+      <td><code>NAV-SEM-PAPEL</code></td>
+      <td>CONVIDADO</td>
+      <td>FAIL</td>
+      <td>PASS</td>
+      <td>Conta autenticada sem papel interno</td>
+    </tr>
+    <tr>
+      <td><code>PORTAL-ROTAS-ALIAS</code></td>
+      <td>PORTAL</td>
+      <td>FAIL</td>
+      <td>PASS</td>
+      <td>Atalhos /agenda/ e /quem-somos/</td>
+    </tr></tbody></table>
+    <h2>Matriz por perfil, rota e função</h2>
+    <div class="filters">
+      <label>Status <select id="status"><option value="">Todos</option><option>PASS</option><option>FAIL</option><option>BLOCKED</option><option>NOT_RUN</option></select></label>
+      <label>Perfil <select id="persona"><option value="">Todos</option><option>CONVIDADO</option><option>EDITOR_SITE</option><option>LIDER_ATMOSFERA</option><option>LIDER_LOUVOR</option><option>LIDER_MINISTERIO</option><option>LIDER_MODULO</option><option>MEMBRO</option><option>PASTOR</option><option>PLATFORM_ADMIN</option><option>PORTAL</option><option>PUBLICADOR_SITE</option><option>SECRETARIA</option><option>TESOURARIA</option><option>TRANSVERSAL</option></select></label>
+      <label>Busca <input id="query" type="search" placeholder="Rota, função ou ID"></label>
+    </div>
+    <table id="matriz">
+      <thead><tr><th>ID</th><th>Perfil</th><th>Rota</th><th>Função</th><th>Status</th><th>Severidade</th><th>Esperado</th><th>Obtido</th><th>API/banco</th><th>Correção e reteste</th></tr></thead>
+      <tbody>
+    <tr data-status="PASS" data-persona="LIDER_ATMOSFERA" data-severity="P0">
+      <td><code>ATM-ROTA-WORKSPACE</code></td>
+      <td>LIDER_ATMOSFERA</td>
+      <td><code>/app/servir/atmosfera/</code></td>
+      <td>A rota monta a área de escalas</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>A página usa ServingWorkspace</td>
+      <td>ServingWorkspace importado</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="BLOCKED" data-persona="LIDER_ATMOSFERA" data-severity="P0">
+      <td><code>ATM-SKELETON-RUNTIME</code></td>
+      <td>LIDER_ATMOSFERA</td>
+      <td><code>/app/servir/atmosfera/</code></td>
+      <td>A escala abre e não permanece em carregamento</td>
+      <td>BLOCKED</td>
+      <td>P0</td>
+      <td>Conteúdo utilizável da escala, não a frase de abertura permanente</td>
+      <td>Não executado no browser. O fonte ainda tem estado de carregamento em MinistryDeskPage.</td>
+      <td>não executada</td>
+      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="EDITOR_SITE" data-severity="P0">
+      <td><code>CMS-EDITOR-NAO-PUBLICA</code></td>
+      <td>EDITOR_SITE</td>
+      <td><code>/cms/site-layout/publish</code></td>
+      <td>Editor salva rascunho e o serviço recusa publicar</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>canPublish não inclui EDITOR_SITE e publish lança proibição</td>
+      <td>Regra encontrada no serviço</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="EDITOR_SITE" data-severity="P2">
+      <td><code>CMS-GUARD-MAIS-LARGO</code></td>
+      <td>EDITOR_SITE</td>
+      <td><code>/cms/site-layout/publish</code></td>
+      <td>O guard HTTP da publicação não inclui o editor</td>
+      <td>PASS</td>
+      <td>P2</td>
+      <td>POST publish não lista EDITOR_SITE no @Roles efetivo</td>
+      <td>(sem @Roles)</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="PUBLICADOR_SITE" data-severity="P0">
+      <td><code>CMS-PUBLICADOR</code></td>
+      <td>PUBLICADOR_SITE</td>
+      <td><code>/cms/site-layout/publish</code></td>
+      <td>Publicador consta da regra de publicação</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>PUBLICADOR_SITE autorizado em @Roles</td>
+      <td>@Roles: PUBLICADOR_SITE</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="CONVIDADO" data-severity="P0">
+      <td><code>CRM-BUSCA-NEGA-CONVIDADO</code></td>
+      <td>CONVIDADO</td>
+      <td><code>/persons/search</code></td>
+      <td>Busca de pessoas negada</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>CONVIDADO ausente de @Roles</td>
+      <td>@Roles: PASTOR, PLATFORM_ADMIN, SECRETARIA</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="EDITOR_SITE" data-severity="P0">
+      <td><code>CRM-BUSCA-NEGA-EDITOR_SITE</code></td>
+      <td>EDITOR_SITE</td>
+      <td><code>/persons/search</code></td>
+      <td>Busca de pessoas negada</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>EDITOR_SITE ausente de @Roles</td>
+      <td>@Roles: PASTOR, PLATFORM_ADMIN, SECRETARIA</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="MEMBRO" data-severity="P0">
+      <td><code>CRM-BUSCA-NEGA-MEMBRO</code></td>
+      <td>MEMBRO</td>
+      <td><code>/persons/search</code></td>
+      <td>Busca de pessoas negada</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>MEMBRO ausente de @Roles</td>
+      <td>@Roles: PASTOR, PLATFORM_ADMIN, SECRETARIA</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="PUBLICADOR_SITE" data-severity="P0">
+      <td><code>CRM-BUSCA-NEGA-PUBLICADOR_SITE</code></td>
+      <td>PUBLICADOR_SITE</td>
+      <td><code>/persons/search</code></td>
+      <td>Busca de pessoas negada</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>PUBLICADOR_SITE ausente de @Roles</td>
+      <td>@Roles: PASTOR, PLATFORM_ADMIN, SECRETARIA</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="TESOURARIA" data-severity="P0">
+      <td><code>CRM-BUSCA-NEGA-TESOURARIA</code></td>
+      <td>TESOURARIA</td>
+      <td><code>/persons/search</code></td>
+      <td>Busca de pessoas negada</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>TESOURARIA ausente de @Roles</td>
+      <td>@Roles: PASTOR, PLATFORM_ADMIN, SECRETARIA</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="SECRETARIA" data-severity="P0">
+      <td><code>CRM-BUSCA-SECRETARIA</code></td>
+      <td>SECRETARIA</td>
+      <td><code>/persons/search</code></td>
+      <td>Secretaria consulta pessoas</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>SECRETARIA autorizado em @Roles</td>
+      <td>@Roles: PASTOR, PLATFORM_ADMIN, SECRETARIA</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="BLOCKED" data-persona="PLATFORM_ADMIN" data-severity="P0">
+      <td><code>E2E-ADMIN-MFA</code></td>
+      <td>PLATFORM_ADMIN</td>
+      <td><code>/app/</code></td>
+      <td>Entrar com MFA, abrir acessos e confirmar sessão</td>
+      <td>BLOCKED</td>
+      <td>P0</td>
+      <td>Entrar com MFA, abrir acessos e confirmar sessão</td>
+      <td>Não executado. Simulação local não substitui o DEV publicado.</td>
+      <td>não executada</td>
+      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+    </tr>
+    <tr data-status="BLOCKED" data-persona="LIDER_ATMOSFERA" data-severity="P0">
+      <td><code>E2E-ATMOSFERA-JAN2027</code></td>
+      <td>LIDER_ATMOSFERA</td>
+      <td><code>/app/servir/atmosfera/</code></td>
+      <td>Gerar, editar e publicar a escala de janeiro/2027</td>
+      <td>BLOCKED</td>
+      <td>P0</td>
+      <td>Gerar, editar e publicar a escala de janeiro/2027</td>
+      <td>Não executado. Simulação local não substitui o DEV publicado.</td>
+      <td>não executada</td>
+      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+    </tr>
+    <tr data-status="BLOCKED" data-persona="CONVIDADO" data-severity="P0">
+      <td><code>E2E-CONVIDADO-APP</code></td>
+      <td>CONVIDADO</td>
+      <td><code>/app/</code></td>
+      <td>Sair de /app/ para a área de convidado com sessão estável</td>
+      <td>BLOCKED</td>
+      <td>P0</td>
+      <td>Sair de /app/ para a área de convidado com sessão estável</td>
+      <td>Não executado. Simulação local não substitui o DEV publicado.</td>
+      <td>não executada</td>
+      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+    </tr>
+    <tr data-status="BLOCKED" data-persona="CONVIDADO" data-severity="P1">
+      <td><code>E2E-CONVIDADO-PAGAMENTO</code></td>
+      <td>CONVIDADO</td>
+      <td><code>/eventos/inscricao/</code></td>
+      <td>Inscrição e pagamento sandbox, sem cobrança real</td>
+      <td>BLOCKED</td>
+      <td>P1</td>
+      <td>Inscrição e pagamento sandbox, sem cobrança real</td>
+      <td>Não executado. Simulação local não substitui o DEV publicado.</td>
+      <td>não executada</td>
+      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+    </tr>
+    <tr data-status="BLOCKED" data-persona="EDITOR_SITE" data-severity="P0">
+      <td><code>E2E-EDITOR-RASCUNHO</code></td>
+      <td>EDITOR_SITE</td>
+      <td><code>/app/site/</code></td>
+      <td>Enviar imagem fictícia, salvar rascunho e não publicar</td>
+      <td>BLOCKED</td>
+      <td>P0</td>
+      <td>Enviar imagem fictícia, salvar rascunho e não publicar</td>
+      <td>Não executado. Simulação local não substitui o DEV publicado.</td>
+      <td>não executada</td>
+      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+    </tr>
+    <tr data-status="BLOCKED" data-persona="LIDER_MODULO" data-severity="P1">
+      <td><code>E2E-LIDER-MODULO</code></td>
+      <td>LIDER_MODULO</td>
+      <td><code>/app/ministerios/</code></td>
+      <td>Ver só o módulo do grant e operar a escala desse módulo</td>
+      <td>BLOCKED</td>
+      <td>P1</td>
+      <td>Ver só o módulo do grant e operar a escala desse módulo</td>
+      <td>Não executado. Simulação local não substitui o DEV publicado.</td>
+      <td>não executada</td>
+      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+    </tr>
+    <tr data-status="BLOCKED" data-persona="LIDER_LOUVOR" data-severity="P0">
+      <td><code>E2E-LOUVOR-CICLO</code></td>
+      <td>LIDER_LOUVOR</td>
+      <td><code>/app/servir/louvor/</code></td>
+      <td>Gerar, publicar e receber aceite da escala</td>
+      <td>BLOCKED</td>
+      <td>P0</td>
+      <td>Gerar, publicar e receber aceite da escala</td>
+      <td>Não executado. Simulação local não substitui o DEV publicado.</td>
+      <td>não executada</td>
+      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+    </tr>
+    <tr data-status="BLOCKED" data-persona="MEMBRO" data-severity="P0">
+      <td><code>E2E-MEMBRO-ESCALA</code></td>
+      <td>MEMBRO</td>
+      <td><code>/app/servir/meu-espaco/</code></td>
+      <td>Confirmar ou recusar a própria escala e reabrir a conta</td>
+      <td>BLOCKED</td>
+      <td>P0</td>
+      <td>Confirmar ou recusar a própria escala e reabrir a conta</td>
+      <td>Não executado. Simulação local não substitui o DEV publicado.</td>
+      <td>não executada</td>
+      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+    </tr>
+    <tr data-status="BLOCKED" data-persona="PASTOR" data-severity="P1">
+      <td><code>E2E-NOTIFICACOES</code></td>
+      <td>PASTOR</td>
+      <td><code>/app/</code></td>
+      <td>Abrir o sino, marcar lido e seguir o destino</td>
+      <td>BLOCKED</td>
+      <td>P1</td>
+      <td>Abrir o sino, marcar lido e seguir o destino</td>
+      <td>Não executado. Simulação local não substitui o DEV publicado.</td>
+      <td>não executada</td>
+      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+    </tr>
+    <tr data-status="BLOCKED" data-persona="PASTOR" data-severity="P0">
+      <td><code>E2E-PASTOR-ADMISSAO</code></td>
+      <td>PASTOR</td>
+      <td><code>/app/pastoral/admissoes/</code></td>
+      <td>Aprovar admissão fictícia e ver a persistência</td>
+      <td>BLOCKED</td>
+      <td>P0</td>
+      <td>Aprovar admissão fictícia e ver a persistência</td>
+      <td>Não executado. Simulação local não substitui o DEV publicado.</td>
+      <td>não executada</td>
+      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+    </tr>
+    <tr data-status="BLOCKED" data-persona="PUBLICADOR_SITE" data-severity="P0">
+      <td><code>E2E-PUBLICADOR-PORTAL</code></td>
+      <td>PUBLICADOR_SITE</td>
+      <td><code>/app/site/</code></td>
+      <td>Publicar e conferir o conteúdo no portal</td>
+      <td>BLOCKED</td>
+      <td>P0</td>
+      <td>Publicar e conferir o conteúdo no portal</td>
+      <td>Não executado. Simulação local não substitui o DEV publicado.</td>
+      <td>não executada</td>
+      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+    </tr>
+    <tr data-status="BLOCKED" data-persona="LIDER_MODULO" data-severity="P1">
+      <td><code>E2E-QR</code></td>
+      <td>LIDER_MODULO</td>
+      <td><code>/app/eventos-gestao/</code></td>
+      <td>Ler QR de teste, repetir o mesmo QR e registrar presença</td>
+      <td>BLOCKED</td>
+      <td>P1</td>
+      <td>Ler QR de teste, repetir o mesmo QR e registrar presença</td>
+      <td>Não executado. Simulação local não substitui o DEV publicado.</td>
+      <td>não executada</td>
+      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+    </tr>
+    <tr data-status="BLOCKED" data-persona="TRANSVERSAL" data-severity="P1">
+      <td><code>E2E-RESP-1440</code></td>
+      <td>TRANSVERSAL</td>
+      <td><code>/</code></td>
+      <td>Percorrer os perfis em 1440px</td>
+      <td>BLOCKED</td>
+      <td>P1</td>
+      <td>Percorrer os perfis em 1440px</td>
+      <td>Não executado. Simulação local não substitui o DEV publicado.</td>
+      <td>não executada</td>
+      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+    </tr>
+    <tr data-status="BLOCKED" data-persona="TRANSVERSAL" data-severity="P1">
+      <td><code>E2E-RESP-320</code></td>
+      <td>TRANSVERSAL</td>
+      <td><code>/</code></td>
+      <td>Percorrer os perfis em 320px</td>
+      <td>BLOCKED</td>
+      <td>P1</td>
+      <td>Percorrer os perfis em 320px</td>
+      <td>Não executado. Simulação local não substitui o DEV publicado.</td>
+      <td>não executada</td>
+      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+    </tr>
+    <tr data-status="BLOCKED" data-persona="TRANSVERSAL" data-severity="P1">
+      <td><code>E2E-RESP-390</code></td>
+      <td>TRANSVERSAL</td>
+      <td><code>/</code></td>
+      <td>Percorrer os perfis em 390px</td>
+      <td>BLOCKED</td>
+      <td>P1</td>
+      <td>Percorrer os perfis em 390px</td>
+      <td>Não executado. Simulação local não substitui o DEV publicado.</td>
+      <td>não executada</td>
+      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+    </tr>
+    <tr data-status="BLOCKED" data-persona="SECRETARIA" data-severity="P0">
+      <td><code>E2E-SECRETARIA-PESSOAS</code></td>
+      <td>SECRETARIA</td>
+      <td><code>/app/secretaria/pessoas/</code></td>
+      <td>Buscar, filtrar, paginar, cadastrar e recarregar</td>
+      <td>BLOCKED</td>
+      <td>P0</td>
+      <td>Buscar, filtrar, paginar, cadastrar e recarregar</td>
+      <td>Não executado. Simulação local não substitui o DEV publicado.</td>
+      <td>não executada</td>
+      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+    </tr>
+    <tr data-status="BLOCKED" data-persona="TESOURARIA" data-severity="P0">
+      <td><code>E2E-TESOURARIA-OFX</code></td>
+      <td>TESOURARIA</td>
+      <td><code>/app/tesouraria/</code></td>
+      <td>Lançar, aprovar, conciliar OFX duplicado e conferir saldo</td>
+      <td>BLOCKED</td>
+      <td>P0</td>
+      <td>Lançar, aprovar, conciliar OFX duplicado e conferir saldo</td>
+      <td>Não executado. Simulação local não substitui o DEV publicado.</td>
+      <td>não executada</td>
+      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="MEMBRO" data-severity="P0">
+      <td><code>ESC-CONFIRMA-MEMBRO</code></td>
+      <td>MEMBRO</td>
+      <td><code>/rosters/assignments/:assignmentId/confirm</code></td>
+      <td>Membro confirma a própria escala</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>MEMBRO autorizado em @Roles</td>
+      <td>@Roles: LIDER_MINISTERIO, MEMBRO, PASTOR, PLATFORM_ADMIN, SECRETARIA</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="CONVIDADO" data-severity="P1">
+      <td><code>ESC-CONFIRMA-NEGA-CONVIDADO</code></td>
+      <td>CONVIDADO</td>
+      <td><code>/rosters/assignments/:assignmentId/confirm</code></td>
+      <td>Convidado não confirma escala de ministério</td>
+      <td>PASS</td>
+      <td>P1</td>
+      <td>CONVIDADO ausente de @Roles</td>
+      <td>@Roles: LIDER_MINISTERIO, MEMBRO, PASTOR, PLATFORM_ADMIN, SECRETARIA</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="LIDER_MINISTERIO" data-severity="P0">
+      <td><code>ESC-GERACAO-LIDER</code></td>
+      <td>LIDER_MINISTERIO</td>
+      <td><code>/rosters/by-ministry/:ministryId/month/:month</code></td>
+      <td>Geração mensal existe para a liderança</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>LIDER_MINISTERIO autorizado em @Roles</td>
+      <td>@Roles: LIDER_MINISTERIO, PASTOR, PLATFORM_ADMIN, SECRETARIA</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="MEMBRO" data-severity="P0">
+      <td><code>ESC-GERACAO-NEGA-MEMBRO</code></td>
+      <td>MEMBRO</td>
+      <td><code>/rosters/by-ministry/:ministryId/month/:month</code></td>
+      <td>Membro não gera a escala do ministério</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>MEMBRO ausente de @Roles</td>
+      <td>@Roles: LIDER_MINISTERIO, PASTOR, PLATFORM_ADMIN, SECRETARIA</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="MEMBRO" data-severity="P0">
+      <td><code>FIN-APROVACAO-NEGA-MEMBRO</code></td>
+      <td>MEMBRO</td>
+      <td><code>/ledger/entries/:entryId/approve</code></td>
+      <td>Membro não aprova despesa</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>MEMBRO ausente de @Roles</td>
+      <td>@Roles: PASTOR, TESOURARIA</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="PASTOR" data-severity="P0">
+      <td><code>FIN-APROVACAO-PASTOR</code></td>
+      <td>PASTOR</td>
+      <td><code>/ledger/entries/:entryId/approve</code></td>
+      <td>Pastor aprova despesa</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>PASTOR autorizado em @Roles</td>
+      <td>@Roles: PASTOR, TESOURARIA</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="CONVIDADO" data-severity="P0">
+      <td><code>FIN-OFX-NEGA-CONVIDADO</code></td>
+      <td>CONVIDADO</td>
+      <td><code>/ledger/imports/ofx</code></td>
+      <td>OFX negado</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>CONVIDADO ausente de @Roles</td>
+      <td>@Roles: PLATFORM_ADMIN, TESOURARIA</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="EDITOR_SITE" data-severity="P0">
+      <td><code>FIN-OFX-NEGA-EDITOR_SITE</code></td>
+      <td>EDITOR_SITE</td>
+      <td><code>/ledger/imports/ofx</code></td>
+      <td>OFX negado</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>EDITOR_SITE ausente de @Roles</td>
+      <td>@Roles: PLATFORM_ADMIN, TESOURARIA</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="LIDER_MINISTERIO" data-severity="P0">
+      <td><code>FIN-OFX-NEGA-LIDER_MINISTERIO</code></td>
+      <td>LIDER_MINISTERIO</td>
+      <td><code>/ledger/imports/ofx</code></td>
+      <td>OFX negado</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>LIDER_MINISTERIO ausente de @Roles</td>
+      <td>@Roles: PLATFORM_ADMIN, TESOURARIA</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="MEMBRO" data-severity="P0">
+      <td><code>FIN-OFX-NEGA-MEMBRO</code></td>
+      <td>MEMBRO</td>
+      <td><code>/ledger/imports/ofx</code></td>
+      <td>OFX negado</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>MEMBRO ausente de @Roles</td>
+      <td>@Roles: PLATFORM_ADMIN, TESOURARIA</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="PASTOR" data-severity="P0">
+      <td><code>FIN-OFX-NEGA-PASTOR</code></td>
+      <td>PASTOR</td>
+      <td><code>/ledger/imports/ofx</code></td>
+      <td>OFX negado</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>PASTOR ausente de @Roles</td>
+      <td>@Roles: PLATFORM_ADMIN, TESOURARIA</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="SECRETARIA" data-severity="P0">
+      <td><code>FIN-OFX-NEGA-SECRETARIA</code></td>
+      <td>SECRETARIA</td>
+      <td><code>/ledger/imports/ofx</code></td>
+      <td>OFX negado</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>SECRETARIA ausente de @Roles</td>
+      <td>@Roles: PLATFORM_ADMIN, TESOURARIA</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="TESOURARIA" data-severity="P0">
+      <td><code>FIN-OFX-TESOURARIA</code></td>
+      <td>TESOURARIA</td>
+      <td><code>/ledger/imports/ofx</code></td>
+      <td>Importar OFX</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>TESOURARIA autorizado em @Roles</td>
+      <td>@Roles: PLATFORM_ADMIN, TESOURARIA</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="CONVIDADO" data-severity="P0">
+      <td><code>IND-NEGA-CONVIDADO</code></td>
+      <td>CONVIDADO</td>
+      <td><code>/indicators/summary</code></td>
+      <td>Convidado não lê indicadores da congregação</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>CONVIDADO ausente de @Roles</td>
+      <td>@Roles: LIDER_MINISTERIO, PASTOR, PLATFORM_ADMIN, SECRETARIA, TESOURARIA</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="MEMBRO" data-severity="P0">
+      <td><code>IND-NEGA-MEMBRO</code></td>
+      <td>MEMBRO</td>
+      <td><code>/indicators/summary</code></td>
+      <td>Membro não lê indicadores da congregação</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>MEMBRO ausente de @Roles</td>
+      <td>@Roles: LIDER_MINISTERIO, PASTOR, PLATFORM_ADMIN, SECRETARIA, TESOURARIA</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="FAIL" data-persona="LIDER_ATMOSFERA" data-severity="P1">
+      <td><code>IND-PENDENTES-ESCOPO</code></td>
+      <td>LIDER_ATMOSFERA</td>
+      <td><code>/indicators/summary</code></td>
+      <td>Pendências de escala no ministério do grant</td>
+      <td>FAIL</td>
+      <td>P1</td>
+      <td>A contagem de confirmações pendentes restringe ao ministério quando o ator é líder</td>
+      <td>rosterAssignment.count filtra igreja/organização, sem ministryId</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>A PR #332 recorta o agregado. Repetir no SHA consolidado, com massa sintética.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="PLATFORM_ADMIN" data-severity="P0">
+      <td><code>MENU-ADMIN</code></td>
+      <td>PLATFORM_ADMIN</td>
+      <td><code>/app/</code></td>
+      <td>Itens visíveis no menu</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>Contém visao, acessos, secretaria, tesouraria; não contém convidado</td>
+      <td>visao, pastoral, secretaria, conexao, carteirinha, ministerios, escalas, atmosfera, eventos-gestao, tesouraria, relatorios, acessos, gestao-sistema, site</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="CONVIDADO" data-severity="P0">
+      <td><code>MENU-CONVIDADO</code></td>
+      <td>CONVIDADO</td>
+      <td><code>/app/</code></td>
+      <td>Itens visíveis no menu</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>Contém convidado; não contém tesouraria, secretaria, acessos, site, membros, atmosfera, escalas, pastoral</td>
+      <td>convidado, eventos-membro</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="EDITOR_SITE" data-severity="P0">
+      <td><code>MENU-EDITOR</code></td>
+      <td>EDITOR_SITE</td>
+      <td><code>/app/</code></td>
+      <td>Itens visíveis no menu</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>Contém site; não contém tesouraria, secretaria, acessos, atmosfera</td>
+      <td>visao, site</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="LIDER_MINISTERIO" data-severity="P0">
+      <td><code>MENU-LIDER</code></td>
+      <td>LIDER_MINISTERIO</td>
+      <td><code>/app/</code></td>
+      <td>Itens visíveis no menu</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>Contém ministerios; não contém tesouraria, secretaria, acessos, site</td>
+      <td>visao, conexao, ministerios, escalas, atmosfera, eventos-gestao</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="MEMBRO" data-severity="P0">
+      <td><code>MENU-MEMBRO</code></td>
+      <td>MEMBRO</td>
+      <td><code>/app/</code></td>
+      <td>Itens visíveis no menu</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>Contém meu-espaco, carteirinha; não contém tesouraria, secretaria, acessos, site, atmosfera, escalas</td>
+      <td>visao, carteirinha, meu-espaco, eventos-membro</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="PASTOR" data-severity="P0">
+      <td><code>MENU-PASTOR</code></td>
+      <td>PASTOR</td>
+      <td><code>/app/</code></td>
+      <td>Itens visíveis no menu</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>Contém visao, pastoral, ministerios; não contém acessos</td>
+      <td>visao, pastoral, conexao, ministerios, escalas, atmosfera, eventos-gestao, site</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="PUBLICADOR_SITE" data-severity="P0">
+      <td><code>MENU-PUBLICADOR</code></td>
+      <td>PUBLICADOR_SITE</td>
+      <td><code>/app/</code></td>
+      <td>Itens visíveis no menu</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>Contém site; não contém tesouraria, secretaria, acessos</td>
+      <td>visao, site</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="SECRETARIA" data-severity="P0">
+      <td><code>MENU-SECRETARIA</code></td>
+      <td>SECRETARIA</td>
+      <td><code>/app/</code></td>
+      <td>Itens visíveis no menu</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>Contém secretaria, carteirinha; não contém tesouraria, acessos</td>
+      <td>visao, secretaria, carteirinha, ministerios, escalas, atmosfera, eventos-gestao, site</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="TESOURARIA" data-severity="P0">
+      <td><code>MENU-TESOURARIA</code></td>
+      <td>TESOURARIA</td>
+      <td><code>/app/</code></td>
+      <td>Itens visíveis no menu</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>Contém tesouraria; não contém secretaria, acessos, membros, site</td>
+      <td>visao, eventos-gestao, tesouraria</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="CONVIDADO" data-severity="P0">
+      <td><code>NAV-CONVIDADO-LANDING</code></td>
+      <td>CONVIDADO</td>
+      <td><code>/app/convidado/</code></td>
+      <td>Página inicial do convidado</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>/app/convidado/</td>
+      <td>/app/convidado/</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="CONVIDADO" data-severity="P0">
+      <td><code>NAV-CONVIDADO-REDIRECT</code></td>
+      <td>CONVIDADO</td>
+      <td><code>/app/</code></td>
+      <td>Redireciona papel CONVIDADO para a própria área</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>O portão troca /app/ por /app/convidado/ quando todos os grants são CONVIDADO</td>
+      <td>Trecho presente em AdminAccessGate</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="FAIL" data-persona="LIDER_ATMOSFERA" data-severity="P1">
+      <td><code>NAV-LIDER-ANTES-DA-LISTA</code></td>
+      <td>LIDER_ATMOSFERA</td>
+      <td><code>/app/</code></td>
+      <td>Grant limitado não mostra o outro atalho antes da lista</td>
+      <td>FAIL</td>
+      <td>P1</td>
+      <td>Enquanto a lista não chega, o líder de um ministério não vê Louvor nem Atmosfera como atalho genérico</td>
+      <td>visao, conexao, ministerios, escalas, atmosfera, eventos-gestao</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>A PR #332 esconde os dois atalhos até a lista. Repetir no SHA consolidado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="LIDER_ATMOSFERA" data-severity="P1">
+      <td><code>NAV-LIDER-LISTA</code></td>
+      <td>LIDER_ATMOSFERA</td>
+      <td><code>/app/</code></td>
+      <td>Atalho do outro ministério some quando a lista chega</td>
+      <td>PASS</td>
+      <td>P1</td>
+      <td>Só Atmosfera esconde Louvor; só Louvor esconde Atmosfera</td>
+      <td>atmosfera=[visao, conexao, ministerios, atmosfera, eventos-gestao]; louvor=[visao, conexao, ministerios, escalas, eventos-gestao]</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="FAIL" data-persona="CONVIDADO" data-severity="P1">
+      <td><code>NAV-SEM-PAPEL</code></td>
+      <td>CONVIDADO</td>
+      <td><code>/app/</code></td>
+      <td>Conta autenticada sem papel interno</td>
+      <td>FAIL</td>
+      <td>P1</td>
+      <td>Sem papel publicado, a conta cai em /app/convidado/ e não herda a mesa</td>
+      <td>landing=/app/; isUnaffiliatedAccount=undefined</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>A PR #332 introduz isUnaffiliatedAccount. Repetir neste runner no SHA consolidado.</td>
+    </tr>
+    <tr data-status="BLOCKED" data-persona="PASTOR" data-severity="P1">
+      <td><code>NOTIF-DESTINATARIO</code></td>
+      <td>PASTOR</td>
+      <td><code>/notifications</code></td>
+      <td>O sino só lista avisos do destinatário</td>
+      <td>BLOCKED</td>
+      <td>P1</td>
+      <td>A lista vem filtrada pelo ator e a marcação de leitura persiste</td>
+      <td>Endpoint presente sem prova de destinatário. @Roles: (não declarado no controller)</td>
+      <td>não executada</td>
+      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="PORTAL" data-severity="P1">
+      <td><code>PORTAL-ANCORAS</code></td>
+      <td>PORTAL</td>
+      <td><code>/</code></td>
+      <td>Quem Somos e Agenda na home</td>
+      <td>PASS</td>
+      <td>P1</td>
+      <td>A home tem as âncoras quem-somos e agenda</td>
+      <td>Âncoras presentes</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="FAIL" data-persona="PORTAL" data-severity="P2">
+      <td><code>PORTAL-ROTAS-ALIAS</code></td>
+      <td>PORTAL</td>
+      <td><code>/agenda/</code></td>
+      <td>Atalhos /agenda/ e /quem-somos/</td>
+      <td>FAIL</td>
+      <td>P2</td>
+      <td>As duas rotas levam ao conteúdo da home</td>
+      <td>agenda=false; quem-somos=false</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>A PR #332 adiciona estas rotas; confirmar no SHA consolidado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="PLATFORM_ADMIN" data-severity="P0">
+      <td><code>ROT-ACESSOS</code></td>
+      <td>PLATFORM_ADMIN</td>
+      <td><code>/app/acessos/</code></td>
+      <td>Rota existe: Acessos</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>/app/acessos/ publicada no app</td>
+      <td>page.tsx presente</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="LIDER_ATMOSFERA" data-severity="P0">
+      <td><code>ROT-ATMOSFERA</code></td>
+      <td>LIDER_ATMOSFERA</td>
+      <td><code>/app/servir/atmosfera/</code></td>
+      <td>Rota existe: Escala de Atmosfera</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>/app/servir/atmosfera/ publicada no app</td>
+      <td>page.tsx presente</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="CONVIDADO" data-severity="P0">
+      <td><code>ROT-CADASTRO</code></td>
+      <td>CONVIDADO</td>
+      <td><code>/cadastro/</code></td>
+      <td>Rota existe: Cadastro de convidado</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>/cadastro/ publicada no app</td>
+      <td>page.tsx presente</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="CONVIDADO" data-severity="P0">
+      <td><code>ROT-CONVIDADO</code></td>
+      <td>CONVIDADO</td>
+      <td><code>/app/convidado/</code></td>
+      <td>Rota existe: Área do convidado</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>/app/convidado/ publicada no app</td>
+      <td>page.tsx presente</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="MEMBRO" data-severity="P0">
+      <td><code>ROT-EVENTOS</code></td>
+      <td>MEMBRO</td>
+      <td><code>/app/eventos/</code></td>
+      <td>Rota existe: Eventos do membro</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>/app/eventos/ publicada no app</td>
+      <td>page.tsx presente</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="TESOURARIA" data-severity="P0">
+      <td><code>ROT-EVENTOS-GESTAO</code></td>
+      <td>TESOURARIA</td>
+      <td><code>/app/eventos-gestao/</code></td>
+      <td>Rota existe: Gestão de eventos</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>/app/eventos-gestao/ publicada no app</td>
+      <td>page.tsx presente</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="PORTAL" data-severity="P0">
+      <td><code>ROT-LOGIN</code></td>
+      <td>PORTAL</td>
+      <td><code>/login/</code></td>
+      <td>Rota existe: Login</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>/login/ publicada no app</td>
+      <td>page.tsx presente</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="LIDER_LOUVOR" data-severity="P0">
+      <td><code>ROT-LOUVOR</code></td>
+      <td>LIDER_LOUVOR</td>
+      <td><code>/app/servir/louvor/</code></td>
+      <td>Rota existe: Escala de Louvor</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>/app/servir/louvor/ publicada no app</td>
+      <td>page.tsx presente</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="MEMBRO" data-severity="P0">
+      <td><code>ROT-MEU-ESPACO</code></td>
+      <td>MEMBRO</td>
+      <td><code>/app/servir/meu-espaco/</code></td>
+      <td>Rota existe: Minha escala</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>/app/servir/meu-espaco/ publicada no app</td>
+      <td>page.tsx presente</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="PASTOR" data-severity="P0">
+      <td><code>ROT-PASTORAL-ADMISSAO</code></td>
+      <td>PASTOR</td>
+      <td><code>/app/pastoral/admissoes/</code></td>
+      <td>Rota existe: Admissões na mesa pastoral</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>/app/pastoral/admissoes/ publicada no app</td>
+      <td>page.tsx presente</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="PASTOR" data-severity="P0">
+      <td><code>ROT-PASTORAL-ORACAO</code></td>
+      <td>PASTOR</td>
+      <td><code>/app/pastoral/oracoes/</code></td>
+      <td>Rota existe: Pedidos de oração</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>/app/pastoral/oracoes/ publicada no app</td>
+      <td>page.tsx presente</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="PORTAL" data-severity="P0">
+      <td><code>ROT-PORTAL</code></td>
+      <td>PORTAL</td>
+      <td><code>/</code></td>
+      <td>Rota existe: Início do portal</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>/ publicada no app</td>
+      <td>page.tsx presente</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="SECRETARIA" data-severity="P0">
+      <td><code>ROT-SECRETARIA-ADMISSAO</code></td>
+      <td>SECRETARIA</td>
+      <td><code>/app/secretaria/admissoes/</code></td>
+      <td>Rota existe: Admissões</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>/app/secretaria/admissoes/ publicada no app</td>
+      <td>page.tsx presente</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="SECRETARIA" data-severity="P0">
+      <td><code>ROT-SECRETARIA-MAPA</code></td>
+      <td>SECRETARIA</td>
+      <td><code>/app/secretaria/pessoas/mapa/</code></td>
+      <td>Rota existe: Mapa de pessoas</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>/app/secretaria/pessoas/mapa/ publicada no app</td>
+      <td>page.tsx presente</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="SECRETARIA" data-severity="P0">
+      <td><code>ROT-SECRETARIA-NIVER</code></td>
+      <td>SECRETARIA</td>
+      <td><code>/app/secretaria/aniversariantes/</code></td>
+      <td>Rota existe: Aniversariantes</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>/app/secretaria/aniversariantes/ publicada no app</td>
+      <td>page.tsx presente</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="SECRETARIA" data-severity="P0">
+      <td><code>ROT-SECRETARIA-PESSOAS</code></td>
+      <td>SECRETARIA</td>
+      <td><code>/app/secretaria/pessoas/</code></td>
+      <td>Rota existe: Pessoas da secretaria</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>/app/secretaria/pessoas/ publicada no app</td>
+      <td>page.tsx presente</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="EDITOR_SITE" data-severity="P0">
+      <td><code>ROT-SITE</code></td>
+      <td>EDITOR_SITE</td>
+      <td><code>/app/site/</code></td>
+      <td>Rota existe: Mídia e conteúdo</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>/app/site/ publicada no app</td>
+      <td>page.tsx presente</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="TESOURARIA" data-severity="P0">
+      <td><code>ROT-TESOURARIA</code></td>
+      <td>TESOURARIA</td>
+      <td><code>/app/tesouraria/</code></td>
+      <td>Rota existe: Caixa</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>/app/tesouraria/ publicada no app</td>
+      <td>page.tsx presente</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="BLOCKED" data-persona="PORTAL" data-severity="P2">
+      <td><code>TELA-A-IGREJA</code></td>
+      <td>PORTAL</td>
+      <td><code>/a-igreja/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (0 controles lidos no fonte próximo)</td>
+      <td>BLOCKED</td>
+      <td>P2</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>A página delega a componentes; nenhum controle foi acionado</td>
+      <td>não executada</td>
+      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+    </tr>
+    <tr data-status="BLOCKED" data-persona="TRANSVERSAL" data-severity="P1">
+      <td><code>TELA-APP</code></td>
+      <td>TRANSVERSAL</td>
+      <td><code>/app/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (1 controles lidos no fonte próximo)</td>
+      <td>BLOCKED</td>
+      <td>P1</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>1 botões, 0 formulários, 0 campos inventariados e não acionados</td>
+      <td>não executada</td>
+      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+    </tr>
+    <tr data-status="BLOCKED" data-persona="PLATFORM_ADMIN" data-severity="P1">
+      <td><code>TELA-APP-ACESSOS</code></td>
+      <td>PLATFORM_ADMIN</td>
+      <td><code>/app/acessos/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (30 controles lidos no fonte próximo)</td>
+      <td>BLOCKED</td>
+      <td>P1</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>20 botões, 4 formulários, 6 campos inventariados e não acionados</td>
+      <td>não executada</td>
+      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+    </tr>
+    <tr data-status="BLOCKED" data-persona="TRANSVERSAL" data-severity="P1">
+      <td><code>TELA-APP-CONEXAO</code></td>
+      <td>TRANSVERSAL</td>
+      <td><code>/app/conexao/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (12 controles lidos no fonte próximo)</td>
+      <td>BLOCKED</td>
+      <td>P1</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>5 botões, 1 formulários, 6 campos inventariados e não acionados</td>
+      <td>não executada</td>
+      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+    </tr>
+    <tr data-status="BLOCKED" data-persona="CONVIDADO" data-severity="P1">
+      <td><code>TELA-APP-CONVIDADO</code></td>
+      <td>CONVIDADO</td>
+      <td><code>/app/convidado/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (6 controles lidos no fonte próximo)</td>
+      <td>BLOCKED</td>
+      <td>P1</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>6 botões, 0 formulários, 0 campos inventariados e não acionados</td>
+      <td>não executada</td>
+      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+    </tr>
+    <tr data-status="BLOCKED" data-persona="EDITOR_SITE" data-severity="P1">
+      <td><code>TELA-APP-EDITORIAL</code></td>
+      <td>EDITOR_SITE</td>
+      <td><code>/app/editorial/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (0 controles lidos no fonte próximo)</td>
+      <td>BLOCKED</td>
+      <td>P1</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>A página delega a componentes; nenhum controle foi acionado</td>
+      <td>não executada</td>
+      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+    </tr>
+    <tr data-status="BLOCKED" data-persona="TRANSVERSAL" data-severity="P1">
+      <td><code>TELA-APP-EVENTOS</code></td>
+      <td>TRANSVERSAL</td>
+      <td><code>/app/eventos/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (0 controles lidos no fonte próximo)</td>
+      <td>BLOCKED</td>
+      <td>P1</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>A página delega a componentes; nenhum controle foi acionado</td>
+      <td>não executada</td>
+      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+    </tr>
+    <tr data-status="BLOCKED" data-persona="TRANSVERSAL" data-severity="P1">
+      <td><code>TELA-APP-EVENTOS-GESTAO</code></td>
+      <td>TRANSVERSAL</td>
+      <td><code>/app/eventos-gestao/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (30 controles lidos no fonte próximo)</td>
+      <td>BLOCKED</td>
+      <td>P1</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>8 botões, 4 formulários, 18 campos inventariados e não acionados</td>
+      <td>não executada</td>
+      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+    </tr>
+    <tr data-status="BLOCKED" data-persona="PLATFORM_ADMIN" data-severity="P1">
+      <td><code>TELA-APP-GESTAO-DO-SISTEMA</code></td>
+      <td>PLATFORM_ADMIN</td>
+      <td><code>/app/gestao-do-sistema/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (4 controles lidos no fonte próximo)</td>
+      <td>BLOCKED</td>
+      <td>P1</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>2 botões, 2 formulários, 0 campos inventariados e não acionados</td>
+      <td>não executada</td>
+      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+    </tr>
+    <tr data-status="BLOCKED" data-persona="TRANSVERSAL" data-severity="P1">
+      <td><code>TELA-APP-MEMBROS</code></td>
+      <td>TRANSVERSAL</td>
+      <td><code>/app/membros/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (55 controles lidos no fonte próximo)</td>
+      <td>BLOCKED</td>
+      <td>P1</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>40 botões, 4 formulários, 11 campos inventariados e não acionados</td>
+      <td>não executada</td>
+      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+    </tr>
+    <tr data-status="BLOCKED" data-persona="TRANSVERSAL" data-severity="P1">
+      <td><code>TELA-APP-MEMBROS-CARTEIRINHA</code></td>
+      <td>TRANSVERSAL</td>
+      <td><code>/app/membros/carteirinha/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (3 controles lidos no fonte próximo)</td>
+      <td>BLOCKED</td>
+      <td>P1</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>0 botões, 1 formulários, 2 campos inventariados e não acionados</td>
+      <td>não executada</td>
+      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+    </tr>
+    <tr data-status="BLOCKED" data-persona="TRANSVERSAL" data-severity="P1">
+      <td><code>TELA-APP-MINHA-CONTA</code></td>
+      <td>TRANSVERSAL</td>
+      <td><code>/app/minha-conta/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (2 controles lidos no fonte próximo)</td>
+      <td>BLOCKED</td>
+      <td>P1</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>0 botões, 2 formulários, 0 campos inventariados e não acionados</td>
+      <td>não executada</td>
+      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+    </tr>
+    <tr data-status="BLOCKED" data-persona="TRANSVERSAL" data-severity="P1">
+      <td><code>TELA-APP-MINHA-CONTA-CARTEIRINHA</code></td>
+      <td>TRANSVERSAL</td>
+      <td><code>/app/minha-conta/carteirinha/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (0 controles lidos no fonte próximo)</td>
+      <td>BLOCKED</td>
+      <td>P1</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>A página delega a componentes; nenhum controle foi acionado</td>
+      <td>não executada</td>
+      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+    </tr>
+    <tr data-status="BLOCKED" data-persona="TRANSVERSAL" data-severity="P1">
+      <td><code>TELA-APP-MINISTERIOS</code></td>
+      <td>TRANSVERSAL</td>
+      <td><code>/app/ministerios/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (0 controles lidos no fonte próximo)</td>
+      <td>BLOCKED</td>
+      <td>P1</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>A página delega a componentes; nenhum controle foi acionado</td>
+      <td>não executada</td>
+      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+    </tr>
+    <tr data-status="BLOCKED" data-persona="PASTOR" data-severity="P1">
+      <td><code>TELA-APP-PASTORAL</code></td>
+      <td>PASTOR</td>
+      <td><code>/app/pastoral/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (3 controles lidos no fonte próximo)</td>
+      <td>BLOCKED</td>
+      <td>P1</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>3 botões, 0 formulários, 0 campos inventariados e não acionados</td>
+      <td>não executada</td>
+      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+    </tr>
+    <tr data-status="BLOCKED" data-persona="PASTOR" data-severity="P1">
+      <td><code>TELA-APP-PASTORAL-ADMISSOES</code></td>
+      <td>PASTOR</td>
+      <td><code>/app/pastoral/admissoes/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (27 controles lidos no fonte próximo)</td>
+      <td>BLOCKED</td>
+      <td>P1</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>20 botões, 3 formulários, 4 campos inventariados e não acionados</td>
+      <td>não executada</td>
+      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+    </tr>
+    <tr data-status="BLOCKED" data-persona="PASTOR" data-severity="P1">
+      <td><code>TELA-APP-PASTORAL-ANIVERSARIANTES</code></td>
+      <td>PASTOR</td>
+      <td><code>/app/pastoral/aniversariantes/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (5 controles lidos no fonte próximo)</td>
+      <td>BLOCKED</td>
+      <td>P1</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>4 botões, 0 formulários, 1 campos inventariados e não acionados</td>
+      <td>não executada</td>
+      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+    </tr>
+    <tr data-status="BLOCKED" data-persona="PASTOR" data-severity="P1">
+      <td><code>TELA-APP-PASTORAL-CONGREGACAO</code></td>
+      <td>PASTOR</td>
+      <td><code>/app/pastoral/congregacao/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (3 controles lidos no fonte próximo)</td>
+      <td>BLOCKED</td>
+      <td>P1</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>0 botões, 2 formulários, 1 campos inventariados e não acionados</td>
+      <td>não executada</td>
+      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+    </tr>
+    <tr data-status="BLOCKED" data-persona="PASTOR" data-severity="P1">
+      <td><code>TELA-APP-PASTORAL-CUIDADO</code></td>
+      <td>PASTOR</td>
+      <td><code>/app/pastoral/cuidado/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (3 controles lidos no fonte próximo)</td>
+      <td>BLOCKED</td>
+      <td>P1</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>3 botões, 0 formulários, 0 campos inventariados e não acionados</td>
+      <td>não executada</td>
+      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+    </tr>
+    <tr data-status="BLOCKED" data-persona="PASTOR" data-severity="P1">
+      <td><code>TELA-APP-PASTORAL-DESPESAS</code></td>
+      <td>PASTOR</td>
+      <td><code>/app/pastoral/despesas/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (11 controles lidos no fonte próximo)</td>
+      <td>BLOCKED</td>
+      <td>P1</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>10 botões, 0 formulários, 1 campos inventariados e não acionados</td>
+      <td>não executada</td>
+      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+    </tr>
+    <tr data-status="BLOCKED" data-persona="PASTOR" data-severity="P1">
+      <td><code>TELA-APP-PASTORAL-MAPA</code></td>
+      <td>PASTOR</td>
+      <td><code>/app/pastoral/mapa/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (3 controles lidos no fonte próximo)</td>
+      <td>BLOCKED</td>
+      <td>P1</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>1 botões, 0 formulários, 2 campos inventariados e não acionados</td>
+      <td>não executada</td>
+      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+    </tr>
+    <tr data-status="BLOCKED" data-persona="PASTOR" data-severity="P1">
+      <td><code>TELA-APP-PASTORAL-ORACOES</code></td>
+      <td>PASTOR</td>
+      <td><code>/app/pastoral/oracoes/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (3 controles lidos no fonte próximo)</td>
+      <td>BLOCKED</td>
+      <td>P1</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>0 botões, 2 formulários, 1 campos inventariados e não acionados</td>
+      <td>não executada</td>
+      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+    </tr>
+    <tr data-status="BLOCKED" data-persona="PASTOR" data-severity="P1">
+      <td><code>TELA-APP-PASTORAL-ORDEM-DE-CULTO</code></td>
+      <td>PASTOR</td>
+      <td><code>/app/pastoral/ordem-de-culto/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (26 controles lidos no fonte próximo)</td>
+      <td>BLOCKED</td>
+      <td>P1</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>15 botões, 1 formulários, 10 campos inventariados e não acionados</td>
+      <td>não executada</td>
+      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+    </tr>
+    <tr data-status="BLOCKED" data-persona="TRANSVERSAL" data-severity="P1">
+      <td><code>TELA-APP-PEDIR-ORACAO</code></td>
+      <td>TRANSVERSAL</td>
+      <td><code>/app/pedir-oracao/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (3 controles lidos no fonte próximo)</td>
+      <td>BLOCKED</td>
+      <td>P1</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>0 botões, 2 formulários, 1 campos inventariados e não acionados</td>
+      <td>não executada</td>
+      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+    </tr>
+    <tr data-status="BLOCKED" data-persona="TRANSVERSAL" data-severity="P1">
+      <td><code>TELA-APP-RELATORIOS</code></td>
+      <td>TRANSVERSAL</td>
+      <td><code>/app/relatorios/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (2 controles lidos no fonte próximo)</td>
+      <td>BLOCKED</td>
+      <td>P1</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>2 botões, 0 formulários, 0 campos inventariados e não acionados</td>
+      <td>não executada</td>
+      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+    </tr>
+    <tr data-status="BLOCKED" data-persona="SECRETARIA" data-severity="P1">
+      <td><code>TELA-APP-SECRETARIA</code></td>
+      <td>SECRETARIA</td>
+      <td><code>/app/secretaria/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (39 controles lidos no fonte próximo)</td>
+      <td>BLOCKED</td>
+      <td>P1</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>29 botões, 3 formulários, 7 campos inventariados e não acionados</td>
+      <td>não executada</td>
+      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+    </tr>
+    <tr data-status="BLOCKED" data-persona="SECRETARIA" data-severity="P1">
+      <td><code>TELA-APP-SECRETARIA-ADMISSOES</code></td>
+      <td>SECRETARIA</td>
+      <td><code>/app/secretaria/admissoes/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (27 controles lidos no fonte próximo)</td>
+      <td>BLOCKED</td>
+      <td>P1</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>20 botões, 3 formulários, 4 campos inventariados e não acionados</td>
+      <td>não executada</td>
+      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+    </tr>
+    <tr data-status="BLOCKED" data-persona="SECRETARIA" data-severity="P1">
+      <td><code>TELA-APP-SECRETARIA-ANIVERSARIANTES</code></td>
+      <td>SECRETARIA</td>
+      <td><code>/app/secretaria/aniversariantes/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (5 controles lidos no fonte próximo)</td>
+      <td>BLOCKED</td>
+      <td>P1</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>4 botões, 0 formulários, 1 campos inventariados e não acionados</td>
+      <td>não executada</td>
+      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+    </tr>
+    <tr data-status="BLOCKED" data-persona="SECRETARIA" data-severity="P1">
+      <td><code>TELA-APP-SECRETARIA-INDICADORES</code></td>
+      <td>SECRETARIA</td>
+      <td><code>/app/secretaria/indicadores/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (11 controles lidos no fonte próximo)</td>
+      <td>BLOCKED</td>
+      <td>P1</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>8 botões, 1 formulários, 2 campos inventariados e não acionados</td>
+      <td>não executada</td>
+      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+    </tr>
+    <tr data-status="BLOCKED" data-persona="SECRETARIA" data-severity="P1">
+      <td><code>TELA-APP-SECRETARIA-PESSOAS</code></td>
+      <td>SECRETARIA</td>
+      <td><code>/app/secretaria/pessoas/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (27 controles lidos no fonte próximo)</td>
+      <td>BLOCKED</td>
+      <td>P1</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>20 botões, 3 formulários, 4 campos inventariados e não acionados</td>
+      <td>não executada</td>
+      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+    </tr>
+    <tr data-status="BLOCKED" data-persona="SECRETARIA" data-severity="P1">
+      <td><code>TELA-APP-SECRETARIA-PESSOAS-MAPA</code></td>
+      <td>SECRETARIA</td>
+      <td><code>/app/secretaria/pessoas/mapa/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (3 controles lidos no fonte próximo)</td>
+      <td>BLOCKED</td>
+      <td>P1</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>1 botões, 0 formulários, 2 campos inventariados e não acionados</td>
+      <td>não executada</td>
+      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+    </tr>
+    <tr data-status="BLOCKED" data-persona="TRANSVERSAL" data-severity="P1">
+      <td><code>TELA-APP-SERVIR-ANIVERSARIANTES</code></td>
+      <td>TRANSVERSAL</td>
+      <td><code>/app/servir/aniversariantes/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (1 controles lidos no fonte próximo)</td>
+      <td>BLOCKED</td>
+      <td>P1</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>1 botões, 0 formulários, 0 campos inventariados e não acionados</td>
+      <td>não executada</td>
+      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+    </tr>
+    <tr data-status="BLOCKED" data-persona="LIDER_ATMOSFERA" data-severity="P1">
+      <td><code>TELA-APP-SERVIR-ATMOSFERA</code></td>
+      <td>LIDER_ATMOSFERA</td>
+      <td><code>/app/servir/atmosfera/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (0 controles lidos no fonte próximo)</td>
+      <td>BLOCKED</td>
+      <td>P1</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>A página delega a componentes; nenhum controle foi acionado</td>
+      <td>não executada</td>
+      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+    </tr>
+    <tr data-status="BLOCKED" data-persona="LIDER_LOUVOR" data-severity="P1">
+      <td><code>TELA-APP-SERVIR-LOUVOR</code></td>
+      <td>LIDER_LOUVOR</td>
+      <td><code>/app/servir/louvor/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (0 controles lidos no fonte próximo)</td>
+      <td>BLOCKED</td>
+      <td>P1</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>A página delega a componentes; nenhum controle foi acionado</td>
+      <td>não executada</td>
+      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+    </tr>
+    <tr data-status="BLOCKED" data-persona="MEMBRO" data-severity="P1">
+      <td><code>TELA-APP-SERVIR-MEU-ESPACO</code></td>
+      <td>MEMBRO</td>
+      <td><code>/app/servir/meu-espaco/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (0 controles lidos no fonte próximo)</td>
+      <td>BLOCKED</td>
+      <td>P1</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>A página delega a componentes; nenhum controle foi acionado</td>
+      <td>não executada</td>
+      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+    </tr>
+    <tr data-status="BLOCKED" data-persona="EDITOR_SITE" data-severity="P1">
+      <td><code>TELA-APP-SITE</code></td>
+      <td>EDITOR_SITE</td>
+      <td><code>/app/site/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (29 controles lidos no fonte próximo)</td>
+      <td>BLOCKED</td>
+      <td>P1</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>16 botões, 1 formulários, 12 campos inventariados e não acionados</td>
+      <td>não executada</td>
+      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+    </tr>
+    <tr data-status="BLOCKED" data-persona="TESOURARIA" data-severity="P1">
+      <td><code>TELA-APP-TESOURARIA</code></td>
+      <td>TESOURARIA</td>
+      <td><code>/app/tesouraria/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (46 controles lidos no fonte próximo)</td>
+      <td>BLOCKED</td>
+      <td>P1</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>25 botões, 4 formulários, 17 campos inventariados e não acionados</td>
+      <td>não executada</td>
+      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+    </tr>
+    <tr data-status="BLOCKED" data-persona="PORTAL" data-severity="P2">
+      <td><code>TELA-ATIVAR-ACESSO</code></td>
+      <td>PORTAL</td>
+      <td><code>/ativar-acesso/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (3 controles lidos no fonte próximo)</td>
+      <td>BLOCKED</td>
+      <td>P2</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>0 botões, 1 formulários, 2 campos inventariados e não acionados</td>
+      <td>não executada</td>
+      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+    </tr>
+    <tr data-status="BLOCKED" data-persona="PORTAL" data-severity="P2">
+      <td><code>TELA-CADASTRO</code></td>
+      <td>PORTAL</td>
+      <td><code>/cadastro/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (5 controles lidos no fonte próximo)</td>
+      <td>BLOCKED</td>
+      <td>P2</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>0 botões, 1 formulários, 4 campos inventariados e não acionados</td>
+      <td>não executada</td>
+      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+    </tr>
+    <tr data-status="BLOCKED" data-persona="PORTAL" data-severity="P2">
+      <td><code>TELA-EVENTOS</code></td>
+      <td>PORTAL</td>
+      <td><code>/eventos/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (0 controles lidos no fonte próximo)</td>
+      <td>BLOCKED</td>
+      <td>P2</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>A página delega a componentes; nenhum controle foi acionado</td>
+      <td>não executada</td>
+      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+    </tr>
+    <tr data-status="BLOCKED" data-persona="PORTAL" data-severity="P2">
+      <td><code>TELA-EVENTOS-INSCRICAO</code></td>
+      <td>PORTAL</td>
+      <td><code>/eventos/inscricao/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (4 controles lidos no fonte próximo)</td>
+      <td>BLOCKED</td>
+      <td>P2</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>0 botões, 1 formulários, 3 campos inventariados e não acionados</td>
+      <td>não executada</td>
+      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+    </tr>
+    <tr data-status="BLOCKED" data-persona="PORTAL" data-severity="P2">
+      <td><code>TELA-LOGIN</code></td>
+      <td>PORTAL</td>
+      <td><code>/login/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (7 controles lidos no fonte próximo)</td>
+      <td>BLOCKED</td>
+      <td>P2</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>2 botões, 2 formulários, 3 campos inventariados e não acionados</td>
+      <td>não executada</td>
+      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+    </tr>
+    <tr data-status="BLOCKED" data-persona="PORTAL" data-severity="P2">
+      <td><code>TELA-RAIZ</code></td>
+      <td>PORTAL</td>
+      <td><code>/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (5 controles lidos no fonte próximo)</td>
+      <td>BLOCKED</td>
+      <td>P2</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>5 botões, 0 formulários, 0 campos inventariados e não acionados</td>
+      <td>não executada</td>
+      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+    </tr>
+    <tr data-status="BLOCKED" data-persona="PORTAL" data-severity="P2">
+      <td><code>TELA-RECUPERAR-SENHA</code></td>
+      <td>PORTAL</td>
+      <td><code>/recuperar-senha/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (3 controles lidos no fonte próximo)</td>
+      <td>BLOCKED</td>
+      <td>P2</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>1 botões, 1 formulários, 1 campos inventariados e não acionados</td>
+      <td>não executada</td>
+      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+    </tr>
+    <tr data-status="BLOCKED" data-persona="PORTAL" data-severity="P2">
+      <td><code>TELA-REDEFINIR-SENHA</code></td>
+      <td>PORTAL</td>
+      <td><code>/redefinir-senha/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (3 controles lidos no fonte próximo)</td>
+      <td>BLOCKED</td>
+      <td>P2</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>0 botões, 1 formulários, 2 campos inventariados e não acionados</td>
+      <td>não executada</td>
+      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+    </tr>
+    <tr data-status="BLOCKED" data-persona="PORTAL" data-severity="P2">
+      <td><code>TELA-VALIDAR-CARTEIRINHA</code></td>
+      <td>PORTAL</td>
+      <td><code>/validar-carteirinha/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (0 controles lidos no fonte próximo)</td>
+      <td>BLOCKED</td>
+      <td>P2</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>A página delega a componentes; nenhum controle foi acionado</td>
+      <td>não executada</td>
+      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+    </tr></tbody>
+    </table>
+  </main>
+  <script>
+    const status = document.querySelector("#status");
+    const persona = document.querySelector("#persona");
+    const query = document.querySelector("#query");
+    const rows = [...document.querySelectorAll("#matriz tbody tr")];
+    function apply() {
+      const text = query.value.trim().toLowerCase();
+      for (const row of rows) {
+        const visible = (!status.value || row.dataset.status === status.value)
+          && (!persona.value || row.dataset.persona === persona.value)
+          && (!text || row.textContent.toLowerCase().includes(text));
+        row.hidden = !visible;
+      }
+    }
+    status.addEventListener("change", apply);
+    persona.addEventListener("change", apply);
+    query.addEventListener("input", apply);
+  </script>
+</body>
+</html>
