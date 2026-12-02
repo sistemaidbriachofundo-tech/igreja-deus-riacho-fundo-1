@@ -69,8 +69,7 @@
 .item { border-radius: 16px; }
 .itemTitle { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
 .itemTitle span { color: #23583f; white-space: nowrap; }
-.item details { background: #f4f8f4; border-radius: 11px; padding: 6px 11px; }
-.item summary { color: #295a41; font-weight: 650; padding-block: 7px; cursor: pointer; }
+.receiptDisclosure { background: #f4f8f4; border-radius: 11px; padding: 2px 11px; color: #295a41; }
 
 /* Comprovantes privados: visualizar no modal ou baixar por ação explícita. */
 .receiptRow{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;min-width:0;width:100%;border:1px solid #e0e3e7;background:#fff;border-radius:11px;padding:11px}

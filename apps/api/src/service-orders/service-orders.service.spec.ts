@@ -152,6 +152,42 @@ describe("ServiceOrdersService", () => {
     await expect(api.publish(pastor, created.id)).rejects.toMatchObject({ response: { code: "SERVICE_ORDER_STATE" } });
   });
 
+  it("recusa secretaria, tesouraria, membro e líder na consulta e na gravação", async () => {
+    const { api, orders } = service();
+    const created = await api.create(pastor, morning);
+    const before = orders.length;
+    for (const roleCode of ["SECRETARIA", "TESOURARIA", "MEMBRO", "LIDER_MINISTERIO"]) {
+      const actor: AuthUser = {
+        ...pastor,
+        userId: "u-" + roleCode,
+        grants: [{ roleCode, organizationId: "org1", churchId: "church-rf1" }],
+      };
+      await expect(api.list(actor)).rejects.toBeInstanceOf(ForbiddenException);
+      await expect(api.getById(actor, created.id)).rejects.toBeInstanceOf(ForbiddenException);
+      await expect(api.create(actor, { ...morning, serviceAt: "2027-02-07T10:00:00-03:00", title: "Culto indevido" }))
+        .rejects.toBeInstanceOf(ForbiddenException);
+      await expect(api.approve(actor, created.id)).rejects.toBeInstanceOf(ForbiddenException);
+      await expect(api.publish(actor, created.id)).rejects.toBeInstanceOf(ForbiddenException);
+      await expect(api.update(actor, created.id, morning)).rejects.toBeInstanceOf(ForbiddenException);
+    }
+    expect(orders).toHaveLength(before);
+    expect(orders.map(order => order.title)).not.toContain("Culto indevido");
+  });
+
+  it("grava microfone, equipamento e orientação da etapa e devolve os mesmos campos", async () => {
+    const { api } = service();
+    const created = await api.create(pastor, {
+      ...morning,
+      items: [{
+        title: "Louvor", minutes: 12, responsible: "Equipe fictícia",
+        microphone: "Sem fio 2", equipment: "Retorno de palco", notes: "Ensaio às 9h",
+      }],
+    });
+    expect(created.items[0]).toMatchObject({
+      microphone: "Sem fio 2", equipment: "Retorno de palco", notes: "Ensaio às 9h", responsible: "Equipe fictícia",
+    });
+  });
+
   it("permite consulta do administrador e recusa edição fora do pastor da congregação", async () => {
     const { api } = service();
     const created = await api.create(pastor, morning);

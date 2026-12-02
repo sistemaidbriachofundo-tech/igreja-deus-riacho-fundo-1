@@ -14,6 +14,7 @@
 .step legend { padding-inline: 6px; font-weight: 700; }
 .step .actions { margin-top: 8px; }
 .card { display: grid; gap: 12px; padding: 16px; min-width: 0; }
+.card[data-target="true"] { outline: 2px solid #171717; outline-offset: 3px; }
 .cardHeader { display: flex; gap: 12px; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; }
 .cardHeader h2, .notes, .items li { overflow-wrap: anywhere; }
 .cardHeader time, .items li span { color: var(--app-muted); }

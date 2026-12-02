@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { apiGet, apiPatch, apiPost, ApiRequestError } from "../../lib/api";
+import { Disclosure } from "../ui/Disclosure";
 import { AppNavLink } from "../AppShell";
 import s from "./service-order-planner.module.css";
 
@@ -45,8 +46,8 @@ function timelineStart(serviceAt: string, items: Moment[]) {
 }
 function displayTime(epoch:number){return new Intl.DateTimeFormat("pt-BR",{timeZone:"America/Sao_Paulo",hour:"2-digit",minute:"2-digit"}).format(new Date(epoch));}
 
-export function ServiceOrderPlannerPanel({ token, canEdit, view, orders, onGenerated }:{
-  token:string;canEdit:boolean;view:View;orders:Order[];onGenerated:()=>void;
+export function ServiceOrderPlannerPanel({ token, canEdit, view, orders, onGenerated, preferredLiveId = null }:{
+  token:string;canEdit:boolean;view:View;orders:Order[];onGenerated:()=>void;preferredLiveId?:string|null;
 }) {
   const [period,setPeriod]=useState(currentMonth);
   const [rules,setRules]=useState<Rules|null>(null);
@@ -93,6 +94,9 @@ export function ServiceOrderPlannerPanel({ token, canEdit, view, orders, onGener
     return()=>clearInterval(id);
   },[view]);
   const published=useMemo(()=>orders.filter(o=>o.status==="PUBLISHED").sort((a,b)=>a.serviceAt.localeCompare(b.serviceAt)),[orders]);
+  useEffect(()=>{
+    if(preferredLiveId && published.some(order=>order.id===preferredLiveId)) setLiveId(preferredLiveId);
+  },[preferredLiveId, published]);
   const viewing=published.find(x=>x.id===liveId)??published[0]??null;
   const [year,month]=period.split("-").map(Number);
 
@@ -168,10 +172,10 @@ export function ServiceOrderPlannerPanel({ token, canEdit, view, orders, onGener
           {plan.rows.map((row,i)=><article className={s.scheduleRow} key={row.serviceAt}>
             <div className={s.dateBlock}><strong>{new Intl.DateTimeFormat("pt-BR",{timeZone:"America/Sao_Paulo",day:"2-digit"}).format(new Date(row.serviceAt))}</strong><span>{new Intl.DateTimeFormat("pt-BR",{timeZone:"America/Sao_Paulo",weekday:"short"}).format(new Date(row.serviceAt))}</span></div>
             <div className={s.scheduleText}><strong>{row.title}</strong><span>{local.format(new Date(row.serviceAt))} · {row.skipped?"Exceção registrada":row.alreadyExists?"OC já cadastrada":"Nova OC proposta"}</span>
-              <details><summary>Ver roteiro e responsáveis</summary>
+              <Disclosure label="Ver roteiro e responsáveis">
                 <ol>{row.items.map((item,k)=><li key={k}>{item.title} <span>· {item.responsible??"A definir"} · {item.minutes} min</span></li>)}</ol>
                 {row.warnings.length>0&&<ul className={s.warnings}>{row.warnings.map((w,k)=><li key={k}>{w}</li>)}</ul>}
-              </details>
+              </Disclosure>
             </div>
             <div className={s.rowRight}><time>{displayTime(Date.parse(row.serviceAt))}</time>
               <span data-state={row.alreadyExists?"existing":row.warnings.length?"warn":"ready"}>{row.alreadyExists?"Existente":row.warnings.length?"Revisar":"Pronto"}</span>
