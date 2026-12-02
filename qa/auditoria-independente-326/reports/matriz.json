@@ -1,0 +1,4346 @@
+{
+  "geradoEm": "2026-12-02T15:50:50.821Z",
+  "issue": 326,
+  "sha": "4fac7266a1d987a7d812050dc52b5898b56726cb",
+  "ambiente": "fonte do SHA provisório DEV; E2E publicado não executado",
+  "produtoDiferenteDoSha": "",
+  "e2ePublicado": false,
+  "credenciaisUsadas": false,
+  "servicosReaisChamados": false,
+  "resumo": {
+    "contagens": {
+      "PASS": 56,
+      "FAIL": 4,
+      "BLOCKED": 65,
+      "NOT_RUN": 0
+    },
+    "total": 125,
+    "executados": 60,
+    "cobertura": 0.48,
+    "aprovacaoDosExecutados": 0.9333333333333333,
+    "aceite": false,
+    "motivoAceite": "Aceite não declarado: há jornada obrigatória P0/P1 sem PASS e o E2E publicado não foi executado.",
+    "p0Abertos": [
+      "ATM-SKELETON-RUNTIME",
+      "E2E-ADMIN-MFA",
+      "E2E-ATMOSFERA-JAN2027",
+      "E2E-CONVIDADO-APP",
+      "E2E-EDITOR-RASCUNHO",
+      "E2E-LOUVOR-CICLO",
+      "E2E-MEMBRO-ESCALA",
+      "E2E-PASTOR-ADMISSAO",
+      "E2E-PUBLICADOR-PORTAL",
+      "E2E-SECRETARIA-PESSOAS",
+      "E2E-TESOURARIA-OFX"
+    ],
+    "p1Abertos": [
+      "E2E-CONVIDADO-PAGAMENTO",
+      "E2E-LIDER-MODULO",
+      "E2E-NOTIFICACOES",
+      "E2E-QR",
+      "E2E-RESP-1440",
+      "E2E-RESP-320",
+      "E2E-RESP-390",
+      "IND-PENDENTES-ESCOPO",
+      "NAV-LIDER-ANTES-DA-LISTA",
+      "NAV-SEM-PAPEL",
+      "NOTIF-DESTINATARIO",
+      "TELA-APP",
+      "TELA-APP-ACESSOS",
+      "TELA-APP-CONEXAO",
+      "TELA-APP-CONVIDADO",
+      "TELA-APP-EDITORIAL",
+      "TELA-APP-EVENTOS",
+      "TELA-APP-EVENTOS-GESTAO",
+      "TELA-APP-GESTAO-DO-SISTEMA",
+      "TELA-APP-MEMBROS",
+      "TELA-APP-MEMBROS-CARTEIRINHA",
+      "TELA-APP-MINHA-CONTA",
+      "TELA-APP-MINHA-CONTA-CARTEIRINHA",
+      "TELA-APP-MINISTERIOS",
+      "TELA-APP-PASTORAL",
+      "TELA-APP-PASTORAL-ADMISSOES",
+      "TELA-APP-PASTORAL-ANIVERSARIANTES",
+      "TELA-APP-PASTORAL-CONGREGACAO",
+      "TELA-APP-PASTORAL-CUIDADO",
+      "TELA-APP-PASTORAL-DESPESAS",
+      "TELA-APP-PASTORAL-MAPA",
+      "TELA-APP-PASTORAL-ORACOES",
+      "TELA-APP-PASTORAL-ORDEM-DE-CULTO",
+      "TELA-APP-PEDIR-ORACAO",
+      "TELA-APP-RELATORIOS",
+      "TELA-APP-SECRETARIA",
+      "TELA-APP-SECRETARIA-ADMISSOES",
+      "TELA-APP-SECRETARIA-ANIVERSARIANTES",
+      "TELA-APP-SECRETARIA-INDICADORES",
+      "TELA-APP-SECRETARIA-PESSOAS",
+      "TELA-APP-SECRETARIA-PESSOAS-MAPA",
+      "TELA-APP-SERVIR-ANIVERSARIANTES",
+      "TELA-APP-SERVIR-ATMOSFERA",
+      "TELA-APP-SERVIR-LOUVOR",
+      "TELA-APP-SERVIR-MEU-ESPACO",
+      "TELA-APP-SITE",
+      "TELA-APP-TESOURARIA"
+    ],
+    "sha": "4fac7266a1d987a7d812050dc52b5898b56726cb",
+    "ambiente": "fonte do SHA provisório DEV; E2E publicado não executado",
+    "e2ePublicado": false
+  },
+  "fixtures": {
+    "safeEmails": true,
+    "noSecret": true,
+    "ofxSafe": true,
+    "pessoas": 11
+  },
+  "inventario": {
+    "rotas": [
+      {
+        "rota": "/",
+        "arquivo": "apps/web/src/app/page.tsx",
+        "delega": [
+          "apps/web/src/components/PublicPortal.tsx",
+          "apps/web/src/components/PortalCinematicHero.tsx",
+          "apps/web/src/components/PortalBroadcast.tsx",
+          "apps/web/src/components/PublicLiveSections.tsx",
+          "apps/web/src/components/PortalVideoShowcase.tsx"
+        ],
+        "formularios": 0,
+        "campos": 0,
+        "botoes": [
+          {
+            "rotulo": "setPlayingId(video.id)}>",
+            "arquivo": "apps/web/src/components/PortalBroadcast.tsx"
+          },
+          {
+            "rotulo": "Eventos anteriores",
+            "arquivo": "apps/web/src/components/PublicLiveSections.tsx"
+          },
+          {
+            "rotulo": "Próximos eventos da lista",
+            "arquivo": "apps/web/src/components/PublicLiveSections.tsx"
+          },
+          {
+            "rotulo": "setPlayingId(featured.id)} aria-label= >",
+            "arquivo": "apps/web/src/components/PortalVideoShowcase.tsx"
+          },
+          {
+            "rotulo": "setPlayingId(video.id)} > }",
+            "arquivo": "apps/web/src/components/PortalVideoShowcase.tsx"
+          }
+        ]
+      },
+      {
+        "rota": "/a-igreja/",
+        "arquivo": "apps/web/src/app/a-igreja/page.tsx",
+        "delega": [
+          "apps/web/src/components/PublicSectionRedirect.tsx"
+        ],
+        "formularios": 0,
+        "campos": 0,
+        "botoes": []
+      },
+      {
+        "rota": "/app/",
+        "arquivo": "apps/web/src/app/app/page.tsx",
+        "delega": [
+          "apps/web/src/components/ChurchDashboard.tsx",
+          "apps/web/src/components/PersonaHome.tsx"
+        ],
+        "formularios": 0,
+        "campos": 0,
+        "botoes": [
+          {
+            "rotulo": "setReload(value => value + 1)} disabled= > Atualizar",
+            "arquivo": "apps/web/src/components/PersonaHome.tsx"
+          }
+        ]
+      },
+      {
+        "rota": "/app/acessos/",
+        "arquivo": "apps/web/src/app/app/acessos/page.tsx",
+        "delega": [
+          "apps/web/src/components/AccessDirectory.tsx"
+        ],
+        "formularios": 4,
+        "campos": 6,
+        "botoes": [
+          {
+            "rotulo": "setAttempt(count => count + 1)}>Recarregar ministérios",
+            "arquivo": "apps/web/src/components/AccessDirectory.tsx"
+          },
+          {
+            "rotulo": "setPreviewUrl(\"\")}>Ocultar",
+            "arquivo": "apps/web/src/components/AccessDirectory.tsx"
+          },
+          {
+            "rotulo": "}>",
+            "arquivo": "apps/web/src/components/AccessDirectory.tsx"
+          },
+          {
+            "rotulo": "void prepareQaTesters()}>",
+            "arquivo": "apps/web/src/components/AccessDirectory.tsx"
+          },
+          {
+            "rotulo": "Buscar",
+            "arquivo": "apps/web/src/components/AccessDirectory.tsx"
+          },
+          {
+            "rotulo": "setRevision(value => value + 1)}>Tentar novamente",
+            "arquivo": "apps/web/src/components/AccessDirectory.tsx"
+          },
+          {
+            "rotulo": "}>",
+            "arquivo": "apps/web/src/components/AccessDirectory.tsx"
+          },
+          {
+            "rotulo": "void sendLink(account, false)}>",
+            "arquivo": "apps/web/src/components/AccessDirectory.tsx"
+          },
+          {
+            "rotulo": "void sendLink(account, true)}>",
+            "arquivo": "apps/web/src/components/AccessDirectory.tsx"
+          },
+          {
+            "rotulo": "void grantAdministrator(account)}> Conceder administração",
+            "arquivo": "apps/web/src/components/AccessDirectory.tsx"
+          },
+          {
+            "rotulo": "setPage(value => value - 1)}>Anterior",
+            "arquivo": "apps/web/src/components/AccessDirectory.tsx"
+          },
+          {
+            "rotulo": "setPage(value => value + 1)}>Próxima",
+            "arquivo": "apps/web/src/components/AccessDirectory.tsx"
+          },
+          {
+            "rotulo": "edit(profile)}>Editar",
+            "arquivo": "apps/web/src/components/AccessDirectory.tsx"
+          },
+          {
+            "rotulo": "void save(profile)}>Remover",
+            "arquivo": "apps/web/src/components/AccessDirectory.tsx"
+          },
+          {
+            "rotulo": "Salvar perfil",
+            "arquivo": "apps/web/src/components/AccessDirectory.tsx"
+          },
+          {
+            "rotulo": "}>Cancelar",
+            "arquivo": "apps/web/src/components/AccessDirectory.tsx"
+          },
+          {
+            "rotulo": "}>Adicionar perfil",
+            "arquivo": "apps/web/src/components/AccessDirectory.tsx"
+          },
+          {
+            "rotulo": "Buscar pessoa",
+            "arquivo": "apps/web/src/components/AccessDirectory.tsx"
+          },
+          {
+            "rotulo": "}>",
+            "arquivo": "apps/web/src/components/AccessDirectory.tsx"
+          },
+          {
+            "rotulo": "setPerson(null)}>Trocar pessoa",
+            "arquivo": "apps/web/src/components/AccessDirectory.tsx"
+          }
+        ]
+      },
+      {
+        "rota": "/app/conexao/",
+        "arquivo": "apps/web/src/app/app/conexao/page.tsx",
+        "delega": [
+          "apps/web/src/components/ConnectionDesk.tsx"
+        ],
+        "formularios": 1,
+        "campos": 6,
+        "botoes": [
+          {
+            "rotulo": "setSelectedStageId(stage.id)}>",
+            "arquivo": "apps/web/src/components/ConnectionDesk.tsx"
+          },
+          {
+            "rotulo": "void createConnection()}>Criar Trilha da Conexão",
+            "arquivo": "apps/web/src/components/ConnectionDesk.tsx"
+          },
+          {
+            "rotulo": "editGroup(\"new\")}> Novo grupo",
+            "arquivo": "apps/web/src/components/ConnectionDesk.tsx"
+          },
+          {
+            "rotulo": "}>Cancelar",
+            "arquivo": "apps/web/src/components/ConnectionDesk.tsx"
+          },
+          {
+            "rotulo": "editGroup(group)}>Editar grupo",
+            "arquivo": "apps/web/src/components/ConnectionDesk.tsx"
+          }
+        ]
+      },
+      {
+        "rota": "/app/convidado/",
+        "arquivo": "apps/web/src/app/app/convidado/page.tsx",
+        "delega": [
+          "apps/web/src/components/GroupRequests.tsx",
+          "apps/web/src/components/serving/ConnectionJourney.tsx",
+          "apps/web/src/components/ui/PageHeader.tsx"
+        ],
+        "formularios": 0,
+        "campos": 0,
+        "botoes": [
+          {
+            "rotulo": "setRevision(value => value + 1)}>Atualizar",
+            "arquivo": "apps/web/src/components/GroupRequests.tsx"
+          },
+          {
+            "rotulo": "void decide(item, true)}>Aceitar",
+            "arquivo": "apps/web/src/components/GroupRequests.tsx"
+          },
+          {
+            "rotulo": "void decide(item, false)}>Recusar",
+            "arquivo": "apps/web/src/components/GroupRequests.tsx"
+          },
+          {
+            "rotulo": "void request(group)}>Pedir para participar",
+            "arquivo": "apps/web/src/components/GroupRequests.tsx"
+          },
+          {
+            "rotulo": "setAttempt(value => value + 1)}>Tentar novamente",
+            "arquivo": "apps/web/src/components/serving/ConnectionJourney.tsx"
+          },
+          {
+            "rotulo": "void enroll()} disabled= >",
+            "arquivo": "apps/web/src/components/serving/ConnectionJourney.tsx"
+          }
+        ]
+      },
+      {
+        "rota": "/app/editorial/",
+        "arquivo": "apps/web/src/app/app/editorial/page.tsx",
+        "delega": [
+          "apps/web/src/app/app/site/page.tsx"
+        ],
+        "formularios": 0,
+        "campos": 0,
+        "botoes": []
+      },
+      {
+        "rota": "/app/eventos-gestao/",
+        "arquivo": "apps/web/src/app/app/eventos-gestao/page.tsx",
+        "delega": [
+          "apps/web/src/components/events-management/EventManagementJourney.tsx"
+        ],
+        "formularios": 4,
+        "campos": 18,
+        "botoes": [
+          {
+            "rotulo": "Salvar rascunho",
+            "arquivo": "apps/web/src/components/events-management/EventManagementJourney.tsx"
+          },
+          {
+            "rotulo": "Voltar à agenda",
+            "arquivo": "apps/web/src/components/events-management/EventManagementJourney.tsx"
+          },
+          {
+            "rotulo": "Salvar alterações",
+            "arquivo": "apps/web/src/components/events-management/EventManagementJourney.tsx"
+          },
+          {
+            "rotulo": "Inscrever rótulo TESTE",
+            "arquivo": "apps/web/src/components/events-management/EventManagementJourney.tsx"
+          },
+          {
+            "rotulo": "props.onPresence(row)}>Registrar presença",
+            "arquivo": "apps/web/src/components/events-management/EventManagementJourney.tsx"
+          },
+          {
+            "rotulo": "Atualizar contagens",
+            "arquivo": "apps/web/src/components/events-management/EventManagementJourney.tsx"
+          },
+          {
+            "rotulo": "props.onDownload(\"csv\")}>Exportar CSV",
+            "arquivo": "apps/web/src/components/events-management/EventManagementJourney.tsx"
+          },
+          {
+            "rotulo": "props.onDownload(\"pdf\")}>Exportar PDF",
+            "arquivo": "apps/web/src/components/events-management/EventManagementJourney.tsx"
+          }
+        ]
+      },
+      {
+        "rota": "/app/eventos/",
+        "arquivo": "apps/web/src/app/app/eventos/page.tsx",
+        "delega": [
+          "apps/web/src/components/events-management/MemberEvents.tsx"
+        ],
+        "formularios": 0,
+        "campos": 0,
+        "botoes": []
+      },
+      {
+        "rota": "/app/gestao-do-sistema/",
+        "arquivo": "apps/web/src/app/app/gestao-do-sistema/page.tsx",
+        "delega": [
+          "apps/web/src/components/SystemRulesDesk.tsx"
+        ],
+        "formularios": 2,
+        "campos": 0,
+        "botoes": [
+          {
+            "rotulo": "}>",
+            "arquivo": "apps/web/src/components/SystemRulesDesk.tsx"
+          },
+          {
+            "rotulo": "setSelected(item)} aria-label= >",
+            "arquivo": "apps/web/src/components/SystemRulesDesk.tsx"
+          }
+        ]
+      },
+      {
+        "rota": "/app/membros/",
+        "arquivo": "apps/web/src/app/app/membros/page.tsx",
+        "delega": [
+          "apps/web/src/components/HmlPhaseOne.tsx",
+          "apps/web/src/components/MemberDirectory.tsx"
+        ],
+        "formularios": 4,
+        "campos": 11,
+        "botoes": [
+          {
+            "rotulo": "onChange(page - 1)}>Anterior",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "= total} onClick= >Próxima",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "onToggle(membership)}>",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "startSecretaryAction(secretarySection === \"admissoes\" ? \"existing\" : \"new\")}>",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "} disabled= >",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "}>",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "}>Limpar filtros",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "}>",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "setFichaId(person.id)} aria-label= >Ver ficha",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "}>Abrir ficha selecionada",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "}> Em andamento",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "}> Todos",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "setConfigureDocuments(true)}>Documentos por modalidade",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "}>Revisar protocolo",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "}>Abrir ficha selecionada",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "setFichaId(reviewedAdmission.personId)}>Abrir ficha da pessoa",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "}>Voltar à revisão",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "setPastoralDecision(\"REJECT\")}>Recusar admissão",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "setPastoralDecision(\"APPROVE\")}>Aprovar admissão",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "Cancelar",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "downloadCsv(filtered)}> Exportar CSV",
+            "arquivo": "apps/web/src/components/MemberDirectory.tsx"
+          },
+          {
+            "rotulo": "}> Nova pessoa",
+            "arquivo": "apps/web/src/components/MemberDirectory.tsx"
+          },
+          {
+            "rotulo": "setNotice(\"\")} aria-label=\"Fechar aviso\">",
+            "arquivo": "apps/web/src/components/MemberDirectory.tsx"
+          },
+          {
+            "rotulo": "Restaurar base de avaliação",
+            "arquivo": "apps/web/src/components/MemberDirectory.tsx"
+          },
+          {
+            "rotulo": "Visualização em lista",
+            "arquivo": "apps/web/src/components/MemberDirectory.tsx"
+          },
+          {
+            "rotulo": "Visualização em galeria",
+            "arquivo": "apps/web/src/components/MemberDirectory.tsx"
+          },
+          {
+            "rotulo": "setResetPending(false)}>Cancelar",
+            "arquivo": "apps/web/src/components/MemberDirectory.tsx"
+          },
+          {
+            "rotulo": "Restaurar dados fictícios",
+            "arquivo": "apps/web/src/components/MemberDirectory.tsx"
+          },
+          {
+            "rotulo": "}>",
+            "arquivo": "apps/web/src/components/MemberDirectory.tsx"
+          },
+          {
+            "rotulo": "open(p)} aria-label= > ·",
+            "arquivo": "apps/web/src/components/MemberDirectory.tsx"
+          },
+          {
+            "rotulo": "}>Limpar filtros",
+            "arquivo": "apps/web/src/components/MemberDirectory.tsx"
+          },
+          {
+            "rotulo": "open(p)}>",
+            "arquivo": "apps/web/src/components/MemberDirectory.tsx"
+          },
+          {
+            "rotulo": "setPage(p=>Math.max(1,p-1))}>Anterior",
+            "arquivo": "apps/web/src/components/MemberDirectory.tsx"
+          },
+          {
+            "rotulo": "=pages} onClick= >Próxima",
+            "arquivo": "apps/web/src/components/MemberDirectory.tsx"
+          },
+          {
+            "rotulo": "} aria-label=\"Fechar prontuário\">",
+            "arquivo": "apps/web/src/components/MemberDirectory.tsx"
+          },
+          {
+            "rotulo": "Salvar observações",
+            "arquivo": "apps/web/src/components/MemberDirectory.tsx"
+          },
+          {
+            "rotulo": "Iniciar protocolo de avaliação",
+            "arquivo": "apps/web/src/components/MemberDirectory.tsx"
+          },
+          {
+            "rotulo": "Fechar prontuário",
+            "arquivo": "apps/web/src/components/MemberDirectory.tsx"
+          },
+          {
+            "rotulo": "setFormOpen(false)}>Cancelar",
+            "arquivo": "apps/web/src/components/MemberDirectory.tsx"
+          },
+          {
+            "rotulo": "Salvar cadastro",
+            "arquivo": "apps/web/src/components/MemberDirectory.tsx"
+          }
+        ]
+      },
+      {
+        "rota": "/app/membros/carteirinha/",
+        "arquivo": "apps/web/src/app/app/membros/carteirinha/page.tsx",
+        "delega": [
+          "apps/web/src/components/ChurchCredentials.tsx"
+        ],
+        "formularios": 1,
+        "campos": 2,
+        "botoes": []
+      },
+      {
+        "rota": "/app/minha-conta/",
+        "arquivo": "apps/web/src/app/app/minha-conta/page.tsx",
+        "delega": [
+          "apps/web/src/components/account/MyAccountPage.tsx"
+        ],
+        "formularios": 2,
+        "campos": 0,
+        "botoes": []
+      },
+      {
+        "rota": "/app/minha-conta/carteirinha/",
+        "arquivo": "apps/web/src/app/app/minha-conta/carteirinha/page.tsx",
+        "delega": [
+          "apps/web/src/components/account/MyOwnCredentialPage.tsx"
+        ],
+        "formularios": 0,
+        "campos": 0,
+        "botoes": []
+      },
+      {
+        "rota": "/app/ministerios/",
+        "arquivo": "apps/web/src/app/app/ministerios/page.tsx",
+        "delega": [
+          "apps/web/src/components/MinistryDeskPage.tsx"
+        ],
+        "formularios": 0,
+        "campos": 0,
+        "botoes": []
+      },
+      {
+        "rota": "/app/pastoral/",
+        "arquivo": "apps/web/src/app/app/pastoral/page.tsx",
+        "delega": [
+          "apps/web/src/components/PastoralDesk.tsx"
+        ],
+        "formularios": 0,
+        "campos": 0,
+        "botoes": [
+          {
+            "rotulo": "setRevision(value => value + 1)}>Atualizar",
+            "arquivo": "apps/web/src/components/PastoralDesk.tsx"
+          },
+          {
+            "rotulo": "setRevision(value => value + 1)}>Atualizar",
+            "arquivo": "apps/web/src/components/PastoralDesk.tsx"
+          },
+          {
+            "rotulo": "Atualizar",
+            "arquivo": "apps/web/src/components/PastoralDesk.tsx"
+          }
+        ]
+      },
+      {
+        "rota": "/app/pastoral/admissoes/",
+        "arquivo": "apps/web/src/app/app/pastoral/admissoes/page.tsx",
+        "delega": [
+          "apps/web/src/components/HmlPhaseOne.tsx"
+        ],
+        "formularios": 3,
+        "campos": 4,
+        "botoes": [
+          {
+            "rotulo": "onChange(page - 1)}>Anterior",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "= total} onClick= >Próxima",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "onToggle(membership)}>",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "startSecretaryAction(secretarySection === \"admissoes\" ? \"existing\" : \"new\")}>",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "} disabled= >",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "}>",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "}>Limpar filtros",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "}>",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "setFichaId(person.id)} aria-label= >Ver ficha",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "}>Abrir ficha selecionada",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "}> Em andamento",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "}> Todos",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "setConfigureDocuments(true)}>Documentos por modalidade",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "}>Revisar protocolo",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "}>Abrir ficha selecionada",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "setFichaId(reviewedAdmission.personId)}>Abrir ficha da pessoa",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "}>Voltar à revisão",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "setPastoralDecision(\"REJECT\")}>Recusar admissão",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "setPastoralDecision(\"APPROVE\")}>Aprovar admissão",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "Cancelar",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          }
+        ]
+      },
+      {
+        "rota": "/app/pastoral/aniversariantes/",
+        "arquivo": "apps/web/src/app/app/pastoral/aniversariantes/page.tsx",
+        "delega": [
+          "apps/web/src/components/secretaria/BirthdaysDesk.tsx"
+        ],
+        "formularios": 0,
+        "campos": 1,
+        "botoes": [
+          {
+            "rotulo": "}>",
+            "arquivo": "apps/web/src/components/secretaria/BirthdaysDesk.tsx"
+          },
+          {
+            "rotulo": "setAttempt(attempt + 1)}>Tentar novamente",
+            "arquivo": "apps/web/src/components/secretaria/BirthdaysDesk.tsx"
+          },
+          {
+            "rotulo": "); window.history.pushState( , \"\"); setDossierId(person.id); }}> Abrir ficha de",
+            "arquivo": "apps/web/src/components/secretaria/BirthdaysDesk.tsx"
+          },
+          {
+            "rotulo": "setGreeting( )}>",
+            "arquivo": "apps/web/src/components/secretaria/BirthdaysDesk.tsx"
+          }
+        ]
+      },
+      {
+        "rota": "/app/pastoral/congregacao/",
+        "arquivo": "apps/web/src/app/app/pastoral/congregacao/page.tsx",
+        "delega": [
+          "apps/web/src/components/PastoralCommunity.tsx"
+        ],
+        "formularios": 2,
+        "campos": 1,
+        "botoes": []
+      },
+      {
+        "rota": "/app/pastoral/cuidado/",
+        "arquivo": "apps/web/src/app/app/pastoral/cuidado/page.tsx",
+        "delega": [
+          "apps/web/src/components/PastoralDesk.tsx"
+        ],
+        "formularios": 0,
+        "campos": 0,
+        "botoes": [
+          {
+            "rotulo": "setRevision(value => value + 1)}>Atualizar",
+            "arquivo": "apps/web/src/components/PastoralDesk.tsx"
+          },
+          {
+            "rotulo": "setRevision(value => value + 1)}>Atualizar",
+            "arquivo": "apps/web/src/components/PastoralDesk.tsx"
+          },
+          {
+            "rotulo": "Atualizar",
+            "arquivo": "apps/web/src/components/PastoralDesk.tsx"
+          }
+        ]
+      },
+      {
+        "rota": "/app/pastoral/despesas/",
+        "arquivo": "apps/web/src/app/app/pastoral/despesas/page.tsx",
+        "delega": [
+          "apps/web/src/components/ExpenseApprovals.tsx"
+        ],
+        "formularios": 0,
+        "campos": 1,
+        "botoes": [
+          {
+            "rotulo": "void listReceipts(entry)}>Tentar novamente",
+            "arquivo": "apps/web/src/components/ExpenseApprovals.tsx"
+          },
+          {
+            "rotulo": "void previewReceipt(entry, file)}>",
+            "arquivo": "apps/web/src/components/ExpenseApprovals.tsx"
+          },
+          {
+            "rotulo": "void downloadReceipt(entry, file)}> Baixar",
+            "arquivo": "apps/web/src/components/ExpenseApprovals.tsx"
+          },
+          {
+            "rotulo": "setPreview(null)}>Fechar visualização",
+            "arquivo": "apps/web/src/components/ExpenseApprovals.tsx"
+          },
+          {
+            "rotulo": "changeView(false)}>Pendentes",
+            "arquivo": "apps/web/src/components/ExpenseApprovals.tsx"
+          },
+          {
+            "rotulo": "changeView(true)}>Histórico",
+            "arquivo": "apps/web/src/components/ExpenseApprovals.tsx"
+          },
+          {
+            "rotulo": "void load()} disabled= > Atualizar",
+            "arquivo": "apps/web/src/components/ExpenseApprovals.tsx"
+          },
+          {
+            "rotulo": "changeView(true)}>Consultar histórico",
+            "arquivo": "apps/web/src/components/ExpenseApprovals.tsx"
+          },
+          {
+            "rotulo": "void decide(row, true)} disabled= >Devolver despesa",
+            "arquivo": "apps/web/src/components/ExpenseApprovals.tsx"
+          },
+          {
+            "rotulo": "void decide(row)} disabled= >",
+            "arquivo": "apps/web/src/components/ExpenseApprovals.tsx"
+          }
+        ]
+      },
+      {
+        "rota": "/app/pastoral/mapa/",
+        "arquivo": "apps/web/src/app/app/pastoral/mapa/page.tsx",
+        "delega": [
+          "apps/web/src/components/secretaria/MembershipMap.tsx"
+        ],
+        "formularios": 0,
+        "campos": 2,
+        "botoes": [
+          {
+            "rotulo": "); setAttempt(value => value + 1); }}>Tentar novamente",
+            "arquivo": "apps/web/src/components/secretaria/MembershipMap.tsx"
+          }
+        ]
+      },
+      {
+        "rota": "/app/pastoral/oracoes/",
+        "arquivo": "apps/web/src/app/app/pastoral/oracoes/page.tsx",
+        "delega": [
+          "apps/web/src/components/PastoralCommunity.tsx"
+        ],
+        "formularios": 2,
+        "campos": 1,
+        "botoes": []
+      },
+      {
+        "rota": "/app/pastoral/ordem-de-culto/",
+        "arquivo": "apps/web/src/app/app/pastoral/ordem-de-culto/page.tsx",
+        "delega": [
+          "apps/web/src/components/pastoral/ServiceOrderDesk.tsx"
+        ],
+        "formularios": 1,
+        "campos": 10,
+        "botoes": [
+          {
+            "rotulo": "move(index, -1)}>Subir",
+            "arquivo": "apps/web/src/components/pastoral/ServiceOrderDesk.tsx"
+          },
+          {
+            "rotulo": "move(index, 1)}>Descer",
+            "arquivo": "apps/web/src/components/pastoral/ServiceOrderDesk.tsx"
+          },
+          {
+            "rotulo": "setItems(current => current.filter(row => row.key !== item.key))}>Remover",
+            "arquivo": "apps/web/src/components/pastoral/ServiceOrderDesk.tsx"
+          },
+          {
+            "rotulo": "= 40} onClick= >Adicionar etapa",
+            "arquivo": "apps/web/src/components/pastoral/ServiceOrderDesk.tsx"
+          },
+          {
+            "rotulo": "Cancelar",
+            "arquivo": "apps/web/src/components/pastoral/ServiceOrderDesk.tsx"
+          },
+          {
+            "rotulo": "setEditor( )}>Nova ordem de culto",
+            "arquivo": "apps/web/src/components/pastoral/ServiceOrderDesk.tsx"
+          },
+          {
+            "rotulo": "setScreen(id)}>",
+            "arquivo": "apps/web/src/components/pastoral/ServiceOrderDesk.tsx"
+          },
+          {
+            "rotulo": "setRevision(current => current + 1)}>Tentar novamente",
+            "arquivo": "apps/web/src/components/pastoral/ServiceOrderDesk.tsx"
+          },
+          {
+            "rotulo": "void downloadPdf(order)}>Baixar PDF",
+            "arquivo": "apps/web/src/components/pastoral/ServiceOrderDesk.tsx"
+          },
+          {
+            "rotulo": "void copyLink(order)}>Copiar link de leitura",
+            "arquivo": "apps/web/src/components/pastoral/ServiceOrderDesk.tsx"
+          },
+          {
+            "rotulo": "void revise(order)}>Revisar publicação",
+            "arquivo": "apps/web/src/components/pastoral/ServiceOrderDesk.tsx"
+          },
+          {
+            "rotulo": "setEditor( )}>Editar",
+            "arquivo": "apps/web/src/components/pastoral/ServiceOrderDesk.tsx"
+          },
+          {
+            "rotulo": "); }}>Aprovar roteiro",
+            "arquivo": "apps/web/src/components/pastoral/ServiceOrderDesk.tsx"
+          },
+          {
+            "rotulo": "); }}>Publicar roteiro",
+            "arquivo": "apps/web/src/components/pastoral/ServiceOrderDesk.tsx"
+          },
+          {
+            "rotulo": "void submitDecision()}>",
+            "arquivo": "apps/web/src/components/pastoral/ServiceOrderDesk.tsx"
+          }
+        ]
+      },
+      {
+        "rota": "/app/pedir-oracao/",
+        "arquivo": "apps/web/src/app/app/pedir-oracao/page.tsx",
+        "delega": [
+          "apps/web/src/components/PastoralCommunity.tsx"
+        ],
+        "formularios": 2,
+        "campos": 1,
+        "botoes": []
+      },
+      {
+        "rota": "/app/relatorios/",
+        "arquivo": "apps/web/src/app/app/relatorios/page.tsx",
+        "delega": [
+          "apps/web/src/components/reports/ManagementReports.tsx"
+        ],
+        "formularios": 0,
+        "campos": 0,
+        "botoes": [
+          {
+            "rotulo": "Exportar CSV",
+            "arquivo": "apps/web/src/components/reports/ManagementReports.tsx"
+          },
+          {
+            "rotulo": "Exportar PDF",
+            "arquivo": "apps/web/src/components/reports/ManagementReports.tsx"
+          }
+        ]
+      },
+      {
+        "rota": "/app/secretaria/",
+        "arquivo": "apps/web/src/app/app/secretaria/page.tsx",
+        "delega": [
+          "apps/web/src/components/HmlPhaseOne.tsx",
+          "apps/web/src/components/ChurchSecretary.tsx"
+        ],
+        "formularios": 3,
+        "campos": 7,
+        "botoes": [
+          {
+            "rotulo": "onChange(page - 1)}>Anterior",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "= total} onClick= >Próxima",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "onToggle(membership)}>",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "startSecretaryAction(secretarySection === \"admissoes\" ? \"existing\" : \"new\")}>",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "} disabled= >",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "}>",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "}>Limpar filtros",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "}>",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "setFichaId(person.id)} aria-label= >Ver ficha",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "}>Abrir ficha selecionada",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "}> Em andamento",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "}> Todos",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "setConfigureDocuments(true)}>Documentos por modalidade",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "}>Revisar protocolo",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "}>Abrir ficha selecionada",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "setFichaId(reviewedAdmission.personId)}>Abrir ficha da pessoa",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "}>Voltar à revisão",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "setPastoralDecision(\"REJECT\")}>Recusar admissão",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "setPastoralDecision(\"APPROVE\")}>Aprovar admissão",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "Cancelar",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "Fechar aviso",
+            "arquivo": "apps/web/src/components/ChurchSecretary.tsx"
+          },
+          {
+            "rotulo": "setFilter(x.key as typeof filter)}>",
+            "arquivo": "apps/web/src/components/ChurchSecretary.tsx"
+          },
+          {
+            "rotulo": "setSelected(person.id)} aria-label= > ·",
+            "arquivo": "apps/web/src/components/ChurchSecretary.tsx"
+          },
+          {
+            "rotulo": "setSelected(person.id)} aria-label= >",
+            "arquivo": "apps/web/src/components/ChurchSecretary.tsx"
+          },
+          {
+            "rotulo": "}>Limpar filtros",
+            "arquivo": "apps/web/src/components/ChurchSecretary.tsx"
+          },
+          {
+            "rotulo": "Fechar detalhes",
+            "arquivo": "apps/web/src/components/ChurchSecretary.tsx"
+          },
+          {
+            "rotulo": "complete(activeMember)}> Concluir etapa sintética",
+            "arquivo": "apps/web/src/components/ChurchSecretary.tsx"
+          },
+          {
+            "rotulo": "start(activeMember)}> Iniciar admissão sintética",
+            "arquivo": "apps/web/src/components/ChurchSecretary.tsx"
+          },
+          {
+            "rotulo": "}>",
+            "arquivo": "apps/web/src/components/ChurchSecretary.tsx"
+          }
+        ]
+      },
+      {
+        "rota": "/app/secretaria/admissoes/",
+        "arquivo": "apps/web/src/app/app/secretaria/admissoes/page.tsx",
+        "delega": [
+          "apps/web/src/components/HmlPhaseOne.tsx"
+        ],
+        "formularios": 3,
+        "campos": 4,
+        "botoes": [
+          {
+            "rotulo": "onChange(page - 1)}>Anterior",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "= total} onClick= >Próxima",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "onToggle(membership)}>",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "startSecretaryAction(secretarySection === \"admissoes\" ? \"existing\" : \"new\")}>",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "} disabled= >",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "}>",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "}>Limpar filtros",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "}>",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "setFichaId(person.id)} aria-label= >Ver ficha",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "}>Abrir ficha selecionada",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "}> Em andamento",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "}> Todos",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "setConfigureDocuments(true)}>Documentos por modalidade",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "}>Revisar protocolo",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "}>Abrir ficha selecionada",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "setFichaId(reviewedAdmission.personId)}>Abrir ficha da pessoa",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "}>Voltar à revisão",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "setPastoralDecision(\"REJECT\")}>Recusar admissão",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "setPastoralDecision(\"APPROVE\")}>Aprovar admissão",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "Cancelar",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          }
+        ]
+      },
+      {
+        "rota": "/app/secretaria/aniversariantes/",
+        "arquivo": "apps/web/src/app/app/secretaria/aniversariantes/page.tsx",
+        "delega": [
+          "apps/web/src/components/secretaria/BirthdaysDesk.tsx"
+        ],
+        "formularios": 0,
+        "campos": 1,
+        "botoes": [
+          {
+            "rotulo": "}>",
+            "arquivo": "apps/web/src/components/secretaria/BirthdaysDesk.tsx"
+          },
+          {
+            "rotulo": "setAttempt(attempt + 1)}>Tentar novamente",
+            "arquivo": "apps/web/src/components/secretaria/BirthdaysDesk.tsx"
+          },
+          {
+            "rotulo": "); window.history.pushState( , \"\"); setDossierId(person.id); }}> Abrir ficha de",
+            "arquivo": "apps/web/src/components/secretaria/BirthdaysDesk.tsx"
+          },
+          {
+            "rotulo": "setGreeting( )}>",
+            "arquivo": "apps/web/src/components/secretaria/BirthdaysDesk.tsx"
+          }
+        ]
+      },
+      {
+        "rota": "/app/secretaria/indicadores/",
+        "arquivo": "apps/web/src/app/app/secretaria/indicadores/page.tsx",
+        "delega": [
+          "apps/web/src/components/MembershipInsights.tsx"
+        ],
+        "formularios": 1,
+        "campos": 2,
+        "botoes": [
+          {
+            "rotulo": "setTab(\"months\")}>Mensal",
+            "arquivo": "apps/web/src/components/MembershipInsights.tsx"
+          },
+          {
+            "rotulo": "setTab(\"years\")}>Anual",
+            "arquivo": "apps/web/src/components/MembershipInsights.tsx"
+          },
+          {
+            "rotulo": "Aplicar filtros",
+            "arquivo": "apps/web/src/components/MembershipInsights.tsx"
+          },
+          {
+            "rotulo": "setRequestId(x => x+1)}> Atualizar",
+            "arquivo": "apps/web/src/components/MembershipInsights.tsx"
+          },
+          {
+            "rotulo": "setRequestId(n => n+1)}> Tentar novamente",
+            "arquivo": "apps/web/src/components/MembershipInsights.tsx"
+          },
+          {
+            "rotulo": "Exportar CSV",
+            "arquivo": "apps/web/src/components/MembershipInsights.tsx"
+          },
+          {
+            "rotulo": "window.print()}> Imprimir / salvar PDF",
+            "arquivo": "apps/web/src/components/MembershipInsights.tsx"
+          },
+          {
+            "rotulo": "setOccasion(item.id)}>",
+            "arquivo": "apps/web/src/components/MembershipInsights.tsx"
+          }
+        ]
+      },
+      {
+        "rota": "/app/secretaria/pessoas/",
+        "arquivo": "apps/web/src/app/app/secretaria/pessoas/page.tsx",
+        "delega": [
+          "apps/web/src/components/HmlPhaseOne.tsx"
+        ],
+        "formularios": 3,
+        "campos": 4,
+        "botoes": [
+          {
+            "rotulo": "onChange(page - 1)}>Anterior",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "= total} onClick= >Próxima",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "onToggle(membership)}>",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "startSecretaryAction(secretarySection === \"admissoes\" ? \"existing\" : \"new\")}>",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "} disabled= >",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "}>",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "}>Limpar filtros",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "}>",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "setFichaId(person.id)} aria-label= >Ver ficha",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "}>Abrir ficha selecionada",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "}> Em andamento",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "}> Todos",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "setConfigureDocuments(true)}>Documentos por modalidade",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "}>Revisar protocolo",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "}>Abrir ficha selecionada",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "setFichaId(reviewedAdmission.personId)}>Abrir ficha da pessoa",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "}>Voltar à revisão",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "setPastoralDecision(\"REJECT\")}>Recusar admissão",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "setPastoralDecision(\"APPROVE\")}>Aprovar admissão",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          },
+          {
+            "rotulo": "Cancelar",
+            "arquivo": "apps/web/src/components/HmlPhaseOne.tsx"
+          }
+        ]
+      },
+      {
+        "rota": "/app/secretaria/pessoas/mapa/",
+        "arquivo": "apps/web/src/app/app/secretaria/pessoas/mapa/page.tsx",
+        "delega": [
+          "apps/web/src/components/secretaria/MembershipMap.tsx"
+        ],
+        "formularios": 0,
+        "campos": 2,
+        "botoes": [
+          {
+            "rotulo": "); setAttempt(value => value + 1); }}>Tentar novamente",
+            "arquivo": "apps/web/src/components/secretaria/MembershipMap.tsx"
+          }
+        ]
+      },
+      {
+        "rota": "/app/servir/aniversariantes/",
+        "arquivo": "apps/web/src/app/app/servir/aniversariantes/page.tsx",
+        "delega": [
+          "apps/web/src/components/secretaria/CareBirthdays.tsx"
+        ],
+        "formularios": 0,
+        "campos": 0,
+        "botoes": [
+          {
+            "rotulo": "setAttempt(value => value + 1)}>Tentar novamente",
+            "arquivo": "apps/web/src/components/secretaria/CareBirthdays.tsx"
+          }
+        ]
+      },
+      {
+        "rota": "/app/servir/atmosfera/",
+        "arquivo": "apps/web/src/app/app/servir/atmosfera/page.tsx",
+        "delega": [
+          "apps/web/src/components/serving/ServingWorkspace.tsx"
+        ],
+        "formularios": 0,
+        "campos": 0,
+        "botoes": []
+      },
+      {
+        "rota": "/app/servir/louvor/",
+        "arquivo": "apps/web/src/app/app/servir/louvor/page.tsx",
+        "delega": [
+          "apps/web/src/components/serving/ServingWorkspace.tsx"
+        ],
+        "formularios": 0,
+        "campos": 0,
+        "botoes": []
+      },
+      {
+        "rota": "/app/servir/meu-espaco/",
+        "arquivo": "apps/web/src/app/app/servir/meu-espaco/page.tsx",
+        "delega": [
+          "apps/web/src/components/serving/ServingWorkspace.tsx"
+        ],
+        "formularios": 0,
+        "campos": 0,
+        "botoes": []
+      },
+      {
+        "rota": "/app/site/",
+        "arquivo": "apps/web/src/app/app/site/page.tsx",
+        "delega": [
+          "apps/web/src/components/SiteManager.tsx"
+        ],
+        "formularios": 1,
+        "campos": 12,
+        "botoes": [
+          {
+            "rotulo": "Entrar no editor",
+            "arquivo": "apps/web/src/components/SiteManager.tsx"
+          },
+          {
+            "rotulo": "void reloadDraft()}>Recarregar",
+            "arquivo": "apps/web/src/components/SiteManager.tsx"
+          },
+          {
+            "rotulo": "Salvar rascunho",
+            "arquivo": "apps/web/src/components/SiteManager.tsx"
+          },
+          {
+            "rotulo": "Publicar página",
+            "arquivo": "apps/web/src/components/SiteManager.tsx"
+          },
+          {
+            "rotulo": "setTab(item.key)}>",
+            "arquivo": "apps/web/src/components/SiteManager.tsx"
+          },
+          {
+            "rotulo": "setTab(\"vivi\")}>Ajuda de redação",
+            "arquivo": "apps/web/src/components/SiteManager.tsx"
+          },
+          {
+            "rotulo": "setImageSlot(\"hero\")}>Capa",
+            "arquivo": "apps/web/src/components/SiteManager.tsx"
+          },
+          {
+            "rotulo": "setImageSlot(\"identity\")}>Quem somos",
+            "arquivo": "apps/web/src/components/SiteManager.tsx"
+          },
+          {
+            "rotulo": "setImageSlot(typeof imageSlot===\"number\"?imageSlot:0)}>Galeria",
+            "arquivo": "apps/web/src/components/SiteManager.tsx"
+          },
+          {
+            "rotulo": "update( )}>",
+            "arquivo": "apps/web/src/components/SiteManager.tsx"
+          },
+          {
+            "rotulo": "setTab(\"conteudo\")}>Voltar aos textos",
+            "arquivo": "apps/web/src/components/SiteManager.tsx"
+          },
+          {
+            "rotulo": "restore(revision.id)}>Restaurar rascunho",
+            "arquivo": "apps/web/src/components/SiteManager.tsx"
+          },
+          {
+            "rotulo": "setPreviewMode(\"rascunho\")}>Rascunho",
+            "arquivo": "apps/web/src/components/SiteManager.tsx"
+          },
+          {
+            "rotulo": "setPreviewMode(\"leitor\")}>Como leitor",
+            "arquivo": "apps/web/src/components/SiteManager.tsx"
+          },
+          {
+            "rotulo": "setPreviewDevice(\"desktop\")}>Computador",
+            "arquivo": "apps/web/src/components/SiteManager.tsx"
+          },
+          {
+            "rotulo": "setPreviewDevice(\"mobile\")}>Celular",
+            "arquivo": "apps/web/src/components/SiteManager.tsx"
+          }
+        ]
+      },
+      {
+        "rota": "/app/tesouraria/",
+        "arquivo": "apps/web/src/app/app/tesouraria/page.tsx",
+        "delega": [
+          "apps/web/src/components/TreasuryPanel.tsx"
+        ],
+        "formularios": 4,
+        "campos": 17,
+        "botoes": [
+          {
+            "rotulo": "void open()} disabled= >",
+            "arquivo": "apps/web/src/components/TreasuryPanel.tsx"
+          },
+          {
+            "rotulo": "void download(file)}>",
+            "arquivo": "apps/web/src/components/TreasuryPanel.tsx"
+          },
+          {
+            "rotulo": "openMovement(\"despesa\")}> Incluir despesa",
+            "arquivo": "apps/web/src/components/TreasuryPanel.tsx"
+          },
+          {
+            "rotulo": "Novo lançamento",
+            "arquivo": "apps/web/src/components/TreasuryPanel.tsx"
+          },
+          {
+            "rotulo": "openView(\"visao\")}> Visão geral",
+            "arquivo": "apps/web/src/components/TreasuryPanel.tsx"
+          },
+          {
+            "rotulo": "openView(\"despesas\")}> Despesas",
+            "arquivo": "apps/web/src/components/TreasuryPanel.tsx"
+          },
+          {
+            "rotulo": "openView(\"extrato\")}> Extrato",
+            "arquivo": "apps/web/src/components/TreasuryPanel.tsx"
+          },
+          {
+            "rotulo": "openView(\"conciliacao\")}> Conciliações",
+            "arquivo": "apps/web/src/components/TreasuryPanel.tsx"
+          },
+          {
+            "rotulo": "openView(\"integracoes\")}> Contas e integrações",
+            "arquivo": "apps/web/src/components/TreasuryPanel.tsx"
+          },
+          {
+            "rotulo": "openView(\"aprovacoes\")}> Aprovações",
+            "arquivo": "apps/web/src/components/TreasuryPanel.tsx"
+          },
+          {
+            "rotulo": "openView(canReviewApprovals ? \"aprovacoes\" : \"despesas\")}>Ver despesas",
+            "arquivo": "apps/web/src/components/TreasuryPanel.tsx"
+          },
+          {
+            "rotulo": "Anexar",
+            "arquivo": "apps/web/src/components/TreasuryPanel.tsx"
+          },
+          {
+            "rotulo": "void runEntryAction(entry, \"approve\")}>Registrar conferência",
+            "arquivo": "apps/web/src/components/TreasuryPanel.tsx"
+          },
+          {
+            "rotulo": "void downloadStatement(\"pdf\")}>PDF",
+            "arquivo": "apps/web/src/components/TreasuryPanel.tsx"
+          },
+          {
+            "rotulo": "void downloadStatement(\"xls\")}>Excel",
+            "arquivo": "apps/web/src/components/TreasuryPanel.tsx"
+          },
+          {
+            "rotulo": "}> Limpar filtros do extrato",
+            "arquivo": "apps/web/src/components/TreasuryPanel.tsx"
+          },
+          {
+            "rotulo": "void runEntryAction(entry, \"submit\")}>Enviar para aprovação",
+            "arquivo": "apps/web/src/components/TreasuryPanel.tsx"
+          },
+          {
+            "rotulo": "void runEntryAction(entry, \"approve\")}>Registrar aprovação",
+            "arquivo": "apps/web/src/components/TreasuryPanel.tsx"
+          },
+          {
+            "rotulo": "setPaymentEntryId(entry.id)}>Marcar como pago",
+            "arquivo": "apps/web/src/components/TreasuryPanel.tsx"
+          },
+          {
+            "rotulo": "setPage(statementPage - 1)}> Anterior",
+            "arquivo": "apps/web/src/components/TreasuryPanel.tsx"
+          },
+          {
+            "rotulo": "= rows.length} onClick= >Próxima",
+            "arquivo": "apps/web/src/components/TreasuryPanel.tsx"
+          },
+          {
+            "rotulo": "Cancelar",
+            "arquivo": "apps/web/src/components/TreasuryPanel.tsx"
+          },
+          {
+            "rotulo": "setExpanded(value => !value)}>",
+            "arquivo": "apps/web/src/components/TreasuryPanel.tsx"
+          },
+          {
+            "rotulo": "void loadOptions()}>Tentar novamente",
+            "arquivo": "apps/web/src/components/TreasuryPanel.tsx"
+          },
+          {
+            "rotulo": "Configurar centro de custo",
+            "arquivo": "apps/web/src/components/TreasuryPanel.tsx"
+          }
+        ]
+      },
+      {
+        "rota": "/ativar-acesso/",
+        "arquivo": "apps/web/src/app/ativar-acesso/page.tsx",
+        "delega": [
+          "apps/web/src/components/ActivateAccess.tsx"
+        ],
+        "formularios": 1,
+        "campos": 2,
+        "botoes": []
+      },
+      {
+        "rota": "/cadastro/",
+        "arquivo": "apps/web/src/app/cadastro/page.tsx",
+        "delega": [
+          "apps/web/src/components/GuestRegistration.tsx"
+        ],
+        "formularios": 1,
+        "campos": 4,
+        "botoes": []
+      },
+      {
+        "rota": "/eventos/",
+        "arquivo": "apps/web/src/app/eventos/page.tsx",
+        "delega": [
+          "apps/web/src/components/PublicSectionRedirect.tsx"
+        ],
+        "formularios": 0,
+        "campos": 0,
+        "botoes": []
+      },
+      {
+        "rota": "/eventos/inscricao/",
+        "arquivo": "apps/web/src/app/eventos/inscricao/page.tsx",
+        "delega": [
+          "apps/web/src/components/events-management/PublicEventRegistration.tsx",
+          "apps/web/src/components/PublicPortal.tsx"
+        ],
+        "formularios": 1,
+        "campos": 3,
+        "botoes": []
+      },
+      {
+        "rota": "/login/",
+        "arquivo": "apps/web/src/app/login/page.tsx",
+        "delega": [
+          "apps/web/src/components/LoginScreen.tsx"
+        ],
+        "formularios": 2,
+        "campos": 3,
+        "botoes": [
+          {
+            "rotulo": "Voltar ao login",
+            "arquivo": "apps/web/src/components/LoginScreen.tsx"
+          },
+          {
+            "rotulo": "setShowPassword(value=>!value)} disabled= >",
+            "arquivo": "apps/web/src/components/LoginScreen.tsx"
+          }
+        ]
+      },
+      {
+        "rota": "/recuperar-senha/",
+        "arquivo": "apps/web/src/app/recuperar-senha/page.tsx",
+        "delega": [
+          "apps/web/src/components/RequestPasswordReset.tsx"
+        ],
+        "formularios": 1,
+        "campos": 1,
+        "botoes": [
+          {
+            "rotulo": "setStage(\"ready\")}> Solicitar para outro e-mail",
+            "arquivo": "apps/web/src/components/RequestPasswordReset.tsx"
+          }
+        ]
+      },
+      {
+        "rota": "/redefinir-senha/",
+        "arquivo": "apps/web/src/app/redefinir-senha/page.tsx",
+        "delega": [
+          "apps/web/src/components/ActivateAccess.tsx"
+        ],
+        "formularios": 1,
+        "campos": 2,
+        "botoes": []
+      },
+      {
+        "rota": "/validar-carteirinha/",
+        "arquivo": "apps/web/src/app/validar-carteirinha/page.tsx",
+        "delega": [
+          "apps/web/src/components/credentials/CredentialCheck.tsx"
+        ],
+        "formularios": 0,
+        "campos": 0,
+        "botoes": []
+      }
+    ],
+    "endpoints": 448,
+    "menuCarregado": true,
+    "menuErro": null
+  },
+  "compareSha": "ee3634ddefd26d70303fc159d417ee6683dccc23",
+  "compareLabel": "PR #332 isolada, antes de #333-#337",
+  "delta": [
+    {
+      "id": "IND-PENDENTES-ESCOPO",
+      "de": "FAIL",
+      "para": "PASS",
+      "persona": "LIDER_ATMOSFERA",
+      "funcao": "Pendências de escala no ministério do grant"
+    },
+    {
+      "id": "NAV-LIDER-ANTES-DA-LISTA",
+      "de": "FAIL",
+      "para": "PASS",
+      "persona": "LIDER_ATMOSFERA",
+      "funcao": "Grant limitado não mostra o outro atalho antes da lista"
+    },
+    {
+      "id": "NAV-SEM-PAPEL",
+      "de": "FAIL",
+      "para": "PASS",
+      "persona": "CONVIDADO",
+      "funcao": "Conta autenticada sem papel interno"
+    },
+    {
+      "id": "PORTAL-ROTAS-ALIAS",
+      "de": "FAIL",
+      "para": "PASS",
+      "persona": "PORTAL",
+      "funcao": "Atalhos /agenda/ e /quem-somos/"
+    }
+  ],
+  "casos": [
+    {
+      "id": "ATM-ROTA-WORKSPACE",
+      "persona": "LIDER_ATMOSFERA",
+      "rota": "/app/servir/atmosfera/",
+      "funcao": "A rota monta a área de escalas",
+      "modulo": "escalas",
+      "severidade": "P0",
+      "jornadaObrigatoria": true,
+      "classe": "rota",
+      "esperado": "A página usa ServingWorkspace",
+      "obtido": "ServingWorkspace importado",
+      "status": "PASS",
+      "evidencia": {
+        "tipo": "codigo",
+        "e2ePublicado": false,
+        "arquivo": "apps/web/src/app/app/servir/atmosfera/page.tsx",
+        "detalhe": "Isto não prova que o skeleton some em sessão real."
+      },
+      "etapaApiBanco": "leitura de fonte; banco não consultado",
+      "correcaoReteste": "Repetir no SHA consolidado e, para a jornada, no DEV publicado."
+    },
+    {
+      "id": "ATM-SKELETON-RUNTIME",
+      "persona": "LIDER_ATMOSFERA",
+      "rota": "/app/servir/atmosfera/",
+      "funcao": "A escala abre e não permanece em carregamento",
+      "modulo": "escalas",
+      "severidade": "P0",
+      "jornadaObrigatoria": true,
+      "classe": "e2e-publicado",
+      "esperado": "Conteúdo utilizável da escala, não a frase de abertura permanente",
+      "obtido": "Não executado no browser. O fonte ainda tem estado de carregamento em MinistryDeskPage.",
+      "status": "BLOCKED",
+      "evidencia": {
+        "tipo": "bloqueio",
+        "motivo": "SEM_SESSAO_PUBLICADA",
+        "e2ePublicado": false,
+        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E. MinistryDeskPage contém “Abrindo escalas de Atmosfera”."
+      },
+      "etapaApiBanco": "não executada",
+      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+    },
+    {
+      "id": "CMS-EDITOR-NAO-PUBLICA",
+      "persona": "EDITOR_SITE",
+      "rota": "/cms/site-layout/publish",
+      "funcao": "Editor salva rascunho e o serviço recusa publicar",
+      "modulo": "cms",
+      "severidade": "P0",
+      "jornadaObrigatoria": true,
+      "classe": "rbac-fonte",
+      "esperado": "canPublish não inclui EDITOR_SITE e publish lança proibição",
+      "obtido": "Regra encontrada no serviço",
+      "status": "PASS",
+      "evidencia": {
+        "tipo": "codigo",
+        "e2ePublicado": false,
+        "arquivo": "apps/api/src/cms/site-layout.service.ts",
+        "detalhe": "Guard HTTP: (não lido). A recusa efetiva está no serviço."
+      },
+      "etapaApiBanco": "leitura de fonte; banco não consultado",
+      "correcaoReteste": "Repetir no SHA consolidado e, para a jornada, no DEV publicado."
+    },
+    {
+      "id": "CMS-GUARD-MAIS-LARGO",
+      "persona": "EDITOR_SITE",
+      "rota": "/cms/site-layout/publish",
+      "funcao": "O guard HTTP da publicação não inclui o editor",
+      "modulo": "cms",
+      "severidade": "P2",
+      "jornadaObrigatoria": false,
+      "classe": "rbac-fonte",
+      "esperado": "POST publish não lista EDITOR_SITE no @Roles efetivo",
+      "obtido": "(sem @Roles)",
+      "status": "PASS",
+      "evidencia": {
+        "tipo": "codigo",
+        "e2ePublicado": false,
+        "arquivo": "apps/api/src/cms/site-layout.controller.ts",
+        "detalhe": "O serviço recusa, mas o guard da classe ainda deixa o editor chegar ao método."
+      },
+      "etapaApiBanco": "leitura de fonte; banco não consultado",
+      "correcaoReteste": "Repetir no SHA consolidado e, para a jornada, no DEV publicado."
+    },
+    {
+      "id": "CMS-PUBLICADOR",
+      "persona": "PUBLICADOR_SITE",
+      "rota": "/cms/site-layout/publish",
+      "funcao": "Publicador consta da regra de publicação",
+      "modulo": "cms",
+      "severidade": "P0",
+      "jornadaObrigatoria": true,
+      "classe": "rbac-fonte",
+      "esperado": "PUBLICADOR_SITE autorizado em @Roles",
+      "obtido": "@Roles: PUBLICADOR_SITE",
+      "status": "PASS",
+      "evidencia": {
+        "tipo": "codigo",
+        "e2ePublicado": false,
+        "arquivo": "apps/api/src/cms/site-layout.service.ts",
+        "detalhe": "@Roles efetivo: PUBLICADOR_SITE"
+      },
+      "etapaApiBanco": "leitura de fonte; banco não consultado",
+      "correcaoReteste": "Repetir no SHA consolidado e, para a jornada, no DEV publicado."
+    },
+    {
+      "id": "CRM-BUSCA-NEGA-CONVIDADO",
+      "persona": "CONVIDADO",
+      "rota": "/persons/search",
+      "funcao": "Busca de pessoas negada",
+      "modulo": "crm",
+      "severidade": "P0",
+      "jornadaObrigatoria": true,
+      "classe": "rbac-fonte",
+      "esperado": "CONVIDADO ausente de @Roles",
+      "obtido": "@Roles: PASTOR, PLATFORM_ADMIN, SECRETARIA",
+      "status": "PASS",
+      "evidencia": {
+        "tipo": "codigo",
+        "e2ePublicado": false,
+        "arquivo": "apps/api/src/persons/persons.controller.ts",
+        "detalhe": "@Roles efetivo: PASTOR, PLATFORM_ADMIN, SECRETARIA"
+      },
+      "etapaApiBanco": "leitura de fonte; banco não consultado",
+      "correcaoReteste": "Repetir no SHA consolidado e, para a jornada, no DEV publicado."
+    },
+    {
+      "id": "CRM-BUSCA-NEGA-EDITOR_SITE",
+      "persona": "EDITOR_SITE",
+      "rota": "/persons/search",
+      "funcao": "Busca de pessoas negada",
+      "modulo": "crm",
+      "severidade": "P0",
+      "jornadaObrigatoria": true,
+      "classe": "rbac-fonte",
+      "esperado": "EDITOR_SITE ausente de @Roles",
+      "obtido": "@Roles: PASTOR, PLATFORM_ADMIN, SECRETARIA",
+      "status": "PASS",
+      "evidencia": {
+        "tipo": "codigo",
+        "e2ePublicado": false,
+        "arquivo": "apps/api/src/persons/persons.controller.ts",
+        "detalhe": "@Roles efetivo: PASTOR, PLATFORM_ADMIN, SECRETARIA"
+      },
+      "etapaApiBanco": "leitura de fonte; banco não consultado",
+      "correcaoReteste": "Repetir no SHA consolidado e, para a jornada, no DEV publicado."
+    },
+    {
+      "id": "CRM-BUSCA-NEGA-MEMBRO",
+      "persona": "MEMBRO",
+      "rota": "/persons/search",
+      "funcao": "Busca de pessoas negada",
+      "modulo": "crm",
+      "severidade": "P0",
+      "jornadaObrigatoria": true,
+      "classe": "rbac-fonte",
+      "esperado": "MEMBRO ausente de @Roles",
+      "obtido": "@Roles: PASTOR, PLATFORM_ADMIN, SECRETARIA",
+      "status": "PASS",
+      "evidencia": {
+        "tipo": "codigo",
+        "e2ePublicado": false,
+        "arquivo": "apps/api/src/persons/persons.controller.ts",
+        "detalhe": "@Roles efetivo: PASTOR, PLATFORM_ADMIN, SECRETARIA"
+      },
+      "etapaApiBanco": "leitura de fonte; banco não consultado",
+      "correcaoReteste": "Repetir no SHA consolidado e, para a jornada, no DEV publicado."
+    },
+    {
+      "id": "CRM-BUSCA-NEGA-PUBLICADOR_SITE",
+      "persona": "PUBLICADOR_SITE",
+      "rota": "/persons/search",
+      "funcao": "Busca de pessoas negada",
+      "modulo": "crm",
+      "severidade": "P0",
+      "jornadaObrigatoria": true,
+      "classe": "rbac-fonte",
+      "esperado": "PUBLICADOR_SITE ausente de @Roles",
+      "obtido": "@Roles: PASTOR, PLATFORM_ADMIN, SECRETARIA",
+      "status": "PASS",
+      "evidencia": {
+        "tipo": "codigo",
+        "e2ePublicado": false,
+        "arquivo": "apps/api/src/persons/persons.controller.ts",
+        "detalhe": "@Roles efetivo: PASTOR, PLATFORM_ADMIN, SECRETARIA"
+      },
+      "etapaApiBanco": "leitura de fonte; banco não consultado",
+      "correcaoReteste": "Repetir no SHA consolidado e, para a jornada, no DEV publicado."
+    },
+    {
+      "id": "CRM-BUSCA-NEGA-TESOURARIA",
+      "persona": "TESOURARIA",
+      "rota": "/persons/search",
+      "funcao": "Busca de pessoas negada",
+      "modulo": "crm",
+      "severidade": "P0",
+      "jornadaObrigatoria": true,
+      "classe": "rbac-fonte",
+      "esperado": "TESOURARIA ausente de @Roles",
+      "obtido": "@Roles: PASTOR, PLATFORM_ADMIN, SECRETARIA",
+      "status": "PASS",
+      "evidencia": {
+        "tipo": "codigo",
+        "e2ePublicado": false,
+        "arquivo": "apps/api/src/persons/persons.controller.ts",
+        "detalhe": "@Roles efetivo: PASTOR, PLATFORM_ADMIN, SECRETARIA"
+      },
+      "etapaApiBanco": "leitura de fonte; banco não consultado",
+      "correcaoReteste": "Repetir no SHA consolidado e, para a jornada, no DEV publicado."
+    },
+    {
+      "id": "CRM-BUSCA-SECRETARIA",
+      "persona": "SECRETARIA",
+      "rota": "/persons/search",
+      "funcao": "Secretaria consulta pessoas",
+      "modulo": "crm",
+      "severidade": "P0",
+      "jornadaObrigatoria": true,
+      "classe": "rbac-fonte",
+      "esperado": "SECRETARIA autorizado em @Roles",
+      "obtido": "@Roles: PASTOR, PLATFORM_ADMIN, SECRETARIA",
+      "status": "PASS",
+      "evidencia": {
+        "tipo": "codigo",
+        "e2ePublicado": false,
+        "arquivo": "apps/api/src/persons/persons.controller.ts",
+        "detalhe": "@Roles efetivo: PASTOR, PLATFORM_ADMIN, SECRETARIA"
+      },
+      "etapaApiBanco": "leitura de fonte; banco não consultado",
+      "correcaoReteste": "Repetir no SHA consolidado e, para a jornada, no DEV publicado."
+    },
+    {
+      "id": "E2E-ADMIN-MFA",
+      "persona": "PLATFORM_ADMIN",
+      "rota": "/app/",
+      "funcao": "Entrar com MFA, abrir acessos e confirmar sessão",
+      "modulo": "jornada",
+      "severidade": "P0",
+      "jornadaObrigatoria": true,
+      "classe": "e2e-publicado",
+      "esperado": "Entrar com MFA, abrir acessos e confirmar sessão",
+      "obtido": "Não executado. Simulação local não substitui o DEV publicado.",
+      "status": "BLOCKED",
+      "evidencia": {
+        "tipo": "bloqueio",
+        "motivo": "SEM_SESSAO_PUBLICADA",
+        "e2ePublicado": false,
+        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+      },
+      "etapaApiBanco": "não executada",
+      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+    },
+    {
+      "id": "E2E-ATMOSFERA-JAN2027",
+      "persona": "LIDER_ATMOSFERA",
+      "rota": "/app/servir/atmosfera/",
+      "funcao": "Gerar, editar e publicar a escala de janeiro/2027",
+      "modulo": "jornada",
+      "severidade": "P0",
+      "jornadaObrigatoria": true,
+      "classe": "e2e-publicado",
+      "esperado": "Gerar, editar e publicar a escala de janeiro/2027",
+      "obtido": "Não executado. Simulação local não substitui o DEV publicado.",
+      "status": "BLOCKED",
+      "evidencia": {
+        "tipo": "bloqueio",
+        "motivo": "SEM_SESSAO_PUBLICADA",
+        "e2ePublicado": false,
+        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+      },
+      "etapaApiBanco": "não executada",
+      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+    },
+    {
+      "id": "E2E-CONVIDADO-APP",
+      "persona": "CONVIDADO",
+      "rota": "/app/",
+      "funcao": "Sair de /app/ para a área de convidado com sessão estável",
+      "modulo": "jornada",
+      "severidade": "P0",
+      "jornadaObrigatoria": true,
+      "classe": "e2e-publicado",
+      "esperado": "Sair de /app/ para a área de convidado com sessão estável",
+      "obtido": "Não executado. Simulação local não substitui o DEV publicado.",
+      "status": "BLOCKED",
+      "evidencia": {
+        "tipo": "bloqueio",
+        "motivo": "SEM_SESSAO_PUBLICADA",
+        "e2ePublicado": false,
+        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+      },
+      "etapaApiBanco": "não executada",
+      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+    },
+    {
+      "id": "E2E-CONVIDADO-PAGAMENTO",
+      "persona": "CONVIDADO",
+      "rota": "/eventos/inscricao/",
+      "funcao": "Inscrição e pagamento sandbox, sem cobrança real",
+      "modulo": "jornada",
+      "severidade": "P1",
+      "jornadaObrigatoria": true,
+      "classe": "e2e-publicado",
+      "esperado": "Inscrição e pagamento sandbox, sem cobrança real",
+      "obtido": "Não executado. Simulação local não substitui o DEV publicado.",
+      "status": "BLOCKED",
+      "evidencia": {
+        "tipo": "bloqueio",
+        "motivo": "SEM_SESSAO_PUBLICADA",
+        "e2ePublicado": false,
+        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+      },
+      "etapaApiBanco": "não executada",
+      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+    },
+    {
+      "id": "E2E-EDITOR-RASCUNHO",
+      "persona": "EDITOR_SITE",
+      "rota": "/app/site/",
+      "funcao": "Enviar imagem fictícia, salvar rascunho e não publicar",
+      "modulo": "jornada",
+      "severidade": "P0",
+      "jornadaObrigatoria": true,
+      "classe": "e2e-publicado",
+      "esperado": "Enviar imagem fictícia, salvar rascunho e não publicar",
+      "obtido": "Não executado. Simulação local não substitui o DEV publicado.",
+      "status": "BLOCKED",
+      "evidencia": {
+        "tipo": "bloqueio",
+        "motivo": "SEM_SESSAO_PUBLICADA",
+        "e2ePublicado": false,
+        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+      },
+      "etapaApiBanco": "não executada",
+      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+    },
+    {
+      "id": "E2E-LIDER-MODULO",
+      "persona": "LIDER_MODULO",
+      "rota": "/app/ministerios/",
+      "funcao": "Ver só o módulo do grant e operar a escala desse módulo",
+      "modulo": "jornada",
+      "severidade": "P1",
+      "jornadaObrigatoria": true,
+      "classe": "e2e-publicado",
+      "esperado": "Ver só o módulo do grant e operar a escala desse módulo",
+      "obtido": "Não executado. Simulação local não substitui o DEV publicado.",
+      "status": "BLOCKED",
+      "evidencia": {
+        "tipo": "bloqueio",
+        "motivo": "SEM_SESSAO_PUBLICADA",
+        "e2ePublicado": false,
+        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+      },
+      "etapaApiBanco": "não executada",
+      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+    },
+    {
+      "id": "E2E-LOUVOR-CICLO",
+      "persona": "LIDER_LOUVOR",
+      "rota": "/app/servir/louvor/",
+      "funcao": "Gerar, publicar e receber aceite da escala",
+      "modulo": "jornada",
+      "severidade": "P0",
+      "jornadaObrigatoria": true,
+      "classe": "e2e-publicado",
+      "esperado": "Gerar, publicar e receber aceite da escala",
+      "obtido": "Não executado. Simulação local não substitui o DEV publicado.",
+      "status": "BLOCKED",
+      "evidencia": {
+        "tipo": "bloqueio",
+        "motivo": "SEM_SESSAO_PUBLICADA",
+        "e2ePublicado": false,
+        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+      },
+      "etapaApiBanco": "não executada",
+      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+    },
+    {
+      "id": "E2E-MEMBRO-ESCALA",
+      "persona": "MEMBRO",
+      "rota": "/app/servir/meu-espaco/",
+      "funcao": "Confirmar ou recusar a própria escala e reabrir a conta",
+      "modulo": "jornada",
+      "severidade": "P0",
+      "jornadaObrigatoria": true,
+      "classe": "e2e-publicado",
+      "esperado": "Confirmar ou recusar a própria escala e reabrir a conta",
+      "obtido": "Não executado. Simulação local não substitui o DEV publicado.",
+      "status": "BLOCKED",
+      "evidencia": {
+        "tipo": "bloqueio",
+        "motivo": "SEM_SESSAO_PUBLICADA",
+        "e2ePublicado": false,
+        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+      },
+      "etapaApiBanco": "não executada",
+      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+    },
+    {
+      "id": "E2E-NOTIFICACOES",
+      "persona": "PASTOR",
+      "rota": "/app/",
+      "funcao": "Abrir o sino, marcar lido e seguir o destino",
+      "modulo": "jornada",
+      "severidade": "P1",
+      "jornadaObrigatoria": true,
+      "classe": "e2e-publicado",
+      "esperado": "Abrir o sino, marcar lido e seguir o destino",
+      "obtido": "Não executado. Simulação local não substitui o DEV publicado.",
+      "status": "BLOCKED",
+      "evidencia": {
+        "tipo": "bloqueio",
+        "motivo": "SEM_SESSAO_PUBLICADA",
+        "e2ePublicado": false,
+        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+      },
+      "etapaApiBanco": "não executada",
+      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+    },
+    {
+      "id": "E2E-PASTOR-ADMISSAO",
+      "persona": "PASTOR",
+      "rota": "/app/pastoral/admissoes/",
+      "funcao": "Aprovar admissão fictícia e ver a persistência",
+      "modulo": "jornada",
+      "severidade": "P0",
+      "jornadaObrigatoria": true,
+      "classe": "e2e-publicado",
+      "esperado": "Aprovar admissão fictícia e ver a persistência",
+      "obtido": "Não executado. Simulação local não substitui o DEV publicado.",
+      "status": "BLOCKED",
+      "evidencia": {
+        "tipo": "bloqueio",
+        "motivo": "SEM_SESSAO_PUBLICADA",
+        "e2ePublicado": false,
+        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+      },
+      "etapaApiBanco": "não executada",
+      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+    },
+    {
+      "id": "E2E-PUBLICADOR-PORTAL",
+      "persona": "PUBLICADOR_SITE",
+      "rota": "/app/site/",
+      "funcao": "Publicar e conferir o conteúdo no portal",
+      "modulo": "jornada",
+      "severidade": "P0",
+      "jornadaObrigatoria": true,
+      "classe": "e2e-publicado",
+      "esperado": "Publicar e conferir o conteúdo no portal",
+      "obtido": "Não executado. Simulação local não substitui o DEV publicado.",
+      "status": "BLOCKED",
+      "evidencia": {
+        "tipo": "bloqueio",
+        "motivo": "SEM_SESSAO_PUBLICADA",
+        "e2ePublicado": false,
+        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+      },
+      "etapaApiBanco": "não executada",
+      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+    },
+    {
+      "id": "E2E-QR",
+      "persona": "LIDER_MODULO",
+      "rota": "/app/eventos-gestao/",
+      "funcao": "Ler QR de teste, repetir o mesmo QR e registrar presença",
+      "modulo": "jornada",
+      "severidade": "P1",
+      "jornadaObrigatoria": true,
+      "classe": "e2e-publicado",
+      "esperado": "Ler QR de teste, repetir o mesmo QR e registrar presença",
+      "obtido": "Não executado. Simulação local não substitui o DEV publicado.",
+      "status": "BLOCKED",
+      "evidencia": {
+        "tipo": "bloqueio",
+        "motivo": "SEM_SESSAO_PUBLICADA",
+        "e2ePublicado": false,
+        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+      },
+      "etapaApiBanco": "não executada",
+      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+    },
+    {
+      "id": "E2E-RESP-1440",
+      "persona": "TRANSVERSAL",
+      "rota": "/",
+      "funcao": "Percorrer os perfis em 1440px",
+      "modulo": "jornada",
+      "severidade": "P1",
+      "jornadaObrigatoria": true,
+      "classe": "e2e-publicado",
+      "esperado": "Percorrer os perfis em 1440px",
+      "obtido": "Não executado. Simulação local não substitui o DEV publicado.",
+      "status": "BLOCKED",
+      "evidencia": {
+        "tipo": "bloqueio",
+        "motivo": "SEM_SESSAO_PUBLICADA",
+        "e2ePublicado": false,
+        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+      },
+      "etapaApiBanco": "não executada",
+      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+    },
+    {
+      "id": "E2E-RESP-320",
+      "persona": "TRANSVERSAL",
+      "rota": "/",
+      "funcao": "Percorrer os perfis em 320px",
+      "modulo": "jornada",
+      "severidade": "P1",
+      "jornadaObrigatoria": true,
+      "classe": "e2e-publicado",
+      "esperado": "Percorrer os perfis em 320px",
+      "obtido": "Não executado. Simulação local não substitui o DEV publicado.",
+      "status": "BLOCKED",
+      "evidencia": {
+        "tipo": "bloqueio",
+        "motivo": "SEM_SESSAO_PUBLICADA",
+        "e2ePublicado": false,
+        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+      },
+      "etapaApiBanco": "não executada",
+      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+    },
+    {
+      "id": "E2E-RESP-390",
+      "persona": "TRANSVERSAL",
+      "rota": "/",
+      "funcao": "Percorrer os perfis em 390px",
+      "modulo": "jornada",
+      "severidade": "P1",
+      "jornadaObrigatoria": true,
+      "classe": "e2e-publicado",
+      "esperado": "Percorrer os perfis em 390px",
+      "obtido": "Não executado. Simulação local não substitui o DEV publicado.",
+      "status": "BLOCKED",
+      "evidencia": {
+        "tipo": "bloqueio",
+        "motivo": "SEM_SESSAO_PUBLICADA",
+        "e2ePublicado": false,
+        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+      },
+      "etapaApiBanco": "não executada",
+      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+    },
+    {
+      "id": "E2E-SECRETARIA-PESSOAS",
+      "persona": "SECRETARIA",
+      "rota": "/app/secretaria/pessoas/",
+      "funcao": "Buscar, filtrar, paginar, cadastrar e recarregar",
+      "modulo": "jornada",
+      "severidade": "P0",
+      "jornadaObrigatoria": true,
+      "classe": "e2e-publicado",
+      "esperado": "Buscar, filtrar, paginar, cadastrar e recarregar",
+      "obtido": "Não executado. Simulação local não substitui o DEV publicado.",
+      "status": "BLOCKED",
+      "evidencia": {
+        "tipo": "bloqueio",
+        "motivo": "SEM_SESSAO_PUBLICADA",
+        "e2ePublicado": false,
+        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+      },
+      "etapaApiBanco": "não executada",
+      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+    },
+    {
+      "id": "E2E-TESOURARIA-OFX",
+      "persona": "TESOURARIA",
+      "rota": "/app/tesouraria/",
+      "funcao": "Lançar, aprovar, conciliar OFX duplicado e conferir saldo",
+      "modulo": "jornada",
+      "severidade": "P0",
+      "jornadaObrigatoria": true,
+      "classe": "e2e-publicado",
+      "esperado": "Lançar, aprovar, conciliar OFX duplicado e conferir saldo",
+      "obtido": "Não executado. Simulação local não substitui o DEV publicado.",
+      "status": "BLOCKED",
+      "evidencia": {
+        "tipo": "bloqueio",
+        "motivo": "SEM_SESSAO_PUBLICADA",
+        "e2ePublicado": false,
+        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+      },
+      "etapaApiBanco": "não executada",
+      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+    },
+    {
+      "id": "ESC-CONFIRMA-MEMBRO",
+      "persona": "MEMBRO",
+      "rota": "/rosters/assignments/:assignmentId/confirm",
+      "funcao": "Membro confirma a própria escala",
+      "modulo": "escalas",
+      "severidade": "P0",
+      "jornadaObrigatoria": true,
+      "classe": "rbac-fonte",
+      "esperado": "MEMBRO autorizado em @Roles",
+      "obtido": "@Roles: LIDER_MINISTERIO, MEMBRO, PASTOR, PLATFORM_ADMIN, SECRETARIA",
+      "status": "PASS",
+      "evidencia": {
+        "tipo": "codigo",
+        "e2ePublicado": false,
+        "arquivo": "apps/api/src/rosters/personal-rosters.controller.ts",
+        "detalhe": "@Roles efetivo: LIDER_MINISTERIO, MEMBRO, PASTOR, PLATFORM_ADMIN, SECRETARIA"
+      },
+      "etapaApiBanco": "leitura de fonte; banco não consultado",
+      "correcaoReteste": "Repetir no SHA consolidado e, para a jornada, no DEV publicado."
+    },
+    {
+      "id": "ESC-CONFIRMA-NEGA-CONVIDADO",
+      "persona": "CONVIDADO",
+      "rota": "/rosters/assignments/:assignmentId/confirm",
+      "funcao": "Convidado não confirma escala de ministério",
+      "modulo": "escalas",
+      "severidade": "P1",
+      "jornadaObrigatoria": true,
+      "classe": "rbac-fonte",
+      "esperado": "CONVIDADO ausente de @Roles",
+      "obtido": "@Roles: LIDER_MINISTERIO, MEMBRO, PASTOR, PLATFORM_ADMIN, SECRETARIA",
+      "status": "PASS",
+      "evidencia": {
+        "tipo": "codigo",
+        "e2ePublicado": false,
+        "arquivo": "apps/api/src/rosters/personal-rosters.controller.ts",
+        "detalhe": "@Roles efetivo: LIDER_MINISTERIO, MEMBRO, PASTOR, PLATFORM_ADMIN, SECRETARIA"
+      },
+      "etapaApiBanco": "leitura de fonte; banco não consultado",
+      "correcaoReteste": "Repetir no SHA consolidado e, para a jornada, no DEV publicado."
+    },
+    {
+      "id": "ESC-GERACAO-LIDER",
+      "persona": "LIDER_MINISTERIO",
+      "rota": "/rosters/by-ministry/:ministryId/month/:month",
+      "funcao": "Geração mensal existe para a liderança",
+      "modulo": "escalas",
+      "severidade": "P0",
+      "jornadaObrigatoria": true,
+      "classe": "rbac-fonte",
+      "esperado": "LIDER_MINISTERIO autorizado em @Roles",
+      "obtido": "@Roles: LIDER_MINISTERIO, PASTOR, PLATFORM_ADMIN, SECRETARIA",
+      "status": "PASS",
+      "evidencia": {
+        "tipo": "codigo",
+        "e2ePublicado": false,
+        "arquivo": "apps/api/src/rosters/personal-rosters.controller.ts",
+        "detalhe": "@Roles efetivo: LIDER_MINISTERIO, PASTOR, PLATFORM_ADMIN, SECRETARIA"
+      },
+      "etapaApiBanco": "leitura de fonte; banco não consultado",
+      "correcaoReteste": "Repetir no SHA consolidado e, para a jornada, no DEV publicado."
+    },
+    {
+      "id": "ESC-GERACAO-NEGA-MEMBRO",
+      "persona": "MEMBRO",
+      "rota": "/rosters/by-ministry/:ministryId/month/:month",
+      "funcao": "Membro não gera a escala do ministério",
+      "modulo": "escalas",
+      "severidade": "P0",
+      "jornadaObrigatoria": true,
+      "classe": "rbac-fonte",
+      "esperado": "MEMBRO ausente de @Roles",
+      "obtido": "@Roles: LIDER_MINISTERIO, PASTOR, PLATFORM_ADMIN, SECRETARIA",
+      "status": "PASS",
+      "evidencia": {
+        "tipo": "codigo",
+        "e2ePublicado": false,
+        "arquivo": "apps/api/src/rosters/personal-rosters.controller.ts",
+        "detalhe": "@Roles efetivo: LIDER_MINISTERIO, PASTOR, PLATFORM_ADMIN, SECRETARIA"
+      },
+      "etapaApiBanco": "leitura de fonte; banco não consultado",
+      "correcaoReteste": "Repetir no SHA consolidado e, para a jornada, no DEV publicado."
+    },
+    {
+      "id": "FIN-APROVACAO-NEGA-MEMBRO",
+      "persona": "MEMBRO",
+      "rota": "/ledger/entries/:entryId/approve",
+      "funcao": "Membro não aprova despesa",
+      "modulo": "financeiro",
+      "severidade": "P0",
+      "jornadaObrigatoria": true,
+      "classe": "rbac-fonte",
+      "esperado": "MEMBRO ausente de @Roles",
+      "obtido": "@Roles: PASTOR, TESOURARIA",
+      "status": "PASS",
+      "evidencia": {
+        "tipo": "codigo",
+        "e2ePublicado": false,
+        "arquivo": "apps/api/src/finance/finance.controller.ts",
+        "detalhe": "@Roles efetivo: PASTOR, TESOURARIA"
+      },
+      "etapaApiBanco": "leitura de fonte; banco não consultado",
+      "correcaoReteste": "Repetir no SHA consolidado e, para a jornada, no DEV publicado."
+    },
+    {
+      "id": "FIN-APROVACAO-PASTOR",
+      "persona": "PASTOR",
+      "rota": "/ledger/entries/:entryId/approve",
+      "funcao": "Pastor aprova despesa",
+      "modulo": "financeiro",
+      "severidade": "P0",
+      "jornadaObrigatoria": true,
+      "classe": "rbac-fonte",
+      "esperado": "PASTOR autorizado em @Roles",
+      "obtido": "@Roles: PASTOR, TESOURARIA",
+      "status": "PASS",
+      "evidencia": {
+        "tipo": "codigo",
+        "e2ePublicado": false,
+        "arquivo": "apps/api/src/finance/finance.controller.ts",
+        "detalhe": "@Roles efetivo: PASTOR, TESOURARIA"
+      },
+      "etapaApiBanco": "leitura de fonte; banco não consultado",
+      "correcaoReteste": "Repetir no SHA consolidado e, para a jornada, no DEV publicado."
+    },
+    {
+      "id": "FIN-OFX-NEGA-CONVIDADO",
+      "persona": "CONVIDADO",
+      "rota": "/ledger/imports/ofx",
+      "funcao": "OFX negado",
+      "modulo": "financeiro",
+      "severidade": "P0",
+      "jornadaObrigatoria": true,
+      "classe": "rbac-fonte",
+      "esperado": "CONVIDADO ausente de @Roles",
+      "obtido": "@Roles: PLATFORM_ADMIN, TESOURARIA",
+      "status": "PASS",
+      "evidencia": {
+        "tipo": "codigo",
+        "e2ePublicado": false,
+        "arquivo": "apps/api/src/finance/finance.controller.ts",
+        "detalhe": "@Roles efetivo: PLATFORM_ADMIN, TESOURARIA"
+      },
+      "etapaApiBanco": "leitura de fonte; banco não consultado",
+      "correcaoReteste": "Repetir no SHA consolidado e, para a jornada, no DEV publicado."
+    },
+    {
+      "id": "FIN-OFX-NEGA-EDITOR_SITE",
+      "persona": "EDITOR_SITE",
+      "rota": "/ledger/imports/ofx",
+      "funcao": "OFX negado",
+      "modulo": "financeiro",
+      "severidade": "P0",
+      "jornadaObrigatoria": true,
+      "classe": "rbac-fonte",
+      "esperado": "EDITOR_SITE ausente de @Roles",
+      "obtido": "@Roles: PLATFORM_ADMIN, TESOURARIA",
+      "status": "PASS",
+      "evidencia": {
+        "tipo": "codigo",
+        "e2ePublicado": false,
+        "arquivo": "apps/api/src/finance/finance.controller.ts",
+        "detalhe": "@Roles efetivo: PLATFORM_ADMIN, TESOURARIA"
+      },
+      "etapaApiBanco": "leitura de fonte; banco não consultado",
+      "correcaoReteste": "Repetir no SHA consolidado e, para a jornada, no DEV publicado."
+    },
+    {
+      "id": "FIN-OFX-NEGA-LIDER_MINISTERIO",
+      "persona": "LIDER_MINISTERIO",
+      "rota": "/ledger/imports/ofx",
+      "funcao": "OFX negado",
+      "modulo": "financeiro",
+      "severidade": "P0",
+      "jornadaObrigatoria": true,
+      "classe": "rbac-fonte",
+      "esperado": "LIDER_MINISTERIO ausente de @Roles",
+      "obtido": "@Roles: PLATFORM_ADMIN, TESOURARIA",
+      "status": "PASS",
+      "evidencia": {
+        "tipo": "codigo",
+        "e2ePublicado": false,
+        "arquivo": "apps/api/src/finance/finance.controller.ts",
+        "detalhe": "@Roles efetivo: PLATFORM_ADMIN, TESOURARIA"
+      },
+      "etapaApiBanco": "leitura de fonte; banco não consultado",
+      "correcaoReteste": "Repetir no SHA consolidado e, para a jornada, no DEV publicado."
+    },
+    {
+      "id": "FIN-OFX-NEGA-MEMBRO",
+      "persona": "MEMBRO",
+      "rota": "/ledger/imports/ofx",
+      "funcao": "OFX negado",
+      "modulo": "financeiro",
+      "severidade": "P0",
+      "jornadaObrigatoria": true,
+      "classe": "rbac-fonte",
+      "esperado": "MEMBRO ausente de @Roles",
+      "obtido": "@Roles: PLATFORM_ADMIN, TESOURARIA",
+      "status": "PASS",
+      "evidencia": {
+        "tipo": "codigo",
+        "e2ePublicado": false,
+        "arquivo": "apps/api/src/finance/finance.controller.ts",
+        "detalhe": "@Roles efetivo: PLATFORM_ADMIN, TESOURARIA"
+      },
+      "etapaApiBanco": "leitura de fonte; banco não consultado",
+      "correcaoReteste": "Repetir no SHA consolidado e, para a jornada, no DEV publicado."
+    },
+    {
+      "id": "FIN-OFX-NEGA-PASTOR",
+      "persona": "PASTOR",
+      "rota": "/ledger/imports/ofx",
+      "funcao": "OFX negado",
+      "modulo": "financeiro",
+      "severidade": "P0",
+      "jornadaObrigatoria": true,
+      "classe": "rbac-fonte",
+      "esperado": "PASTOR ausente de @Roles",
+      "obtido": "@Roles: PLATFORM_ADMIN, TESOURARIA",
+      "status": "PASS",
+      "evidencia": {
+        "tipo": "codigo",
+        "e2ePublicado": false,
+        "arquivo": "apps/api/src/finance/finance.controller.ts",
+        "detalhe": "@Roles efetivo: PLATFORM_ADMIN, TESOURARIA"
+      },
+      "etapaApiBanco": "leitura de fonte; banco não consultado",
+      "correcaoReteste": "Repetir no SHA consolidado e, para a jornada, no DEV publicado."
+    },
+    {
+      "id": "FIN-OFX-NEGA-SECRETARIA",
+      "persona": "SECRETARIA",
+      "rota": "/ledger/imports/ofx",
+      "funcao": "OFX negado",
+      "modulo": "financeiro",
+      "severidade": "P0",
+      "jornadaObrigatoria": true,
+      "classe": "rbac-fonte",
+      "esperado": "SECRETARIA ausente de @Roles",
+      "obtido": "@Roles: PLATFORM_ADMIN, TESOURARIA",
+      "status": "PASS",
+      "evidencia": {
+        "tipo": "codigo",
+        "e2ePublicado": false,
+        "arquivo": "apps/api/src/finance/finance.controller.ts",
+        "detalhe": "@Roles efetivo: PLATFORM_ADMIN, TESOURARIA"
+      },
+      "etapaApiBanco": "leitura de fonte; banco não consultado",
+      "correcaoReteste": "Repetir no SHA consolidado e, para a jornada, no DEV publicado."
+    },
+    {
+      "id": "FIN-OFX-TESOURARIA",
+      "persona": "TESOURARIA",
+      "rota": "/ledger/imports/ofx",
+      "funcao": "Importar OFX",
+      "modulo": "financeiro",
+      "severidade": "P0",
+      "jornadaObrigatoria": true,
+      "classe": "rbac-fonte",
+      "esperado": "TESOURARIA autorizado em @Roles",
+      "obtido": "@Roles: PLATFORM_ADMIN, TESOURARIA",
+      "status": "PASS",
+      "evidencia": {
+        "tipo": "codigo",
+        "e2ePublicado": false,
+        "arquivo": "apps/api/src/finance/finance.controller.ts",
+        "detalhe": "@Roles efetivo: PLATFORM_ADMIN, TESOURARIA"
+      },
+      "etapaApiBanco": "leitura de fonte; banco não consultado",
+      "correcaoReteste": "Repetir no SHA consolidado e, para a jornada, no DEV publicado."
+    },
+    {
+      "id": "IND-NEGA-CONVIDADO",
+      "persona": "CONVIDADO",
+      "rota": "/indicators/summary",
+      "funcao": "Convidado não lê indicadores da congregação",
+      "modulo": "indicadores",
+      "severidade": "P0",
+      "jornadaObrigatoria": true,
+      "classe": "rbac-fonte",
+      "esperado": "CONVIDADO ausente de @Roles",
+      "obtido": "@Roles: LIDER_MINISTERIO, PASTOR, PLATFORM_ADMIN, SECRETARIA, TESOURARIA",
+      "status": "PASS",
+      "evidencia": {
+        "tipo": "codigo",
+        "e2ePublicado": false,
+        "arquivo": "apps/api/src/indicators/indicators.controller.ts",
+        "detalhe": "@Roles efetivo: LIDER_MINISTERIO, PASTOR, PLATFORM_ADMIN, SECRETARIA, TESOURARIA"
+      },
+      "etapaApiBanco": "leitura de fonte; banco não consultado",
+      "correcaoReteste": "Repetir no SHA consolidado e, para a jornada, no DEV publicado."
+    },
+    {
+      "id": "IND-NEGA-MEMBRO",
+      "persona": "MEMBRO",
+      "rota": "/indicators/summary",
+      "funcao": "Membro não lê indicadores da congregação",
+      "modulo": "indicadores",
+      "severidade": "P0",
+      "jornadaObrigatoria": true,
+      "classe": "rbac-fonte",
+      "esperado": "MEMBRO ausente de @Roles",
+      "obtido": "@Roles: LIDER_MINISTERIO, PASTOR, PLATFORM_ADMIN, SECRETARIA, TESOURARIA",
+      "status": "PASS",
+      "evidencia": {
+        "tipo": "codigo",
+        "e2ePublicado": false,
+        "arquivo": "apps/api/src/indicators/indicators.controller.ts",
+        "detalhe": "@Roles efetivo: LIDER_MINISTERIO, PASTOR, PLATFORM_ADMIN, SECRETARIA, TESOURARIA"
+      },
+      "etapaApiBanco": "leitura de fonte; banco não consultado",
+      "correcaoReteste": "Repetir no SHA consolidado e, para a jornada, no DEV publicado."
+    },
+    {
+      "id": "IND-PENDENTES-ESCOPO",
+      "persona": "LIDER_ATMOSFERA",
+      "rota": "/indicators/summary",
+      "funcao": "Pendências de escala no ministério do grant",
+      "modulo": "indicadores",
+      "severidade": "P1",
+      "jornadaObrigatoria": true,
+      "classe": "rbac-fonte",
+      "esperado": "A contagem de confirmações pendentes restringe ao ministério quando o ator é líder",
+      "obtido": "rosterAssignment.count filtra igreja/organização, sem ministryId",
+      "status": "FAIL",
+      "evidencia": {
+        "tipo": "codigo",
+        "e2ePublicado": false,
+        "arquivo": "apps/api/src/indicators/indicators.service.ts",
+        "detalhe": "LIDER_MINISTERIO está em SUMMARY_ROLES e recebe este agregado."
+      },
+      "etapaApiBanco": "leitura de fonte; banco não consultado",
+      "correcaoReteste": "A PR #332 recorta o agregado. Repetir no SHA consolidado, com massa sintética."
+    },
+    {
+      "id": "MENU-ADMIN",
+      "persona": "PLATFORM_ADMIN",
+      "rota": "/app/",
+      "funcao": "Itens visíveis no menu",
+      "modulo": "navegacao",
+      "severidade": "P0",
+      "jornadaObrigatoria": true,
+      "classe": "menu",
+      "esperado": "Contém visao, acessos, secretaria, tesouraria; não contém convidado",
+      "obtido": "visao, pastoral, secretaria, conexao, carteirinha, ministerios, escalas, atmosfera, eventos-gestao, tesouraria, relatorios, acessos, gestao-sistema, site",
+      "status": "PASS",
+      "evidencia": {
+        "tipo": "codigo",
+        "e2ePublicado": false,
+        "arquivo": "apps/web/src/lib/persona-navigation.ts",
+        "detalhe": "shellAreasForRoles([\"PLATFORM_ADMIN\"]) = visao, pastoral, secretaria, conexao, carteirinha, ministerios, escalas, atmosfera, eventos-gestao, tesouraria, relatorios, acessos, gestao-sistema, site"
+      },
+      "etapaApiBanco": "leitura de fonte; banco não consultado",
+      "correcaoReteste": "Repetir no SHA consolidado e, para a jornada, no DEV publicado."
+    },
+    {
+      "id": "MENU-CONVIDADO",
+      "persona": "CONVIDADO",
+      "rota": "/app/",
+      "funcao": "Itens visíveis no menu",
+      "modulo": "navegacao",
+      "severidade": "P0",
+      "jornadaObrigatoria": true,
+      "classe": "menu",
+      "esperado": "Contém convidado; não contém tesouraria, secretaria, acessos, site, membros, atmosfera, escalas, pastoral",
+      "obtido": "convidado, eventos-membro",
+      "status": "PASS",
+      "evidencia": {
+        "tipo": "codigo",
+        "e2ePublicado": false,
+        "arquivo": "apps/web/src/lib/persona-navigation.ts",
+        "detalhe": "shellAreasForRoles([\"CONVIDADO\"]) = convidado, eventos-membro"
+      },
+      "etapaApiBanco": "leitura de fonte; banco não consultado",
+      "correcaoReteste": "Repetir no SHA consolidado e, para a jornada, no DEV publicado."
+    },
+    {
+      "id": "MENU-EDITOR",
+      "persona": "EDITOR_SITE",
+      "rota": "/app/",
+      "funcao": "Itens visíveis no menu",
+      "modulo": "navegacao",
+      "severidade": "P0",
+      "jornadaObrigatoria": true,
+      "classe": "menu",
+      "esperado": "Contém site; não contém tesouraria, secretaria, acessos, atmosfera",
+      "obtido": "visao, site",
+      "status": "PASS",
+      "evidencia": {
+        "tipo": "codigo",
+        "e2ePublicado": false,
+        "arquivo": "apps/web/src/lib/persona-navigation.ts",
+        "detalhe": "shellAreasForRoles([\"EDITOR_SITE\"]) = visao, site"
+      },
+      "etapaApiBanco": "leitura de fonte; banco não consultado",
+      "correcaoReteste": "Repetir no SHA consolidado e, para a jornada, no DEV publicado."
+    },
+    {
+      "id": "MENU-LIDER",
+      "persona": "LIDER_MINISTERIO",
+      "rota": "/app/",
+      "funcao": "Itens visíveis no menu",
+      "modulo": "navegacao",
+      "severidade": "P0",
+      "jornadaObrigatoria": true,
+      "classe": "menu",
+      "esperado": "Contém ministerios; não contém tesouraria, secretaria, acessos, site",
+      "obtido": "visao, conexao, ministerios, escalas, atmosfera, eventos-gestao",
+      "status": "PASS",
+      "evidencia": {
+        "tipo": "codigo",
+        "e2ePublicado": false,
+        "arquivo": "apps/web/src/lib/persona-navigation.ts",
+        "detalhe": "shellAreasForRoles([\"LIDER_MINISTERIO\"]) = visao, conexao, ministerios, escalas, atmosfera, eventos-gestao"
+      },
+      "etapaApiBanco": "leitura de fonte; banco não consultado",
+      "correcaoReteste": "Repetir no SHA consolidado e, para a jornada, no DEV publicado."
+    },
+    {
+      "id": "MENU-MEMBRO",
+      "persona": "MEMBRO",
+      "rota": "/app/",
+      "funcao": "Itens visíveis no menu",
+      "modulo": "navegacao",
+      "severidade": "P0",
+      "jornadaObrigatoria": true,
+      "classe": "menu",
+      "esperado": "Contém meu-espaco, carteirinha; não contém tesouraria, secretaria, acessos, site, atmosfera, escalas",
+      "obtido": "visao, carteirinha, meu-espaco, eventos-membro",
+      "status": "PASS",
+      "evidencia": {
+        "tipo": "codigo",
+        "e2ePublicado": false,
+        "arquivo": "apps/web/src/lib/persona-navigation.ts",
+        "detalhe": "shellAreasForRoles([\"MEMBRO\"]) = visao, carteirinha, meu-espaco, eventos-membro"
+      },
+      "etapaApiBanco": "leitura de fonte; banco não consultado",
+      "correcaoReteste": "Repetir no SHA consolidado e, para a jornada, no DEV publicado."
+    },
+    {
+      "id": "MENU-PASTOR",
+      "persona": "PASTOR",
+      "rota": "/app/",
+      "funcao": "Itens visíveis no menu",
+      "modulo": "navegacao",
+      "severidade": "P0",
+      "jornadaObrigatoria": true,
+      "classe": "menu",
+      "esperado": "Contém visao, pastoral, ministerios; não contém acessos",
+      "obtido": "visao, pastoral, conexao, ministerios, escalas, atmosfera, eventos-gestao, site",
+      "status": "PASS",
+      "evidencia": {
+        "tipo": "codigo",
+        "e2ePublicado": false,
+        "arquivo": "apps/web/src/lib/persona-navigation.ts",
+        "detalhe": "shellAreasForRoles([\"PASTOR\"]) = visao, pastoral, conexao, ministerios, escalas, atmosfera, eventos-gestao, site"
+      },
+      "etapaApiBanco": "leitura de fonte; banco não consultado",
+      "correcaoReteste": "Repetir no SHA consolidado e, para a jornada, no DEV publicado."
+    },
+    {
+      "id": "MENU-PUBLICADOR",
+      "persona": "PUBLICADOR_SITE",
+      "rota": "/app/",
+      "funcao": "Itens visíveis no menu",
+      "modulo": "navegacao",
+      "severidade": "P0",
+      "jornadaObrigatoria": true,
+      "classe": "menu",
+      "esperado": "Contém site; não contém tesouraria, secretaria, acessos",
+      "obtido": "visao, site",
+      "status": "PASS",
+      "evidencia": {
+        "tipo": "codigo",
+        "e2ePublicado": false,
+        "arquivo": "apps/web/src/lib/persona-navigation.ts",
+        "detalhe": "shellAreasForRoles([\"PUBLICADOR_SITE\"]) = visao, site"
+      },
+      "etapaApiBanco": "leitura de fonte; banco não consultado",
+      "correcaoReteste": "Repetir no SHA consolidado e, para a jornada, no DEV publicado."
+    },
+    {
+      "id": "MENU-SECRETARIA",
+      "persona": "SECRETARIA",
+      "rota": "/app/",
+      "funcao": "Itens visíveis no menu",
+      "modulo": "navegacao",
+      "severidade": "P0",
+      "jornadaObrigatoria": true,
+      "classe": "menu",
+      "esperado": "Contém secretaria, carteirinha; não contém tesouraria, acessos",
+      "obtido": "visao, secretaria, carteirinha, ministerios, escalas, atmosfera, eventos-gestao, site",
+      "status": "PASS",
+      "evidencia": {
+        "tipo": "codigo",
+        "e2ePublicado": false,
+        "arquivo": "apps/web/src/lib/persona-navigation.ts",
+        "detalhe": "shellAreasForRoles([\"SECRETARIA\"]) = visao, secretaria, carteirinha, ministerios, escalas, atmosfera, eventos-gestao, site"
+      },
+      "etapaApiBanco": "leitura de fonte; banco não consultado",
+      "correcaoReteste": "Repetir no SHA consolidado e, para a jornada, no DEV publicado."
+    },
+    {
+      "id": "MENU-TESOURARIA",
+      "persona": "TESOURARIA",
+      "rota": "/app/",
+      "funcao": "Itens visíveis no menu",
+      "modulo": "navegacao",
+      "severidade": "P0",
+      "jornadaObrigatoria": true,
+      "classe": "menu",
+      "esperado": "Contém tesouraria; não contém secretaria, acessos, membros, site",
+      "obtido": "visao, eventos-gestao, tesouraria",
+      "status": "PASS",
+      "evidencia": {
+        "tipo": "codigo",
+        "e2ePublicado": false,
+        "arquivo": "apps/web/src/lib/persona-navigation.ts",
+        "detalhe": "shellAreasForRoles([\"TESOURARIA\"]) = visao, eventos-gestao, tesouraria"
+      },
+      "etapaApiBanco": "leitura de fonte; banco não consultado",
+      "correcaoReteste": "Repetir no SHA consolidado e, para a jornada, no DEV publicado."
+    },
+    {
+      "id": "NAV-CONVIDADO-LANDING",
+      "persona": "CONVIDADO",
+      "rota": "/app/convidado/",
+      "funcao": "Página inicial do convidado",
+      "modulo": "acesso",
+      "severidade": "P0",
+      "jornadaObrigatoria": true,
+      "classe": "menu",
+      "esperado": "/app/convidado/",
+      "obtido": "/app/convidado/",
+      "status": "PASS",
+      "evidencia": {
+        "tipo": "codigo",
+        "e2ePublicado": false,
+        "arquivo": "apps/web/src/lib/persona-navigation.ts",
+        "detalhe": "landingForRoles([CONVIDADO])"
+      },
+      "etapaApiBanco": "leitura de fonte; banco não consultado",
+      "correcaoReteste": "Repetir no SHA consolidado e, para a jornada, no DEV publicado."
+    },
+    {
+      "id": "NAV-CONVIDADO-REDIRECT",
+      "persona": "CONVIDADO",
+      "rota": "/app/",
+      "funcao": "Redireciona papel CONVIDADO para a própria área",
+      "modulo": "acesso",
+      "severidade": "P0",
+      "jornadaObrigatoria": true,
+      "classe": "menu",
+      "esperado": "O portão troca /app/ por /app/convidado/ quando todos os grants são CONVIDADO",
+      "obtido": "Trecho presente em AdminAccessGate",
+      "status": "PASS",
+      "evidencia": {
+        "tipo": "codigo",
+        "e2ePublicado": false,
+        "arquivo": "apps/web/src/components/AdminAccessGate.tsx",
+        "detalhe": "Presença do replace. A sessão publicada não foi aberta."
+      },
+      "etapaApiBanco": "leitura de fonte; banco não consultado",
+      "correcaoReteste": "Repetir no SHA consolidado e, para a jornada, no DEV publicado."
+    },
+    {
+      "id": "NAV-LIDER-ANTES-DA-LISTA",
+      "persona": "LIDER_ATMOSFERA",
+      "rota": "/app/",
+      "funcao": "Grant limitado não mostra o outro atalho antes da lista",
+      "modulo": "escalas",
+      "severidade": "P1",
+      "jornadaObrigatoria": true,
+      "classe": "menu",
+      "esperado": "Enquanto a lista não chega, o líder de um ministério não vê Louvor nem Atmosfera como atalho genérico",
+      "obtido": "visao, conexao, ministerios, escalas, atmosfera, eventos-gestao",
+      "status": "FAIL",
+      "evidencia": {
+        "tipo": "codigo",
+        "e2ePublicado": false,
+        "arquivo": "apps/web/src/components/AppShell.tsx",
+        "detalhe": "ministries começa null e o filtro recebe o grant limitado."
+      },
+      "etapaApiBanco": "leitura de fonte; banco não consultado",
+      "correcaoReteste": "A PR #332 esconde os dois atalhos até a lista. Repetir no SHA consolidado."
+    },
+    {
+      "id": "NAV-LIDER-LISTA",
+      "persona": "LIDER_ATMOSFERA",
+      "rota": "/app/",
+      "funcao": "Atalho do outro ministério some quando a lista chega",
+      "modulo": "escalas",
+      "severidade": "P1",
+      "jornadaObrigatoria": true,
+      "classe": "menu",
+      "esperado": "Só Atmosfera esconde Louvor; só Louvor esconde Atmosfera",
+      "obtido": "atmosfera=[visao, conexao, ministerios, atmosfera, eventos-gestao]; louvor=[visao, conexao, ministerios, escalas, eventos-gestao]",
+      "status": "PASS",
+      "evidencia": {
+        "tipo": "codigo",
+        "e2ePublicado": false,
+        "arquivo": "apps/web/src/lib/persona-navigation.ts",
+        "detalhe": "filterShellAreasByMinistries com lista de um slug."
+      },
+      "etapaApiBanco": "leitura de fonte; banco não consultado",
+      "correcaoReteste": "Repetir no SHA consolidado e, para a jornada, no DEV publicado."
+    },
+    {
+      "id": "NAV-SEM-PAPEL",
+      "persona": "CONVIDADO",
+      "rota": "/app/",
+      "funcao": "Conta autenticada sem papel interno",
+      "modulo": "acesso",
+      "severidade": "P1",
+      "jornadaObrigatoria": true,
+      "classe": "menu",
+      "esperado": "Sem papel publicado, a conta cai em /app/convidado/ e não herda a mesa",
+      "obtido": "landing=/app/; isUnaffiliatedAccount=undefined",
+      "status": "FAIL",
+      "evidencia": {
+        "tipo": "codigo",
+        "e2ePublicado": false,
+        "arquivo": "apps/web/src/lib/persona-navigation.ts",
+        "detalhe": "Conta sem papel conhecido não pode permanecer em /app/."
+      },
+      "etapaApiBanco": "leitura de fonte; banco não consultado",
+      "correcaoReteste": "A PR #332 introduz isUnaffiliatedAccount. Repetir neste runner no SHA consolidado."
+    },
+    {
+      "id": "NOTIF-DESTINATARIO",
+      "persona": "PASTOR",
+      "rota": "/notifications",
+      "funcao": "O sino só lista avisos do destinatário",
+      "modulo": "notificacoes",
+      "severidade": "P1",
+      "jornadaObrigatoria": true,
+      "classe": "e2e-publicado",
+      "esperado": "A lista vem filtrada pelo ator e a marcação de leitura persiste",
+      "obtido": "Endpoint presente sem prova de destinatário. @Roles: (não declarado no controller)",
+      "status": "BLOCKED",
+      "evidencia": {
+        "tipo": "bloqueio",
+        "motivo": "SEM_SESSAO_PUBLICADA",
+        "e2ePublicado": false,
+        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+      },
+      "etapaApiBanco": "não executada",
+      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+    },
+    {
+      "id": "PORTAL-ANCORAS",
+      "persona": "PORTAL",
+      "rota": "/",
+      "funcao": "Quem Somos e Agenda na home",
+      "modulo": "portal",
+      "severidade": "P1",
+      "jornadaObrigatoria": true,
+      "classe": "rota",
+      "esperado": "A home tem as âncoras quem-somos e agenda",
+      "obtido": "Âncoras presentes",
+      "status": "PASS",
+      "evidencia": {
+        "tipo": "codigo",
+        "e2ePublicado": false,
+        "arquivo": "apps/web/src/app/page.tsx",
+        "detalhe": "id quem-somos e id agenda encontrados."
+      },
+      "etapaApiBanco": "leitura de fonte; banco não consultado",
+      "correcaoReteste": "Repetir no SHA consolidado e, para a jornada, no DEV publicado."
+    },
+    {
+      "id": "PORTAL-ROTAS-ALIAS",
+      "persona": "PORTAL",
+      "rota": "/agenda/",
+      "funcao": "Atalhos /agenda/ e /quem-somos/",
+      "modulo": "portal",
+      "severidade": "P2",
+      "jornadaObrigatoria": false,
+      "classe": "rota",
+      "esperado": "As duas rotas levam ao conteúdo da home",
+      "obtido": "agenda=false; quem-somos=false",
+      "status": "FAIL",
+      "evidencia": {
+        "tipo": "codigo",
+        "e2ePublicado": false,
+        "arquivo": "apps/web/src/app",
+        "detalhe": "Rotas dedicadas, além das âncoras da home."
+      },
+      "etapaApiBanco": "leitura de fonte; banco não consultado",
+      "correcaoReteste": "A PR #332 adiciona estas rotas; confirmar no SHA consolidado."
+    },
+    {
+      "id": "ROT-ACESSOS",
+      "persona": "PLATFORM_ADMIN",
+      "rota": "/app/acessos/",
+      "funcao": "Rota existe: Acessos",
+      "modulo": "inventario",
+      "severidade": "P0",
+      "jornadaObrigatoria": true,
+      "classe": "rota",
+      "esperado": "/app/acessos/ publicada no app",
+      "obtido": "page.tsx presente",
+      "status": "PASS",
+      "evidencia": {
+        "tipo": "codigo",
+        "e2ePublicado": false,
+        "arquivo": "apps/web/src/app/app/acessos/page.tsx",
+        "detalhe": "A rota está no inventário de páginas."
+      },
+      "etapaApiBanco": "leitura de fonte; banco não consultado",
+      "correcaoReteste": "Repetir no SHA consolidado e, para a jornada, no DEV publicado."
+    },
+    {
+      "id": "ROT-ATMOSFERA",
+      "persona": "LIDER_ATMOSFERA",
+      "rota": "/app/servir/atmosfera/",
+      "funcao": "Rota existe: Escala de Atmosfera",
+      "modulo": "inventario",
+      "severidade": "P0",
+      "jornadaObrigatoria": true,
+      "classe": "rota",
+      "esperado": "/app/servir/atmosfera/ publicada no app",
+      "obtido": "page.tsx presente",
+      "status": "PASS",
+      "evidencia": {
+        "tipo": "codigo",
+        "e2ePublicado": false,
+        "arquivo": "apps/web/src/app/app/servir/atmosfera/page.tsx",
+        "detalhe": "A rota está no inventário de páginas."
+      },
+      "etapaApiBanco": "leitura de fonte; banco não consultado",
+      "correcaoReteste": "Repetir no SHA consolidado e, para a jornada, no DEV publicado."
+    },
+    {
+      "id": "ROT-CADASTRO",
+      "persona": "CONVIDADO",
+      "rota": "/cadastro/",
+      "funcao": "Rota existe: Cadastro de convidado",
+      "modulo": "inventario",
+      "severidade": "P0",
+      "jornadaObrigatoria": true,
+      "classe": "rota",
+      "esperado": "/cadastro/ publicada no app",
+      "obtido": "page.tsx presente",
+      "status": "PASS",
+      "evidencia": {
+        "tipo": "codigo",
+        "e2ePublicado": false,
+        "arquivo": "apps/web/src/app/cadastro/page.tsx",
+        "detalhe": "A rota está no inventário de páginas."
+      },
+      "etapaApiBanco": "leitura de fonte; banco não consultado",
+      "correcaoReteste": "Repetir no SHA consolidado e, para a jornada, no DEV publicado."
+    },
+    {
+      "id": "ROT-CONVIDADO",
+      "persona": "CONVIDADO",
+      "rota": "/app/convidado/",
+      "funcao": "Rota existe: Área do convidado",
+      "modulo": "inventario",
+      "severidade": "P0",
+      "jornadaObrigatoria": true,
+      "classe": "rota",
+      "esperado": "/app/convidado/ publicada no app",
+      "obtido": "page.tsx presente",
+      "status": "PASS",
+      "evidencia": {
+        "tipo": "codigo",
+        "e2ePublicado": false,
+        "arquivo": "apps/web/src/app/app/convidado/page.tsx",
+        "detalhe": "A rota está no inventário de páginas."
+      },
+      "etapaApiBanco": "leitura de fonte; banco não consultado",
+      "correcaoReteste": "Repetir no SHA consolidado e, para a jornada, no DEV publicado."
+    },
+    {
+      "id": "ROT-EVENTOS",
+      "persona": "MEMBRO",
+      "rota": "/app/eventos/",
+      "funcao": "Rota existe: Eventos do membro",
+      "modulo": "inventario",
+      "severidade": "P0",
+      "jornadaObrigatoria": true,
+      "classe": "rota",
+      "esperado": "/app/eventos/ publicada no app",
+      "obtido": "page.tsx presente",
+      "status": "PASS",
+      "evidencia": {
+        "tipo": "codigo",
+        "e2ePublicado": false,
+        "arquivo": "apps/web/src/app/app/eventos/page.tsx",
+        "detalhe": "A rota está no inventário de páginas."
+      },
+      "etapaApiBanco": "leitura de fonte; banco não consultado",
+      "correcaoReteste": "Repetir no SHA consolidado e, para a jornada, no DEV publicado."
+    },
+    {
+      "id": "ROT-EVENTOS-GESTAO",
+      "persona": "TESOURARIA",
+      "rota": "/app/eventos-gestao/",
+      "funcao": "Rota existe: Gestão de eventos",
+      "modulo": "inventario",
+      "severidade": "P0",
+      "jornadaObrigatoria": true,
+      "classe": "rota",
+      "esperado": "/app/eventos-gestao/ publicada no app",
+      "obtido": "page.tsx presente",
+      "status": "PASS",
+      "evidencia": {
+        "tipo": "codigo",
+        "e2ePublicado": false,
+        "arquivo": "apps/web/src/app/app/eventos-gestao/page.tsx",
+        "detalhe": "A rota está no inventário de páginas."
+      },
+      "etapaApiBanco": "leitura de fonte; banco não consultado",
+      "correcaoReteste": "Repetir no SHA consolidado e, para a jornada, no DEV publicado."
+    },
+    {
+      "id": "ROT-LOGIN",
+      "persona": "PORTAL",
+      "rota": "/login/",
+      "funcao": "Rota existe: Login",
+      "modulo": "inventario",
+      "severidade": "P0",
+      "jornadaObrigatoria": true,
+      "classe": "rota",
+      "esperado": "/login/ publicada no app",
+      "obtido": "page.tsx presente",
+      "status": "PASS",
+      "evidencia": {
+        "tipo": "codigo",
+        "e2ePublicado": false,
+        "arquivo": "apps/web/src/app/login/page.tsx",
+        "detalhe": "A rota está no inventário de páginas."
+      },
+      "etapaApiBanco": "leitura de fonte; banco não consultado",
+      "correcaoReteste": "Repetir no SHA consolidado e, para a jornada, no DEV publicado."
+    },
+    {
+      "id": "ROT-LOUVOR",
+      "persona": "LIDER_LOUVOR",
+      "rota": "/app/servir/louvor/",
+      "funcao": "Rota existe: Escala de Louvor",
+      "modulo": "inventario",
+      "severidade": "P0",
+      "jornadaObrigatoria": true,
+      "classe": "rota",
+      "esperado": "/app/servir/louvor/ publicada no app",
+      "obtido": "page.tsx presente",
+      "status": "PASS",
+      "evidencia": {
+        "tipo": "codigo",
+        "e2ePublicado": false,
+        "arquivo": "apps/web/src/app/app/servir/louvor/page.tsx",
+        "detalhe": "A rota está no inventário de páginas."
+      },
+      "etapaApiBanco": "leitura de fonte; banco não consultado",
+      "correcaoReteste": "Repetir no SHA consolidado e, para a jornada, no DEV publicado."
+    },
+    {
+      "id": "ROT-MEU-ESPACO",
+      "persona": "MEMBRO",
+      "rota": "/app/servir/meu-espaco/",
+      "funcao": "Rota existe: Minha escala",
+      "modulo": "inventario",
+      "severidade": "P0",
+      "jornadaObrigatoria": true,
+      "classe": "rota",
+      "esperado": "/app/servir/meu-espaco/ publicada no app",
+      "obtido": "page.tsx presente",
+      "status": "PASS",
+      "evidencia": {
+        "tipo": "codigo",
+        "e2ePublicado": false,
+        "arquivo": "apps/web/src/app/app/servir/meu-espaco/page.tsx",
+        "detalhe": "A rota está no inventário de páginas."
+      },
+      "etapaApiBanco": "leitura de fonte; banco não consultado",
+      "correcaoReteste": "Repetir no SHA consolidado e, para a jornada, no DEV publicado."
+    },
+    {
+      "id": "ROT-PASTORAL-ADMISSAO",
+      "persona": "PASTOR",
+      "rota": "/app/pastoral/admissoes/",
+      "funcao": "Rota existe: Admissões na mesa pastoral",
+      "modulo": "inventario",
+      "severidade": "P0",
+      "jornadaObrigatoria": true,
+      "classe": "rota",
+      "esperado": "/app/pastoral/admissoes/ publicada no app",
+      "obtido": "page.tsx presente",
+      "status": "PASS",
+      "evidencia": {
+        "tipo": "codigo",
+        "e2ePublicado": false,
+        "arquivo": "apps/web/src/app/app/pastoral/admissoes/page.tsx",
+        "detalhe": "A rota está no inventário de páginas."
+      },
+      "etapaApiBanco": "leitura de fonte; banco não consultado",
+      "correcaoReteste": "Repetir no SHA consolidado e, para a jornada, no DEV publicado."
+    },
+    {
+      "id": "ROT-PASTORAL-ORACAO",
+      "persona": "PASTOR",
+      "rota": "/app/pastoral/oracoes/",
+      "funcao": "Rota existe: Pedidos de oração",
+      "modulo": "inventario",
+      "severidade": "P0",
+      "jornadaObrigatoria": true,
+      "classe": "rota",
+      "esperado": "/app/pastoral/oracoes/ publicada no app",
+      "obtido": "page.tsx presente",
+      "status": "PASS",
+      "evidencia": {
+        "tipo": "codigo",
+        "e2ePublicado": false,
+        "arquivo": "apps/web/src/app/app/pastoral/oracoes/page.tsx",
+        "detalhe": "A rota está no inventário de páginas."
+      },
+      "etapaApiBanco": "leitura de fonte; banco não consultado",
+      "correcaoReteste": "Repetir no SHA consolidado e, para a jornada, no DEV publicado."
+    },
+    {
+      "id": "ROT-PORTAL",
+      "persona": "PORTAL",
+      "rota": "/",
+      "funcao": "Rota existe: Início do portal",
+      "modulo": "inventario",
+      "severidade": "P0",
+      "jornadaObrigatoria": true,
+      "classe": "rota",
+      "esperado": "/ publicada no app",
+      "obtido": "page.tsx presente",
+      "status": "PASS",
+      "evidencia": {
+        "tipo": "codigo",
+        "e2ePublicado": false,
+        "arquivo": "apps/web/src/app/page.tsx",
+        "detalhe": "A rota está no inventário de páginas."
+      },
+      "etapaApiBanco": "leitura de fonte; banco não consultado",
+      "correcaoReteste": "Repetir no SHA consolidado e, para a jornada, no DEV publicado."
+    },
+    {
+      "id": "ROT-SECRETARIA-ADMISSAO",
+      "persona": "SECRETARIA",
+      "rota": "/app/secretaria/admissoes/",
+      "funcao": "Rota existe: Admissões",
+      "modulo": "inventario",
+      "severidade": "P0",
+      "jornadaObrigatoria": true,
+      "classe": "rota",
+      "esperado": "/app/secretaria/admissoes/ publicada no app",
+      "obtido": "page.tsx presente",
+      "status": "PASS",
+      "evidencia": {
+        "tipo": "codigo",
+        "e2ePublicado": false,
+        "arquivo": "apps/web/src/app/app/secretaria/admissoes/page.tsx",
+        "detalhe": "A rota está no inventário de páginas."
+      },
+      "etapaApiBanco": "leitura de fonte; banco não consultado",
+      "correcaoReteste": "Repetir no SHA consolidado e, para a jornada, no DEV publicado."
+    },
+    {
+      "id": "ROT-SECRETARIA-MAPA",
+      "persona": "SECRETARIA",
+      "rota": "/app/secretaria/pessoas/mapa/",
+      "funcao": "Rota existe: Mapa de pessoas",
+      "modulo": "inventario",
+      "severidade": "P0",
+      "jornadaObrigatoria": true,
+      "classe": "rota",
+      "esperado": "/app/secretaria/pessoas/mapa/ publicada no app",
+      "obtido": "page.tsx presente",
+      "status": "PASS",
+      "evidencia": {
+        "tipo": "codigo",
+        "e2ePublicado": false,
+        "arquivo": "apps/web/src/app/app/secretaria/pessoas/mapa/page.tsx",
+        "detalhe": "A rota está no inventário de páginas."
+      },
+      "etapaApiBanco": "leitura de fonte; banco não consultado",
+      "correcaoReteste": "Repetir no SHA consolidado e, para a jornada, no DEV publicado."
+    },
+    {
+      "id": "ROT-SECRETARIA-NIVER",
+      "persona": "SECRETARIA",
+      "rota": "/app/secretaria/aniversariantes/",
+      "funcao": "Rota existe: Aniversariantes",
+      "modulo": "inventario",
+      "severidade": "P0",
+      "jornadaObrigatoria": true,
+      "classe": "rota",
+      "esperado": "/app/secretaria/aniversariantes/ publicada no app",
+      "obtido": "page.tsx presente",
+      "status": "PASS",
+      "evidencia": {
+        "tipo": "codigo",
+        "e2ePublicado": false,
+        "arquivo": "apps/web/src/app/app/secretaria/aniversariantes/page.tsx",
+        "detalhe": "A rota está no inventário de páginas."
+      },
+      "etapaApiBanco": "leitura de fonte; banco não consultado",
+      "correcaoReteste": "Repetir no SHA consolidado e, para a jornada, no DEV publicado."
+    },
+    {
+      "id": "ROT-SECRETARIA-PESSOAS",
+      "persona": "SECRETARIA",
+      "rota": "/app/secretaria/pessoas/",
+      "funcao": "Rota existe: Pessoas da secretaria",
+      "modulo": "inventario",
+      "severidade": "P0",
+      "jornadaObrigatoria": true,
+      "classe": "rota",
+      "esperado": "/app/secretaria/pessoas/ publicada no app",
+      "obtido": "page.tsx presente",
+      "status": "PASS",
+      "evidencia": {
+        "tipo": "codigo",
+        "e2ePublicado": false,
+        "arquivo": "apps/web/src/app/app/secretaria/pessoas/page.tsx",
+        "detalhe": "A rota está no inventário de páginas."
+      },
+      "etapaApiBanco": "leitura de fonte; banco não consultado",
+      "correcaoReteste": "Repetir no SHA consolidado e, para a jornada, no DEV publicado."
+    },
+    {
+      "id": "ROT-SITE",
+      "persona": "EDITOR_SITE",
+      "rota": "/app/site/",
+      "funcao": "Rota existe: Mídia e conteúdo",
+      "modulo": "inventario",
+      "severidade": "P0",
+      "jornadaObrigatoria": true,
+      "classe": "rota",
+      "esperado": "/app/site/ publicada no app",
+      "obtido": "page.tsx presente",
+      "status": "PASS",
+      "evidencia": {
+        "tipo": "codigo",
+        "e2ePublicado": false,
+        "arquivo": "apps/web/src/app/app/site/page.tsx",
+        "detalhe": "A rota está no inventário de páginas."
+      },
+      "etapaApiBanco": "leitura de fonte; banco não consultado",
+      "correcaoReteste": "Repetir no SHA consolidado e, para a jornada, no DEV publicado."
+    },
+    {
+      "id": "ROT-TESOURARIA",
+      "persona": "TESOURARIA",
+      "rota": "/app/tesouraria/",
+      "funcao": "Rota existe: Caixa",
+      "modulo": "inventario",
+      "severidade": "P0",
+      "jornadaObrigatoria": true,
+      "classe": "rota",
+      "esperado": "/app/tesouraria/ publicada no app",
+      "obtido": "page.tsx presente",
+      "status": "PASS",
+      "evidencia": {
+        "tipo": "codigo",
+        "e2ePublicado": false,
+        "arquivo": "apps/web/src/app/app/tesouraria/page.tsx",
+        "detalhe": "A rota está no inventário de páginas."
+      },
+      "etapaApiBanco": "leitura de fonte; banco não consultado",
+      "correcaoReteste": "Repetir no SHA consolidado e, para a jornada, no DEV publicado."
+    },
+    {
+      "id": "TELA-A-IGREJA",
+      "persona": "PORTAL",
+      "rota": "/a-igreja/",
+      "funcao": "Exercitar botões, formulários, filtros e persistência (0 controles lidos no fonte próximo)",
+      "modulo": "tela",
+      "severidade": "P2",
+      "jornadaObrigatoria": false,
+      "classe": "e2e-publicado",
+      "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
+      "obtido": "A página delega a componentes; nenhum controle foi acionado",
+      "status": "BLOCKED",
+      "evidencia": {
+        "tipo": "bloqueio",
+        "motivo": "SEM_SESSAO_PUBLICADA",
+        "e2ePublicado": false,
+        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+      },
+      "etapaApiBanco": "não executada",
+      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+    },
+    {
+      "id": "TELA-APP",
+      "persona": "TRANSVERSAL",
+      "rota": "/app/",
+      "funcao": "Exercitar botões, formulários, filtros e persistência (1 controles lidos no fonte próximo)",
+      "modulo": "tela",
+      "severidade": "P1",
+      "jornadaObrigatoria": true,
+      "classe": "e2e-publicado",
+      "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
+      "obtido": "1 botões, 0 formulários, 0 campos inventariados e não acionados",
+      "status": "BLOCKED",
+      "evidencia": {
+        "tipo": "bloqueio",
+        "motivo": "SEM_SESSAO_PUBLICADA",
+        "e2ePublicado": false,
+        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+      },
+      "etapaApiBanco": "não executada",
+      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+    },
+    {
+      "id": "TELA-APP-ACESSOS",
+      "persona": "PLATFORM_ADMIN",
+      "rota": "/app/acessos/",
+      "funcao": "Exercitar botões, formulários, filtros e persistência (30 controles lidos no fonte próximo)",
+      "modulo": "tela",
+      "severidade": "P1",
+      "jornadaObrigatoria": true,
+      "classe": "e2e-publicado",
+      "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
+      "obtido": "20 botões, 4 formulários, 6 campos inventariados e não acionados",
+      "status": "BLOCKED",
+      "evidencia": {
+        "tipo": "bloqueio",
+        "motivo": "SEM_SESSAO_PUBLICADA",
+        "e2ePublicado": false,
+        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+      },
+      "etapaApiBanco": "não executada",
+      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+    },
+    {
+      "id": "TELA-APP-CONEXAO",
+      "persona": "TRANSVERSAL",
+      "rota": "/app/conexao/",
+      "funcao": "Exercitar botões, formulários, filtros e persistência (12 controles lidos no fonte próximo)",
+      "modulo": "tela",
+      "severidade": "P1",
+      "jornadaObrigatoria": true,
+      "classe": "e2e-publicado",
+      "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
+      "obtido": "5 botões, 1 formulários, 6 campos inventariados e não acionados",
+      "status": "BLOCKED",
+      "evidencia": {
+        "tipo": "bloqueio",
+        "motivo": "SEM_SESSAO_PUBLICADA",
+        "e2ePublicado": false,
+        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+      },
+      "etapaApiBanco": "não executada",
+      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+    },
+    {
+      "id": "TELA-APP-CONVIDADO",
+      "persona": "CONVIDADO",
+      "rota": "/app/convidado/",
+      "funcao": "Exercitar botões, formulários, filtros e persistência (6 controles lidos no fonte próximo)",
+      "modulo": "tela",
+      "severidade": "P1",
+      "jornadaObrigatoria": true,
+      "classe": "e2e-publicado",
+      "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
+      "obtido": "6 botões, 0 formulários, 0 campos inventariados e não acionados",
+      "status": "BLOCKED",
+      "evidencia": {
+        "tipo": "bloqueio",
+        "motivo": "SEM_SESSAO_PUBLICADA",
+        "e2ePublicado": false,
+        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+      },
+      "etapaApiBanco": "não executada",
+      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+    },
+    {
+      "id": "TELA-APP-EDITORIAL",
+      "persona": "EDITOR_SITE",
+      "rota": "/app/editorial/",
+      "funcao": "Exercitar botões, formulários, filtros e persistência (0 controles lidos no fonte próximo)",
+      "modulo": "tela",
+      "severidade": "P1",
+      "jornadaObrigatoria": true,
+      "classe": "e2e-publicado",
+      "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
+      "obtido": "A página delega a componentes; nenhum controle foi acionado",
+      "status": "BLOCKED",
+      "evidencia": {
+        "tipo": "bloqueio",
+        "motivo": "SEM_SESSAO_PUBLICADA",
+        "e2ePublicado": false,
+        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+      },
+      "etapaApiBanco": "não executada",
+      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+    },
+    {
+      "id": "TELA-APP-EVENTOS",
+      "persona": "TRANSVERSAL",
+      "rota": "/app/eventos/",
+      "funcao": "Exercitar botões, formulários, filtros e persistência (0 controles lidos no fonte próximo)",
+      "modulo": "tela",
+      "severidade": "P1",
+      "jornadaObrigatoria": true,
+      "classe": "e2e-publicado",
+      "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
+      "obtido": "A página delega a componentes; nenhum controle foi acionado",
+      "status": "BLOCKED",
+      "evidencia": {
+        "tipo": "bloqueio",
+        "motivo": "SEM_SESSAO_PUBLICADA",
+        "e2ePublicado": false,
+        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+      },
+      "etapaApiBanco": "não executada",
+      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+    },
+    {
+      "id": "TELA-APP-EVENTOS-GESTAO",
+      "persona": "TRANSVERSAL",
+      "rota": "/app/eventos-gestao/",
+      "funcao": "Exercitar botões, formulários, filtros e persistência (30 controles lidos no fonte próximo)",
+      "modulo": "tela",
+      "severidade": "P1",
+      "jornadaObrigatoria": true,
+      "classe": "e2e-publicado",
+      "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
+      "obtido": "8 botões, 4 formulários, 18 campos inventariados e não acionados",
+      "status": "BLOCKED",
+      "evidencia": {
+        "tipo": "bloqueio",
+        "motivo": "SEM_SESSAO_PUBLICADA",
+        "e2ePublicado": false,
+        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+      },
+      "etapaApiBanco": "não executada",
+      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+    },
+    {
+      "id": "TELA-APP-GESTAO-DO-SISTEMA",
+      "persona": "PLATFORM_ADMIN",
+      "rota": "/app/gestao-do-sistema/",
+      "funcao": "Exercitar botões, formulários, filtros e persistência (4 controles lidos no fonte próximo)",
+      "modulo": "tela",
+      "severidade": "P1",
+      "jornadaObrigatoria": true,
+      "classe": "e2e-publicado",
+      "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
+      "obtido": "2 botões, 2 formulários, 0 campos inventariados e não acionados",
+      "status": "BLOCKED",
+      "evidencia": {
+        "tipo": "bloqueio",
+        "motivo": "SEM_SESSAO_PUBLICADA",
+        "e2ePublicado": false,
+        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+      },
+      "etapaApiBanco": "não executada",
+      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+    },
+    {
+      "id": "TELA-APP-MEMBROS",
+      "persona": "TRANSVERSAL",
+      "rota": "/app/membros/",
+      "funcao": "Exercitar botões, formulários, filtros e persistência (55 controles lidos no fonte próximo)",
+      "modulo": "tela",
+      "severidade": "P1",
+      "jornadaObrigatoria": true,
+      "classe": "e2e-publicado",
+      "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
+      "obtido": "40 botões, 4 formulários, 11 campos inventariados e não acionados",
+      "status": "BLOCKED",
+      "evidencia": {
+        "tipo": "bloqueio",
+        "motivo": "SEM_SESSAO_PUBLICADA",
+        "e2ePublicado": false,
+        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+      },
+      "etapaApiBanco": "não executada",
+      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+    },
+    {
+      "id": "TELA-APP-MEMBROS-CARTEIRINHA",
+      "persona": "TRANSVERSAL",
+      "rota": "/app/membros/carteirinha/",
+      "funcao": "Exercitar botões, formulários, filtros e persistência (3 controles lidos no fonte próximo)",
+      "modulo": "tela",
+      "severidade": "P1",
+      "jornadaObrigatoria": true,
+      "classe": "e2e-publicado",
+      "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
+      "obtido": "0 botões, 1 formulários, 2 campos inventariados e não acionados",
+      "status": "BLOCKED",
+      "evidencia": {
+        "tipo": "bloqueio",
+        "motivo": "SEM_SESSAO_PUBLICADA",
+        "e2ePublicado": false,
+        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+      },
+      "etapaApiBanco": "não executada",
+      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+    },
+    {
+      "id": "TELA-APP-MINHA-CONTA",
+      "persona": "TRANSVERSAL",
+      "rota": "/app/minha-conta/",
+      "funcao": "Exercitar botões, formulários, filtros e persistência (2 controles lidos no fonte próximo)",
+      "modulo": "tela",
+      "severidade": "P1",
+      "jornadaObrigatoria": true,
+      "classe": "e2e-publicado",
+      "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
+      "obtido": "0 botões, 2 formulários, 0 campos inventariados e não acionados",
+      "status": "BLOCKED",
+      "evidencia": {
+        "tipo": "bloqueio",
+        "motivo": "SEM_SESSAO_PUBLICADA",
+        "e2ePublicado": false,
+        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+      },
+      "etapaApiBanco": "não executada",
+      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+    },
+    {
+      "id": "TELA-APP-MINHA-CONTA-CARTEIRINHA",
+      "persona": "TRANSVERSAL",
+      "rota": "/app/minha-conta/carteirinha/",
+      "funcao": "Exercitar botões, formulários, filtros e persistência (0 controles lidos no fonte próximo)",
+      "modulo": "tela",
+      "severidade": "P1",
+      "jornadaObrigatoria": true,
+      "classe": "e2e-publicado",
+      "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
+      "obtido": "A página delega a componentes; nenhum controle foi acionado",
+      "status": "BLOCKED",
+      "evidencia": {
+        "tipo": "bloqueio",
+        "motivo": "SEM_SESSAO_PUBLICADA",
+        "e2ePublicado": false,
+        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+      },
+      "etapaApiBanco": "não executada",
+      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+    },
+    {
+      "id": "TELA-APP-MINISTERIOS",
+      "persona": "TRANSVERSAL",
+      "rota": "/app/ministerios/",
+      "funcao": "Exercitar botões, formulários, filtros e persistência (0 controles lidos no fonte próximo)",
+      "modulo": "tela",
+      "severidade": "P1",
+      "jornadaObrigatoria": true,
+      "classe": "e2e-publicado",
+      "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
+      "obtido": "A página delega a componentes; nenhum controle foi acionado",
+      "status": "BLOCKED",
+      "evidencia": {
+        "tipo": "bloqueio",
+        "motivo": "SEM_SESSAO_PUBLICADA",
+        "e2ePublicado": false,
+        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+      },
+      "etapaApiBanco": "não executada",
+      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+    },
+    {
+      "id": "TELA-APP-PASTORAL",
+      "persona": "PASTOR",
+      "rota": "/app/pastoral/",
+      "funcao": "Exercitar botões, formulários, filtros e persistência (3 controles lidos no fonte próximo)",
+      "modulo": "tela",
+      "severidade": "P1",
+      "jornadaObrigatoria": true,
+      "classe": "e2e-publicado",
+      "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
+      "obtido": "3 botões, 0 formulários, 0 campos inventariados e não acionados",
+      "status": "BLOCKED",
+      "evidencia": {
+        "tipo": "bloqueio",
+        "motivo": "SEM_SESSAO_PUBLICADA",
+        "e2ePublicado": false,
+        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+      },
+      "etapaApiBanco": "não executada",
+      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+    },
+    {
+      "id": "TELA-APP-PASTORAL-ADMISSOES",
+      "persona": "PASTOR",
+      "rota": "/app/pastoral/admissoes/",
+      "funcao": "Exercitar botões, formulários, filtros e persistência (27 controles lidos no fonte próximo)",
+      "modulo": "tela",
+      "severidade": "P1",
+      "jornadaObrigatoria": true,
+      "classe": "e2e-publicado",
+      "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
+      "obtido": "20 botões, 3 formulários, 4 campos inventariados e não acionados",
+      "status": "BLOCKED",
+      "evidencia": {
+        "tipo": "bloqueio",
+        "motivo": "SEM_SESSAO_PUBLICADA",
+        "e2ePublicado": false,
+        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+      },
+      "etapaApiBanco": "não executada",
+      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+    },
+    {
+      "id": "TELA-APP-PASTORAL-ANIVERSARIANTES",
+      "persona": "PASTOR",
+      "rota": "/app/pastoral/aniversariantes/",
+      "funcao": "Exercitar botões, formulários, filtros e persistência (5 controles lidos no fonte próximo)",
+      "modulo": "tela",
+      "severidade": "P1",
+      "jornadaObrigatoria": true,
+      "classe": "e2e-publicado",
+      "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
+      "obtido": "4 botões, 0 formulários, 1 campos inventariados e não acionados",
+      "status": "BLOCKED",
+      "evidencia": {
+        "tipo": "bloqueio",
+        "motivo": "SEM_SESSAO_PUBLICADA",
+        "e2ePublicado": false,
+        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+      },
+      "etapaApiBanco": "não executada",
+      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+    },
+    {
+      "id": "TELA-APP-PASTORAL-CONGREGACAO",
+      "persona": "PASTOR",
+      "rota": "/app/pastoral/congregacao/",
+      "funcao": "Exercitar botões, formulários, filtros e persistência (3 controles lidos no fonte próximo)",
+      "modulo": "tela",
+      "severidade": "P1",
+      "jornadaObrigatoria": true,
+      "classe": "e2e-publicado",
+      "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
+      "obtido": "0 botões, 2 formulários, 1 campos inventariados e não acionados",
+      "status": "BLOCKED",
+      "evidencia": {
+        "tipo": "bloqueio",
+        "motivo": "SEM_SESSAO_PUBLICADA",
+        "e2ePublicado": false,
+        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+      },
+      "etapaApiBanco": "não executada",
+      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+    },
+    {
+      "id": "TELA-APP-PASTORAL-CUIDADO",
+      "persona": "PASTOR",
+      "rota": "/app/pastoral/cuidado/",
+      "funcao": "Exercitar botões, formulários, filtros e persistência (3 controles lidos no fonte próximo)",
+      "modulo": "tela",
+      "severidade": "P1",
+      "jornadaObrigatoria": true,
+      "classe": "e2e-publicado",
+      "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
+      "obtido": "3 botões, 0 formulários, 0 campos inventariados e não acionados",
+      "status": "BLOCKED",
+      "evidencia": {
+        "tipo": "bloqueio",
+        "motivo": "SEM_SESSAO_PUBLICADA",
+        "e2ePublicado": false,
+        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+      },
+      "etapaApiBanco": "não executada",
+      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+    },
+    {
+      "id": "TELA-APP-PASTORAL-DESPESAS",
+      "persona": "PASTOR",
+      "rota": "/app/pastoral/despesas/",
+      "funcao": "Exercitar botões, formulários, filtros e persistência (11 controles lidos no fonte próximo)",
+      "modulo": "tela",
+      "severidade": "P1",
+      "jornadaObrigatoria": true,
+      "classe": "e2e-publicado",
+      "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
+      "obtido": "10 botões, 0 formulários, 1 campos inventariados e não acionados",
+      "status": "BLOCKED",
+      "evidencia": {
+        "tipo": "bloqueio",
+        "motivo": "SEM_SESSAO_PUBLICADA",
+        "e2ePublicado": false,
+        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+      },
+      "etapaApiBanco": "não executada",
+      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+    },
+    {
+      "id": "TELA-APP-PASTORAL-MAPA",
+      "persona": "PASTOR",
+      "rota": "/app/pastoral/mapa/",
+      "funcao": "Exercitar botões, formulários, filtros e persistência (3 controles lidos no fonte próximo)",
+      "modulo": "tela",
+      "severidade": "P1",
+      "jornadaObrigatoria": true,
+      "classe": "e2e-publicado",
+      "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
+      "obtido": "1 botões, 0 formulários, 2 campos inventariados e não acionados",
+      "status": "BLOCKED",
+      "evidencia": {
+        "tipo": "bloqueio",
+        "motivo": "SEM_SESSAO_PUBLICADA",
+        "e2ePublicado": false,
+        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+      },
+      "etapaApiBanco": "não executada",
+      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+    },
+    {
+      "id": "TELA-APP-PASTORAL-ORACOES",
+      "persona": "PASTOR",
+      "rota": "/app/pastoral/oracoes/",
+      "funcao": "Exercitar botões, formulários, filtros e persistência (3 controles lidos no fonte próximo)",
+      "modulo": "tela",
+      "severidade": "P1",
+      "jornadaObrigatoria": true,
+      "classe": "e2e-publicado",
+      "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
+      "obtido": "0 botões, 2 formulários, 1 campos inventariados e não acionados",
+      "status": "BLOCKED",
+      "evidencia": {
+        "tipo": "bloqueio",
+        "motivo": "SEM_SESSAO_PUBLICADA",
+        "e2ePublicado": false,
+        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+      },
+      "etapaApiBanco": "não executada",
+      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+    },
+    {
+      "id": "TELA-APP-PASTORAL-ORDEM-DE-CULTO",
+      "persona": "PASTOR",
+      "rota": "/app/pastoral/ordem-de-culto/",
+      "funcao": "Exercitar botões, formulários, filtros e persistência (26 controles lidos no fonte próximo)",
+      "modulo": "tela",
+      "severidade": "P1",
+      "jornadaObrigatoria": true,
+      "classe": "e2e-publicado",
+      "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
+      "obtido": "15 botões, 1 formulários, 10 campos inventariados e não acionados",
+      "status": "BLOCKED",
+      "evidencia": {
+        "tipo": "bloqueio",
+        "motivo": "SEM_SESSAO_PUBLICADA",
+        "e2ePublicado": false,
+        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+      },
+      "etapaApiBanco": "não executada",
+      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+    },
+    {
+      "id": "TELA-APP-PEDIR-ORACAO",
+      "persona": "TRANSVERSAL",
+      "rota": "/app/pedir-oracao/",
+      "funcao": "Exercitar botões, formulários, filtros e persistência (3 controles lidos no fonte próximo)",
+      "modulo": "tela",
+      "severidade": "P1",
+      "jornadaObrigatoria": true,
+      "classe": "e2e-publicado",
+      "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
+      "obtido": "0 botões, 2 formulários, 1 campos inventariados e não acionados",
+      "status": "BLOCKED",
+      "evidencia": {
+        "tipo": "bloqueio",
+        "motivo": "SEM_SESSAO_PUBLICADA",
+        "e2ePublicado": false,
+        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+      },
+      "etapaApiBanco": "não executada",
+      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+    },
+    {
+      "id": "TELA-APP-RELATORIOS",
+      "persona": "TRANSVERSAL",
+      "rota": "/app/relatorios/",
+      "funcao": "Exercitar botões, formulários, filtros e persistência (2 controles lidos no fonte próximo)",
+      "modulo": "tela",
+      "severidade": "P1",
+      "jornadaObrigatoria": true,
+      "classe": "e2e-publicado",
+      "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
+      "obtido": "2 botões, 0 formulários, 0 campos inventariados e não acionados",
+      "status": "BLOCKED",
+      "evidencia": {
+        "tipo": "bloqueio",
+        "motivo": "SEM_SESSAO_PUBLICADA",
+        "e2ePublicado": false,
+        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+      },
+      "etapaApiBanco": "não executada",
+      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+    },
+    {
+      "id": "TELA-APP-SECRETARIA",
+      "persona": "SECRETARIA",
+      "rota": "/app/secretaria/",
+      "funcao": "Exercitar botões, formulários, filtros e persistência (39 controles lidos no fonte próximo)",
+      "modulo": "tela",
+      "severidade": "P1",
+      "jornadaObrigatoria": true,
+      "classe": "e2e-publicado",
+      "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
+      "obtido": "29 botões, 3 formulários, 7 campos inventariados e não acionados",
+      "status": "BLOCKED",
+      "evidencia": {
+        "tipo": "bloqueio",
+        "motivo": "SEM_SESSAO_PUBLICADA",
+        "e2ePublicado": false,
+        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+      },
+      "etapaApiBanco": "não executada",
+      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+    },
+    {
+      "id": "TELA-APP-SECRETARIA-ADMISSOES",
+      "persona": "SECRETARIA",
+      "rota": "/app/secretaria/admissoes/",
+      "funcao": "Exercitar botões, formulários, filtros e persistência (27 controles lidos no fonte próximo)",
+      "modulo": "tela",
+      "severidade": "P1",
+      "jornadaObrigatoria": true,
+      "classe": "e2e-publicado",
+      "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
+      "obtido": "20 botões, 3 formulários, 4 campos inventariados e não acionados",
+      "status": "BLOCKED",
+      "evidencia": {
+        "tipo": "bloqueio",
+        "motivo": "SEM_SESSAO_PUBLICADA",
+        "e2ePublicado": false,
+        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+      },
+      "etapaApiBanco": "não executada",
+      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+    },
+    {
+      "id": "TELA-APP-SECRETARIA-ANIVERSARIANTES",
+      "persona": "SECRETARIA",
+      "rota": "/app/secretaria/aniversariantes/",
+      "funcao": "Exercitar botões, formulários, filtros e persistência (5 controles lidos no fonte próximo)",
+      "modulo": "tela",
+      "severidade": "P1",
+      "jornadaObrigatoria": true,
+      "classe": "e2e-publicado",
+      "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
+      "obtido": "4 botões, 0 formulários, 1 campos inventariados e não acionados",
+      "status": "BLOCKED",
+      "evidencia": {
+        "tipo": "bloqueio",
+        "motivo": "SEM_SESSAO_PUBLICADA",
+        "e2ePublicado": false,
+        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+      },
+      "etapaApiBanco": "não executada",
+      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+    },
+    {
+      "id": "TELA-APP-SECRETARIA-INDICADORES",
+      "persona": "SECRETARIA",
+      "rota": "/app/secretaria/indicadores/",
+      "funcao": "Exercitar botões, formulários, filtros e persistência (11 controles lidos no fonte próximo)",
+      "modulo": "tela",
+      "severidade": "P1",
+      "jornadaObrigatoria": true,
+      "classe": "e2e-publicado",
+      "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
+      "obtido": "8 botões, 1 formulários, 2 campos inventariados e não acionados",
+      "status": "BLOCKED",
+      "evidencia": {
+        "tipo": "bloqueio",
+        "motivo": "SEM_SESSAO_PUBLICADA",
+        "e2ePublicado": false,
+        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+      },
+      "etapaApiBanco": "não executada",
+      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+    },
+    {
+      "id": "TELA-APP-SECRETARIA-PESSOAS",
+      "persona": "SECRETARIA",
+      "rota": "/app/secretaria/pessoas/",
+      "funcao": "Exercitar botões, formulários, filtros e persistência (27 controles lidos no fonte próximo)",
+      "modulo": "tela",
+      "severidade": "P1",
+      "jornadaObrigatoria": true,
+      "classe": "e2e-publicado",
+      "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
+      "obtido": "20 botões, 3 formulários, 4 campos inventariados e não acionados",
+      "status": "BLOCKED",
+      "evidencia": {
+        "tipo": "bloqueio",
+        "motivo": "SEM_SESSAO_PUBLICADA",
+        "e2ePublicado": false,
+        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+      },
+      "etapaApiBanco": "não executada",
+      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+    },
+    {
+      "id": "TELA-APP-SECRETARIA-PESSOAS-MAPA",
+      "persona": "SECRETARIA",
+      "rota": "/app/secretaria/pessoas/mapa/",
+      "funcao": "Exercitar botões, formulários, filtros e persistência (3 controles lidos no fonte próximo)",
+      "modulo": "tela",
+      "severidade": "P1",
+      "jornadaObrigatoria": true,
+      "classe": "e2e-publicado",
+      "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
+      "obtido": "1 botões, 0 formulários, 2 campos inventariados e não acionados",
+      "status": "BLOCKED",
+      "evidencia": {
+        "tipo": "bloqueio",
+        "motivo": "SEM_SESSAO_PUBLICADA",
+        "e2ePublicado": false,
+        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+      },
+      "etapaApiBanco": "não executada",
+      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+    },
+    {
+      "id": "TELA-APP-SERVIR-ANIVERSARIANTES",
+      "persona": "TRANSVERSAL",
+      "rota": "/app/servir/aniversariantes/",
+      "funcao": "Exercitar botões, formulários, filtros e persistência (1 controles lidos no fonte próximo)",
+      "modulo": "tela",
+      "severidade": "P1",
+      "jornadaObrigatoria": true,
+      "classe": "e2e-publicado",
+      "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
+      "obtido": "1 botões, 0 formulários, 0 campos inventariados e não acionados",
+      "status": "BLOCKED",
+      "evidencia": {
+        "tipo": "bloqueio",
+        "motivo": "SEM_SESSAO_PUBLICADA",
+        "e2ePublicado": false,
+        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+      },
+      "etapaApiBanco": "não executada",
+      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+    },
+    {
+      "id": "TELA-APP-SERVIR-ATMOSFERA",
+      "persona": "LIDER_ATMOSFERA",
+      "rota": "/app/servir/atmosfera/",
+      "funcao": "Exercitar botões, formulários, filtros e persistência (0 controles lidos no fonte próximo)",
+      "modulo": "tela",
+      "severidade": "P1",
+      "jornadaObrigatoria": true,
+      "classe": "e2e-publicado",
+      "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
+      "obtido": "A página delega a componentes; nenhum controle foi acionado",
+      "status": "BLOCKED",
+      "evidencia": {
+        "tipo": "bloqueio",
+        "motivo": "SEM_SESSAO_PUBLICADA",
+        "e2ePublicado": false,
+        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+      },
+      "etapaApiBanco": "não executada",
+      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+    },
+    {
+      "id": "TELA-APP-SERVIR-LOUVOR",
+      "persona": "LIDER_LOUVOR",
+      "rota": "/app/servir/louvor/",
+      "funcao": "Exercitar botões, formulários, filtros e persistência (0 controles lidos no fonte próximo)",
+      "modulo": "tela",
+      "severidade": "P1",
+      "jornadaObrigatoria": true,
+      "classe": "e2e-publicado",
+      "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
+      "obtido": "A página delega a componentes; nenhum controle foi acionado",
+      "status": "BLOCKED",
+      "evidencia": {
+        "tipo": "bloqueio",
+        "motivo": "SEM_SESSAO_PUBLICADA",
+        "e2ePublicado": false,
+        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+      },
+      "etapaApiBanco": "não executada",
+      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+    },
+    {
+      "id": "TELA-APP-SERVIR-MEU-ESPACO",
+      "persona": "MEMBRO",
+      "rota": "/app/servir/meu-espaco/",
+      "funcao": "Exercitar botões, formulários, filtros e persistência (0 controles lidos no fonte próximo)",
+      "modulo": "tela",
+      "severidade": "P1",
+      "jornadaObrigatoria": true,
+      "classe": "e2e-publicado",
+      "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
+      "obtido": "A página delega a componentes; nenhum controle foi acionado",
+      "status": "BLOCKED",
+      "evidencia": {
+        "tipo": "bloqueio",
+        "motivo": "SEM_SESSAO_PUBLICADA",
+        "e2ePublicado": false,
+        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+      },
+      "etapaApiBanco": "não executada",
+      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+    },
+    {
+      "id": "TELA-APP-SITE",
+      "persona": "EDITOR_SITE",
+      "rota": "/app/site/",
+      "funcao": "Exercitar botões, formulários, filtros e persistência (29 controles lidos no fonte próximo)",
+      "modulo": "tela",
+      "severidade": "P1",
+      "jornadaObrigatoria": true,
+      "classe": "e2e-publicado",
+      "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
+      "obtido": "16 botões, 1 formulários, 12 campos inventariados e não acionados",
+      "status": "BLOCKED",
+      "evidencia": {
+        "tipo": "bloqueio",
+        "motivo": "SEM_SESSAO_PUBLICADA",
+        "e2ePublicado": false,
+        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+      },
+      "etapaApiBanco": "não executada",
+      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+    },
+    {
+      "id": "TELA-APP-TESOURARIA",
+      "persona": "TESOURARIA",
+      "rota": "/app/tesouraria/",
+      "funcao": "Exercitar botões, formulários, filtros e persistência (46 controles lidos no fonte próximo)",
+      "modulo": "tela",
+      "severidade": "P1",
+      "jornadaObrigatoria": true,
+      "classe": "e2e-publicado",
+      "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
+      "obtido": "25 botões, 4 formulários, 17 campos inventariados e não acionados",
+      "status": "BLOCKED",
+      "evidencia": {
+        "tipo": "bloqueio",
+        "motivo": "SEM_SESSAO_PUBLICADA",
+        "e2ePublicado": false,
+        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+      },
+      "etapaApiBanco": "não executada",
+      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+    },
+    {
+      "id": "TELA-ATIVAR-ACESSO",
+      "persona": "PORTAL",
+      "rota": "/ativar-acesso/",
+      "funcao": "Exercitar botões, formulários, filtros e persistência (3 controles lidos no fonte próximo)",
+      "modulo": "tela",
+      "severidade": "P2",
+      "jornadaObrigatoria": false,
+      "classe": "e2e-publicado",
+      "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
+      "obtido": "0 botões, 1 formulários, 2 campos inventariados e não acionados",
+      "status": "BLOCKED",
+      "evidencia": {
+        "tipo": "bloqueio",
+        "motivo": "SEM_SESSAO_PUBLICADA",
+        "e2ePublicado": false,
+        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+      },
+      "etapaApiBanco": "não executada",
+      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+    },
+    {
+      "id": "TELA-CADASTRO",
+      "persona": "PORTAL",
+      "rota": "/cadastro/",
+      "funcao": "Exercitar botões, formulários, filtros e persistência (5 controles lidos no fonte próximo)",
+      "modulo": "tela",
+      "severidade": "P2",
+      "jornadaObrigatoria": false,
+      "classe": "e2e-publicado",
+      "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
+      "obtido": "0 botões, 1 formulários, 4 campos inventariados e não acionados",
+      "status": "BLOCKED",
+      "evidencia": {
+        "tipo": "bloqueio",
+        "motivo": "SEM_SESSAO_PUBLICADA",
+        "e2ePublicado": false,
+        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+      },
+      "etapaApiBanco": "não executada",
+      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+    },
+    {
+      "id": "TELA-EVENTOS",
+      "persona": "PORTAL",
+      "rota": "/eventos/",
+      "funcao": "Exercitar botões, formulários, filtros e persistência (0 controles lidos no fonte próximo)",
+      "modulo": "tela",
+      "severidade": "P2",
+      "jornadaObrigatoria": false,
+      "classe": "e2e-publicado",
+      "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
+      "obtido": "A página delega a componentes; nenhum controle foi acionado",
+      "status": "BLOCKED",
+      "evidencia": {
+        "tipo": "bloqueio",
+        "motivo": "SEM_SESSAO_PUBLICADA",
+        "e2ePublicado": false,
+        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+      },
+      "etapaApiBanco": "não executada",
+      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+    },
+    {
+      "id": "TELA-EVENTOS-INSCRICAO",
+      "persona": "PORTAL",
+      "rota": "/eventos/inscricao/",
+      "funcao": "Exercitar botões, formulários, filtros e persistência (4 controles lidos no fonte próximo)",
+      "modulo": "tela",
+      "severidade": "P2",
+      "jornadaObrigatoria": false,
+      "classe": "e2e-publicado",
+      "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
+      "obtido": "0 botões, 1 formulários, 3 campos inventariados e não acionados",
+      "status": "BLOCKED",
+      "evidencia": {
+        "tipo": "bloqueio",
+        "motivo": "SEM_SESSAO_PUBLICADA",
+        "e2ePublicado": false,
+        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+      },
+      "etapaApiBanco": "não executada",
+      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+    },
+    {
+      "id": "TELA-LOGIN",
+      "persona": "PORTAL",
+      "rota": "/login/",
+      "funcao": "Exercitar botões, formulários, filtros e persistência (7 controles lidos no fonte próximo)",
+      "modulo": "tela",
+      "severidade": "P2",
+      "jornadaObrigatoria": false,
+      "classe": "e2e-publicado",
+      "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
+      "obtido": "2 botões, 2 formulários, 3 campos inventariados e não acionados",
+      "status": "BLOCKED",
+      "evidencia": {
+        "tipo": "bloqueio",
+        "motivo": "SEM_SESSAO_PUBLICADA",
+        "e2ePublicado": false,
+        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+      },
+      "etapaApiBanco": "não executada",
+      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+    },
+    {
+      "id": "TELA-RAIZ",
+      "persona": "PORTAL",
+      "rota": "/",
+      "funcao": "Exercitar botões, formulários, filtros e persistência (5 controles lidos no fonte próximo)",
+      "modulo": "tela",
+      "severidade": "P2",
+      "jornadaObrigatoria": false,
+      "classe": "e2e-publicado",
+      "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
+      "obtido": "5 botões, 0 formulários, 0 campos inventariados e não acionados",
+      "status": "BLOCKED",
+      "evidencia": {
+        "tipo": "bloqueio",
+        "motivo": "SEM_SESSAO_PUBLICADA",
+        "e2ePublicado": false,
+        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+      },
+      "etapaApiBanco": "não executada",
+      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+    },
+    {
+      "id": "TELA-RECUPERAR-SENHA",
+      "persona": "PORTAL",
+      "rota": "/recuperar-senha/",
+      "funcao": "Exercitar botões, formulários, filtros e persistência (3 controles lidos no fonte próximo)",
+      "modulo": "tela",
+      "severidade": "P2",
+      "jornadaObrigatoria": false,
+      "classe": "e2e-publicado",
+      "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
+      "obtido": "1 botões, 1 formulários, 1 campos inventariados e não acionados",
+      "status": "BLOCKED",
+      "evidencia": {
+        "tipo": "bloqueio",
+        "motivo": "SEM_SESSAO_PUBLICADA",
+        "e2ePublicado": false,
+        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+      },
+      "etapaApiBanco": "não executada",
+      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+    },
+    {
+      "id": "TELA-REDEFINIR-SENHA",
+      "persona": "PORTAL",
+      "rota": "/redefinir-senha/",
+      "funcao": "Exercitar botões, formulários, filtros e persistência (3 controles lidos no fonte próximo)",
+      "modulo": "tela",
+      "severidade": "P2",
+      "jornadaObrigatoria": false,
+      "classe": "e2e-publicado",
+      "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
+      "obtido": "0 botões, 1 formulários, 2 campos inventariados e não acionados",
+      "status": "BLOCKED",
+      "evidencia": {
+        "tipo": "bloqueio",
+        "motivo": "SEM_SESSAO_PUBLICADA",
+        "e2ePublicado": false,
+        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+      },
+      "etapaApiBanco": "não executada",
+      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+    },
+    {
+      "id": "TELA-VALIDAR-CARTEIRINHA",
+      "persona": "PORTAL",
+      "rota": "/validar-carteirinha/",
+      "funcao": "Exercitar botões, formulários, filtros e persistência (0 controles lidos no fonte próximo)",
+      "modulo": "tela",
+      "severidade": "P2",
+      "jornadaObrigatoria": false,
+      "classe": "e2e-publicado",
+      "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
+      "obtido": "A página delega a componentes; nenhum controle foi acionado",
+      "status": "BLOCKED",
+      "evidencia": {
+        "tipo": "bloqueio",
+        "motivo": "SEM_SESSAO_PUBLICADA",
+        "e2ePublicado": false,
+        "detalhe": "Sem credencial autorizada e sem o SHA publicado consolidado. SSO e MFA permanecem ligados. Nenhum serviço, banco ou pagamento real foi chamado. Leitura de código não conta como E2E."
+      },
+      "etapaApiBanco": "não executada",
+      "correcaoReteste": "Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA."
+    }
+  ]
+}

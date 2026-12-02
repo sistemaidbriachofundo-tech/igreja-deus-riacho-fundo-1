@@ -1,0 +1,15 @@
+{
+  "issue": "https://github.com/sistemaidbriachofundo-tech/igreja-deus-riacho-fundo-1/issues/326",
+  "shaProvisorio": "4fac7266a1d987a7d812050dc52b5898b56726cb",
+  "shaFinalIntegrado": null,
+  "observacao": "Repetir este runner quando o integrador publicar o SHA único de #332 com #333, #334, #335, #336 e #337. Não usar a PR #332 isolada como aceite.",
+  "integracaoObservada": "ee3634ddefd26d70303fc159d417ee6683dccc23",
+  "agenteIntegrador": "bc-eba8f579-1caa-4a6b-a8f3-f312aae77550",
+  "comando": "node --experimental-strip-types --import ./src/register-ts.mjs src/runner.mjs --product-root <checkout-do-sha-final> --sha <sha-final> --ambiente dev-publicado --compare-root <esta-arvore>",
+  "bloqueios": [
+    "Sem credencial autorizada",
+    "SSO da Vercel e MFA permanecem ligados",
+    "SHA web/API consolidado ainda não publicado",
+    "Nenhum pagamento, notificação, banco real ou conta nova"
+  ]
+}

@@ -1,0 +1,12 @@
+sha=4fac7266a1d987a7d812050dc52b5898b56726cb
+rotas=46
+endpoints=448
+PASS=56
+FAIL=4
+BLOCKED=65
+NOT_RUN=0
+cobertura=0.48
+aprovacao=0.9333333333333333
+aceite=false
+drift=nenhum
+compare=ee3634ddefd26d70303fc159d417ee6683dccc23 mudancas=4
