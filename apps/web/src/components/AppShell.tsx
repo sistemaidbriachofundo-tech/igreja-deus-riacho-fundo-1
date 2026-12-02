@@ -554,7 +554,12 @@ export function AppShell({
   useEffect(() => {
     if (!guestRedirect) return;
     const target = withBasePath("/app/convidado/");
-    if (window.location.pathname.replace(/\/+$/, "") === target.replace(/\/+$/, "")) return;
+    const bare = (path: string) => {
+      let end = path.length;
+      while (end > 1 && path.charCodeAt(end - 1) === 47) end -= 1;
+      return path.slice(0, end);
+    };
+    if (bare(window.location.pathname) === bare(target)) return;
     window.location.replace(target);
   }, [guestRedirect]);
   useEffect(() => {
