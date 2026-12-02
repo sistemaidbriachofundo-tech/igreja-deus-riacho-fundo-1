@@ -91,7 +91,17 @@ export type SlotView = {
   roleLabel: string;
   requiresCouple: boolean;
   sortOrder: number;
+  sector?: string | null;
+  zone?: string | null;
+  side?: string | null;
   assignments: AssignmentView[];
+};
+
+export type RosterModuleOption = { id: string; name: string };
+
+export type RosterScopeView = {
+  modules: RosterModuleOption[];
+  manageRosterMonth: boolean;
 };
 
 export type RosterView = {
@@ -260,8 +270,26 @@ function parseSlot(value: unknown): SlotView {
     roleLabel: requiredString(row.roleLabel, "nome da função"),
     requiresCouple: row.requiresCouple,
     sortOrder,
+    ...(optionalString(row.sector) ? { sector: optionalString(row.sector) } : {}),
+    ...(optionalString(row.zone) ? { zone: optionalString(row.zone) } : {}),
+    ...(optionalString(row.side) ? { side: optionalString(row.side) } : {}),
     assignments: assignments.map(parseAssignment),
   };
+}
+
+export function parseRosterScope(payload: unknown, ministryId: string): RosterScopeView {
+  const body = asRecord(payload);
+  if (!body || body.ministryId !== ministryId) return { modules: [], manageRosterMonth: false };
+  const permissions = asRecord(body.permissions);
+  const modules = Array.isArray(body.modules)
+    ? body.modules.flatMap((value) => {
+        const row = asRecord(value);
+        const id = optionalString(row?.id);
+        const name = optionalString(row?.name);
+        return id && name ? [{ id, name }] : [];
+      })
+    : [];
+  return { modules, manageRosterMonth: permissions?.manageRosterMonth === true };
 }
 
 function parseAssignment(value: unknown): AssignmentView {

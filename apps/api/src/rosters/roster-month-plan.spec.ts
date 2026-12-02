@@ -1,3 +1,4 @@
+import { churchDayKey } from "./church-day";
 import { capacityGroupId } from "./roster-module-policy";
 import { decideMonthSave, draftsToPersist, mergeChurchCalendar, planMonth, presentMonthlySimulation, type MonthModule, type MonthState } from "./roster-month-plan";
 
@@ -152,5 +153,36 @@ describe("simulação mensal do Atmosfera", () => {
     const published = state({ rosters: [{ id: "pub", moduleId: "recepcao", serviceAt: sundayMorning, status: "PUBLISHED", title: "Publicado", slots: [{ id: "s", roleLabel: "Recepção", requiresCouple: false }] }] });
     const publishedPreview = planMonth(published);
     expect(decideMonthSave(published, { fingerprint: publishedPreview.fingerprint, pins: [{ serviceKey: `recepcao:${sundayMorning}`, slotKey: "s", personId: "ana" }] }).action).toBe("published");
+  });
+
+  it("gera janeiro de 2027 só com cultos desse mês e com Maquininhas e Diáconos configurados", () => {
+    const january = state({
+      month: "2027-01",
+      calendar: [
+        { serviceAt: "2026-12-31T22:00:00.000Z", serviceType: "thursday_evening", status: "SCHEDULED" },
+        { serviceAt: "2027-01-01T01:30:00.000Z", serviceType: "thursday_evening", status: "SCHEDULED" },
+        { serviceAt: "2027-02-01T01:30:00.000Z", serviceType: "sunday_evening", status: "SCHEDULED", title: "Virada que ainda é janeiro" },
+        { serviceAt: "2027-02-04T13:00:00.000Z", serviceType: "sunday_morning", status: "SCHEDULED" },
+      ],
+      modules: [
+        moduleOf("maq", "Maquininhas", { sunday_morning: [{ label: "Maquininhas", count: 1, couple: false, sector: "Estacionamento", zone: "A", side: "Direito" }] }),
+        moduleOf("dia", "Diáconos", { sunday_morning: [{ label: "Diáconos", count: 1, couple: false }] }),
+      ],
+      people: [person("ana", "Ana Carvalho", { availableDates: ["2027-01-03", "2027-01-31"] })],
+    });
+    const planned = planMonth(january);
+    const days = planned.services.map(service => churchDayKey(new Date(service.serviceAt)));
+    expect(days.length).toBeGreaterThan(0);
+    expect(days.every(day => day.startsWith("2027-01"))).toBe(true);
+    expect(days).not.toContain("2026-12-31");
+    expect(days).not.toContain("2027-02-04");
+    expect(days).toContain("2027-01-31");
+    expect(planned.services.some(service => service.moduleId === "maq")).toBe(true);
+    expect(planned.services.some(service => service.moduleId === "dia")).toBe(true);
+    expect(planned.services.some(service => service.moduleId === "recepcao")).toBe(false);
+    const shown = presentMonthlySimulation(january);
+    const names = shown.rosters.flatMap(roster => roster.positions.flatMap(position => [position.personName, ...(position.candidates ?? []).map(item => item.personName)]));
+    expect(names).not.toContain("ana");
+    expect(names.filter(Boolean).every(name => name === "Ana Carvalho" || name === null)).toBe(true);
   });
 });

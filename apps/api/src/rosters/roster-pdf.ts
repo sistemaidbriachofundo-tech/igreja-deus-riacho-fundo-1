@@ -1,4 +1,5 @@
 import PDFDocument from "pdfkit";
+import { publicRosterName } from "./roster-person-name";
 import "pdfkit/standard-fonts/Helvetica";
 
 type RosterPdf = {
@@ -57,7 +58,9 @@ export function renderRosterPdf(roster: RosterPdf): Promise<Buffer> {
     for (const slot of roster.slots) {
       const rows = slot.assignments.length ? slot.assignments : [null];
       for (const assignment of rows) {
-        const people = assignment ? [assignment.person.displayName, assignment.partner?.displayName].filter(Boolean).join(" e ") : "—";
+        const people = assignment
+          ? [publicRosterName(assignment.person.displayName) ?? "Integrante", publicRosterName(assignment.partner?.displayName)].filter(Boolean).join(" e ")
+          : "—";
         const status = assignment ? (assignment.status === "CONFIRMED" ? "Confirmado" : "Aguardando resposta") : "Vaga livre";
         const values = [slot.roleLabel, slot.sector ?? "—", slot.zone ?? "—", slot.side ?? "—", people, status];
         doc.fontSize(10);

@@ -1,5 +1,6 @@
 import type { MinistryEscala } from "./ministry-presentation";
 import { escalaStatusLabel } from "./ministry-view";
+import { publicRosterName } from "./roster-person-name";
 import { assignmentStatusLabel, churchDayKey } from "./serving-rosters";
 
 const time = new Intl.DateTimeFormat("pt-BR", {
@@ -33,8 +34,10 @@ export async function rosterXlsx(
       const assignments = position.assignments.filter(item => item.status === "PENDING" || item.status === "CONFIRMED");
       if (!assignments.length) sheet.addRow([...positionInfo, "", "", "Vaga livre"]);
       for (const item of assignments) {
-        const person = item.personName || memberNames.get(item.personId) || "Voluntário escalado";
-        const partner = item.partnerPersonId ? item.partnerName || memberNames.get(item.partnerPersonId) || "Parceiro escalado" : "";
+        const person = publicRosterName(item.personName) || publicRosterName(memberNames.get(item.personId)) || "Voluntário escalado";
+        const partner = item.partnerPersonId
+          ? publicRosterName(item.partnerName) || publicRosterName(memberNames.get(item.partnerPersonId)) || "Parceiro escalado"
+          : "";
         sheet.addRow([...positionInfo, person, partner, assignmentStatusLabel[item.status]]);
       }
     }

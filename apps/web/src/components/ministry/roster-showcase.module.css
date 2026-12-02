@@ -33,6 +33,16 @@
 .monthlyControls h3, .cultHeader h4, .detail h3 { margin: 0; color: var(--app-ink, #222); }
 .monthlyControls span, .status { width: max-content; color: var(--app-success, #286b52); background: var(--app-success-bg, #e8f3ee); border-radius: 6px; padding: 4px 7px; font-size: .76rem; font-weight: 740; }
 .monthlyControls span[data-tone="attention"] { color: var(--app-warning, #8a651f); background: var(--app-warning-bg, #fbf1da); }
+.scopeBoard {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr));
+  gap: 8px; margin: 0;
+}
+.scopeBoard div {
+  min-width: 0; padding: 10px 12px; border: 1px solid var(--app-border, #dfe3e7);
+  border-radius: 10px; background: var(--app-surface, #fff);
+}
+.scopeBoard dt { margin: 0; font-size: .78rem; font-weight: 700; color: var(--app-muted, #535353); }
+.scopeBoard dd { margin: 2px 0 0; font-size: 1.35rem; font-weight: 800; font-variant-numeric: tabular-nums; }
 .monthlyList { display: grid; gap: 8px; min-width: 0; }
 .cultGroup, .detail, .toolbox, .empty, .error { min-width: 0; border: 1px solid var(--app-border, #dfe3e7); border-radius: var(--app-radius, 12px); padding: 12px; background: var(--app-surface, #fff); }
 .capacity { display: grid; gap: 10px; padding: 6px; }
@@ -72,6 +82,11 @@
   .heroActions { justify-content: flex-start; }
   .teamLine { grid-template-columns: minmax(0, 1fr) auto; }
   .teamActions { gap: 2px; }
+}
+@media (max-width: 390px) {
+  .teamLine { grid-template-columns: minmax(0, 1fr); }
+  .monthlyHero h2 { overflow-wrap: anywhere; }
+  .heroActions > * { width: 100%; justify-content: center; }
 }
 @media (max-width: 480px) {
   .heroActions > * { width: 100%; justify-content: center; }

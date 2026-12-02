@@ -3,7 +3,9 @@ import { evaluateCandidate } from "./preview-domain/eligibility";
 import { previewSlots } from "./preview-domain/scheduler";
 import type { Candidate, ExistingAssignment, Rules } from "./preview-domain/types";
 import { DEFAULT_RULES } from "./preview-domain/types";
+import { churchDayKey } from "./church-day";
 import { buildCapacityGroups, capacityGroupId, cultsInMonth, moduleLookupKey, openVacancyText } from "./roster-module-policy";
+import { publicRosterName } from "./roster-person-name";
 import type { CultType, PositionRule } from "./roster-operating-rules";
 
 export const MONTH_SIMULATION_VERSION = 1;
@@ -160,7 +162,9 @@ export function mergeChurchCalendar(month: string, configured: readonly MonthCal
   }));
   const byInstant = new Map<string, MonthCalendarItem>(standard.map(item => [item.serviceAt, item]));
   for (const item of configured) {
-    byInstant.set(item.serviceAt, { ...item, serviceAt: new Date(item.serviceAt).toISOString() });
+    const serviceAt = new Date(item.serviceAt).toISOString();
+    if (!churchDayKey(new Date(serviceAt)).startsWith(month)) continue;
+    byInstant.set(serviceAt, { ...item, serviceAt });
   }
   return [...byInstant.values()].sort((left, right) => left.serviceAt.localeCompare(right.serviceAt));
 }
@@ -353,10 +357,10 @@ function slotsFromPositions(module: MonthModule, cult: CultType, serviceKey: str
 }
 
 function placeSlot(slot: PlannedSlot, serviceKey: string, pins: ReadonlyMap<string, MonthPin>, names: ReadonlyMap<string, string>, blockPin: boolean): PlannedSlot {
-  if (slot.locked) return { ...slot, personName: slot.personId ? names.get(slot.personId) ?? null : null, partnerName: slot.partnerPersonId ? names.get(slot.partnerPersonId) ?? null : null };
+  if (slot.locked) return { ...slot, personName: publicRosterName(slot.personId ? names.get(slot.personId) : null), partnerName: publicRosterName(slot.partnerPersonId ? names.get(slot.partnerPersonId) : null) };
   const pin = pins.get(`${serviceKey}:${slot.key}`) ?? pins.get(slot.key);
   if (!pin || blockPin) return { ...slot };
-  return { ...slot, pinned: true, personId: pin.personId, partnerPersonId: pin.partnerPersonId ?? null, personName: names.get(pin.personId) ?? null, partnerName: pin.partnerPersonId ? names.get(pin.partnerPersonId) ?? null : null };
+  return { ...slot, pinned: true, personId: pin.personId, partnerPersonId: pin.partnerPersonId ?? null, personName: publicRosterName(names.get(pin.personId)), partnerName: publicRosterName(pin.partnerPersonId ? names.get(pin.partnerPersonId) : null) };
 }
 
 function candidatesFor(module: MonthModule, state: MonthState): Candidate[] {
@@ -482,7 +486,9 @@ function listSlotCandidates(state: MonthState, module: MonthModule, serviceAt: s
     }, people, history, rulesFor(module, state.monthlySurveyRequired !== false));
     if (!decision.eligible) return [];
     const partnerPersonId = decision.personIds[1] ?? null;
-    return [{ personId: person.personId, personName: names.get(person.personId) ?? person.personId, partnerPersonId, partnerName: partnerPersonId ? names.get(partnerPersonId) ?? null : null }];
+    const personName = publicRosterName(names.get(person.personId));
+    if (!personName) return [];
+    return [{ personId: person.personId, personName, partnerPersonId, partnerName: publicRosterName(partnerPersonId ? names.get(partnerPersonId) : null) }];
   }).slice(0, 40);
 }
 

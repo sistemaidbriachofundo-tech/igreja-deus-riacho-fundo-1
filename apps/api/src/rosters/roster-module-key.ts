@@ -9,6 +9,8 @@ const ALIASES: Record<string, string> = {
   "diaconos santa ceia": "ceia",
   "ofertas e maquininhas": "ofertas",
   "ofertas e maquininha": "ofertas",
+  maquininha: "maquininhas",
+  diacono: "diaconos",
 };
 
 export const CANONICAL_MODULE_NAMES: Record<string, string> = {
@@ -16,6 +18,8 @@ export const CANONICAL_MODULE_NAMES: Record<string, string> = {
   "apoio interno": "Apoio Interno",
   conexao: "Conexão",
   ofertas: "Ofertas",
+  maquininhas: "Maquininhas",
+  diaconos: "Diáconos",
   estacionamento: "Estacionamento",
   ceia: "Santa Ceia",
 };

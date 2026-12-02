@@ -2,7 +2,9 @@ import { ForbiddenException, Injectable } from "@nestjs/common";
 import {
   canAccessChurch,
   canAccessPastoralCare,
+  canAdministerMinistries,
   isPlatformAdminInOrg,
+  ROLE_CODES,
   type IndicatorsSummaryDto,
 } from "@idbrf/shared";
 import type { AuthUser } from "../auth/types/auth-user";
@@ -76,6 +78,11 @@ export class IndicatorsService {
     churchId: string | null,
   ): Promise<IndicatorsSummaryDto> {
     const churchFilter = churchId ? { churchId } : {};
+    const rosterWhere = {
+      organizationId,
+      ...churchFilter,
+      ...(await this.leaderRosterMinistry(actor, organizationId, churchId)),
+    };
     const now = new Date();
     const includePastoralOpen = this.canReadPastoralOpen(
       actor,
@@ -186,28 +193,15 @@ export class IndicatorsService {
         },
       }),
       this.prisma.roster.count({
-        where: {
-          organizationId,
-          ...churchFilter,
-          status: "DRAFT",
-        },
+        where: { ...rosterWhere, status: "DRAFT" },
       }),
       this.prisma.roster.count({
-        where: {
-          organizationId,
-          ...churchFilter,
-          status: "PUBLISHED",
-        },
+        where: { ...rosterWhere, status: "PUBLISHED" },
       }),
       this.prisma.rosterAssignment.count({
         where: {
           status: "PENDING",
-          slot: {
-            roster: {
-              organizationId,
-              ...churchFilter,
-            },
-          },
+          slot: { roster: rosterWhere },
         },
       }),
     ]);
@@ -253,6 +247,37 @@ export class IndicatorsService {
       return false;
     }
     return canAccessPastoralCare(actor.grants, { organizationId, churchId });
+  }
+
+  /**
+   * Líder de um ministério não herda a fila de confirmações da congregação.
+   * Secretaria, pastor e administração continuam no total da igreja.
+   * A mesma regra já está na revisão da #327; aqui ela entra na base DEV,
+   * só no agregado de escalas.
+   */
+  private async leaderRosterMinistry(
+    actor: AuthUser,
+    organizationId: string,
+    churchId: string | null,
+  ): Promise<{ ministryId: { in: string[] } } | Record<string, never>> {
+    if (!churchId) return {};
+    if (canAdministerMinistries(actor.grants, { organizationId, churchId })) return {};
+    const leads = actor.grants.some((grant) => grant.roleCode === ROLE_CODES.LIDER_MINISTERIO);
+    if (!leads) return {};
+    const ids = actor.grants
+      .filter((grant) => grant.roleCode === ROLE_CODES.LIDER_MINISTERIO
+        && grant.ministryId
+        && (!grant.organizationId || grant.organizationId === organizationId)
+        && (!grant.churchId || grant.churchId === churchId))
+      .map((grant) => grant.ministryId as string);
+    if (ids.length === 0 && actor.personId) {
+      const led = await this.prisma.ministry.findMany({
+        where: { organizationId, churchId, leaderPersonId: actor.personId },
+        select: { id: true },
+      });
+      ids.push(...led.map((row) => row.id));
+    }
+    return { ministryId: { in: [...new Set(ids)] } };
   }
 
   private assertChurchAccess(
