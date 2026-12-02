@@ -1034,11 +1034,10 @@ export class FinanceService {
     const parsed = format === "CSV" ? await parseMercadoPagoReleases(content) : this.readBankOfx(content);
     const fileHash = createHash("sha256").update(file.buffer).digest("hex");
     try {
-      const batch = await this.saveBankImport(actor, pilot, {
+      return await this.saveBankImport(actor, pilot, {
         format, filename: file.originalname, adapter: "FILE", status: "PARSED",
         stubNote: null, parsed, accountId: account.id, fileHash,
       });
-      return { ...batch, alreadyImported: false };
     } catch (error) {
       if ((error as { code?: string } | null)?.code !== "P2002") throw error;
       const existing = await this.prisma.bankImportBatch.findUnique({
@@ -1144,8 +1143,7 @@ export class FinanceService {
       return { ...this.toImportDto(duplicate), alreadyImported: true as const, skippedLineCount: 0 };
     }
 
-    const saved = await this.saveBankImport(actor, pilot, { format, filename, adapter, status, stubNote, parsed, fileHash });
-    return { ...saved, alreadyImported: false as const };
+    return this.saveBankImport(actor, pilot, { format, filename, adapter, status, stubNote, parsed, fileHash });
   }
 
   private saveBankImport(actor: AuthUser, pilot: PilotScope, input: {
@@ -1166,10 +1164,17 @@ export class FinanceService {
       }
       if (fileHash && !accountId && typeof tx.bankImportBatch.findFirst === "function") {
         const prior = await tx.bankImportBatch.findFirst({
-          where: { churchId: pilot.churchId, format, fileHash, accountId: null },
+          where: {
+            organizationId: pilot.organizationId,
+            churchId: pilot.churchId,
+            format,
+            fileHash,
+            accountId: null,
+          },
           include: { lines: true },
         });
-        if (prior?.fileHash === fileHash && prior.format === format) {
+        if (prior?.fileHash === fileHash && prior.format === format &&
+            prior.organizationId === pilot.organizationId && prior.churchId === pilot.churchId) {
           return { ...this.toImportDto(prior), alreadyImported: true as const, skippedLineCount: 0 };
         }
       }
@@ -1237,7 +1242,7 @@ export class FinanceService {
         },
       });
 
-      return { ...this.toImportDto(batch), skippedLineCount: input.parsed.length - parsed.length };
+      return { ...this.toImportDto(batch), skippedLineCount: input.parsed.length - parsed.length, alreadyImported: false as const };
     });
   }
 
