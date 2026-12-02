@@ -8,8 +8,8 @@ import type { AuthUser } from "./api";
 import { canViewDasModule, DAS_MODULES } from "./das-operations";
 import {
   BUILTIN_ROLES, PERSONA_AREAS, accountInitials, areaAllowed, areasForRoles,
-  canListMinistries, expectedAccessStatus, isMemberOnly, landingForRoles, ministryContextHref,
-  ministrySubmenu, parseMinistryNav, personaLabel, railForRoles, shellAreasForRoles,
+  canListMinistries, expectedAccessStatus, filterShellAreasByMinistries, isMemberOnly, landingForRoles,
+  ministryContextHref, ministrySubmenu, parseMinistryNav, personaLabel, railForRoles, shellAreasForRoles,
 } from "./persona-navigation";
 
 const repoRoot = join(__dirname, "../../../..");
@@ -93,6 +93,21 @@ describe("menu por persona", () => {
     expect(landingForRoles(["CONVIDADO"])).toBe("/app/convidado/");
     expect(shellAreasForRoles(["CONVIDADO"]).map(area => area.key)).toEqual(["convidado", "eventos-membro"]);
     expect(landingForRoles(["PLATFORM_ADMIN"])).toBe("/app/");
+  });
+
+  it("esconde atalho Louvor/Atmosfera quando o ministério não está no escopo", () => {
+    const leaderMenu = shellAreasForRoles(["LIDER_MINISTERIO"]);
+    expect(filterShellAreasByMinistries(leaderMenu, [{ id: "m1", name: "Atmosfera", slug: "atmosfera" }])
+      .map(area => area.key)).not.toContain("escalas");
+    expect(filterShellAreasByMinistries(leaderMenu, [{ id: "m1", name: "Atmosfera", slug: "atmosfera" }])
+      .map(area => area.key)).toContain("atmosfera");
+    expect(filterShellAreasByMinistries(leaderMenu, [{ id: "m2", name: "Louvor", slug: "louvor" }])
+      .map(area => area.key)).toContain("escalas");
+    expect(filterShellAreasByMinistries(leaderMenu, [{ id: "m2", name: "Louvor", slug: "louvor" }])
+      .map(area => area.key)).not.toContain("atmosfera");
+    expect(filterShellAreasByMinistries(leaderMenu, null).map(area => area.key)).toEqual(
+      leaderMenu.map(area => area.key),
+    );
   });
 
   it("mostra Pastoral ao pastor e à administração", () => {
@@ -321,7 +336,7 @@ describe("grupo Ministérios e ferramentas", () => {
     expect(entries.filter(entry => entry.href === "/app/ministerios/?ministry=m-louvor")).toHaveLength(1);
   });
 
-  it("oferece Escalas como submenu do Atmosfera autorizado", () => {
+  it("oferece Escalas como submenu do Atmosfera e do Louvor autorizados", () => {
     const areas = areasForRoles(["LIDER_MINISTERIO"]);
     const entries = ministrySubmenu(areas, [
       { id: "m-atm", name: "Atmosfera", slug: "atmosfera" },
@@ -331,7 +346,10 @@ describe("grupo Ministérios e ferramentas", () => {
       ministryId: "m-atm",
       href: "/app/ministerios/?ministry=m-atm&aba=escalas",
     });
-    expect(entries.find(entry => entry.label === "Louvor")?.scales).toBeUndefined();
+    expect(entries.find(entry => entry.label === "Louvor")?.scales).toEqual({
+      ministryId: "m-louvor",
+      href: "/app/ministerios/?ministry=m-louvor&aba=escalas",
+    });
   });
 
   it.each(BUILTIN_ROLES)("decide o grupo de ministérios e o canal conforme o papel %s", role => {

@@ -145,6 +145,21 @@
   margin: 0 0 0.35rem;
 }
 
+.card > summary {
+  cursor: pointer;
+  font-weight: 700;
+  list-style: none;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+
+.secondaryBlock {
+  margin-top: 0.85rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--color-line);
+}
+
 .blocked ul,
 .meta {
   margin: 0.4rem 0 0;

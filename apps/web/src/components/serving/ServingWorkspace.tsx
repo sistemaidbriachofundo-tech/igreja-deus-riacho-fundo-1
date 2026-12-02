@@ -226,11 +226,17 @@ export function ServingWorkspace({ surface }: { surface: Surface }) {
               )
             }
           />
-          <section className={styles.card}><h2>Oração</h2><AppNavLink href="/app/pedir-oracao/">Pedir oração</AppNavLink></section>
-          <ConnectionJourney />
-          <GroupRequests token={token} />
-          {user.canManageConnection !== true && roles.some(role => ["MEMBRO", "LIDER_MINISTERIO", "SECRETARIA"].includes(role)) &&
-            <GroupRequests manage hideEmpty token={token} />}
+          <details className={styles.card}>
+            <summary>Outros pedidos (oração, trilha e grupos)</summary>
+            <section className={styles.secondaryBlock}>
+              <h2>Oração</h2>
+              <AppNavLink href="/app/pedir-oracao/">Pedir oração</AppNavLink>
+            </section>
+            <ConnectionJourney />
+            <GroupRequests token={token} />
+            {user.canManageConnection !== true && roles.some(role => ["MEMBRO", "LIDER_MINISTERIO", "SECRETARIA"].includes(role)) &&
+              <GroupRequests manage hideEmpty token={token} />}
+          </details>
         </>
       )}
       {phase === "ready" && user && surface !== "membro" && scopeDenied && (
@@ -239,9 +245,11 @@ export function ServingWorkspace({ surface }: { surface: Surface }) {
           <p>Peça à Secretaria para verificar seu acesso.</p>
         </section>
       )}
-      {phase === "ready" && user && surface === "louvor" && ministry && !scopeDenied && (
-        <section className={styles.card} aria-label="Escalas do Louvor">
-          <AppNavLink href={ministryHref(ministry.id, "escalas")}>Abrir mesa mensal do Louvor</AppNavLink>
+      {phase === "ready" && user && (surface === "louvor" || surface === "atmosfera") && ministry && !scopeDenied && (
+        <section className={styles.card} aria-label={`Mesa mensal de ${COPY[surface].title}`}>
+          <AppNavLink href={ministryHref(ministry.id, "escalas")}>
+            Abrir mesa mensal de {COPY[surface].title}
+          </AppNavLink>
         </section>
       )}
       {phase === "ready" && user && surface !== "membro" && !scopeDenied && (

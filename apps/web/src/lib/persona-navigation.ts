@@ -466,7 +466,9 @@ export function ministrySubmenu(
     href: ministryContextHref(item),
     label: item.name,
     icon: "family" as const,
-    ...(item.slug === "atmosfera" ? { scales: { ministryId: item.id, href: ministryHref(item.id, "escalas") } } : {}),
+    ...((item.slug === "atmosfera" || item.slug === "louvor" || item.slug === "louvor-demo")
+      ? { scales: { ministryId: item.id, href: ministryHref(item.id, "escalas") } }
+      : {}),
   }));
   return [...catalog, ...dynamic];
 }
@@ -509,6 +511,22 @@ export function shellAreasForRoles(roles: readonly string[], preview = false): P
     (area.surface === "admin" || area.key === "eventos-membro") &&
     (!area.menuRoles || area.menuRoles.some(role => roles.includes(role))),
   );
+}
+
+/** Atalhos Louvor/Atmosfera só aparecem quando o ministério correspondente está autorizado. */
+export function filterShellAreasByMinistries(
+  areas: readonly PersonaArea[],
+  ministries: readonly MinistryNavItem[] | null,
+): PersonaArea[] {
+  if (!ministries) return [...areas];
+  const slugs = new Set(ministries.map(item => item.slug));
+  const hasLouvor = [...slugs].some(slug => slug === "louvor" || slug === "louvor-demo");
+  const hasAtmosfera = slugs.has("atmosfera");
+  return areas.filter(area => {
+    if (area.key === "escalas") return hasLouvor;
+    if (area.key === "atmosfera") return hasAtmosfera;
+    return true;
+  });
 }
 
 export function landingForRoles(roles: readonly string[]): AppDestination {

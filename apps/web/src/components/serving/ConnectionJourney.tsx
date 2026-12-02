@@ -69,7 +69,12 @@ export function ConnectionJourney({ compact = false }: { compact?: boolean }) {
           ? <button type="button" className={styles.enroll} onClick={() => void enroll()} disabled={enrolling}>
             {enrolling ? "Inscrevendo…" : "Inscrever-me na Trilha"}
           </button>
-          : <p>{data.canSelfEnroll ? "Você pode se inscrever pela sua área." : "Procure a equipe da Conexão para começar sua trilha."}</p>}
+          : data.canSelfEnroll
+            ? <p>Você pode se inscrever pela sua área em Meu Espaço.</p>
+            : <p className={styles.enrollUnavailable} role="status">
+              A inscrição online nesta trilha ainda não está liberada para o seu perfil.
+              Procure a equipe da Conexão na igreja para começar ou liberar o acesso.
+            </p>}
         {data.previewStages && <details className={styles.steps}>
           <summary>Conhecer as etapas da trilha</summary>
           <ol>{data.previewStages.map(item => <li key={item.id}><strong>{item.title}</strong><span>{item.description}</span></li>)}</ol>

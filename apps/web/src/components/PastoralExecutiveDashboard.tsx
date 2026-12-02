@@ -198,7 +198,7 @@ export function PastoralExecutiveDashboard({ roles }: { roles: readonly string[]
 
         <section className={s.panel} aria-labelledby="pastoral-agenda">
           <div className={s.panelTitle}><h2 id="pastoral-agenda"><UIIcon name="calendar" size={21}/> Agenda da igreja</h2>
-            <AppNavLink href="/agenda/">Abrir agenda</AppNavLink>
+            <AppNavLink href="/#agenda">Abrir agenda</AppNavLink>
           </div>
           <ul className={s.agendaList}>
             <li><time>QUI</time><span><strong>Culto da Família</strong><small>Quinta-feira · 20h</small></span></li>

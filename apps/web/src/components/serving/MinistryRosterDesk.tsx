@@ -1,11 +1,13 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
-import { PersonPicker, canSearchPersons } from "../PersonPicker";
+import { useEffect, useState, type FormEvent } from "react";
+import { PersonPicker, canSearchPersons, type PersonOption } from "../PersonPicker";
 import { OpenWhatsAppLink } from "../OpenWhatsAppLink";
 import { RepertoireDesk } from "./RepertoireDesk";
 import { RosterPreviewPanel } from "./RosterPreviewPanel";
+import { apiGet } from "../../lib/api";
 import { formatChurchDate } from "../../lib/das-operations";
+import { acceptFormalMembers } from "../../lib/ministry-desk";
 import {
   assignmentStatusLabel,
   blocksForRoster,
@@ -70,6 +72,31 @@ export function MinistryRosterDesk({
   const [roleDraft, setRoleDraft] = useState<Record<string, { label: string; couple: boolean }>>({});
   const [assignDraft, setAssignDraft] = useState<Record<string, { personId: string; partnerPersonId: string }>>({});
   const [replacement, setReplacement] = useState<Record<string, string>>({});
+  const [teamPeople, setTeamPeople] = useState<PersonOption[]>([]);
+
+  useEffect(() => {
+    if (!ministry?.id || !token || eventPeoplePath || canSearchPersons(roles)) {
+      setTeamPeople([]);
+      return;
+    }
+    let cancelled = false;
+    void apiGet<unknown>(`/ministry-scope/${encodeURIComponent(ministry.id)}/formal-memberships`, token)
+      .then((body) => {
+        if (cancelled) return;
+        const members = acceptFormalMembers(body) ?? [];
+        setTeamPeople(
+          members
+            .filter((member) => member.status === "ATIVO" || member.status === "CONVIDADO")
+            .map((member) => ({ id: member.personId, displayName: member.displayName })),
+        );
+      })
+      .catch(() => {
+        if (!cancelled) setTeamPeople([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [ministry?.id, token, eventPeoplePath, roles]);
 
   if (!ministry && !eventName) {
     return (
@@ -208,7 +235,8 @@ export function MinistryRosterDesk({
                               >
                                 <PersonField
                                   token={token}
-                                searchPath={eventPeoplePath}
+                                  searchPath={eventPeoplePath}
+                                  people={teamPeople}
                                   roles={roles}
                                   label="Pessoa substituta"
                                   value={replacement[assignment.id] ?? ""}
@@ -244,6 +272,7 @@ export function MinistryRosterDesk({
                         <PersonField
                           token={token}
                           searchPath={eventPeoplePath}
+                          people={teamPeople}
                           roles={roles}
                           label="Designar pessoa nesta função"
                           value={assignDraft[slot.id]?.personId ?? ""}
@@ -261,6 +290,7 @@ export function MinistryRosterDesk({
                           <PersonField
                             token={token}
                             searchPath={eventPeoplePath}
+                            people={teamPeople}
                             roles={roles}
                             label="Par, se a regra exigir"
                             value={assignDraft[slot.id]?.partnerPersonId ?? ""}
@@ -395,6 +425,7 @@ export function MinistryRosterDesk({
 function PersonField({
   token,
   searchPath,
+  people,
   roles,
   label,
   value,
@@ -402,20 +433,28 @@ function PersonField({
 }: {
   token: string;
   searchPath?: string;
+  people?: readonly PersonOption[];
   roles: readonly string[];
   label: string;
   value: string;
   onChange: (next: string) => void;
 }) {
-  if (searchPath || canSearchPersons(roles)) {
+  if (searchPath || canSearchPersons(roles) || (people && people.length > 0)) {
     return (
       <PersonPicker
         token={token}
         searchPath={searchPath}
+        options={!searchPath && !canSearchPersons(roles) ? people : undefined}
         roles={roles}
         label={label}
         value={value}
         onChange={onChange}
+        placeholder="Buscar pelo nome"
+        help={
+          searchPath || canSearchPersons(roles)
+            ? "Busque pelo nome da pessoa."
+            : "Escolha alguém já vinculado a este ministério."
+        }
       />
     );
   }
@@ -426,9 +465,11 @@ function PersonField({
         className={styles.field}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        placeholder="Identificador sintético da pessoa"
+        placeholder="Buscar pessoa pelo nome (equipe ainda não carregada)"
         autoComplete="off"
+        aria-describedby={undefined}
       />
+      <small>Aguarde a lista da equipe ou peça à Secretaria para vincular integrantes.</small>
     </label>
   );
 }
