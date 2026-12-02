@@ -1,0 +1,65 @@
+{
+  "suite": "consolidacao-final-20261202",
+  "baseBranch": "fix/dev-sonar-20261130",
+  "baseSha": "4fac7266a1d987a7d812050dc52b5898b56726cb",
+  "integrationBranch": "dev/fechamento-20261202",
+  "promocaoHml": false,
+  "promocaoProd": false,
+  "mergeMain": false,
+  "mfa": "ligado",
+  "sso": "ligado",
+  "bancoReal": "nao alterado",
+  "pagamentosReais": "nao enviados",
+  "notificacoesReais": "nao enviadas",
+  "prontidao": "nao calculada; BLOCKED e NOT_RUN das frentes permanecem",
+  "sources": [
+    { "pr": 332, "sha": "ee3634ddefd26d70303fc159d417ee6683dccc23", "matriz": "qa/fechamento-20261202/matriz.json" },
+    { "pr": 333, "sha": "5b363bec3da05836b7bbeb3bc311c3b6ad0792f7", "matriz": "qa/fechamento-330/matriz.json" },
+    { "pr": 334, "sha": "786760e8eee7ef2db92a47824c37cce1c827e5b6", "matriz": "qa/fechamento-331/matriz.json" },
+    { "pr": 335, "sha": "44fcb51287a868e981892c67f013be66f48ea785", "matriz": "qa/fechamento-328/matriz.json" },
+    { "pr": 336, "sha": "5ba599f8c732c68f93380f1e3f35e3459d46fa32", "matriz": null },
+    { "pr": 337, "sha": "c4a23e97b4c889832ac919ee05ba7c012171ba4f", "matriz": "qa/ux-331/matriz.md" }
+  ],
+  "inheritedCounts": {
+    "note": "Contagens por matriz de origem, sem deduplicar casos repetidos e sem transformar em percentual de prontidão.",
+    "fechamento-20261202": { "PASS": 9, "FAIL": 0, "BLOCKED": 3, "NOT_RUN": 3 },
+    "fechamento-328": { "PASS": 8, "FAIL": 0, "BLOCKED": 4, "NOT_RUN": 2 },
+    "fechamento-330": { "PASS": 17, "FAIL": 0, "BLOCKED": 5, "NOT_RUN": 1 },
+    "fechamento-331": { "PASS": 9, "FAIL": 0, "BLOCKED": 4, "NOT_RUN": 9 },
+    "ux-331": { "PASS": 11, "FAIL": 0, "BLOCKED": 3, "NOT_RUN": 1 }
+  },
+  "scaleFailure": {
+    "reportedBy": 334,
+    "reported": "suíte web 619 PASS / 1 FAIL",
+    "test": "apps/web/src/components/ministry/ministry-home.test.tsx",
+    "fixture": "esc-homens-01",
+    "cause": "serviceAt estava fixo em 2026-11-14. Em 02/12/2026 o mês corrente é dezembro e a mesa não mostra a escala de novembro.",
+    "fix": "A frente #335 troca a data fixa pelo mês corrente em America/Sao_Paulo. A consolidação manteve essa correção.",
+    "retest": "PASS na suíte web integrada: 642 testes, 0 falhas, incluindo ministry-home.test.tsx"
+  },
+  "overlapResolution": [
+    "Indicadores: a regra de ministryId da #332 e o teste de líder sem grant da #335 ficaram os dois. O teste duplicado foi removido.",
+    "Rotas /agenda/ e /quem-somos/: o mesmo redirecionamento para âncora já estava na #332 e na #334.",
+    "PersonaHome: confirmações do líder continuam no próprio ministério; Minha escala abre antes das ações, em destaque; a trilha fica recolhida.",
+    "Secretaria: PeopleDirectoryFrame coloca a lista antes dos filtros e a busca continua gravada na URL.",
+    "Pastoral: o tempo limite de 12s convive com a legenda do número.",
+    "SiteManager: o tempo limite de verificação convive com o fluxo editorial.",
+    "CSS público: contraste da #334 e alvo de 44 px da #337."
+  ],
+  "localVerification": [
+    { "id": "WEB-SUITE", "result": "PASS", "detail": "vitest 96 arquivos, 642 testes, 0 falhas; mais 4 testes node do web" },
+    { "id": "API-SUITE", "result": "PASS", "detail": "jest 150 suítes passaram, 1 suíte pulada, 1048 testes passaram, 3 pulados" },
+    { "id": "SHARED-SUITE", "result": "PASS", "detail": "script de teste do pacote shared encerrou 0; 1 caso pulado" },
+    { "id": "DB-UNIT", "result": "PASS", "detail": "1 teste de unidade passou; integração Postgres pulada porque RUN_PG_INTEGRATION não foi ligado" },
+    { "id": "ROOT-GUARDS", "result": "PASS", "detail": "23 testes dos scripts de guarda, 22 passaram, 1 pulado, 0 falhas" },
+    { "id": "TYPECHECK", "result": "PASS", "detail": "api, web, db e shared" },
+    { "id": "LINT", "result": "PASS", "detail": "eslint encerrou 0; avisos já existentes de img, useEffect e next lint" },
+    { "id": "API-BUILD", "result": "PASS", "detail": "nest build" },
+    { "id": "WEB-BUILD", "result": "PASS", "detail": "next build e verify-export: 50 páginas HTML, 20 rotas exigidas" },
+    { "id": "DEV-PUBLICADO", "result": "BLOCKED", "detail": "SSO da Vercel e MFA permanecem ligados; esta sessão não abriu o Preview" },
+    { "id": "SAFARI-IPHONE", "result": "BLOCKED", "detail": "sem aparelho nesta sessão" },
+    { "id": "PAGAMENTO-SANDBOX-REAL", "result": "NOT_RUN", "detail": "sem token de checkout; nenhuma cobrança foi aberta" },
+    { "id": "PUSH-EMAIL-REAL", "result": "NOT_RUN", "detail": "sem dispositivo e sem envio real" },
+    { "id": "HML-PROD", "result": "NOT_RUN", "detail": "fora do escopo; nada foi promovido" }
+  ]
+}
