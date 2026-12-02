@@ -492,6 +492,23 @@ export function isGuestOnly(roles: readonly string[]): boolean {
   return roles.length > 0 && roles.every(role => role === "CONVIDADO");
 }
 
+/** Conta autenticada sem nenhum papel publicado. Não herda a mesa administrativa. */
+export function isUnaffiliatedAccount(roles: readonly string[]): boolean {
+  return !roles.some(role => (BUILTIN_ROLES as readonly string[]).includes(role));
+}
+
+const STAFF_MENU_ROLES = ["SECRETARIA", "PASTOR", "PLATFORM_ADMIN"] as const;
+
+/**
+ * /app/ do convidado e de quem não tem papel interno sai para a área de convidado.
+ * O papel CONVIDADO continua nas rotas da própria área, inclusive eventos.
+ */
+export function guestShellRedirect(roles: readonly string[], active: string | null | undefined): boolean {
+  if (isGuestOnly(roles)) return active === "visao";
+  if (isUnaffiliatedAccount(roles)) return Boolean(active) && active !== "convidado";
+  return false;
+}
+
 export function isMemberOnly(roles: readonly string[]): boolean {
   return roles.includes("MEMBRO") && !roles.some(role => (ADMIN_SHELL_ROLES as readonly string[]).includes(role));
 }
@@ -513,12 +530,22 @@ export function shellAreasForRoles(roles: readonly string[], preview = false): P
   );
 }
 
-/** Atalhos Louvor/Atmosfera só aparecem quando o ministério correspondente está autorizado. */
+/**
+ * Atalhos Louvor/Atmosfera só aparecem quando o ministério correspondente está autorizado.
+ * Sem a lista, um grant de liderança já limitado a um ministério não mostra o outro atalho.
+ * Secretaria, pastor e administração continuam com os dois até a lista chegar.
+ */
 export function filterShellAreasByMinistries(
   areas: readonly PersonaArea[],
   ministries: readonly MinistryNavItem[] | null,
+  grants?: readonly { roleCode: string; ministryId?: string | null }[],
 ): PersonaArea[] {
-  if (!ministries) return [...areas];
+  if (!ministries) {
+    if (grants && hideServingShortcutsUntilMinistriesLoad(grants)) {
+      return areas.filter(area => area.key !== "escalas" && area.key !== "atmosfera");
+    }
+    return [...areas];
+  }
   const slugs = new Set(ministries.map(item => item.slug));
   const hasLouvor = [...slugs].some(slug => slug === "louvor" || slug === "louvor-demo");
   const hasAtmosfera = slugs.has("atmosfera");
@@ -529,8 +556,19 @@ export function filterShellAreasByMinistries(
   });
 }
 
+function hideServingShortcutsUntilMinistriesLoad(
+  grants: readonly { roleCode: string; ministryId?: string | null }[],
+): boolean {
+  const roles = grants.map(grant => grant.roleCode);
+  if (roles.some(role => (STAFF_MENU_ROLES as readonly string[]).includes(role))) return false;
+  if (!roles.includes("LIDER_MINISTERIO")) return false;
+  const leaderGrants = grants.filter(grant => grant.roleCode === "LIDER_MINISTERIO");
+  const scoped = leaderGrants.filter(grant => Boolean(grant.ministryId));
+  return leaderGrants.length > 0 && scoped.length === leaderGrants.length;
+}
+
 export function landingForRoles(roles: readonly string[]): AppDestination {
-  if (isGuestOnly(roles)) return "/app/convidado/";
+  if (isGuestOnly(roles) || isUnaffiliatedAccount(roles)) return "/app/convidado/";
   const has = (role: string) => roles.includes(role);
   if (has("LIDER_MINISTERIO") && !has("SECRETARIA") && !has("PASTOR") && !has("TESOURARIA")) {
     return "/app/";

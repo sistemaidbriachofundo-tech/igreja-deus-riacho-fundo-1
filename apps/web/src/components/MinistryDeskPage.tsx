@@ -76,12 +76,6 @@ export function MinistryDeskPage({ ministrySlug }: { ministrySlug?: string } = {
     };
   }, [token, overview, route.ministryId, ministrySlug, boardKey, reloadKey]);
 
-  useEffect(() => {
-    if (ministrySlug && board?.desk.kind === "ready") {
-      window.location.replace(withBasePath(ministryHref(board.desk.ministry.id, "escalas", route.escalaId)));
-    }
-  }, [board, ministrySlug, route.escalaId]);
-
   function go(next: Route) {
     setConversion(null);
     setChange(null);
@@ -177,10 +171,6 @@ export function MinistryDeskPage({ ministrySlug }: { ministrySlug?: string } = {
   }
 
   if (overview) return <MinistryOverview token={token} />;
-
-  if (ministrySlug && board?.desk.kind === "ready") {
-    return <p className={styles.loadingPanel} role="status">Abrindo escalas de Atmosfera…</p>;
-  }
 
   if (!board) {
     return (

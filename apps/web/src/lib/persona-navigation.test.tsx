@@ -8,7 +8,8 @@ import type { AuthUser } from "./api";
 import { canViewDasModule, DAS_MODULES } from "./das-operations";
 import {
   BUILTIN_ROLES, PERSONA_AREAS, accountInitials, areaAllowed, areasForRoles,
-  canListMinistries, expectedAccessStatus, filterShellAreasByMinistries, isMemberOnly, landingForRoles,
+  canListMinistries, expectedAccessStatus, filterShellAreasByMinistries, guestShellRedirect,
+  isMemberOnly, isUnaffiliatedAccount, landingForRoles,
   ministryContextHref, ministrySubmenu, parseMinistryNav, personaLabel, railForRoles, shellAreasForRoles,
 } from "./persona-navigation";
 
@@ -91,7 +92,19 @@ describe("menu por persona", () => {
     expect(landingForRoles(["PUBLICADOR_SITE"])).toBe("/app/site/");
     expect(landingForRoles(["MEMBRO"])).toBe("/app/");
     expect(landingForRoles(["CONVIDADO"])).toBe("/app/convidado/");
+    expect(landingForRoles([])).toBe("/app/convidado/");
+    expect(isUnaffiliatedAccount([])).toBe(true);
+    expect(isUnaffiliatedAccount(["CONVIDADO"])).toBe(false);
+    expect(isUnaffiliatedAccount(["MEMBRO"])).toBe(false);
+    expect(guestShellRedirect(["CONVIDADO"], "visao")).toBe(true);
+    expect(guestShellRedirect(["CONVIDADO"], "convidado")).toBe(false);
+    expect(guestShellRedirect(["CONVIDADO"], "eventos-membro")).toBe(false);
+    expect(guestShellRedirect([], "visao")).toBe(true);
+    expect(guestShellRedirect([], "secretaria")).toBe(true);
+    expect(guestShellRedirect([], "convidado")).toBe(false);
     expect(shellAreasForRoles(["CONVIDADO"]).map(area => area.key)).toEqual(["convidado", "eventos-membro"]);
+    expect(shellAreasForRoles([]).map(area => area.key)).not.toContain("secretaria");
+    expect(shellAreasForRoles([]).map(area => area.key)).not.toContain("tesouraria");
     expect(landingForRoles(["PLATFORM_ADMIN"])).toBe("/app/");
   });
 
@@ -108,6 +121,15 @@ describe("menu por persona", () => {
     expect(filterShellAreasByMinistries(leaderMenu, null).map(area => area.key)).toEqual(
       leaderMenu.map(area => area.key),
     );
+    const scoped = [{ roleCode: "LIDER_MINISTERIO", ministryId: "min-atmosfera" }];
+    expect(filterShellAreasByMinistries(leaderMenu, null, scoped).map(area => area.key))
+      .not.toContain("escalas");
+    expect(filterShellAreasByMinistries(leaderMenu, null, scoped).map(area => area.key))
+      .not.toContain("atmosfera");
+    expect(filterShellAreasByMinistries(leaderMenu, null, [
+      { roleCode: "LIDER_MINISTERIO", ministryId: "min-atmosfera" },
+      { roleCode: "SECRETARIA" },
+    ]).map(area => area.key)).toContain("escalas");
   });
 
   it("mostra Pastoral ao pastor e à administração", () => {
@@ -448,5 +470,73 @@ describe("shell colapsável por papel", () => {
     expect(html).not.toContain("501");
     expect(html).not.toContain("schema");
     expect(html).not.toContain("endpoint");
+  });
+});
+
+describe("convidado sai de /app/ e o líder não herda o outro ministério", () => {
+  it("redireciona /app/ do papel CONVIDADO e não desenha o painel administrativo", () => {
+    process.env.NEXT_PUBLIC_HML_ENABLED = "true";
+    const html = renderToStaticMarkup(
+      <AppShell active="visao" meta="Início" viewer={account("CONVIDADO")}>
+        <p>PAINEL-ADMIN</p>
+      </AppShell>,
+    );
+    expect(html).toContain('data-nav-redirect="convidado"');
+    expect(html).toContain("Abrindo sua área de convidado");
+    expect(hrefs(html)).toContain("/app/convidado/");
+    expect(html).not.toContain("PAINEL-ADMIN");
+    expect(html).not.toContain("Seu perfil não tem acesso a esta página");
+    expect(hrefs(html)).not.toContain("/app/secretaria/");
+    expect(hrefs(html)).not.toContain("/app/tesouraria/");
+    expect(hrefs(html)).not.toContain("/app/membros/");
+  });
+
+  it("redireciona a conta sem papel interno e abre a área de convidado", () => {
+    process.env.NEXT_PUBLIC_HML_ENABLED = "true";
+    const guest: AuthUser = {
+      userId: "u-convidado",
+      personId: "p-convidado",
+      email: "convidado@example.test",
+      grants: [],
+    };
+    const blocked = renderToStaticMarkup(
+      <AppShell active="visao" meta="Início" viewer={guest}>
+        <p>PAINEL-ADMIN</p>
+      </AppShell>,
+    );
+    expect(blocked).toContain('data-nav-redirect="convidado"');
+    expect(hrefs(blocked)).toContain("/app/convidado/");
+    expect(blocked).not.toContain("PAINEL-ADMIN");
+    expect(blocked).not.toContain("Seu perfil não tem acesso a esta página");
+    expect(hrefs(blocked)).not.toContain("/app/secretaria/");
+    expect(hrefs(blocked)).not.toContain("/app/tesouraria/");
+    expect(hrefs(blocked)).not.toContain("/app/membros/");
+
+    const home = renderToStaticMarkup(
+      <AppShell active="convidado" meta="Convidado" viewer={guest}>
+        <p data-guest-home="true">Área do convidado</p>
+      </AppShell>,
+    );
+    expect(home).toContain("Área do convidado");
+    expect(home).not.toContain('data-nav-redirect="convidado"');
+    expect(hrefs(home)).not.toContain("/app/secretaria/");
+    expect(hrefs(home)).not.toContain("/app/tesouraria/");
+  });
+
+  it("não mostra o atalho de Louvor para o líder cujo grant é só Atmosfera", () => {
+    process.env.NEXT_PUBLIC_HML_ENABLED = "true";
+    const leader: AuthUser = {
+      userId: "u-atm",
+      personId: "p-atm",
+      email: "atmosfera.lider@example.test",
+      grants: [{ roleCode: "LIDER_MINISTERIO", ministryId: "min-atmosfera" }],
+    };
+    const html = renderToStaticMarkup(
+      <AppShell active="visao" meta="Início" viewer={leader}>
+        <p>MESA</p>
+      </AppShell>,
+    );
+    expect(html).toContain("MESA");
+    expect(hrefs(html)).not.toContain("/app/servir/louvor/");
   });
 });

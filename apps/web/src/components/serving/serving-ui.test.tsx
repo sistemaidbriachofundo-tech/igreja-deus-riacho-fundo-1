@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { findSimultaneousBlocks, type PersonalAssignment, type RosterView } from "../../lib/serving-rosters";
@@ -278,6 +280,16 @@ describe("telas de escala — o que a pessoa vê", () => {
     expect(html).not.toContain("p-membro");
     expect(html).not.toContain("pessoa-alheia");
     expect(html).not.toContain("Pedir substituição");
+  });
+
+  it("a rota de Atmosfera monta a escala no lugar, sem ficar na mensagem de redirecionamento", () => {
+    const page = readFileSync(join(__dirname, "../../app/app/servir/atmosfera/page.tsx"), "utf8");
+    const desk = readFileSync(join(__dirname, "../MinistryDeskPage.tsx"), "utf8");
+    expect(page).toContain("ServingWorkspace");
+    expect(page).toContain('surface="atmosfera"');
+    expect(page).not.toContain("MinistryDeskPage");
+    expect(desk).not.toContain("Abrindo escalas de Atmosfera");
+    expect(desk).not.toContain("window.location.replace");
   });
 
   it("sem homologação a página não consulta escala", () => {

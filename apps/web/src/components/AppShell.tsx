@@ -23,7 +23,8 @@ import { AdminSessionContext } from "./AdminAccessGate";
 import {
   SHELL_RAIL_STORAGE_KEY,
   accountInitials, areaAllowed, canListMinistries,
-  filterShellAreasByMinistries, isGuestOnly, isMemberOnly, isMinistryGroupKey, landingForRoles,
+  filterShellAreasByMinistries, guestShellRedirect, isGuestOnly, isMemberOnly, isMinistryGroupKey,
+  isUnaffiliatedAccount, landingForRoles,
   ministryContextHref, ministrySubmenu, parseMinistryNav, personaLabel, readRailPreference, shellAreasForRoles,
   type AppNavKey, type MinistryNavItem, type MinistrySubmenuEntry, type PersonaArea,
 } from "../lib/persona-navigation";
@@ -267,17 +268,20 @@ export function AppShell({
           ? "held"
           : "pending";
   const guestShell = !preview && accessKind === "ready" && isGuestOnly(roles);
+  const unaffiliated = !preview && accessKind === "ready" && isUnaffiliatedAccount(roles);
+  const guestRedirect = accessKind === "ready" && guestShellRedirect(roles, active);
+  const unaffiliatedHome = unaffiliated && (active === "convidado" || !active);
   const memberShell = !preview && accessKind === "ready" && (isMemberOnly(roles) || guestShell);
   const baseMenu = preview
     ? shellAreasForRoles(roles, true)
     : accessKind === "ready"
       ? shellAreasForRoles(roles).filter(item => item.key !== "conexao" || readyUser?.canManageConnection === true)
       : [];
-  const menu = filterShellAreasByMinistries(baseMenu, preview ? null : ministries);
-  const allowed = areaAllowed(roles, active, preview) &&
-    (preview || active !== "conexao" || readyUser?.canManageConnection === true);
-  const showModule = preview || (accessKind === "ready" && allowed);
-  const denied = accessKind === "ready" && !allowed && !(guestShell && active === "visao");
+  const menu = filterShellAreasByMinistries(baseMenu, preview ? null : ministries, preview ? undefined : readyUser?.grants);
+  const allowed = unaffiliatedHome || (areaAllowed(roles, active, preview) &&
+    (preview || active !== "conexao" || readyUser?.canManageConnection === true));
+  const showModule = !guestRedirect && (preview || (accessKind === "ready" && allowed));
+  const denied = accessKind === "ready" && !allowed && !guestRedirect;
   const query = searchable(term);
   const matches = (label: string) => searchable(label).includes(query);
   const filtered = menu.filter(item => matches(item.label + " " + item.hint));
@@ -495,12 +499,12 @@ export function AppShell({
       });
     return () => { cancelled = true; };
   }, [preview, roleKey, showMinistries, accessKind]);
+  const guestDestination = guestRedirect ? landingForRoles(roles) : null;
   useEffect(() => {
-    if (!guestShell || active !== "visao") return;
-    const dest = landingForRoles(roles);
+    if (!guestDestination) return;
     // Hard navigation: guest must leave /app/ even if the client router is still hydrating.
-    window.location.replace(withBasePath(dest));
-  }, [guestShell, active, roleKey]);
+    window.location.replace(withBasePath(guestDestination));
+  }, [guestDestination]);
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
       if (event.defaultPrevented || event.target instanceof HTMLElement && event.target.closest('dialog[open], [role="dialog"]')) return;
@@ -716,8 +720,9 @@ export function AppShell({
           <div className={s.workspace}>
           {showModule && children}
           {accessKind === "pending" && <div className={s.accessLoading} role="status" aria-label="Carregando painel"><span className={s.accessSpinner} aria-hidden="true" /><span className={s.screenReaderOnly}>Carregando painel</span></div>}
-          {guestShell && active === "visao" && !showModule && <div className={s.accessLoading} role="status" data-nav-redirect="convidado" aria-label="Abrindo área de convidado">
+          {guestRedirect && <div className={s.accessLoading} role="status" data-nav-redirect="convidado" aria-label="Abrindo área de convidado">
             <span className={s.accessSpinner} aria-hidden="true" /><span>Abrindo sua área de convidado…</span>
+            <AppNavLink href="/app/convidado/">Continuar</AppNavLink>
           </div>}
           {denied && <section className={s.denied} role="alert" data-nav-denied={active ?? "rota"}>
             <h1 tabIndex={-1} ref={deniedRef}>Seu perfil não tem acesso a esta página</h1>

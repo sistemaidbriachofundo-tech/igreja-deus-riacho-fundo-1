@@ -735,7 +735,7 @@ export function PersonaBoard() {
       );
     }
     if (leader && !staff && (summaryReady || loading)) {
-      metrics.push({ label: "Confirmações pendentes", value: summaryReady ? counts.rosterAssignmentsPending : null, href: "/app/ministerios/", hint: "Escalas aguardando resposta" });
+      metrics.push({ label: "Confirmações pendentes", value: summaryReady ? counts.rosterAssignmentsPending : null, href: "/app/ministerios/", hint: "No seu ministério" });
     }
   }
   if (treasury) {
