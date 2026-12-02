@@ -66,6 +66,16 @@ mfaBlocking true
 /ready e /health 200; /auth/me, /audit-logs e /credentials/me 401; métricas internas 404
 Esse alcance não publica o delta OFX e não autentica ninguém.
 
-Louvor P0 da #328
-A branch cursor/ministerios-escalas-328-3bc3 segue em 44fcb51287a868e981892c67f013be66f48ea785.
-O agente bc-44f1c7a7-25b8-49ec-bfad-1159c3574d08 ainda não publicou branch. Nada desse P0 entrou aqui.
+Louvor P0 da #340
+Delta exclusivo 523a999c1939ce18e39e98154c2acef0c09cff28, pai 44fcb51287a868e981892c67f013be66f48ea785.
+Cherry-pick bc41d081 sobre 7af5200a. A #335 e a #336 não foram reaplicadas.
+Nenhum arquivo alterado depois da #335 coincidiu com os arquivos desse delta.
+
+Suítes depois do Louvor
+web vitest: 97 arquivos, 644 testes, 0 falhas; mais 4 testes node, 0 falhas
+api jest: 151 suítes passaram, 1 pulada; 1059 testes passaram, 3 pulados, 1062 no total
+shared: 0 falhas, inclui louvor-functions.test.ts
+db: 1 teste passou; postgres integration F2 SKIP
+typecheck api, web, db e shared: passou
+roster-louvor-kairos.spec.ts e roster-month-louvor.spec.ts: 15 testes, 0 falhas
+Negativos nessa execução: ministro sem cargo não gera; líder de grant que não é a liderança geral não gera; preparar o mês não grava habilitação; designação e substituição sem a função são recusadas; vaga sem função é recusada; vaga genérica fica aberta; bateria sem habilitado não recebe o guitarrista; impedido não entra em outra função.

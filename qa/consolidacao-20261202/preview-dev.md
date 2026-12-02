@@ -65,6 +65,31 @@ node qa/security-f11/src/qa-api-smoke.mjs
 
 O web sem cookie deve continuar em 302 para `vercel.com/sso-api`. A API QA, neste momento, ainda responde no commit `5f32bb3fd400`, com `mfaBlocking: true`. Esse alcance não contém o delta de Louvor. O smoke da API só passa a representar este SHA quando `/ready` mostrar o commit do deploy novo. Sem `--login-check`, o script não envia senha.
 
+Depois do deploy autorizado, a conferência fecha só se o SHA publicado for o HEAD da branch e o estágio continuar fora de produção:
+
+```bash
+SHA="$(git rev-parse origin/dev/fechamento-20261202)"
+curl -fsS https://id-riacho1-api-qa.vercel.app/meta -o /tmp/qa-meta.json
+curl -fsS https://id-riacho1-api-qa.vercel.app/ready -o /tmp/qa-ready.json
+python3 - "$SHA" <<'PY'
+import json, sys
+sha = sys.argv[1]
+meta = json.load(open("/tmp/qa-meta.json"))
+ready = json.load(open("/tmp/qa-ready.json"))
+assert meta.get("stage") == "non-production", meta.get("stage")
+assert meta.get("pilot") is True
+assert meta.get("hmlPublicUrl") in (None, "")
+assert meta.get("sourceSha") == sha, meta.get("sourceSha")
+assert ready.get("database") == "ok"
+assert ready.get("authState") == "prisma"
+assert ready.get("mfaBlocking") is True
+assert ready.get("commit") == sha[:12]
+print("API QA isolada confere", sha)
+PY
+```
+
+Hoje `sourceSha` ainda é `5f32bb3fd400`, então essa asserção falha de propósito até o deploy deste HEAD. Não usar a API de HML nem a de produção para fazê-la passar.
+
 A regra de função do Louvor se prova localmente, sem banco compartilhado:
 
 ```bash
