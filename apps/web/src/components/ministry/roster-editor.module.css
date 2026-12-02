@@ -115,6 +115,11 @@
 .ruleField { display: grid; gap: 7px; font: 650 .85rem var(--site-font); color: #30363d; }
 .ruleField select { width: 100%; min-height: 44px; min-width: 0; background: #fff; color: #171717; padding: 10px; border-radius: 10px; border: 1px solid #bdc4cc; font: 500 .88rem var(--site-font); }
 .ruleField select[multiple] { min-height: 145px; }
+.qualification { margin: 0; padding: 10px 12px; border: 1px solid var(--app-border, #dfe3e7); border-radius: 12px; }
+.qualification legend { padding: 0 6px; font-weight: 750; }
+.checks { list-style: none; display: grid; gap: 2px; margin: 8px 0 0; padding: 0; }
+.checks label { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 650; }
+.checks input { width: 1.15rem; height: 1.15rem; accent-color: #184f43; }
 .ruleSaveBar {
   display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
   gap: 10px; border-top: 1px solid var(--app-border,#dfe3e7); padding-top: 13px;

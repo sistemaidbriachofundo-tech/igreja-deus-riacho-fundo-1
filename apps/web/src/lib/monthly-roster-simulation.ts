@@ -126,7 +126,8 @@ const explanations: Record<string, string> = {
   MORNING_ONLY: "Disponível somente pela manhã",
   EVENING_ONLY: "Disponível somente à noite",
   FIRST_SUNDAY_ONLY: "Disponível somente no primeiro domingo",
-  ROTATION_LIMIT: "Limite de rodízio desta função",
+  LOUVOR_WEEK: "Bloqueio semanal do Louvor",
+  LOUVOR_FUNCTION_REQUIRED: "A vaga precisa de uma função específica",
 };
 
 export function monthlyVacancyMessage(position: MonthlyPosition) {

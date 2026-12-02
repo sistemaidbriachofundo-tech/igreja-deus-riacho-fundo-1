@@ -6,6 +6,7 @@ import { OpenWhatsAppLink } from "../OpenWhatsAppLink";
 import { RepertoireDesk } from "./RepertoireDesk";
 import { RosterPreviewPanel } from "./RosterPreviewPanel";
 import { apiGet } from "../../lib/api";
+import { publicRosterName, rosterPersonLabel } from "../../lib/roster-person-name";
 import { formatChurchDate } from "../../lib/das-operations";
 import { acceptFormalMembers } from "../../lib/ministry-desk";
 import {
@@ -87,7 +88,7 @@ export function MinistryRosterDesk({
         setTeamPeople(
           members
             .filter((member) => member.status === "ATIVO" || member.status === "CONVIDADO")
-            .map((member) => ({ id: member.personId, displayName: member.displayName })),
+            .map((member) => ({ id: member.personId, displayName: publicRosterName(member.displayName) ?? "Integrante" })),
         );
       })
       .catch(() => {
@@ -157,6 +158,11 @@ export function MinistryRosterDesk({
                       <strong>{slot.roleLabel}</strong>
                       {slot.requiresCouple && <span className={styles.badge}>Exige casal</span>}
                     </div>
+                    {(slot.sector || slot.zone || slot.side) && (
+                      <p className={styles.footnote}>
+                        {[slot.sector && `Setor ${slot.sector}`, slot.zone && `Zona ${slot.zone}`, slot.side && `Lado ${slot.side}`].filter(Boolean).join(" · ")}
+                      </p>
+                    )}
                     {slot.assignments.length === 0 && (
                       <p className={styles.footnote}>Nenhuma pessoa designada nesta função.</p>
                     )}
@@ -182,9 +188,9 @@ export function MinistryRosterDesk({
                           data-conflict={showConflict ? "true" : "false"}
                         >
                           <span className={styles.person}>
-                            {assignment.personName ?? "Pessoa escalada"}
+                            {rosterPersonLabel(assignment.personName, "Pessoa escalada")}
                             {assignment.partnerPersonId
-                              ? ` · ${assignment.partnerName ?? "Par na escala"}`
+                              ? ` · ${rosterPersonLabel(assignment.partnerName, "Par na escala")}`
                               : ""}
                           </span>
                           <span className={styles.badge}>{assignmentStatusLabel[assignment.status]}</span>
@@ -211,7 +217,7 @@ export function MinistryRosterDesk({
                                 className={styles.ghost}
                                 appearance="button"
                                 invite={{
-                                  personName: assignment.personName,
+                                  personName: rosterPersonLabel(assignment.personName, "pessoa da escala"),
                                   ministryName: ministry?.name ?? eventName ?? "Equipe do evento",
                                   serviceLabel: `${roster.title} · ${formatChurchDate(roster.serviceAt)}`,
                                   roleLabel: slot.roleLabel,

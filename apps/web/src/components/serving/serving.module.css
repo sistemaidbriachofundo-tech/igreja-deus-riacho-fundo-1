@@ -329,6 +329,12 @@
   font-size: 0.85rem;
 }
 
+@media (max-width: 390px) {
+  .page { padding-inline: 12px; }
+  .field, .form, .roster, .card { min-width: 0; max-width: 100%; }
+  .slotHeader, .person { overflow-wrap: anywhere; }
+}
+
 @media (max-width: 767px) {
   .rosterHeader,
   .assignment,

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { ApiRequestError, apiPost } from "../../lib/api";
 import { dasError } from "../../lib/das-operations";
 import { type EscalaModule } from "../../lib/ministry-presentation";
@@ -9,6 +9,7 @@ import {
   MONTHLY_CAPACITY_MAX, rosterEditable, saveRosterMonth, simulateRosterMonth,
   type MonthlyDraftChoice, type MonthlyPosition, type MonthlyPreview, type MonthlyRoster,
 } from "../../lib/monthly-roster-simulation";
+import { publicRosterName, rosterPersonLabel } from "../../lib/roster-person-name";
 import { churchDayKey } from "../../lib/serving-rosters";
 import { UIIcon } from "../ui/UIIcon";
 import { useActionConfirmation } from "../ui/ActionConfirmation";
@@ -96,13 +97,12 @@ export function MonthlyRosterPreview({ token, ministryId, modules, louvor, initi
     if (!(await allowDiscard())) return;
     start("generating");
     try {
-      // O primeiro sorteio cria apenas a equipe genérica a partir dos membros ativos.
-      // Não distribui funções instrumentais específicas sem habilitação documentada.
+      // O primeiro sorteio grava as funções do culto. Ninguém é habilitado automaticamente.
       if (louvor && !modules.length) {
         const prepared = await apiPost<{ created: boolean; people: number }>(
           `/rosters/by-ministry/${encodeURIComponent(ministryId)}/prepare-louvor`, token, {});
         if (prepared.created) {
-          setNotice(`Equipe inicial criada com ${prepared.people} integrantes. As funções instrumentais podem ser personalizadas em Módulos e regras.`);
+          setNotice(`Modelo de funções criado para ${prepared.people} integrantes. Ninguém foi habilitado. Marque as funções em Módulos e regras; vaga sem habilitado permanece aberta.`);
         }
         onRefresh();
       }
@@ -194,7 +194,9 @@ export function MonthlyRosterPreview({ token, ministryId, modules, louvor, initi
         onClick={() => void allowDiscard().then(accepted => { if (accepted) onClose(); })}>Voltar à agenda</button>
     </header>
     <form className={s.filters} onSubmit={generate}>
-      <label>Mês da escala <input name="month" type="month" defaultValue={initialMonth ?? nextRosterMonth()} required disabled={Boolean(busy)} /></label>
+      <label>Mês da escala <input name="month" type="month" defaultValue={initialMonth ?? nextRosterMonth()} required disabled={Boolean(busy)} />
+        <small>A gravação fica só neste mês. Janeiro de 2027 não altera dezembro nem fevereiro.</small>
+      </label>
       {modules.length > 0 && <label>Equipe
         <select name="moduleId" defaultValue={initialModuleId ?? (modules.length === 1 ? modules[0].id : "")} disabled={Boolean(busy)}>
           {modules.length > 1 && <option value="">Todas as equipes autorizadas</option>}
@@ -263,12 +265,21 @@ export function MonthlyRosterPreview({ token, ministryId, modules, louvor, initi
                   </label>;
                 })}</div>
               </details>}
-              {roster.positions.length > 0 ? <ul className={s.positions}>{roster.positions.map(position =>
+              {roster.positions.length > 0 ? (louvor
+                ? <LouvorFunctionColumns groups={groupPositions(roster.positions, edits).map(group => ({
+                  ...group,
+                  nodes: group.positions.map(position => <PositionRow key={position.slotId} position={position}
+                    value={monthlySlotChoice(position, edits)}
+                    editable={Boolean(revision) && editable && !position.readOnly} busy={Boolean(busy)}
+                    onChange={value => setEdits(current => ({ ...current, [position.slotId]: value }))}
+                    legacyApply={!revision && editable && !position.readOnly ? () => void applyLegacy(position) : undefined} />),
+                }))} />
+                : <ul className={s.positions}>{roster.positions.map(position =>
                 <PositionRow key={position.slotId} position={position} value={monthlySlotChoice(position, edits)}
                   editable={Boolean(revision) && editable && !position.readOnly} busy={Boolean(busy)}
                   onChange={value => setEdits(current => ({ ...current, [position.slotId]: value }))}
                   legacyApply={!revision && editable && !position.readOnly ? () => void applyLegacy(position) : undefined} />,
-              )}</ul> : <p className={s.noPositions}>{editable ? "Nenhuma vaga para preencher neste culto." : "Este culto foi preservado."}</p>}
+              )}</ul>) : <p className={s.noPositions}>{editable ? "Nenhuma vaga para preencher neste culto." : "Este culto foi preservado."}</p>}
             </article>;
           })}</div>
         </section>)}
@@ -290,6 +301,34 @@ function capacityKey(rosterId: string, groupId: string) {
   return JSON.stringify([rosterId, groupId]);
 }
 
+export function groupPositions(positions: readonly MonthlyPosition[], edits: Record<string, MonthlyDraftChoice>) {
+  const groups: { label: string; open: number; total: number; positions: MonthlyPosition[] }[] = [];
+  for (const position of positions) {
+    const current = groups.find(group => group.label === position.roleLabel);
+    if (current) current.positions.push(position);
+    else groups.push({ label: position.roleLabel, open: 0, total: 0, positions: [position] });
+  }
+  return groups.map(group => {
+    const open = group.positions.filter(position => !monthlySlotChoice(position, edits).choice).length;
+    return { ...group, open, total: group.positions.length };
+  });
+}
+
+export function LouvorFunctionColumns({ groups }: {
+  groups: { label: string; open: number; total: number; nodes: ReactNode }[];
+}) {
+  return <div className={s.functionBoard} data-louvor-board="functions">
+    {groups.map(group => <section key={group.label} className={s.functionGroup} aria-label={group.label}>
+      <header>
+        <h5>{group.label}</h5>
+        <span>{group.total - group.open} de {group.total}</span>
+        {group.open > 0 && <span data-open-count="">{group.open === 1 ? "1 vaga em aberto" : `${group.open} vagas em aberto`}</span>}
+      </header>
+      <ul className={s.positions}>{group.nodes}</ul>
+    </section>)}
+  </div>;
+}
+
 function PositionRow({ position, value, editable, busy, onChange, legacyApply }: {
   position: MonthlyPosition;
   value: MonthlyDraftChoice;
@@ -299,7 +338,7 @@ function PositionRow({ position, value, editable, busy, onChange, legacyApply }:
   legacyApply?: () => void;
 }) {
   const { choice, locked } = value;
-  const candidates = (position.candidates ?? []).filter(item => item.personId && item.personName &&
+  const candidates = (position.candidates ?? []).filter(item => item.personId && publicRosterName(item.personName) &&
     (!position.requiresCouple || item.partnerPersonId));
   const options = new Map(candidates.map(item => [monthlyChoiceKey(item), item]));
   const selected = choice ? monthlyChoiceKey(choice) : "";
@@ -307,7 +346,7 @@ function PositionRow({ position, value, editable, busy, onChange, legacyApply }:
   return <li className={s.position} data-open={!choice || undefined}>
     <div>
       <strong>{position.roleLabel}</strong>{position.requiresCouple && <span className={s.couple}>Casal</span>}
-      <p>{choice ? [choice.personName, choice.partnerName].filter(Boolean).join(" e ") : monthlyVacancyMessage(position)}</p>
+      <p>{choice ? [rosterPersonLabel(choice.personName), rosterPersonLabel(choice.partnerName, "")].filter(Boolean).join(" e ") : monthlyVacancyMessage(position)}</p>
     </div>
     {editable && <div className={s.positionActions}>
       {options.size > 0 && <select aria-label={`Escolher integrante ou casal para ${position.roleLabel}`} value={selected}
@@ -316,7 +355,7 @@ function PositionRow({ position, value, editable, busy, onChange, legacyApply }:
           onChange({ choice: next, locked: Boolean(next) });
         }}>
         <option value="">Deixar vaga em aberto</option>
-        {[...options].map(([key, item]) => <option key={key} value={key}>{[item.personName, item.partnerName].filter(Boolean).join(" e ")}</option>)}
+        {[...options].map(([key, item]) => <option key={key} value={key}>{[rosterPersonLabel(item.personName), rosterPersonLabel(item.partnerName, "")].filter(Boolean).join(" e ")}</option>)}
       </select>}
       {choice && <label className={s.checkbox}>
         <input type="checkbox" checked={locked} disabled={busy} onChange={event => onChange({ choice, locked: event.target.checked })} />

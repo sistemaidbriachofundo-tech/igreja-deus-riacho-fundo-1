@@ -80,12 +80,14 @@ function rosterOf(slotId: string) {
 
 function slotOf(slotId: string) {
   const roster = rosterOf(slotId);
+  const louvor = roster.ministry?.slug === "louvor";
   return {
     id: slotId,
     roleLabel: slotId === "slot-porta" ? "Porta" : "Voz",
     requiresCouple: slotId === "slot-casal",
+    requiredQualification: louvor ? "voz" : null,
     sortOrder: 0,
-    roster,
+    roster: louvor ? { ...roster, moduleId: "mod-louvor" } : roster,
   };
 }
 
@@ -197,6 +199,16 @@ describe("agenda pessoal e escopo de escala", () => {
     },
     ministryRosterModule: {
       findMany: jest.fn(async () => []),
+      findFirst: jest.fn(async () => ({
+        rules: {
+          qualifications: { voz: ["per-membro", "per-outro", "per-reserva"] },
+          volunteerIds: ["per-membro", "per-outro", "per-reserva"],
+          couples: [],
+        },
+      })),
+    },
+    ministryMembership: {
+      count: jest.fn(async ({ where }: { where: { personId: { in: string[] } } }) => where.personId.in.length),
     },
     ministry: {
       findFirst: jest.fn(async ({ where }: { where: { id: string } }) => {
@@ -533,10 +545,22 @@ describe("prévia de preenchimento da escala", () => {
     ...rosterOf("slot-voz"),
     serviceAt,
     slots: [
-      { id: "ja-designada", roleLabel: "Som", assignments: [{ id: "existente" }] },
-      { id: "vaga", roleLabel: "Voz", requiresCouple: false, assignments: [] },
-      { id: "casal", roleLabel: "Apoio em dupla", requiresCouple: true, assignments: [] },
+      { id: "ja-designada", roleLabel: "Som", requiredQualification: "back_vocal", assignments: [{ id: "existente" }] },
+      { id: "vaga", roleLabel: "Voz", requiresCouple: false, requiredQualification: "back_vocal", assignments: [] },
+      { id: "casal", roleLabel: "Apoio em dupla", requiresCouple: true, requiredQualification: "ministro", assignments: [] },
     ],
+    module: {
+      id: "mod-louvor",
+      rules: {
+        qualifications: {
+          back_vocal: ["escalada", "disponivel", "impedida"],
+          ministro: ["escalada", "disponivel", "impedida"],
+        },
+        couples: [],
+        minIntervalDays: 0,
+        maxMonthlyAssignments: 4,
+      },
+    },
   };
 
   function setupPreview() {
