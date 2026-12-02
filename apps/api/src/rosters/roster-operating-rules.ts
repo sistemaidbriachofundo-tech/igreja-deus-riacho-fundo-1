@@ -1,4 +1,5 @@
 import { BadRequestException, ConflictException } from "@nestjs/common";
+import { louvorMinistrySlug } from "@idbrf/shared";
 import type { Prisma } from "@prisma/client";
 import { localParts } from "./preview-domain/time";
 
@@ -95,8 +96,14 @@ export function cultTypeAt(date: Date): CultType {
 
 export async function assertSlotEligibility(tx: Prisma.TransactionClient, slot: {
   requiredQualification?: string | null; requiresCouple: boolean;
-  roster: { moduleId?: string | null; ministryId: string | null; churchId: string };
+  roster: { moduleId?: string | null; ministryId: string | null; churchId: string; ministry?: { slug?: string | null } | null };
 }, people: string[]) {
+  if (louvorMinistrySlug(slot.roster.ministry?.slug) && !slot.requiredQualification) {
+    throw new ConflictException({
+      code: "ROSTER_FUNCTION_REQUIRED",
+      message: "A vaga de Louvor exige uma função específica. Ela permanece aberta até a liderança configurar a habilitação.",
+    });
+  }
   if (!slot.requiredQualification && !slot.roster.moduleId) return;
   const module = slot.roster.moduleId ? await tx.ministryRosterModule.findFirst({
     where: { id: slot.roster.moduleId, ministryId: slot.roster.ministryId ?? "" }, select: { rules: true },

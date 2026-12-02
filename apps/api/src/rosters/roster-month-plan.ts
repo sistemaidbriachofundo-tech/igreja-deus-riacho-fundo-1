@@ -146,6 +146,7 @@ const REASON_TEXT: Record<string, string> = {
   EMPTY_TEAM: "O módulo não tem integrante ativo.",
   MANUAL_SUBSTITUTION: "A Santa Ceia fica para substituição manual.",
   LOUVOR_WEEK: "Louvor bloqueia a pessoa de segunda a domingo do culto em que ela já está.",
+  LOUVOR_FUNCTION_REQUIRED: "A vaga de Louvor precisa de uma função específica. Ela permanece aberta até a liderança configurar a habilitação.",
 };
 
 export function reasonText(codes: readonly string[]): string {
@@ -216,8 +217,9 @@ export function planMonth(state: MonthState, options: { pins?: readonly MonthPin
       const candidates = candidatesFor(module, state);
       const planned = slots.map(slot => placeSlot(slot, key, pins, names, locked));
       validatePins(planned, candidates, history, module, state, cult.serviceAt);
+      withholdLouvorWithoutFunction(planned, module);
       for (const slot of planned.filter(item => item.pinned && item.personId)) history.push(assignmentFrom(slot, cult.serviceAt, state, module.id, roster?.id ?? key));
-      const free = planned.filter(slot => !slot.locked && !slot.pinned && !heldOpen.has(slot.key) && !module.manual && status !== "CANCELLED");
+      const free = planned.filter(slot => !slot.locked && !slot.pinned && !heldOpen.has(slot.key) && !module.manual && status !== "CANCELLED" && !slot.reasonCodes.includes("LOUVOR_FUNCTION_REQUIRED"));
       if (recalculate && free.length && module.volunteerIds.length) {
         const rules = rulesFor(module, state.monthlySurveyRequired !== false);
         const plan = previewSlots(free.map(slot => ({
@@ -348,6 +350,7 @@ function groupId(slot: { roleLabel: string; requiresCouple: boolean; requiredQua
 }
 
 function slotsFromPositions(module: MonthModule, cult: CultType, serviceKey: string): PlannedSlot[] {
+  // Cada função configurada vira as próprias vagas, na quantidade daquele culto. Louvor não usa um bloco de vagas idênticas.
   const positions = module.positions[cult] ?? [];
   return positions.flatMap(position => Array.from({ length: position.count }, (_, index) => ({
     key: `${serviceKey}:${position.label}:${position.couple ? "casal" : "pessoa"}:${position.qualification ?? ""}:${index}`,
@@ -363,12 +366,37 @@ function placeSlot(slot: PlannedSlot, serviceKey: string, pins: ReadonlyMap<stri
   return { ...slot, pinned: true, personId: pin.personId, partnerPersonId: pin.partnerPersonId ?? null, personName: publicRosterName(names.get(pin.personId)), partnerName: publicRosterName(pin.partnerPersonId ? names.get(pin.partnerPersonId) : null) };
 }
 
+function isLouvorModule(module: MonthModule): boolean {
+  return module.louvor === true || (module.louvor !== false && /louvor/i.test(module.name));
+}
+
+function labelsForPerson(module: MonthModule, personId: string): string[] {
+  const positions = Object.values(module.positions).flat();
+  if (!isLouvorModule(module)) return [...new Set(positions.map(position => position.label))];
+  return [...new Set(positions.flatMap(position => {
+    if (!position.qualification) return [];
+    return (module.qualifications[position.qualification] ?? []).includes(personId) ? [position.label] : [];
+  }))];
+}
+
+function withholdLouvorWithoutFunction(slots: PlannedSlot[], module: MonthModule) {
+  if (!isLouvorModule(module)) return;
+  for (const slot of slots) {
+    if (slot.requiredQualification || slot.locked) continue;
+    slot.personId = undefined;
+    slot.partnerPersonId = undefined;
+    slot.personName = null;
+    slot.partnerName = null;
+    slot.reasonCodes = ["LOUVOR_FUNCTION_REQUIRED"];
+    slot.openVacancy = reasonText(slot.reasonCodes);
+  }
+}
+
 function candidatesFor(module: MonthModule, state: MonthState): Candidate[] {
   const partners = new Map(module.couples.flatMap(([left, right]) => [[left, right], [right, left]] as const));
-  const labels = [...new Set(Object.values(module.positions).flat().map(position => position.label))];
   return state.people.filter(person => module.volunteerIds.includes(person.personId)).map(person => ({
     personId: person.personId, active: true, churchIds: [state.churchId], ministryIds: person.ministryIds,
-    qualifiedPositionIds: labels, spousePersonId: partners.get(person.personId) ?? null,
+    qualifiedPositionIds: labelsForPerson(module, person.personId), spousePersonId: partners.get(person.personId) ?? null,
     approvedRoleTags: Object.keys(module.qualifications).filter(tag => module.qualifications[tag].includes(person.personId)),
     availability: person.availability, impediments: person.impediments,
     ...(person.availableDates ? { monthlyAvailableDays: person.availableDates } : {}),
@@ -414,18 +442,17 @@ function assignmentFrom(slot: PlannedSlot, serviceAt: string, state: MonthState,
 export function presentMonthlySimulation(state: MonthState, options: { moduleId?: string; pins?: readonly MonthPin[]; decisions?: readonly MonthDecision[]; capacities?: readonly MonthCapacityRequest[]; recalculate?: boolean; fillOnlyOpen?: boolean } = {}) {
   const scoped = options.moduleId ? { ...state, modules: state.modules.filter(module => module.id === options.moduleId) } : state;
   const simulation = planMonth(scoped, options);
-  // As vagas equivalentes de um mesmo culto têm a mesma elegibilidade.
-  // Evita recalcular avaliações para cada uma das sete vagas idênticas do Louvor.
+  // Vagas da mesma função compartilham a lista enquanto o culto não ocupou outra pessoa.
+  // Quem já saiu em outra função deste culto sai da lista, para a pessoa multifunção aparecer uma vez.
   const candidateCache = new Map<string, ReturnType<typeof listSlotCandidates>>();
   const savedHistorySlotIds = new Set(scoped.history.map(item => item.slotId));
-  const candidatesForPosition = (module: MonthModule, serviceAt: string, slot: PlannedSlot) => {
-    // Histórico da própria vaga precisa ser excluído em uma substituição manual.
+  const candidatesForPosition = (module: MonthModule, serviceAt: string, slot: PlannedSlot, occupied: readonly string[]) => {
     const ownHistorySlot = savedHistorySlotIds.has(slot.key) ? slot.key : "";
     const key = JSON.stringify([module.id, serviceAt, slot.roleLabel, slot.requiredQualification,
-      slot.requiresCouple, ownHistorySlot]);
+      slot.requiresCouple, ownHistorySlot, [...occupied].sort()]);
     const known = candidateCache.get(key);
     if (known) return known;
-    const eligible = listSlotCandidates(scoped, module, serviceAt, slot);
+    const eligible = listSlotCandidates(scoped, module, serviceAt, slot, occupied);
     candidateCache.set(key, eligible);
     return eligible;
   };
@@ -466,7 +493,8 @@ export function presentMonthlySimulation(state: MonthState, options: { moduleId?
             partnerName: slot.partnerName ?? null,
             reasons: slot.reasonCodes,
             openVacancy: slot.openVacancy ?? null,
-            candidates: positionReadOnly || !module ? [] : candidatesForPosition(module, service.serviceAt, slot),
+            candidates: positionReadOnly || !module ? [] : candidatesForPosition(module, service.serviceAt, slot,
+              service.slots.filter(other => other.key !== slot.key && other.personId).map(other => other.personId as string)),
           };
         }),
       };
@@ -474,10 +502,16 @@ export function presentMonthlySimulation(state: MonthState, options: { moduleId?
   };
 }
 
-function listSlotCandidates(state: MonthState, module: MonthModule, serviceAt: string, slot: PlannedSlot) {
+function listSlotCandidates(state: MonthState, module: MonthModule, serviceAt: string, slot: PlannedSlot, occupied: readonly string[] = []) {
   const people = candidatesFor(module, state);
   const names = new Map(state.people.map(item => [item.personId, item.name]));
-  const history = state.history.filter(item => item.slotId !== slot.key);
+  const history = [
+    ...state.history.filter(item => item.slotId !== slot.key),
+    ...occupied.map(personId => ({
+      assignmentId: `planned:${personId}`, churchId: state.churchId, ministryId: state.ministryId, positionId: slot.roleLabel,
+      rosterId: state.ministryId, slotId: `planned:${personId}`, serviceAt, status: "PENDING" as const, personId,
+    })),
+  ];
   return people.flatMap(person => {
     const decision = evaluateCandidate(person, {
       slotId: slot.key, rosterId: state.ministryId, churchId: state.churchId, ministryId: state.ministryId,

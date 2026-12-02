@@ -387,6 +387,17 @@ export {
 } from "./piloto-pacote";
 
 export {
+  LOUVOR_FUNCTION_TEMPLATE,
+  LOUVOR_QUALIFICATION_LABELS,
+  isUnqualifiedLouvorVacancy,
+  louvorMinistrySlug,
+  louvorPositionRules,
+  replaceGenericLouvorPositions,
+  type LouvorFunctionTemplate,
+  type LouvorPositionDraft,
+} from "./louvor-functions";
+
+export {
   DF_MEMBERSHIP_REGIONS,
   MEMBERSHIP_MAP_STATUSES,
   type MembershipMapStatus,
