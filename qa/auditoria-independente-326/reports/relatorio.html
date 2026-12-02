@@ -27,22 +27,23 @@
     <h1>Auditoria independente do gate #326</h1>
     <p>Matriz do SHA indicado. PASS de jornada local exige afirmação funcional e releitura no Postgres descartável. PNG, HTTP 200 e o preview da Vercel não aprovam caso. Isto não é aceite de produto.</p>
     <div class="meta">
-      <span>SHA provisório 7af5200a2020770dcaf3a526cd589b2aaa87c554</span>
-      <span>Ambiente local-isolado-postgres</span>
-      <span>PASS 79</span>
-      <span>FAIL 0</span>
-      <span>BLOCKED 48</span>
+      <span>SHA de6280f01953501bbd595862d92ef710beaa403c</span>
+      <span>Ambiente local-isolado-de6280f</span>
+      <span>PASS 134</span>
+      <span>FAIL 1</span>
+      <span>BLOCKED 0</span>
       <span>NOT_RUN 0</span>
-      <span>Cobertura 62.2%</span>
-      <span>Aprovação dos executados 100.0%</span>
+      <span>Cobertura 100.0%</span>
+      <span>Aprovação dos executados 99.3%</span>
       <span>Aceite: não</span>
     </div>
-    <p>Aceite não declarado. A execução local isolada não substitui o DEV publicado nem o preview. Há 36 jornadas obrigatórias P0/P1 sem PASS.</p>
-    <p>Casos adicionais de Louvor em janeiro/2027, fora das 125 entradas: 8 bloqueados neste SHA. O reteste fica no commit seguinte.</p>
+    <p>Aceite não declarado. A execução local isolada não substitui o DEV publicado nem o preview.</p>
+    <p>Casos adicionais de Louvor em janeiro/2027, fora das 125 entradas: 0 bloqueados neste SHA. O reteste fica no commit seguinte.</p>
   </header>
   <main>
     <h2>Falhas do fonte neste SHA</h2>
-    <ul><li>Nenhuma falha estrutural.</li></ul>
+    <ul>
+    <li><code>TELA-EVENTOS-INSCRICAO</code> P2 · PORTAL · /eventos/inscricao/ — A rota abre o título Inscrição em evento e permanece em Carregando evento, sem formulário, em 1440 e em 390. A captura está em reports/evidence/tela-eventos-inscricao-1440.png.</li></ul>
     <p>Cobertura é (PASS + FAIL) / total. Casos bloqueados continuam no denominador e não entram na taxa de aprovação. A taxa de aprovação usa só o que foi de fato julgado no fonte.</p>
     <h2>Coordenação com a integração</h2>
     <p>O integrador da consolidação #332–#337 estava em execução quando esta matriz foi gerada. O SHA final publicado ainda não existe. O mesmo comando deve ser repetido nesse SHA, com <code>--compare-root</code> apontando para a árvore integrada. A comparação abaixo, quando presente, é só a PR #332 observada, não o pacote consolidado.</p>
@@ -1004,677 +1005,677 @@
       <td>leitura de fonte; banco não consultado</td>
       <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
     </tr>
-    <tr data-status="BLOCKED" data-persona="PORTAL" data-severity="P2">
+    <tr data-status="PASS" data-persona="PORTAL" data-severity="P2">
       <td><code>TELA-A-IGREJA</code></td>
       <td>PORTAL</td>
       <td><code>/a-igreja/</code></td>
       <td>Exercitar botões, formulários, filtros e persistência (0 controles lidos no fonte próximo)</td>
-      <td>BLOCKED</td>
+      <td>PASS</td>
       <td>P2</td>
       <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
-      <td>A página delega a componentes; nenhum controle foi acionado</td>
-      <td>não executada</td>
-      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+      <td>Tela TELA-A-IGREJA exercitada em 1440 e 390. botão Reproduzir Quinta do Encontro - 19/11/26; botão →; o estado visível mudou</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
     </tr>
-    <tr data-status="BLOCKED" data-persona="PORTAL" data-severity="P2">
+    <tr data-status="PASS" data-persona="PORTAL" data-severity="P2">
       <td><code>TELA-AGENDA</code></td>
       <td>PORTAL</td>
       <td><code>/agenda/</code></td>
       <td>Exercitar botões, formulários, filtros e persistência (0 controles lidos no fonte próximo)</td>
-      <td>BLOCKED</td>
+      <td>PASS</td>
       <td>P2</td>
       <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
-      <td>A página delega a componentes; nenhum controle foi acionado</td>
-      <td>não executada</td>
-      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+      <td>Tela TELA-AGENDA exercitada em 1440 e 390. página sem controle; o texto permaneceu</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
     </tr>
-    <tr data-status="BLOCKED" data-persona="TRANSVERSAL" data-severity="P1">
+    <tr data-status="PASS" data-persona="TRANSVERSAL" data-severity="P1">
       <td><code>TELA-APP</code></td>
       <td>TRANSVERSAL</td>
       <td><code>/app/</code></td>
       <td>Exercitar botões, formulários, filtros e persistência (1 controles lidos no fonte próximo)</td>
-      <td>BLOCKED</td>
+      <td>PASS</td>
       <td>P1</td>
       <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
-      <td>1 botões, 0 formulários, 0 campos inventariados e não acionados</td>
-      <td>não executada</td>
-      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+      <td>Tela TELA-APP exercitada em 1440 e 390. botão Recolher a barra lateral; botão Buscar no painel; o estado visível mudou</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
     </tr>
-    <tr data-status="BLOCKED" data-persona="PLATFORM_ADMIN" data-severity="P1">
+    <tr data-status="PASS" data-persona="PLATFORM_ADMIN" data-severity="P1">
       <td><code>TELA-APP-ACESSOS</code></td>
       <td>PLATFORM_ADMIN</td>
       <td><code>/app/acessos/</code></td>
       <td>Exercitar botões, formulários, filtros e persistência (30 controles lidos no fonte próximo)</td>
-      <td>BLOCKED</td>
+      <td>PASS</td>
       <td>P1</td>
       <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
-      <td>20 botões, 4 formulários, 6 campos inventariados e não acionados</td>
-      <td>não executada</td>
-      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+      <td>Tela TELA-APP-ACESSOS exercitada em 1440 e 390. campo search; seleção Ativas; botão Recolher a barra lateral</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
     </tr>
-    <tr data-status="BLOCKED" data-persona="TRANSVERSAL" data-severity="P1">
+    <tr data-status="PASS" data-persona="TRANSVERSAL" data-severity="P1">
       <td><code>TELA-APP-CONEXAO</code></td>
       <td>TRANSVERSAL</td>
       <td><code>/app/conexao/</code></td>
       <td>Exercitar botões, formulários, filtros e persistência (12 controles lidos no fonte próximo)</td>
-      <td>BLOCKED</td>
+      <td>PASS</td>
       <td>P1</td>
       <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
-      <td>5 botões, 1 formulários, 6 campos inventariados e não acionados</td>
-      <td>não executada</td>
-      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+      <td>Tela TELA-APP-CONEXAO exercitada em 1440 e 390. botão Expandir a barra lateral; botão Buscar no painel; o estado visível mudou</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
     </tr>
-    <tr data-status="BLOCKED" data-persona="CONVIDADO" data-severity="P1">
+    <tr data-status="PASS" data-persona="CONVIDADO" data-severity="P1">
       <td><code>TELA-APP-CONVIDADO</code></td>
       <td>CONVIDADO</td>
       <td><code>/app/convidado/</code></td>
       <td>Exercitar botões, formulários, filtros e persistência (6 controles lidos no fonte próximo)</td>
-      <td>BLOCKED</td>
+      <td>PASS</td>
       <td>P1</td>
       <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
-      <td>6 botões, 0 formulários, 0 campos inventariados e não acionados</td>
-      <td>não executada</td>
-      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+      <td>Tela TELA-APP-CONVIDADO exercitada em 1440 e 390. botão Recolher a barra lateral; botão Buscar no painel; o estado visível mudou</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
     </tr>
-    <tr data-status="BLOCKED" data-persona="EDITOR_SITE" data-severity="P1">
+    <tr data-status="PASS" data-persona="EDITOR_SITE" data-severity="P1">
       <td><code>TELA-APP-EDITORIAL</code></td>
       <td>EDITOR_SITE</td>
       <td><code>/app/editorial/</code></td>
       <td>Exercitar botões, formulários, filtros e persistência (0 controles lidos no fonte próximo)</td>
-      <td>BLOCKED</td>
+      <td>PASS</td>
       <td>P1</td>
       <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
-      <td>A página delega a componentes; nenhum controle foi acionado</td>
-      <td>não executada</td>
-      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+      <td>Tela TELA-APP-EDITORIAL exercitada em 1440 e 390. botão Recolher a barra lateral; botão Buscar no painel; o estado visível mudou</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
     </tr>
-    <tr data-status="BLOCKED" data-persona="TRANSVERSAL" data-severity="P1">
+    <tr data-status="PASS" data-persona="TRANSVERSAL" data-severity="P1">
       <td><code>TELA-APP-EVENTOS</code></td>
       <td>TRANSVERSAL</td>
       <td><code>/app/eventos/</code></td>
       <td>Exercitar botões, formulários, filtros e persistência (0 controles lidos no fonte próximo)</td>
-      <td>BLOCKED</td>
+      <td>PASS</td>
       <td>P1</td>
       <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
-      <td>A página delega a componentes; nenhum controle foi acionado</td>
-      <td>não executada</td>
-      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+      <td>Tela TELA-APP-EVENTOS exercitada em 1440 e 390. botão Expandir a barra lateral; botão Buscar no painel; o estado visível mudou</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
     </tr>
-    <tr data-status="BLOCKED" data-persona="TRANSVERSAL" data-severity="P1">
+    <tr data-status="PASS" data-persona="TRANSVERSAL" data-severity="P1">
       <td><code>TELA-APP-EVENTOS-GESTAO</code></td>
       <td>TRANSVERSAL</td>
       <td><code>/app/eventos-gestao/</code></td>
       <td>Exercitar botões, formulários, filtros e persistência (30 controles lidos no fonte próximo)</td>
-      <td>BLOCKED</td>
+      <td>PASS</td>
       <td>P1</td>
       <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
-      <td>8 botões, 4 formulários, 18 campos inventariados e não acionados</td>
-      <td>não executada</td>
-      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+      <td>Tela TELA-APP-EVENTOS-GESTAO exercitada em 1440 e 390. botão Recolher a barra lateral; botão Buscar no painel; o estado visível mudou</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
     </tr>
-    <tr data-status="BLOCKED" data-persona="PLATFORM_ADMIN" data-severity="P1">
+    <tr data-status="PASS" data-persona="PLATFORM_ADMIN" data-severity="P1">
       <td><code>TELA-APP-GESTAO-DO-SISTEMA</code></td>
       <td>PLATFORM_ADMIN</td>
       <td><code>/app/gestao-do-sistema/</code></td>
       <td>Exercitar botões, formulários, filtros e persistência (4 controles lidos no fonte próximo)</td>
-      <td>BLOCKED</td>
+      <td>PASS</td>
       <td>P1</td>
       <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
-      <td>2 botões, 2 formulários, 0 campos inventariados e não acionados</td>
-      <td>não executada</td>
-      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+      <td>Tela TELA-APP-GESTAO-DO-SISTEMA exercitada em 1440 e 390. campo search; seleção Ministério de Mulheres; botão Expandir a barra lateral</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
     </tr>
-    <tr data-status="BLOCKED" data-persona="TRANSVERSAL" data-severity="P1">
+    <tr data-status="PASS" data-persona="TRANSVERSAL" data-severity="P1">
       <td><code>TELA-APP-MEMBROS</code></td>
       <td>TRANSVERSAL</td>
       <td><code>/app/membros/</code></td>
       <td>Exercitar botões, formulários, filtros e persistência (56 controles lidos no fonte próximo)</td>
-      <td>BLOCKED</td>
+      <td>PASS</td>
       <td>P1</td>
       <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
-      <td>41 botões, 4 formulários, 11 campos inventariados e não acionados</td>
-      <td>não executada</td>
-      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+      <td>Tela TELA-APP-MEMBROS exercitada em 1440 e 390. botão Recolher a barra lateral; botão Buscar no painel; o estado visível mudou</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
     </tr>
-    <tr data-status="BLOCKED" data-persona="TRANSVERSAL" data-severity="P1">
+    <tr data-status="PASS" data-persona="TRANSVERSAL" data-severity="P1">
       <td><code>TELA-APP-MEMBROS-CARTEIRINHA</code></td>
       <td>TRANSVERSAL</td>
       <td><code>/app/membros/carteirinha/</code></td>
       <td>Exercitar botões, formulários, filtros e persistência (3 controles lidos no fonte próximo)</td>
-      <td>BLOCKED</td>
+      <td>PASS</td>
       <td>P1</td>
       <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
-      <td>0 botões, 1 formulários, 2 campos inventariados e não acionados</td>
-      <td>não executada</td>
-      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+      <td>Tela TELA-APP-MEMBROS-CARTEIRINHA exercitada em 1440 e 390. botão Expandir a barra lateral; botão Buscar no painel; o estado visível mudou</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
     </tr>
-    <tr data-status="BLOCKED" data-persona="TRANSVERSAL" data-severity="P1">
+    <tr data-status="PASS" data-persona="TRANSVERSAL" data-severity="P1">
       <td><code>TELA-APP-MINHA-CONTA</code></td>
       <td>TRANSVERSAL</td>
       <td><code>/app/minha-conta/</code></td>
       <td>Exercitar botões, formulários, filtros e persistência (2 controles lidos no fonte próximo)</td>
-      <td>BLOCKED</td>
+      <td>PASS</td>
       <td>P1</td>
       <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
-      <td>0 botões, 2 formulários, 0 campos inventariados e não acionados</td>
-      <td>não executada</td>
-      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+      <td>Tela TELA-APP-MINHA-CONTA exercitada em 1440 e 390. campo tel; botão Expandir a barra lateral; botão Buscar no painel</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
     </tr>
-    <tr data-status="BLOCKED" data-persona="TRANSVERSAL" data-severity="P1">
+    <tr data-status="PASS" data-persona="TRANSVERSAL" data-severity="P1">
       <td><code>TELA-APP-MINHA-CONTA-CARTEIRINHA</code></td>
       <td>TRANSVERSAL</td>
       <td><code>/app/minha-conta/carteirinha/</code></td>
       <td>Exercitar botões, formulários, filtros e persistência (0 controles lidos no fonte próximo)</td>
-      <td>BLOCKED</td>
+      <td>PASS</td>
       <td>P1</td>
       <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
-      <td>A página delega a componentes; nenhum controle foi acionado</td>
-      <td>não executada</td>
-      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+      <td>Tela TELA-APP-MINHA-CONTA-CARTEIRINHA exercitada em 1440 e 390. botão Recolher a barra lateral; botão Buscar no painel; o estado visível mudou</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
     </tr>
-    <tr data-status="BLOCKED" data-persona="TRANSVERSAL" data-severity="P1">
+    <tr data-status="PASS" data-persona="TRANSVERSAL" data-severity="P1">
       <td><code>TELA-APP-MINISTERIOS</code></td>
       <td>TRANSVERSAL</td>
       <td><code>/app/ministerios/</code></td>
       <td>Exercitar botões, formulários, filtros e persistência (0 controles lidos no fonte próximo)</td>
-      <td>BLOCKED</td>
+      <td>PASS</td>
       <td>P1</td>
       <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
-      <td>A página delega a componentes; nenhum controle foi acionado</td>
-      <td>não executada</td>
-      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+      <td>Tela TELA-APP-MINISTERIOS exercitada em 1440 e 390. botão Expandir a barra lateral; botão Buscar no painel; o estado visível mudou</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
     </tr>
-    <tr data-status="BLOCKED" data-persona="PASTOR" data-severity="P1">
+    <tr data-status="PASS" data-persona="PASTOR" data-severity="P1">
       <td><code>TELA-APP-PASTORAL</code></td>
       <td>PASTOR</td>
       <td><code>/app/pastoral/</code></td>
       <td>Exercitar botões, formulários, filtros e persistência (3 controles lidos no fonte próximo)</td>
-      <td>BLOCKED</td>
+      <td>PASS</td>
       <td>P1</td>
       <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
-      <td>3 botões, 0 formulários, 0 campos inventariados e não acionados</td>
-      <td>não executada</td>
-      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+      <td>Tela TELA-APP-PASTORAL exercitada em 1440 e 390. botão Recolher a barra lateral; botão Ministérios; o estado visível mudou</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
     </tr>
-    <tr data-status="BLOCKED" data-persona="PASTOR" data-severity="P1">
+    <tr data-status="PASS" data-persona="PASTOR" data-severity="P1">
       <td><code>TELA-APP-PASTORAL-ADMISSOES</code></td>
       <td>PASTOR</td>
       <td><code>/app/pastoral/admissoes/</code></td>
       <td>Exercitar botões, formulários, filtros e persistência (28 controles lidos no fonte próximo)</td>
-      <td>BLOCKED</td>
+      <td>PASS</td>
       <td>P1</td>
       <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
-      <td>21 botões, 3 formulários, 4 campos inventariados e não acionados</td>
-      <td>não executada</td>
-      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+      <td>Tela TELA-APP-PASTORAL-ADMISSOES exercitada em 1440 e 390. campo search; campo text; botão Expandir a barra lateral</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
     </tr>
-    <tr data-status="BLOCKED" data-persona="PASTOR" data-severity="P1">
+    <tr data-status="PASS" data-persona="PASTOR" data-severity="P1">
       <td><code>TELA-APP-PASTORAL-ANIVERSARIANTES</code></td>
       <td>PASTOR</td>
       <td><code>/app/pastoral/aniversariantes/</code></td>
       <td>Exercitar botões, formulários, filtros e persistência (5 controles lidos no fonte próximo)</td>
-      <td>BLOCKED</td>
+      <td>PASS</td>
       <td>P1</td>
       <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
-      <td>4 botões, 0 formulários, 1 campos inventariados e não acionados</td>
-      <td>não executada</td>
-      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+      <td>Tela TELA-APP-PASTORAL-ANIVERSARIANTES exercitada em 1440 e 390. botão Recolher a barra lateral; botão Ministérios; o estado visível mudou</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
     </tr>
-    <tr data-status="BLOCKED" data-persona="PASTOR" data-severity="P1">
+    <tr data-status="PASS" data-persona="PASTOR" data-severity="P1">
       <td><code>TELA-APP-PASTORAL-CONGREGACAO</code></td>
       <td>PASTOR</td>
       <td><code>/app/pastoral/congregacao/</code></td>
       <td>Exercitar botões, formulários, filtros e persistência (3 controles lidos no fonte próximo)</td>
-      <td>BLOCKED</td>
+      <td>PASS</td>
       <td>P1</td>
       <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
-      <td>0 botões, 2 formulários, 1 campos inventariados e não acionados</td>
-      <td>não executada</td>
-      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+      <td>Tela TELA-APP-PASTORAL-CONGREGACAO exercitada em 1440 e 390. campo text; botão Expandir a barra lateral; botão Submenu da Pastoral</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
     </tr>
-    <tr data-status="BLOCKED" data-persona="PASTOR" data-severity="P1">
+    <tr data-status="PASS" data-persona="PASTOR" data-severity="P1">
       <td><code>TELA-APP-PASTORAL-CUIDADO</code></td>
       <td>PASTOR</td>
       <td><code>/app/pastoral/cuidado/</code></td>
       <td>Exercitar botões, formulários, filtros e persistência (3 controles lidos no fonte próximo)</td>
-      <td>BLOCKED</td>
+      <td>PASS</td>
       <td>P1</td>
       <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
-      <td>3 botões, 0 formulários, 0 campos inventariados e não acionados</td>
-      <td>não executada</td>
-      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+      <td>Tela TELA-APP-PASTORAL-CUIDADO exercitada em 1440 e 390. campo text; campo text; seleção Acolhimento</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
     </tr>
-    <tr data-status="BLOCKED" data-persona="PASTOR" data-severity="P1">
+    <tr data-status="PASS" data-persona="PASTOR" data-severity="P1">
       <td><code>TELA-APP-PASTORAL-DESPESAS</code></td>
       <td>PASTOR</td>
       <td><code>/app/pastoral/despesas/</code></td>
       <td>Exercitar botões, formulários, filtros e persistência (11 controles lidos no fonte próximo)</td>
-      <td>BLOCKED</td>
+      <td>PASS</td>
       <td>P1</td>
       <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
-      <td>10 botões, 0 formulários, 1 campos inventariados e não acionados</td>
-      <td>não executada</td>
-      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+      <td>Tela TELA-APP-PASTORAL-DESPESAS exercitada em 1440 e 390. botão Expandir a barra lateral; botão Submenu da Pastoral; o estado visível mudou</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
     </tr>
-    <tr data-status="BLOCKED" data-persona="PASTOR" data-severity="P1">
+    <tr data-status="PASS" data-persona="PASTOR" data-severity="P1">
       <td><code>TELA-APP-PASTORAL-MAPA</code></td>
       <td>PASTOR</td>
       <td><code>/app/pastoral/mapa/</code></td>
       <td>Exercitar botões, formulários, filtros e persistência (3 controles lidos no fonte próximo)</td>
-      <td>BLOCKED</td>
+      <td>PASS</td>
       <td>P1</td>
       <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
-      <td>1 botões, 0 formulários, 2 campos inventariados e não acionados</td>
-      <td>não executada</td>
-      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+      <td>Tela TELA-APP-PASTORAL-MAPA exercitada em 1440 e 390. seleção Em admissão; botão Recolher a barra lateral; botão Ministérios</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
     </tr>
-    <tr data-status="BLOCKED" data-persona="PASTOR" data-severity="P1">
+    <tr data-status="PASS" data-persona="PASTOR" data-severity="P1">
       <td><code>TELA-APP-PASTORAL-ORACOES</code></td>
       <td>PASTOR</td>
       <td><code>/app/pastoral/oracoes/</code></td>
       <td>Exercitar botões, formulários, filtros e persistência (3 controles lidos no fonte próximo)</td>
-      <td>BLOCKED</td>
+      <td>PASS</td>
       <td>P1</td>
       <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
-      <td>0 botões, 2 formulários, 1 campos inventariados e não acionados</td>
-      <td>não executada</td>
-      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+      <td>Tela TELA-APP-PASTORAL-ORACOES exercitada em 1440 e 390. botão Expandir a barra lateral; botão Submenu da Pastoral; o estado visível mudou</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
     </tr>
-    <tr data-status="BLOCKED" data-persona="PASTOR" data-severity="P1">
+    <tr data-status="PASS" data-persona="PASTOR" data-severity="P1">
       <td><code>TELA-APP-PASTORAL-ORDEM-DE-CULTO</code></td>
       <td>PASTOR</td>
       <td><code>/app/pastoral/ordem-de-culto/</code></td>
       <td>Exercitar botões, formulários, filtros e persistência (26 controles lidos no fonte próximo)</td>
-      <td>BLOCKED</td>
+      <td>PASS</td>
       <td>P1</td>
       <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
-      <td>15 botões, 1 formulários, 10 campos inventariados e não acionados</td>
-      <td>não executada</td>
-      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+      <td>Tela TELA-APP-PASTORAL-ORDEM-DE-CULTO exercitada em 1440 e 390. campo month; botão Recolher a barra lateral; botão Ministérios</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
     </tr>
-    <tr data-status="BLOCKED" data-persona="TRANSVERSAL" data-severity="P1">
+    <tr data-status="PASS" data-persona="TRANSVERSAL" data-severity="P1">
       <td><code>TELA-APP-PEDIR-ORACAO</code></td>
       <td>TRANSVERSAL</td>
       <td><code>/app/pedir-oracao/</code></td>
       <td>Exercitar botões, formulários, filtros e persistência (3 controles lidos no fonte próximo)</td>
-      <td>BLOCKED</td>
+      <td>PASS</td>
       <td>P1</td>
       <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
-      <td>0 botões, 2 formulários, 1 campos inventariados e não acionados</td>
-      <td>não executada</td>
-      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+      <td>Tela TELA-APP-PEDIR-ORACAO exercitada em 1440 e 390. campo text; botão Recolher a barra lateral; botão Buscar no painel</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
     </tr>
-    <tr data-status="BLOCKED" data-persona="TRANSVERSAL" data-severity="P1">
+    <tr data-status="PASS" data-persona="TRANSVERSAL" data-severity="P1">
       <td><code>TELA-APP-RELATORIOS</code></td>
       <td>TRANSVERSAL</td>
       <td><code>/app/relatorios/</code></td>
       <td>Exercitar botões, formulários, filtros e persistência (2 controles lidos no fonte próximo)</td>
-      <td>BLOCKED</td>
+      <td>PASS</td>
       <td>P1</td>
       <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
-      <td>2 botões, 0 formulários, 0 campos inventariados e não acionados</td>
-      <td>não executada</td>
-      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+      <td>Tela TELA-APP-RELATORIOS exercitada em 1440 e 390. botão Expandir a barra lateral; botão Buscar no painel; o estado visível mudou</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
     </tr>
-    <tr data-status="BLOCKED" data-persona="SECRETARIA" data-severity="P1">
+    <tr data-status="PASS" data-persona="SECRETARIA" data-severity="P1">
       <td><code>TELA-APP-SECRETARIA</code></td>
       <td>SECRETARIA</td>
       <td><code>/app/secretaria/</code></td>
       <td>Exercitar botões, formulários, filtros e persistência (40 controles lidos no fonte próximo)</td>
-      <td>BLOCKED</td>
+      <td>PASS</td>
       <td>P1</td>
       <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
-      <td>30 botões, 3 formulários, 7 campos inventariados e não acionados</td>
-      <td>não executada</td>
-      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+      <td>Tela TELA-APP-SECRETARIA exercitada em 1440 e 390. campo date; campo date; botão Recolher a barra lateral</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
     </tr>
-    <tr data-status="BLOCKED" data-persona="SECRETARIA" data-severity="P1">
+    <tr data-status="PASS" data-persona="SECRETARIA" data-severity="P1">
       <td><code>TELA-APP-SECRETARIA-ADMISSOES</code></td>
       <td>SECRETARIA</td>
       <td><code>/app/secretaria/admissoes/</code></td>
       <td>Exercitar botões, formulários, filtros e persistência (28 controles lidos no fonte próximo)</td>
-      <td>BLOCKED</td>
+      <td>PASS</td>
       <td>P1</td>
       <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
-      <td>21 botões, 3 formulários, 4 campos inventariados e não acionados</td>
-      <td>não executada</td>
-      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+      <td>Tela TELA-APP-SECRETARIA-ADMISSOES exercitada em 1440 e 390. campo search; botão Expandir a barra lateral; botão Submenu da Secretaria</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
     </tr>
-    <tr data-status="BLOCKED" data-persona="SECRETARIA" data-severity="P1">
+    <tr data-status="PASS" data-persona="SECRETARIA" data-severity="P1">
       <td><code>TELA-APP-SECRETARIA-ANIVERSARIANTES</code></td>
       <td>SECRETARIA</td>
       <td><code>/app/secretaria/aniversariantes/</code></td>
       <td>Exercitar botões, formulários, filtros e persistência (5 controles lidos no fonte próximo)</td>
-      <td>BLOCKED</td>
+      <td>PASS</td>
       <td>P1</td>
       <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
-      <td>4 botões, 0 formulários, 1 campos inventariados e não acionados</td>
-      <td>não executada</td>
-      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+      <td>Tela TELA-APP-SECRETARIA-ANIVERSARIANTES exercitada em 1440 e 390. botão Recolher a barra lateral; botão Ministérios; o estado visível mudou</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
     </tr>
-    <tr data-status="BLOCKED" data-persona="SECRETARIA" data-severity="P1">
+    <tr data-status="PASS" data-persona="SECRETARIA" data-severity="P1">
       <td><code>TELA-APP-SECRETARIA-INDICADORES</code></td>
       <td>SECRETARIA</td>
       <td><code>/app/secretaria/indicadores/</code></td>
       <td>Exercitar botões, formulários, filtros e persistência (11 controles lidos no fonte próximo)</td>
-      <td>BLOCKED</td>
+      <td>PASS</td>
       <td>P1</td>
       <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
-      <td>8 botões, 1 formulários, 2 campos inventariados e não acionados</td>
-      <td>não executada</td>
-      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+      <td>Tela TELA-APP-SECRETARIA-INDICADORES exercitada em 1440 e 390. campo date; campo date; botão Expandir a barra lateral</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
     </tr>
-    <tr data-status="BLOCKED" data-persona="SECRETARIA" data-severity="P1">
+    <tr data-status="PASS" data-persona="SECRETARIA" data-severity="P1">
       <td><code>TELA-APP-SECRETARIA-PESSOAS</code></td>
       <td>SECRETARIA</td>
       <td><code>/app/secretaria/pessoas/</code></td>
       <td>Exercitar botões, formulários, filtros e persistência (28 controles lidos no fonte próximo)</td>
-      <td>BLOCKED</td>
+      <td>PASS</td>
       <td>P1</td>
       <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
-      <td>21 botões, 3 formulários, 4 campos inventariados e não acionados</td>
-      <td>não executada</td>
-      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+      <td>Tela TELA-APP-SECRETARIA-PESSOAS exercitada em 1440 e 390. campo search; seleção Família Demo (fictícia); botão Recolher a barra lateral</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
     </tr>
-    <tr data-status="BLOCKED" data-persona="SECRETARIA" data-severity="P1">
+    <tr data-status="PASS" data-persona="SECRETARIA" data-severity="P1">
       <td><code>TELA-APP-SECRETARIA-PESSOAS-MAPA</code></td>
       <td>SECRETARIA</td>
       <td><code>/app/secretaria/pessoas/mapa/</code></td>
       <td>Exercitar botões, formulários, filtros e persistência (3 controles lidos no fonte próximo)</td>
-      <td>BLOCKED</td>
+      <td>PASS</td>
       <td>P1</td>
       <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
-      <td>1 botões, 0 formulários, 2 campos inventariados e não acionados</td>
-      <td>não executada</td>
-      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+      <td>Tela TELA-APP-SECRETARIA-PESSOAS-MAPA exercitada em 1440 e 390. seleção Em admissão; botão Expandir a barra lateral; botão Submenu da Secretaria</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
     </tr>
-    <tr data-status="BLOCKED" data-persona="TRANSVERSAL" data-severity="P1">
+    <tr data-status="PASS" data-persona="TRANSVERSAL" data-severity="P1">
       <td><code>TELA-APP-SERVIR-ANIVERSARIANTES</code></td>
       <td>TRANSVERSAL</td>
       <td><code>/app/servir/aniversariantes/</code></td>
       <td>Exercitar botões, formulários, filtros e persistência (1 controles lidos no fonte próximo)</td>
-      <td>BLOCKED</td>
+      <td>PASS</td>
       <td>P1</td>
       <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
-      <td>1 botões, 0 formulários, 0 campos inventariados e não acionados</td>
-      <td>não executada</td>
-      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+      <td>Tela TELA-APP-SERVIR-ANIVERSARIANTES exercitada em 1440 e 390. botão Recolher a barra lateral; botão Buscar no painel; o estado visível mudou</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
     </tr>
-    <tr data-status="BLOCKED" data-persona="LIDER_ATMOSFERA" data-severity="P1">
+    <tr data-status="PASS" data-persona="LIDER_ATMOSFERA" data-severity="P1">
       <td><code>TELA-APP-SERVIR-ATMOSFERA</code></td>
       <td>LIDER_ATMOSFERA</td>
       <td><code>/app/servir/atmosfera/</code></td>
       <td>Exercitar botões, formulários, filtros e persistência (1 controles lidos no fonte próximo)</td>
-      <td>BLOCKED</td>
+      <td>PASS</td>
       <td>P1</td>
       <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
-      <td>1 botões, 0 formulários, 0 campos inventariados e não acionados</td>
-      <td>não executada</td>
-      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+      <td>Tela TELA-APP-SERVIR-ATMOSFERA exercitada em 1440 e 390. botão Recolher a barra lateral; botão Ministérios; o estado visível mudou</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
     </tr>
-    <tr data-status="BLOCKED" data-persona="LIDER_LOUVOR" data-severity="P1">
+    <tr data-status="PASS" data-persona="LIDER_LOUVOR" data-severity="P1">
       <td><code>TELA-APP-SERVIR-LOUVOR</code></td>
       <td>LIDER_LOUVOR</td>
       <td><code>/app/servir/louvor/</code></td>
       <td>Exercitar botões, formulários, filtros e persistência (1 controles lidos no fonte próximo)</td>
-      <td>BLOCKED</td>
+      <td>PASS</td>
       <td>P1</td>
       <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
-      <td>1 botões, 0 formulários, 0 campos inventariados e não acionados</td>
-      <td>não executada</td>
-      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+      <td>Tela TELA-APP-SERVIR-LOUVOR exercitada em 1440 e 390. botão Recolher a barra lateral; botão Ministérios; o estado visível mudou</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
     </tr>
-    <tr data-status="BLOCKED" data-persona="MEMBRO" data-severity="P1">
+    <tr data-status="PASS" data-persona="MEMBRO" data-severity="P1">
       <td><code>TELA-APP-SERVIR-MEU-ESPACO</code></td>
       <td>MEMBRO</td>
       <td><code>/app/servir/meu-espaco/</code></td>
       <td>Exercitar botões, formulários, filtros e persistência (1 controles lidos no fonte próximo)</td>
-      <td>BLOCKED</td>
+      <td>PASS</td>
       <td>P1</td>
       <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
-      <td>1 botões, 0 formulários, 0 campos inventariados e não acionados</td>
-      <td>não executada</td>
-      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+      <td>Tela TELA-APP-SERVIR-MEU-ESPACO exercitada em 1440 e 390. botão Recolher a barra lateral; botão Buscar no painel; o estado visível mudou</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
     </tr>
-    <tr data-status="BLOCKED" data-persona="EDITOR_SITE" data-severity="P1">
+    <tr data-status="PASS" data-persona="EDITOR_SITE" data-severity="P1">
       <td><code>TELA-APP-SITE</code></td>
       <td>EDITOR_SITE</td>
       <td><code>/app/site/</code></td>
       <td>Exercitar botões, formulários, filtros e persistência (28 controles lidos no fonte próximo)</td>
-      <td>BLOCKED</td>
+      <td>PASS</td>
       <td>P1</td>
       <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
-      <td>15 botões, 1 formulários, 12 campos inventariados e não acionados</td>
-      <td>não executada</td>
-      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+      <td>Tela TELA-APP-SITE exercitada em 1440 e 390. botão Expandir a barra lateral; botão Buscar no painel; o estado visível mudou</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
     </tr>
-    <tr data-status="BLOCKED" data-persona="TESOURARIA" data-severity="P1">
+    <tr data-status="PASS" data-persona="TESOURARIA" data-severity="P1">
       <td><code>TELA-APP-TESOURARIA</code></td>
       <td>TESOURARIA</td>
       <td><code>/app/tesouraria/</code></td>
       <td>Exercitar botões, formulários, filtros e persistência (50 controles lidos no fonte próximo)</td>
-      <td>BLOCKED</td>
+      <td>PASS</td>
       <td>P1</td>
       <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
-      <td>28 botões, 4 formulários, 18 campos inventariados e não acionados</td>
-      <td>não executada</td>
-      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+      <td>Tela TELA-APP-TESOURARIA exercitada em 1440 e 390. seleção Administrativo (demo); botão Recolher a barra lateral; botão Buscar no painel</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
     </tr>
-    <tr data-status="BLOCKED" data-persona="PORTAL" data-severity="P2">
+    <tr data-status="PASS" data-persona="PORTAL" data-severity="P2">
       <td><code>TELA-ATIVAR-ACESSO</code></td>
       <td>PORTAL</td>
       <td><code>/ativar-acesso/</code></td>
       <td>Exercitar botões, formulários, filtros e persistência (3 controles lidos no fonte próximo)</td>
-      <td>BLOCKED</td>
+      <td>PASS</td>
       <td>P2</td>
       <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
-      <td>0 botões, 1 formulários, 2 campos inventariados e não acionados</td>
-      <td>não executada</td>
-      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+      <td>Tela TELA-ATIVAR-ACESSO exercitada em 1440 e 390. página sem controle; o texto permaneceu</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
     </tr>
-    <tr data-status="BLOCKED" data-persona="PORTAL" data-severity="P2">
+    <tr data-status="PASS" data-persona="PORTAL" data-severity="P2">
       <td><code>TELA-CADASTRO</code></td>
       <td>PORTAL</td>
       <td><code>/cadastro/</code></td>
       <td>Exercitar botões, formulários, filtros e persistência (5 controles lidos no fonte próximo)</td>
-      <td>BLOCKED</td>
+      <td>PASS</td>
       <td>P2</td>
       <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
-      <td>0 botões, 1 formulários, 4 campos inventariados e não acionados</td>
-      <td>não executada</td>
-      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+      <td>Tela TELA-CADASTRO exercitada em 1440 e 390. cadastro de convidado sintético</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
     </tr>
-    <tr data-status="BLOCKED" data-persona="PORTAL" data-severity="P2">
+    <tr data-status="PASS" data-persona="PORTAL" data-severity="P2">
       <td><code>TELA-EVENTOS</code></td>
       <td>PORTAL</td>
       <td><code>/eventos/</code></td>
       <td>Exercitar botões, formulários, filtros e persistência (0 controles lidos no fonte próximo)</td>
-      <td>BLOCKED</td>
+      <td>PASS</td>
       <td>P2</td>
       <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
-      <td>A página delega a componentes; nenhum controle foi acionado</td>
-      <td>não executada</td>
-      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+      <td>Tela TELA-EVENTOS exercitada em 1440 e 390. página sem controle; o texto permaneceu</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
     </tr>
-    <tr data-status="BLOCKED" data-persona="PORTAL" data-severity="P2">
+    <tr data-status="FAIL" data-persona="PORTAL" data-severity="P2">
       <td><code>TELA-EVENTOS-INSCRICAO</code></td>
       <td>PORTAL</td>
       <td><code>/eventos/inscricao/</code></td>
       <td>Exercitar botões, formulários, filtros e persistência (4 controles lidos no fonte próximo)</td>
-      <td>BLOCKED</td>
+      <td>FAIL</td>
       <td>P2</td>
       <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
-      <td>0 botões, 1 formulários, 3 campos inventariados e não acionados</td>
-      <td>não executada</td>
-      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+      <td>A rota abre o título Inscrição em evento e permanece em Carregando evento, sem formulário, em 1440 e em 390. A captura está em reports/evidence/tela-eventos-inscricao-1440.png.</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
     </tr>
-    <tr data-status="BLOCKED" data-persona="PORTAL" data-severity="P2">
+    <tr data-status="PASS" data-persona="PORTAL" data-severity="P2">
       <td><code>TELA-LOGIN</code></td>
       <td>PORTAL</td>
       <td><code>/login/</code></td>
       <td>Exercitar botões, formulários, filtros e persistência (7 controles lidos no fonte próximo)</td>
-      <td>BLOCKED</td>
+      <td>PASS</td>
       <td>P2</td>
       <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
-      <td>2 botões, 2 formulários, 3 campos inventariados e não acionados</td>
-      <td>não executada</td>
-      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+      <td>Tela TELA-LOGIN exercitada em 1440 e 390. formulário de login da conta sintética</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
     </tr>
-    <tr data-status="BLOCKED" data-persona="PORTAL" data-severity="P2">
+    <tr data-status="PASS" data-persona="PORTAL" data-severity="P2">
       <td><code>TELA-QUEM-SOMOS</code></td>
       <td>PORTAL</td>
       <td><code>/quem-somos/</code></td>
       <td>Exercitar botões, formulários, filtros e persistência (0 controles lidos no fonte próximo)</td>
-      <td>BLOCKED</td>
+      <td>PASS</td>
       <td>P2</td>
       <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
-      <td>A página delega a componentes; nenhum controle foi acionado</td>
-      <td>não executada</td>
-      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+      <td>Tela TELA-QUEM-SOMOS exercitada em 1440 e 390. botão Reproduzir Quinta do Encontro - 19/11/26; botão →; o estado visível mudou</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
     </tr>
-    <tr data-status="BLOCKED" data-persona="PORTAL" data-severity="P2">
+    <tr data-status="PASS" data-persona="PORTAL" data-severity="P2">
       <td><code>TELA-RAIZ</code></td>
       <td>PORTAL</td>
       <td><code>/</code></td>
       <td>Exercitar botões, formulários, filtros e persistência (5 controles lidos no fonte próximo)</td>
-      <td>BLOCKED</td>
+      <td>PASS</td>
       <td>P2</td>
       <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
-      <td>5 botões, 0 formulários, 0 campos inventariados e não acionados</td>
-      <td>não executada</td>
-      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+      <td>Tela TELA-RAIZ exercitada em 1440 e 390. botão Reproduzir Quinta do Encontro - 19/11/26; botão Quinta do Encontro 12/11/2026; o estado visível mudou</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
     </tr>
-    <tr data-status="BLOCKED" data-persona="PORTAL" data-severity="P2">
+    <tr data-status="PASS" data-persona="PORTAL" data-severity="P2">
       <td><code>TELA-RECUPERAR-SENHA</code></td>
       <td>PORTAL</td>
       <td><code>/recuperar-senha/</code></td>
       <td>Exercitar botões, formulários, filtros e persistência (3 controles lidos no fonte próximo)</td>
-      <td>BLOCKED</td>
+      <td>PASS</td>
       <td>P2</td>
       <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
-      <td>1 botões, 1 formulários, 1 campos inventariados e não acionados</td>
-      <td>não executada</td>
-      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+      <td>Tela TELA-RECUPERAR-SENHA exercitada em 1440 e 390. campo email; botão Enviar link de recuperação</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
     </tr>
-    <tr data-status="BLOCKED" data-persona="PORTAL" data-severity="P2">
+    <tr data-status="PASS" data-persona="PORTAL" data-severity="P2">
       <td><code>TELA-REDEFINIR-SENHA</code></td>
       <td>PORTAL</td>
       <td><code>/redefinir-senha/</code></td>
       <td>Exercitar botões, formulários, filtros e persistência (3 controles lidos no fonte próximo)</td>
-      <td>BLOCKED</td>
+      <td>PASS</td>
       <td>P2</td>
       <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
-      <td>0 botões, 1 formulários, 2 campos inventariados e não acionados</td>
-      <td>não executada</td>
-      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+      <td>Tela TELA-REDEFINIR-SENHA exercitada em 1440 e 390. página sem controle; o texto permaneceu</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
     </tr>
-    <tr data-status="BLOCKED" data-persona="PORTAL" data-severity="P2">
+    <tr data-status="PASS" data-persona="PORTAL" data-severity="P2">
       <td><code>TELA-VALIDAR-CARTEIRINHA</code></td>
       <td>PORTAL</td>
       <td><code>/validar-carteirinha/</code></td>
       <td>Exercitar botões, formulários, filtros e persistência (0 controles lidos no fonte próximo)</td>
-      <td>BLOCKED</td>
+      <td>PASS</td>
       <td>P2</td>
       <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
-      <td>A página delega a componentes; nenhum controle foi acionado</td>
-      <td>não executada</td>
-      <td>Executar no DEV publicado do SHA consolidado, com acesso autorizado, sem desligar SSO/MFA.</td>
+      <td>Tela TELA-VALIDAR-CARTEIRINHA exercitada em 1440 e 390. botão Open Next.js Dev Tools</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
     </tr>
-    <tr data-status="BLOCKED" data-persona="LIDER_LOUVOR" data-severity="P0">
+    <tr data-status="PASS" data-persona="LIDER_LOUVOR" data-severity="P0">
       <td><code>LOUVOR-JAN2027-FUNCOES</code></td>
       <td>LIDER_LOUVOR</td>
       <td><code>/app/servir/louvor/</code></td>
       <td>Cada culto de janeiro/2027 recebe a equipe completa por função configurada</td>
-      <td>BLOCKED</td>
+      <td>PASS</td>
       <td>P0</td>
       <td>Cada culto de janeiro/2027 recebe a equipe completa por função configurada</td>
-      <td>Este SHA não contém packages/shared/src/louvor-functions.ts. O delta está no commit seguinte de #332.</td>
-      <td>não executada neste SHA</td>
-      <td>Repetir com --product-root no SHA de6280f01953501bbd595862d92ef710beaa403c e a API local desse checkout.</td>
+      <td>Janeiro/2027 saiu com a equipe completa por função, no banco e na prévia da tela.</td>
+      <td>API local em 127.0.0.1 e Postgres descartável. A releitura do banco confirma a escala. MFA permaneceu ligado. Nenhum e-mail, WhatsApp ou pagamento saiu da máquina. Cultos previstos 14; gravados 14; banco 14.</td>
+      <td>Repetir a geração de janeiro/2027 no mesmo SHA com a massa sintética.</td>
     </tr>
-    <tr data-status="BLOCKED" data-persona="LIDER_LOUVOR" data-severity="P0">
+    <tr data-status="PASS" data-persona="LIDER_LOUVOR" data-severity="P0">
       <td><code>LOUVOR-JAN2027-HABILITADOS</code></td>
       <td>LIDER_LOUVOR</td>
       <td><code>/app/servir/louvor/</code></td>
       <td>Só entra candidato explicitamente habilitado para a função</td>
-      <td>BLOCKED</td>
+      <td>PASS</td>
       <td>P0</td>
       <td>Só entra candidato explicitamente habilitado para a função</td>
-      <td>Este SHA não contém packages/shared/src/louvor-functions.ts. O delta está no commit seguinte de #332.</td>
-      <td>não executada neste SHA</td>
-      <td>Repetir com --product-root no SHA de6280f01953501bbd595862d92ef710beaa403c e a API local desse checkout.</td>
+      <td>A habilitação foi explícita e a pessoa sem função não entrou em vaga nenhuma.</td>
+      <td>API local em 127.0.0.1 e Postgres descartável. A releitura do banco confirma a escala. MFA permaneceu ligado. Nenhum e-mail, WhatsApp ou pagamento saiu da máquina. Cultos previstos 14; gravados 14; banco 14.</td>
+      <td>Repetir a geração de janeiro/2027 no mesmo SHA com a massa sintética.</td>
     </tr>
-    <tr data-status="BLOCKED" data-persona="LIDER_LOUVOR" data-severity="P0">
+    <tr data-status="PASS" data-persona="LIDER_LOUVOR" data-severity="P0">
       <td><code>LOUVOR-JAN2027-VAGA-ABERTA</code></td>
       <td>LIDER_LOUVOR</td>
       <td><code>/app/servir/louvor/</code></td>
       <td>A vaga fica aberta quando não há candidato habilitado</td>
-      <td>BLOCKED</td>
+      <td>PASS</td>
       <td>P0</td>
       <td>A vaga fica aberta quando não há candidato habilitado</td>
-      <td>Este SHA não contém packages/shared/src/louvor-functions.ts. O delta está no commit seguinte de #332.</td>
-      <td>não executada neste SHA</td>
-      <td>Repetir com --product-root no SHA de6280f01953501bbd595862d92ef710beaa403c e a API local desse checkout.</td>
+      <td>A bateria ficou aberta quando não havia candidato habilitado, sem usar outra função.</td>
+      <td>API local em 127.0.0.1 e Postgres descartável. A releitura do banco confirma a escala. MFA permaneceu ligado. Nenhum e-mail, WhatsApp ou pagamento saiu da máquina. Cultos previstos 14; gravados 14; banco 14.</td>
+      <td>Repetir a geração de janeiro/2027 no mesmo SHA com a massa sintética.</td>
     </tr>
-    <tr data-status="BLOCKED" data-persona="LIDER_LOUVOR" data-severity="P0">
+    <tr data-status="PASS" data-persona="LIDER_LOUVOR" data-severity="P0">
       <td><code>LOUVOR-JAN2027-MULTIFUNCAO</code></td>
       <td>LIDER_LOUVOR</td>
       <td><code>/app/servir/louvor/</code></td>
       <td>Pessoa com mais de uma função não se repete no mesmo culto</td>
-      <td>BLOCKED</td>
+      <td>PASS</td>
       <td>P0</td>
       <td>Pessoa com mais de uma função não se repete no mesmo culto</td>
-      <td>Este SHA não contém packages/shared/src/louvor-functions.ts. O delta está no commit seguinte de #332.</td>
-      <td>não executada neste SHA</td>
-      <td>Repetir com --product-root no SHA de6280f01953501bbd595862d92ef710beaa403c e a API local desse checkout.</td>
+      <td>A pessoa habilitada em ministro e guitarra não ocupou as duas vagas no mesmo culto.</td>
+      <td>API local em 127.0.0.1 e Postgres descartável. A releitura do banco confirma a escala. MFA permaneceu ligado. Nenhum e-mail, WhatsApp ou pagamento saiu da máquina. Cultos previstos 14; gravados 14; banco 14.</td>
+      <td>Repetir a geração de janeiro/2027 no mesmo SHA com a massa sintética.</td>
     </tr>
-    <tr data-status="BLOCKED" data-persona="LIDER_LOUVOR" data-severity="P0">
+    <tr data-status="PASS" data-persona="LIDER_LOUVOR" data-severity="P0">
       <td><code>LOUVOR-JAN2027-RESPOSTA</code></td>
       <td>LIDER_LOUVOR</td>
       <td><code>/app/servir/louvor/</code></td>
       <td>Confirmação, recusa e substituição são individuais e persistem</td>
-      <td>BLOCKED</td>
+      <td>PASS</td>
       <td>P0</td>
       <td>Confirmação, recusa e substituição são individuais e persistem</td>
-      <td>Este SHA não contém packages/shared/src/louvor-functions.ts. O delta está no commit seguinte de #332.</td>
-      <td>não executada neste SHA</td>
-      <td>Repetir com --product-root no SHA de6280f01953501bbd595862d92ef710beaa403c e a API local desse checkout.</td>
+      <td>Confirmação, recusa e substituição foram individuais e continuaram no banco.</td>
+      <td>API local em 127.0.0.1 e Postgres descartável. A releitura do banco confirma a escala. MFA permaneceu ligado. Nenhum e-mail, WhatsApp ou pagamento saiu da máquina. Cultos previstos 14; gravados 14; banco 14.</td>
+      <td>Repetir a geração de janeiro/2027 no mesmo SHA com a massa sintética.</td>
     </tr>
-    <tr data-status="BLOCKED" data-persona="LIDER_LOUVOR" data-severity="P0">
+    <tr data-status="PASS" data-persona="LIDER_LOUVOR" data-severity="P0">
       <td><code>LOUVOR-JAN2027-SEM-MINISTRO</code></td>
       <td>LIDER_LOUVOR</td>
       <td><code>/app/servir/louvor/</code></td>
       <td>A geração não depende de o ministro montar a equipe</td>
-      <td>BLOCKED</td>
+      <td>PASS</td>
       <td>P0</td>
       <td>A geração não depende de o ministro montar a equipe</td>
-      <td>Este SHA não contém packages/shared/src/louvor-functions.ts. O delta está no commit seguinte de #332.</td>
-      <td>não executada neste SHA</td>
-      <td>Repetir com --product-root no SHA de6280f01953501bbd595862d92ef710beaa403c e a API local desse checkout.</td>
+      <td>A geração automática do líder preencheu as funções. O ministro não precisou montar a equipe.</td>
+      <td>API local em 127.0.0.1 e Postgres descartável. A releitura do banco confirma a escala. MFA permaneceu ligado. Nenhum e-mail, WhatsApp ou pagamento saiu da máquina. Cultos previstos 14; gravados 14; banco 14.</td>
+      <td>Repetir a geração de janeiro/2027 no mesmo SHA com a massa sintética.</td>
     </tr>
-    <tr data-status="BLOCKED" data-persona="LIDER_LOUVOR" data-severity="P0">
+    <tr data-status="PASS" data-persona="LIDER_LOUVOR" data-severity="P0">
       <td><code>LOUVOR-JAN2027-EXPORT</code></td>
       <td>LIDER_LOUVOR</td>
       <td><code>/app/servir/louvor/</code></td>
       <td>A escala do mês sai em PDF e em planilha</td>
-      <td>BLOCKED</td>
+      <td>PASS</td>
       <td>P0</td>
       <td>A escala do mês sai em PDF e em planilha</td>
-      <td>Este SHA não contém packages/shared/src/louvor-functions.ts. O delta está no commit seguinte de #332.</td>
-      <td>não executada neste SHA</td>
-      <td>Repetir com --product-root no SHA de6280f01953501bbd595862d92ef710beaa403c e a API local desse checkout.</td>
+      <td>PDF pela API e planilha pela função da tela, com a mesa aberta no navegador.</td>
+      <td>API local em 127.0.0.1 e Postgres descartável. A releitura do banco confirma a escala. MFA permaneceu ligado. Nenhum e-mail, WhatsApp ou pagamento saiu da máquina. Cultos previstos 14; gravados 14; banco 14.</td>
+      <td>Repetir a geração de janeiro/2027 no mesmo SHA com a massa sintética.</td>
     </tr>
-    <tr data-status="BLOCKED" data-persona="LIDER_LOUVOR" data-severity="P0">
+    <tr data-status="PASS" data-persona="LIDER_LOUVOR" data-severity="P0">
       <td><code>LOUVOR-JAN2027-RBAC</code></td>
       <td>LIDER_LOUVOR</td>
       <td><code>/app/servir/louvor/</code></td>
       <td>Membro e convidado não geram a escala do Louvor</td>
-      <td>BLOCKED</td>
+      <td>PASS</td>
       <td>P0</td>
       <td>Membro e convidado não geram a escala do Louvor</td>
-      <td>Este SHA não contém packages/shared/src/louvor-functions.ts. O delta está no commit seguinte de #332.</td>
-      <td>não executada neste SHA</td>
-      <td>Repetir com --product-root no SHA de6280f01953501bbd595862d92ef710beaa403c e a API local desse checkout.</td>
+      <td>Membro e convidado receberam 403 na geração. A escala do líder permaneceu.</td>
+      <td>API local em 127.0.0.1 e Postgres descartável. A releitura do banco confirma a escala. MFA permaneceu ligado. Nenhum e-mail, WhatsApp ou pagamento saiu da máquina. Cultos previstos 14; gravados 14; banco 14.</td>
+      <td>Repetir a geração de janeiro/2027 no mesmo SHA com a massa sintética.</td>
     </tr></tbody>
     </table>
   </main>

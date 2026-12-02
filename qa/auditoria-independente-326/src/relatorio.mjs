@@ -75,7 +75,7 @@ export function toHtml(report) {
     <h1>Auditoria independente do gate #326</h1>
     <p>Matriz do SHA indicado. PASS de jornada local exige afirmação funcional e releitura no Postgres descartável. PNG, HTTP 200 e o preview da Vercel não aprovam caso. Isto não é aceite de produto.</p>
     <div class="meta">
-      <span>SHA provisório ${escapeHtml(summary.sha)}</span>
+      <span>SHA ${escapeHtml(summary.sha)}</span>
       <span>Ambiente ${escapeHtml(summary.ambiente)}</span>
       <span>PASS ${summary.contagens.PASS}</span>
       <span>FAIL ${summary.contagens.FAIL}</span>
@@ -96,7 +96,7 @@ export function toHtml(report) {
     <p>O integrador da consolidação #332–#337 estava em execução quando esta matriz foi gerada. O SHA final publicado ainda não existe. O mesmo comando deve ser repetido nesse SHA, com <code>--compare-root</code> apontando para a árvore integrada. A comparação abaixo, quando presente, é só a PR #332 observada, não o pacote consolidado.</p>
     ${report.delta ? `<h2>Diferença contra ${escapeHtml(report.compareLabel)} <code>${escapeHtml(report.compareSha)}</code></h2>
     <p>${report.delta.length} casos mudaram de status. O restante permaneceu igual. Esta diferença não promove o SHA comparado.</p>
-    <table><thead><tr><th>Caso</th><th>Perfil</th><th>SHA provisório</th><th>Comparado</th><th>Função</th></tr></thead><tbody>${deltaRows || "<tr><td colspan=\"5\">Nenhuma mudança de status.</td></tr>"}</tbody></table>` : ""}
+    <table><thead><tr><th>Caso</th><th>Perfil</th><th>Este SHA</th><th>Comparado</th><th>Função</th></tr></thead><tbody>${deltaRows || "<tr><td colspan=\"5\">Nenhuma mudança de status.</td></tr>"}</tbody></table>` : ""}
     <h2>Matriz por perfil, rota e função</h2>
     <div class="filters">
       <label>Status <select id="status"><option value="">Todos</option><option>PASS</option><option>FAIL</option><option>BLOCKED</option><option>NOT_RUN</option></select></label>

@@ -17,7 +17,15 @@ Para repetir no SHA consolidado, com jornadas no Postgres local descartável:
 npm run local -- --product-root <checkout> --sha <sha> --database-url "$DATABASE_URL"
 ```
 
-O comando não desliga MFA, não usa o preview como aceite e não grava senha nem token no relatório. A geração completa do Louvor por função só entra no SHA seguinte `de6280f`.
+O comando não desliga MFA, não usa o preview como aceite e não grava senha nem token no relatório.
+
+Para o SHA consolidado `de6280f`, com as oito jornadas de Louvor em janeiro/2027 e as telas no Chromium:
+
+```bash
+npm run local -- --product-root <checkout-de6280f> --sha de6280f01953501bbd595862d92ef710beaa403c --database-url "$DATABASE_URL" --web-url http://127.0.0.1:3000
+```
+
+`DATABASE_URL` precisa apontar para Postgres em localhost. O script `src/subir-isolado.sh` sobe a API e o Next desse checkout sem seed de produção e sem provedor real de e-mail, WhatsApp ou pagamento. O relatório sai em `reports/relatorio.html` e `reports/relatorio.pdf`. Aceite publicado permanece falso.
 
 Para repetir só a leitura de fonte:
 

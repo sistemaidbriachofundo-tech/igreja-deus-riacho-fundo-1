@@ -1,11 +1,11 @@
 {
   "issue": "https://github.com/sistemaidbriachofundo-tech/igreja-deus-riacho-fundo-1/issues/326",
-  "shaAvaliado": "7af5200a2020770dcaf3a526cd589b2aaa87c554",
-  "shaLouvorSeguinte": "de6280f01953501bbd595862d92ef710beaa403c",
-  "observacao": "O SHA 7af5200a é o checkout pedido para esta rodada. O HEAD de #332 avançou com o delta de Louvor. Repetir os casos LOUVOR-JAN2027 nesse SHA, com a API local desse checkout. Não usar o preview HTTP 200 como aceite.",
+  "shaAvaliado": "de6280f01953501bbd595862d92ef710beaa403c",
+  "shaLouvorSeguinte": null,
+  "observacao": "Rodada no SHA consolidado de6280f, com Louvor janeiro/2027 e as telas no Chromium local. Aceite publicado não declarado. O preview HTTP 200 não entra.",
   "integracaoObservada": null,
-  "comandoLocal": "EVENT_PAYMENT_WEBHOOK_SECRET=<segredo-local> DATABASE_URL=<postgres-descartavel> npm run local -- --product-root <checkout> --sha <sha> --local-api http://127.0.0.1:3001",
-  "comandoLouvor": "npm run audit -- --product-root <checkout-de6280f> --sha de6280f01953501bbd595862d92ef710beaa403c --local-api http://127.0.0.1:3001 --ambiente local-isolado-louvor",
+  "comandoLocal": "EVENT_PAYMENT_WEBHOOK_SECRET=<segredo-local> DATABASE_URL=<postgres-descartavel> npm run local -- --product-root <checkout-de6280f> --sha de6280f01953501bbd595862d92ef710beaa403c --web-url http://127.0.0.1:3000",
+  "comandoLouvor": "npm run local -- --product-root <checkout-de6280f> --sha de6280f01953501bbd595862d92ef710beaa403c --web-url http://127.0.0.1:3000",
   "bloqueios": [
     "Sem credencial de DEV publicado",
     "SSO da Vercel e MFA permanecem ligados",

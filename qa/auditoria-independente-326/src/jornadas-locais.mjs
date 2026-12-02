@@ -74,7 +74,7 @@ export async function runLocalJourneys({ api, qaRoot, webhookSecret }) {
   await run("E2E-EDITOR-RASCUNHO", async () => editor(api, await enter("EDITOR_SITE")));
   await run("E2E-PUBLICADOR-PORTAL", async () => publicador(api, await enter("PUBLICADOR_SITE")));
   await run("E2E-MEMBRO-ESCALA", async () => membroEscala(api, await enter("MEMBRO"), [await enter("LIDER_ATMOSFERA"), await enter("LIDER_LOUVOR")]));
-  await run("E2E-CONVIDADO-APP", async () => convidado(api));
+  await run("E2E-CONVIDADO-APP", async () => convidado(api, sessions));
   await run("E2E-CONVIDADO-PAGAMENTO", async () => pagamento(api, await enter("SECRETARIA"), await enter("MEMBRO"), webhookSecret));
   await run("E2E-NOTIFICACOES", async () => avisos(api, await enter("PASTOR"), await enter("SECRETARIA")));
   await run("E2E-QR", async () => qr(api, await enter("SECRETARIA")));
@@ -402,7 +402,7 @@ async function publicador(api, actor) {
   });
 }
 
-async function membroEscala(api, membro, leaders) {
+export async function membroEscala(api, membro, leaders) {
   if (!membro.token || leaders.some(leader => !leader.token)) return blockedLocal("E2E-MEMBRO-ESCALA", "Sessão do membro ou do líder ausente.", "SEM_SESSAO_LOCAL");
   const me = await callApi(api, "/auth/me", { token: membro.token });
   const personId = me.json?.personId ?? me.json?.user?.personId ?? "demoPersonMembro01";
@@ -434,14 +434,16 @@ async function membroEscala(api, membro, leaders) {
   const mine = await callApi(api, "/rosters/me", { token: membro.token });
   const rows = mine.json?.assignments ?? [];
   const pending = rows.find(item => item.status === "PENDING");
+  const already = rows.find(item => item.status === "CONFIRMED");
   const confirmed = pending
     ? await callApi(api, `/rosters/assignments/${pending.id}/confirm`, { method: "POST", token: membro.token })
     : null;
   const again = await callApi(api, "/rosters/me", { token: membro.token });
-  const found = (again.json?.assignments ?? []).find(item => item.id === pending?.id);
+  const targetId = pending?.id ?? already?.id;
+  const found = (again.json?.assignments ?? []).find(item => item.id === targetId);
   const checks = [
     check("o membro sintético tem designação em janeiro/2027", owned.length > 0 || Boolean(assigned && assigned.status < 300), owned.length ? `${owned.length} designações, escala ${owned[0].roster.status}` : `designação ${assigned?.status ?? "sem vaga"} ${messageOf(assigned ?? {})}`),
-    check("a escala publicada aparece para o membro", Boolean(pending?.id), `HTTP ${mine.status}; pendentes ${rows.filter(item => item.status === "PENDING").length}`),
+    check("a escala publicada aparece para o membro", Boolean(targetId) && (pending?.rosterStatus === "PUBLISHED" || already?.rosterStatus === "PUBLISHED" || owned.some(item => item.roster.status === "PUBLISHED")), `HTTP ${mine.status}; lista ${rows.length}; pendentes ${rows.filter(item => item.status === "PENDING").length}`),
     check("a confirmação permanece depois de reabrir a conta", found?.status === "CONFIRMED", found?.status ?? messageOf(confirmed ?? {})),
   ];
   return judge("E2E-MEMBRO-ESCALA", checks, {
@@ -452,7 +454,7 @@ async function membroEscala(api, membro, leaders) {
   });
 }
 
-async function convidado(api) {
+async function convidado(api, sessions) {
   const password = `Sintetico-${randomBytes(8).toString("hex")}`;
   const email = `convidado.${randomBytes(3).toString("hex")}@example.test`;
   const created = await callApi(api, "/auth/guest-registration", {
@@ -460,6 +462,7 @@ async function convidado(api) {
     json: { displayName: "Pessoa Sintética Convidado", email, password },
   });
   const token = created.json?.accessToken;
+  if (token) sessions.CONVIDADO = { token, mfa: "isento", status: created.status, email, error: null };
   const me = token ? await callApi(api, "/auth/me", { token }) : null;
   const secretaria = token ? await callApi(api, "/persons/search?q=Ana", { token }) : null;
   const tesouraria = token ? await callApi(api, "/ledger/accounts", { token }) : null;
