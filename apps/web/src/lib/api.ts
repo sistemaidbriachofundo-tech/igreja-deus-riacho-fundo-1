@@ -51,6 +51,7 @@ export interface AuthUser {
     roleCode: string;
     organizationId?: string | null;
     churchId?: string | null;
+    ministryId?: string | null;
   }>;
 }
 

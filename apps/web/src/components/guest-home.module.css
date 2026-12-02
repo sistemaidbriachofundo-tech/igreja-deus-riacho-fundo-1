@@ -1,0 +1,37 @@
+.panel {
+  max-width: 38rem;
+  padding: 22px;
+  background: #fff;
+  border: 1px solid #dde7de;
+  border-radius: 13px;
+  color: #18382b;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+.kicker {
+  margin: 0 0 6px;
+  color: #6a4a24;
+  font: 700 0.78rem/1.3 Montserrat, Inter, sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.panel h1 {
+  margin: 0 0 8px;
+  color: #162f25;
+  font: 700 1.6rem/1.2 Montserrat, Inter, sans-serif;
+}
+.panel p { margin: 0 0 16px; }
+.panel ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.panel a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: #1d4a34;
+  font-weight: 700;
+}

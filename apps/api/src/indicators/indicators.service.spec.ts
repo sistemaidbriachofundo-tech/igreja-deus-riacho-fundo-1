@@ -67,6 +67,7 @@ describe("IndicatorsService", () => {
           .fn()
           .mockResolvedValueOnce(5)
           .mockResolvedValueOnce(3),
+        findMany: jest.fn().mockResolvedValue([]),
       },
       portalEvent: {
         count: jest
@@ -130,6 +131,49 @@ describe("IndicatorsService", () => {
         },
       },
     });
+  });
+
+  it("conta confirmações pendentes só no ministério do líder", async () => {
+    const prisma = prismaStub();
+    const service = new IndicatorsService(
+      prisma as never,
+      { getPilotChurch: jest.fn().mockResolvedValue(pilot) } as never,
+    );
+    const leader: AuthUser = {
+      userId: "u-atm",
+      personId: "p-atm",
+      email: "atmosfera.lider@example.test",
+      organizationId: "org1",
+      churchId: "church-rf1",
+      grants: [
+        {
+          roleCode: "LIDER_MINISTERIO",
+          organizationId: "org1",
+          churchId: "church-rf1",
+          ministryId: "min-atmosfera",
+        },
+      ],
+    };
+    const result = await service.summary(leader);
+    expect(result.counts.rosterAssignmentsPending).toBe(3);
+    expect(prisma.rosterAssignment.count).toHaveBeenCalledWith({
+      where: {
+        status: "PENDING",
+        slot: {
+          roster: {
+            organizationId: "org1",
+            churchId: "church-rf1",
+            ministryId: { in: ["min-atmosfera"] },
+          },
+        },
+      },
+    });
+    expect(prisma.ministry.findMany).not.toHaveBeenCalled();
+    const published = prisma.roster.count.mock.calls.map((call) => call[0].where);
+    expect(published).toEqual([
+      expect.objectContaining({ status: "DRAFT", ministryId: { in: ["min-atmosfera"] } }),
+      expect.objectContaining({ status: "PUBLISHED", ministryId: { in: ["min-atmosfera"] } }),
+    ]);
   });
 
   it("allows PLATFORM_ADMIN org-wide summary via scope=organization", async () => {
