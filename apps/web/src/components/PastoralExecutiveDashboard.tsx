@@ -6,6 +6,8 @@ import { AppNavLink, UIIcon } from "./AppShell";
 import { CongregationSummary } from "./PastoralCommunity";
 import { WorkspacePriorities } from "./WorkspacePriorities";
 import { pastoralSections } from "../lib/pastoral-navigation";
+import { pastoralIndicatorPhase, pastoralIndicatorText } from "../lib/pastoral-indicators";
+import { SURFACE_LOAD_TIMEOUT_MS } from "../lib/surface-load";
 import s from "./pastoral-executive.module.css";
 
 type Data = {
@@ -18,10 +20,13 @@ type Data = {
   pendingMembers: number | null;
 };
 type MemberInsights = { ages?: { bands?: Array<{ label: string; count: number }> }; growth?: { months?: Array<{ label: string; newMemberships: number; exits: number }> }; totals?: { activeMembers?: number; pendingAdmission?: number } };
-const pt = new Intl.NumberFormat("pt-BR");
+const EMPTY_DATA: Data = {
+  admissions: null, expenses: null, openPrayers: null, birthdaysToday: null,
+  cases: null, members: null, pendingMembers: null,
+};
 
 function count(value: number | null): string {
-  return value === null || !Number.isFinite(value) ? "—" : pt.format(value);
+  return pastoralIndicatorText("ready", value);
 }
 function safeCount(value: unknown): number | null {
   return typeof value === "number" && Number.isInteger(value) && value >= 0 ? value : null;
@@ -99,15 +104,30 @@ export function PastoralExecutiveDashboard({ roles }: { roles: readonly string[]
   const isPastor = roles.includes("PASTOR");
   const [revision, setRevision] = useState(0);
   const [data, setData] = useState<Data | null>(null);
+  const [phase, setPhase] = useState<"loading" | "ready" | "unavailable">("loading");
   const [error, setError] = useState("");
   const [insights, setInsights] = useState<MemberInsights | null>(null);
 
   useEffect(() => {
     let live = true;
     const token = loadStoredToken();
-    if (!token) return;
+    const started = Date.now();
+    if (!token) {
+      setData(EMPTY_DATA);
+      setPhase(pastoralIndicatorPhase({ hasToken: false, elapsedMs: 0, settled: false }));
+      setError("Entre novamente para ver os indicadores da Mesa Pastoral.");
+      return;
+    }
     setData(null);
+    setPhase("loading");
     setError("");
+    let settled = false;
+    const timer = window.setTimeout(() => {
+      if (!live || settled) return;
+      setPhase("unavailable");
+      setData(current => current ?? EMPTY_DATA);
+      setError(current => current || "Os indicadores demoraram para responder. Use Atualizar para tentar de novo.");
+    }, SURFACE_LOAD_TIMEOUT_MS);
     const load = async <T,>(path: string): Promise<T | null> => {
       try { return await apiGet<T>(path, token, { fresh: true }); }
       catch { return null; }
@@ -121,6 +141,7 @@ export function PastoralExecutiveDashboard({ roles }: { roles: readonly string[]
       isPastor ? load<{ cases: Array<{ status?: string }> }>("/pastoral-cases") : Promise.resolve(null),
     ]).then(([admissions, expenses, congregation, report, prayers, cases]) => {
       if (!live) return;
+      settled = true;
       setInsights(report);
       const stats: Data = {
         admissions: admissions?.admissions ? admissions.admissions.length : null,
@@ -132,9 +153,11 @@ export function PastoralExecutiveDashboard({ roles }: { roles: readonly string[]
         pendingMembers: safeCount(congregation?.pendingAdmissions ?? report?.totals?.pendingAdmission),
       };
       setData(stats);
+      setPhase(pastoralIndicatorPhase({ hasToken: true, elapsedMs: Date.now() - started, settled: true }));
       if (Object.values(stats).every(value => value === null)) setError("Os serviços de indicadores não estão disponíveis agora.");
-    }).catch(() => { if (live) setError("Não foi possível atualizar os dados pastorais."); });
-    return () => { live = false; };
+      else setError("");
+    }).catch(() => { if (live) { settled = true; setPhase("unavailable"); setData(EMPTY_DATA); setError("Não foi possível atualizar os dados pastorais."); } });
+    return () => { live = false; window.clearTimeout(timer); };
   }, [revision, isPastor]);
 
   return (
@@ -147,12 +170,12 @@ export function PastoralExecutiveDashboard({ roles }: { roles: readonly string[]
         <button type="button" className={s.refresh} onClick={() => setRevision(x => x + 1)}><UIIcon name="activity" size={17} /> Atualizar dados</button>
       </header>
       {error && <p className={s.warning} role="alert">{error}</p>}
-      <section aria-label="Indicadores da Mesa Pastoral" className={s.kpis} aria-busy={data === null}>
+      <section aria-label="Indicadores da Mesa Pastoral" className={s.kpis} aria-busy={phase === "loading"}>
         {metrics.filter(item => isPastor || !["openPrayers", "cases", "birthdaysToday"].includes(item.key)).map(item => (
           <AppNavLink className={s.kpi} data-tone={item.tone} href={item.href} key={item.key}>
             <span className={s.kpiIcon}><UIIcon name={item.icon} size={22} /></span>
             <span className={s.kpiContent}><span>{item.title}</span>
-              <strong aria-label={data === null ? "Carregando" : count(data[item.key])}>{data === null ? "…" : count(data[item.key])}</strong>
+              <strong aria-label={phase === "loading" ? "Carregando" : pastoralIndicatorText(phase, data?.[item.key] ?? null)}>{pastoralIndicatorText(phase, data?.[item.key] ?? null)}</strong>
             </span>
             <span className={s.kpiArrow}><UIIcon name="arrow" size={17} /></span>
           </AppNavLink>
@@ -168,7 +191,7 @@ export function PastoralExecutiveDashboard({ roles }: { roles: readonly string[]
                 <AppNavLink href={item.href} className={s.priorityRow} data-tone={item.tone}>
                   <UIIcon name={item.icon} size={18} />
                   <span>{item.text}</span>
-                  <strong>{data ? count(data[item.key]) : "…"}</strong>
+                  <strong>{pastoralIndicatorText(phase, data?.[item.key] ?? null)}</strong>
                   <UIIcon name="chevron" size={15} />
                 </AppNavLink>
               </li>
@@ -183,7 +206,7 @@ export function PastoralExecutiveDashboard({ roles }: { roles: readonly string[]
           </div>
           {isPastor ? <div className={s.careBody}>
             <div className={s.careSummary}><span className={s.roundIcon}><UIIcon name="family" size={26}/></span>
-              <div><strong>{data ? count(data.cases) : "…"}</strong><span>Acompanhamentos em andamento</span></div>
+              <div><strong>{pastoralIndicatorText(phase, data?.cases ?? null)}</strong><span>Acompanhamentos em andamento</span></div>
             </div>
             <p>Pedidos de oração, visitas e acompanhamento de famílias são tratados na área pastoral protegida.</p>
             <div className={s.careLinks}>
@@ -216,10 +239,10 @@ export function PastoralExecutiveDashboard({ roles }: { roles: readonly string[]
             <AppNavLink href={isPastor ? "/app/pastoral/congregacao/" : "/app/secretaria/"}>Ver detalhes</AppNavLink>
           </div>
           <div className={s.congregationGrid}>
-            <div className={s.congregationValue}><span>Membros ativos</span><strong>{data ? count(data.members) : "…"}</strong>
+            <div className={s.congregationValue}><span>Membros ativos</span><strong>{pastoralIndicatorText(phase, data?.members ?? null)}</strong>
               <small>Conforme consulta autorizada</small>
             </div>
-            <div className={s.congregationValue}><span>Em admissão</span><strong>{data ? count(data.pendingMembers) : "…"}</strong>
+            <div className={s.congregationValue}><span>Em admissão</span><strong>{pastoralIndicatorText(phase, data?.pendingMembers ?? null)}</strong>
               <small>Conforme consulta autorizada</small>
             </div>
             <div className={s.congregationRoutes}>

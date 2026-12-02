@@ -1,0 +1,32 @@
+{
+  "issue": 331,
+  "base": "fix/dev-sonar-20261130",
+  "baseSha": "4fac7266a1d987a7d812050dc52b5898b56726cb",
+  "generatedFrom": "vitest local + Chrome headless 320/390/1440 + curl do DEV publicado",
+  "counts": { "PASS": 9, "FAIL": 0, "BLOCKED": 4, "NOT_RUN": 9 },
+  "cases": [
+    { "id": "SEC-BUSCA", "result": "PASS" },
+    { "id": "SEC-FILTROS", "result": "PASS" },
+    { "id": "SEC-CADASTRO", "result": "NOT_RUN" },
+    { "id": "SEC-ADMISSAO", "result": "NOT_RUN" },
+    { "id": "SEC-CARTEIRINHA", "result": "NOT_RUN" },
+    { "id": "SEC-MAPA", "result": "NOT_RUN" },
+    { "id": "SEC-ANIVERSARIOS", "result": "NOT_RUN" },
+    { "id": "PAST-INDICADORES", "result": "PASS" },
+    { "id": "PAST-APROVACAO", "result": "NOT_RUN" },
+    { "id": "PAST-ORACAO", "result": "NOT_RUN" },
+    { "id": "MEM-ESCALA", "result": "PASS" },
+    { "id": "MEM-MOBILE-SESSAO", "result": "BLOCKED" },
+    { "id": "EDI-RBAC", "result": "PASS" },
+    { "id": "EDI-UPLOAD", "result": "BLOCKED" },
+    { "id": "POR-MENU", "result": "PASS" },
+    { "id": "POR-ROTAS", "result": "PASS" },
+    { "id": "POR-AGENDA", "result": "PASS" },
+    { "id": "POR-CONTRASTE", "result": "PASS" },
+    { "id": "POR-CARROSSEL", "result": "NOT_RUN" },
+    { "id": "POR-AO-VIVO", "result": "NOT_RUN" },
+    { "id": "SAFARI-IPHONE", "result": "BLOCKED" },
+    { "id": "DEV-PUBLICADO", "result": "BLOCKED" }
+  ],
+  "webSuite": { "passed": 619, "failed": 1, "failedTest": "ministry-home.test.tsx escala esc-homens-01 fora do mês corrente", "inThisDiff": false }
+}
