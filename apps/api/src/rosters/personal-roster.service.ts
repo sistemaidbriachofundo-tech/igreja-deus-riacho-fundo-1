@@ -10,6 +10,8 @@ import {
 import {
   canAdministerMinistries,
   canManageSpecificMinistry,
+  louvorMinistrySlug,
+  louvorPositionRules,
   type RosterPreviewDto,
 } from "@idbrf/shared";
 import type { Prisma } from "@prisma/client";
@@ -200,6 +202,12 @@ export class PersonalRosterService {
       }
 
       for (const draft of drafts) {
+        const current = await tx.rosterSlot.findFirst({
+          where: { id: draft.slotId, rosterId },
+          include: { roster: { include: { ministry: { select: { slug: true } } } } },
+        });
+        if (!current) throw new ConflictException({ code: "ROSTER_PREVIEW_STALE", message: "A vaga mudou. Atualize a prévia." });
+        await assertSlotEligibility(tx, current, [draft.personId, draft.partnerPersonId].filter((id): id is string => Boolean(id)));
         const assignment = await tx.rosterAssignment.create({ data: {
           slotId: draft.slotId, personId: draft.personId, partnerPersonId: draft.partnerPersonId, status: "PENDING",
         } });
@@ -237,7 +245,10 @@ export class PersonalRosterService {
     if (roster.status === "CLOSED") throw new ConflictException("A escala já foi encerrada.");
 
     const openSlots = roster.slots.filter(slot => !slot.assignments.length);
-    if (!openSlots.length) return { dto: { rosterId, positions: [] } as RosterPreviewDto, drafts: [] };
+    const louvor = louvorMinistrySlug(roster.ministry.slug);
+    const drawable = louvor ? openSlots.filter(slot => Boolean(slot.requiredQualification)) : openSlots;
+    const withheld = louvor ? openSlots.filter(slot => !slot.requiredQualification) : [];
+    if (!drawable.length && !withheld.length) return { dto: { rosterId, positions: [] } as RosterPreviewDto, drafts: [] };
 
     const scope = { organizationId: pilot.organizationId, churchId: pilot.churchId };
     const ministryId = roster.ministry.id;
@@ -258,7 +269,12 @@ export class PersonalRosterService {
     const [year, month] = churchDayKey(roster.serviceAt).slice(0, 7).split("-").map(Number);
     const firstOfMonth = new Date(Date.UTC(year, month - 1, 1, 3));
     const nextMonth = new Date(Date.UTC(year, month, 1, 3));
-    const rules = { ...DEFAULT_RULES, minIntervalDays: configured.minIntervalDays, maxMonthlyAssignments: configured.maxMonthlyAssignments };
+    const rules = {
+      ...DEFAULT_RULES,
+      minIntervalDays: configured.minIntervalDays,
+      maxMonthlyAssignments: configured.maxMonthlyAssignments,
+      ...(louvor ? { louvorWeekBlock: true, familySameDayBlock: true } : {}),
+    };
     const interval = rules.minIntervalDays * 86_400_000;
     const [history, availability, impediments] = await Promise.all([
       db.rosterAssignment.findMany({
@@ -294,14 +310,16 @@ export class PersonalRosterService {
       active: true,
       churchIds: [pilot.churchId],
       ministryIds: [ministryId],
-      qualifiedPositionIds: openSlots.map(slot => slot.id),
+      qualifiedPositionIds: louvor
+        ? drawable.filter(slot => slot.requiredQualification && configured.qualifications[slot.requiredQualification]?.includes(member.personId)).map(slot => slot.id)
+        : openSlots.map(slot => slot.id),
       approvedRoleTags: Object.keys(configured.qualifications).filter(tag => configured.qualifications[tag].includes(member.personId)),
       spousePersonId: partners.get(member.personId),
       availability: utcWeeklyWindowsToRiachoLocal(availability.filter(window => window.personId === member.personId)),
       impediments: impediments.filter(item => item.personId === member.personId)
         .map(item => ({ startsAt: item.startsAt.toISOString(), endsAt: item.endsAt.toISOString() })),
     }));
-    const plan = previewSlots(openSlots.map(slot => ({
+    const plan = previewSlots(drawable.map(slot => ({
       slotId: slot.id, rosterId, churchId: pilot.churchId, ministryId,
       positionId: slot.id, roleLabel: slot.roleLabel, requiresCouple: slot.requiresCouple,
       requiredRoleTags: slot.requiredQualification ? [slot.requiredQualification] : [],
@@ -317,6 +335,12 @@ export class PersonalRosterService {
       rosterId,
       ...(fingerprint ? { fingerprint } : {}),
       positions: openSlots.map(slot => {
+        if (withheld.some(item => item.id === slot.id)) {
+          return {
+            slotId: slot.id, roleLabel: slot.roleLabel, personName: null, partnerName: null,
+            reasons: ["LOUVOR_FUNCTION_REQUIRED"], openVacancy: openVacancyText(["LOUVOR_FUNCTION_REQUIRED"]),
+          };
+        }
         const suggestion = suggestions.get(slot.id);
         return {
           slotId: slot.id, roleLabel: slot.roleLabel,
@@ -378,10 +402,9 @@ export class PersonalRosterService {
   }
 
   /**
-   * Primeiro uso do sorteio mensal do Louvor: prepara UMA equipe com vagas genéricas.
-   * Não presume quem é baterista, tecladista ou ministro sem habilitação documentada.
-   * O responsável pode depois personalizar funções/habilitações em Módulos e regras.
-   * Só é executado mediante clique autorizado; não publica nem emite convites.
+   * Primeiro uso do sorteio mensal do Louvor.
+   * Grava as funções configuráveis do culto e a equipe ativa. Não habilita ninguém,
+   * não preenche vaga genérica e não publica.
    */
   async prepareLouvorMonth(actor: AuthUser, ministryId: string) {
     const pilot = await this.pilot.getPilotChurch();
@@ -404,11 +427,13 @@ export class PersonalRosterService {
       if (!members.length) {
         throw new ConflictException("Cadastre integrantes ativos no Louvor antes de gerar o mês.");
       }
-      // Início seguro: posições genéricas. Cargos específicos exigem habilitação prévia.
-      const genericPositions = [{ label: "Equipe de Louvor", count: 7, couple: false }];
+      const functionPositions = () => louvorPositionRules().map(position => ({ ...position }));
       const rules = {
-        positions: { thursday_evening: genericPositions, sunday_morning: genericPositions,
-          sunday_evening: genericPositions },
+        positions: {
+          thursday_evening: functionPositions(),
+          sunday_morning: functionPositions(),
+          sunday_evening: functionPositions(),
+        },
         qualifications: {}, couples: [], minIntervalDays: 7, maxMonthlyAssignments: 4,
         substituteInviteLimit: 0, substituteInviteHours: 12,
         volunteerIds: members.map(member => member.personId),
@@ -428,7 +453,7 @@ export class PersonalRosterService {
         actorUserId: actor.userId, action: "roster.louvor.month_bootstrap",
         resourceType: "ministry_roster_module", resourceId: module.id,
         churchId: pilot.churchId, organizationId: pilot.organizationId,
-        metadata: { ministryId, activePeople: members.length, positions: "generic", published: false },
+        metadata: { ministryId, activePeople: members.length, positions: "functions", qualificationsInferred: false, published: false },
       } });
       return { moduleId: module.id, created: true, people: members.length };
     });
@@ -521,7 +546,7 @@ export class PersonalRosterService {
   private async monthState(actor: AuthUser, ministryId: string, month: string, pilot: Pilot, db: Pick<Prisma.TransactionClient, "ministry"> = this.prisma) {
     const ministry = await this.requireMinistry(ministryId, pilot, db);
     this.assertCanOperateMinistry(actor, ministry, pilot);
-    if (ministry.slug === "atmosfera") assertCanManageRosterMonth(actor, ministry, pilot);
+    if (ministry.slug === "atmosfera" || louvorMinistrySlug(ministry.slug)) assertCanManageRosterMonth(actor, ministry, pilot);
     const access = await loadRosterAccess(db as never, actor, ministry, pilot);
     const state = await loadMonthState(db as never, pilot, ministryId, month, ministry.slug);
     if (state && /^louvor(?:-|$)/i.test(ministry.slug)) {

@@ -13,6 +13,7 @@ import {
   canAdministerMinistries,
   canLeadMinistry,
   canManageSpecificMinistry,
+  louvorMinistrySlug,
   ROLE_CODES,
   hasAccess,
 } from "@idbrf/shared";
@@ -741,7 +742,7 @@ export class MinistriesService {
     await this.assertRosterScope(actor, roster, pilot);
     if (roster.ministryId && !canAdministerMinistries(actor.grants, pilot)) {
       const ministry = await this.requireMinistry(roster.ministryId, pilot);
-      if (ministry.slug === "atmosfera") assertCanManageRosterMonth(actor, ministry, pilot);
+      if (ministry.slug === "atmosfera" || louvorMinistrySlug(ministry.slug)) assertCanManageRosterMonth(actor, ministry, pilot);
     }
 
     if (roster.status !== "DRAFT") {
