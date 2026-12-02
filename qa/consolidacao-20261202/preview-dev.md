@@ -51,3 +51,25 @@ O que esse smoke cobre: login, `/auth/me` e as rotas que o stub responde (lista 
 5. Se o SSO responder 302 para `vercel.com/sso-api`, o caso continua BLOCKED. Não contornar.
 
 Contas sintéticas já provisionadas no QA não têm senha neste repositório. Quem for usar uma delas precisa da senha no cofre autorizado do time, fora do git e fora do chat.
+
+## 4. Conferir o deploy deste SHA, sem publicar daqui
+
+O web desta branch não entra sozinho na API QA. `apps/web/next.config.ts` só injeta `https://id-riacho1-api-qa.vercel.app` quando o preview da Vercel está em `feat/rf1-revisao-18-11` ou `chatgpt/rf1-pacote-front-dev-20261120`. Para `dev/fechamento-20261202`, a variável `NEXT_PUBLIC_API_URL` precisa existir no ambiente Preview do projeto de DEV já usado, com exatamente esse endereço de QA. Não criar projeto novo, não apontar para HML ou produção e não alterar a proteção.
+
+Depois que uma pessoa autorizada publicar o preview:
+
+```bash
+curl -sI --max-time 20 "$PREVIEW_URL"
+node qa/security-f11/src/qa-api-smoke.mjs
+```
+
+O web sem cookie deve continuar em 302 para `vercel.com/sso-api`. A API QA, neste momento, ainda responde no commit `5f32bb3fd400`, com `mfaBlocking: true`. Esse alcance não contém o delta de Louvor. O smoke da API só passa a representar este SHA quando `/ready` mostrar o commit do deploy novo. Sem `--login-check`, o script não envia senha.
+
+A regra de função do Louvor se prova localmente, sem banco compartilhado:
+
+```bash
+npm test -w @idbrf/shared
+npx jest --forceExit src/rosters/roster-louvor-kairos.spec.ts src/rosters/roster-month-louvor.spec.ts --config apps/api/jest.config.cjs
+```
+
+Se o arquivo de config do Jest tiver outro nome, rode a partir de `apps/api` com `npx jest src/rosters/roster-louvor-kairos.spec.ts src/rosters/roster-month-louvor.spec.ts --forceExit`. Os casos negativos recusam ministro sem cargo, líder que não é a liderança geral, designação sem habilitação e preenchimento de vaga sem função.
