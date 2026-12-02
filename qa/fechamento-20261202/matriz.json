@@ -203,14 +203,27 @@
       "evidence": "",
       "owner": "frontend",
       "gap": "Outra frente."
+    },
+    {
+      "id": "TELA-EVENTOS-INSCRICAO",
+      "profile": "PORTAL",
+      "route": "/eventos/inscricao/",
+      "action": "Abrir a inscrição sem evento, com slug inválido, com API lenta e com slug válido",
+      "expected": "Sem o parâmetro evento, a página mostra na hora um estado útil com Voltar à agenda e não abre formulário. Slug inválido ou consulta lenta mostra erro com recuperação. Slug válido carrega o evento, o login ou a conta de convidado, o retorno, a inscrição e o QR, sem cobrança real.",
+      "actual": "Sem evento e com slug inválido, o aviso e Voltar à agenda aparecem em 1440 e 390, sem Carregando evento e sem formulário. A consulta lenta mostra o tempo esgotado e Tentar novamente. Dois convidados locais voltaram ao culto gratuito, confirmaram a inscrição e viram o QR. Nenhuma intenção de pagamento foi gravada.",
+      "result": "PASS",
+      "severity": "P2",
+      "evidence": "apps/web/src/components/events-management/public-event-registration.view.test.tsx",
+      "owner": "frontend",
+      "gap": "API e Postgres descartáveis nesta máquina. DEV publicado, SSO e Mercado Pago sandbox continuam fora."
     }
   ],
   "totals": {
-    "PASS": 9,
+    "PASS": 10,
     "FAIL": 0,
     "BLOCKED": 3,
     "NOT_RUN": 3,
-    "assertionPass": 8,
+    "assertionPass": 9,
     "reachabilityPass": 1
   }
 }

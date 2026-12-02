@@ -3,11 +3,13 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ApiRequestError, clearToken, isInvalidSession, loadStoredToken } from "../../lib/api";
+import { API_TIMEOUT_MS, ApiRequestError, clearToken, isInvalidSession, loadStoredToken } from "../../lib/api";
 import {
   availableEventLots, cancelMemberRegistration, eventRegistrationChoices, loadEventRegistration, loadMemberReceipt,
-  eventAuthHref, loadMemberRegistrations, memberEventsHref, mercadoPagoCheckoutLink, openMercadoPagoCheckout, registerForEvent, validRegistrationCode,
-  type MemberEventProfile, type RegistrationReceipt,
+  eventAuthHref, loadMemberRegistrations, memberEventsHref, mercadoPagoCheckoutLink, openMercadoPagoCheckout, registerForEvent,
+  REGISTRATION_INVALID_DETAIL, REGISTRATION_INVALID_TITLE, REGISTRATION_MISSING_DETAIL, REGISTRATION_MISSING_TITLE,
+  registrationFailureMessage, registrationSlug, validRegistrationCode,
+  type MemberEventProfile, type RegistrationReceipt, type RegistrationSlugKind,
 } from "../../lib/public-event-registration";
 import { formatPortalDate, resolvePublishedImage, type PublishedEvent } from "../../lib/portal-live-data";
 import { withBasePath } from "../../lib/paths";
@@ -22,12 +24,7 @@ import ui from "../ui/ui.module.css";
 type Catalog = NonNullable<Awaited<ReturnType<typeof loadEventRegistration>>>;
 
 function message(error: unknown): string {
-  const status = error instanceof ApiRequestError ? error.status : null;
-  if (status === 401) return "Sua sessão expirou. Entre novamente para se inscrever.";
-  if (status === 404) return "Este evento não está disponível para inscrição.";
-  if (status === 400 || status === 409) return "Confira os dados e as vagas disponíveis antes de tentar novamente.";
-  if (status === 429) return "Aguarde alguns instantes antes de tentar novamente.";
-  return "Não foi possível concluir agora. Tente novamente em instantes.";
+  return registrationFailureMessage(error);
 }
 
 export function EventReceipt({ receipt, memberToken }: { receipt: RegistrationReceipt; memberToken: string }) {
@@ -303,13 +300,48 @@ function RegistrationAccess({ slug }: { slug: string }) {
   </>;
 }
 
-export function PublicEventRegistration() {
-  const slug = useSearchParams().get("evento") ?? "";
-  return <RegistrationEvent key={slug} slug={slug} />;
+function RegistrationNotice({
+  title, tone, detail, onRetry,
+}: {
+  title: string;
+  tone: "info" | "warning" | "danger";
+  detail: string;
+  onRetry?: () => void;
+}) {
+  return <PublicPage lightHeader section="agenda">
+    <main className={s.page} id="conteudo" tabIndex={-1}>
+      <Link className={s.agendaBack} href="/#agenda"><UIIcon name="arrow" size={19} />Voltar à agenda</Link>
+      <h1>Inscrição em evento</h1>
+      <Alert appearance="workspace" tone={tone} title={title} />
+      <p className={s.accessDescription}>{detail}</p>
+      {onRetry && <Button variant="secondary" onClick={onRetry}>Tentar novamente</Button>}
+    </main>
+  </PublicPage>;
 }
 
-function RegistrationEvent({ slug }: { slug: string }) {
-  const [result, setResult] = useState<{ catalog: Catalog } | { error: string } | null>(null);
+/** Estado da rota sem `evento`. Também é o HTML estático, antes da hidratação ler a query. */
+export function RegistrationWithoutEvent() {
+  return <RegistrationNotice tone="info" title={REGISTRATION_MISSING_TITLE} detail={REGISTRATION_MISSING_DETAIL} />;
+}
+
+export function RegistrationLoadFailure({ title, onRetry }: { title: string; onRetry: () => void }) {
+  return <>
+    <Alert appearance="workspace" tone="danger" title={title} />
+    <p className={s.accessDescription}>Você pode tentar de novo ou voltar à agenda.</p>
+    <Button variant="secondary" onClick={onRetry}>Tentar novamente</Button>
+  </>;
+}
+
+export function PublicEventRegistration() {
+  const query = registrationSlug(useSearchParams().get("evento"));
+  return <RegistrationEvent key={`${query.kind}:${query.slug}`} slug={query.slug} kind={query.kind} />;
+}
+
+type LoadState = { catalog: Catalog } | { error: string; retry: boolean };
+
+function RegistrationEvent({ slug, kind }: { slug: string; kind: RegistrationSlugKind }) {
+  const [result, setResult] = useState<LoadState | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const [access, setAccess] = useState<Access>({ kind: "checking" });
   const [profileAttempt, retryProfile] = useState(0);
 
@@ -319,15 +351,35 @@ function RegistrationEvent({ slug }: { slug: string }) {
   }
 
   useEffect(() => {
+    if (kind !== "ready") return;
     let live = true;
-    void loadEventRegistration(slug).then(result => {
-      if (!live) return;
-      setResult(result ? { catalog: result } : { error: "Selecione um evento publicado na agenda." });
-    }).catch(error => { if (live) setResult({ error: message(error) }); });
-    return () => { live = false; };
-  }, [slug]);
+    let settled = false;
+    const timer = window.setTimeout(() => {
+      if (!live || settled) return;
+      settled = true;
+      setResult({ error: message(new ApiRequestError("timeout", null, "timeout")), retry: true });
+    }, API_TIMEOUT_MS + 500);
+    void loadEventRegistration(slug).then(catalog => {
+      if (!live || settled) return;
+      settled = true;
+      window.clearTimeout(timer);
+      setResult(catalog
+        ? { catalog }
+        : { error: REGISTRATION_INVALID_TITLE, retry: true });
+    }).catch(error => {
+      if (!live || settled) return;
+      settled = true;
+      window.clearTimeout(timer);
+      setResult({ error: message(error), retry: true });
+    });
+    return () => {
+      live = false;
+      window.clearTimeout(timer);
+    };
+  }, [slug, kind, attempt]);
 
   useEffect(() => {
+    if (kind !== "ready") return;
     const token = loadStoredToken();
     if (!token) {
       setAccess({ kind: "anonymous" });
@@ -342,7 +394,12 @@ function RegistrationEvent({ slug }: { slug: string }) {
       else setAccess({ kind: error instanceof ApiRequestError && error.status === 403 ? "denied" : "unavailable" });
     });
     return () => { live = false; };
-  }, [profileAttempt]);
+  }, [kind, profileAttempt]);
+
+  if (kind === "missing") return <RegistrationWithoutEvent />;
+  if (kind === "invalid") {
+    return <RegistrationNotice tone="warning" title={REGISTRATION_INVALID_TITLE} detail={REGISTRATION_INVALID_DETAIL} />;
+  }
 
   const catalog = result && "catalog" in result ? result.catalog : null;
   const choices = catalog ? eventRegistrationChoices(catalog) : [];
@@ -389,7 +446,10 @@ function RegistrationEvent({ slug }: { slug: string }) {
       </div> : <>
         <h1>Inscrição em evento</h1>
         {result && "error" in result
-          ? <Alert appearance="workspace" tone="danger" title={result.error} />
+          ? <RegistrationLoadFailure title={result.error} onRetry={() => {
+            setResult(null);
+            setAttempt(value => value + 1);
+          }} />
           : <Loading label="Carregando evento" />}
       </>}
     </main>
