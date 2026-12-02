@@ -252,6 +252,7 @@ export const PERSONA_AREAS: readonly PersonaArea[] = [
     hint: "Cadastro, inscrições e presença",
     ribbon: { code: "Eventos", title: "Gestão de eventos", detail: "Cadastro, inscrições e presença." },
     roles: OPERATION,
+    menuRoles: ["SECRETARIA", "PASTOR", "PLATFORM_ADMIN", "TESOURARIA"],
     probe: {
       method: "GET",
       path: "/events",
@@ -418,6 +419,20 @@ export function canListMinistries(roles: readonly string[], preview = false): bo
 
 export function isMinistryGroupKey(key: string): key is MinistryGroupKey {
   return (MINISTRY_GROUP_KEYS as readonly string[]).includes(key);
+}
+
+/** Só o grupo da rota ativa começa aberto. Os demais ficam recolhidos. */
+export function navGroupForRoute(active: string | null | undefined): string | null {
+  if (!active) return null;
+  if (active === "secretaria" || active === "carteirinha") return "secretaria";
+  if (active === "tesouraria" || active === "pastoral" || active === "conexao" || active === "eventos-gestao") return active;
+  if (isMinistryGroupKey(active)) return "ministerios";
+  return null;
+}
+
+/** Abrir um grupo fecha o que estava aberto. Clicar de novo recolhe. */
+export function exclusiveNavGroup(current: string | null, section: string): string | null {
+  return current === section ? null : section;
 }
 
 /** Abre o ministério pelo id retornado pela API, inclusive Louvor e Atmosfera. */
@@ -598,6 +613,10 @@ export function areaAllowed(roles: readonly string[], key: string | null | undef
   if (preview) return true;
   if (!key) return roles.length > 0;
   if (key === "demo") return false;
+  if (key === "eventos-gestao" && roles.includes("LIDER_MINISTERIO")
+    && !roles.some(role => role === "SECRETARIA" || role === "PASTOR" || role === "PLATFORM_ADMIN" || role === "TESOURARIA")) {
+    return false;
+  }
   return areasForRoles(roles).some(area => area.key === key);
 }
 

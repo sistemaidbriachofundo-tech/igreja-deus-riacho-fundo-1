@@ -8,7 +8,8 @@ import type { AuthUser } from "./api";
 import { canViewDasModule, DAS_MODULES } from "./das-operations";
 import {
   BUILTIN_ROLES, PERSONA_AREAS, accountInitials, areaAllowed, areasForRoles,
-  canListMinistries, expectedAccessStatus, filterShellAreasByMinistries, guestShellRedirect,
+  canListMinistries, exclusiveNavGroup, expectedAccessStatus, filterShellAreasByMinistries, guestShellRedirect,
+  navGroupForRoute,
   isMemberOnly, isUnaffiliatedAccount, landingForRoles,
   ministryContextHref, ministrySubmenu, parseMinistryNav, personaLabel, railForRoles, shellAreasForRoles,
 } from "./persona-navigation";
@@ -106,6 +107,13 @@ describe("menu por persona", () => {
     expect(shellAreasForRoles([]).map(area => area.key)).not.toContain("secretaria");
     expect(shellAreasForRoles([]).map(area => area.key)).not.toContain("tesouraria");
     expect(landingForRoles(["PLATFORM_ADMIN"])).toBe("/app/");
+    expect(navGroupForRoute("visao")).toBeNull();
+    expect(navGroupForRoute("secretaria")).toBe("secretaria");
+    expect(navGroupForRoute("pastoral")).toBe("pastoral");
+    expect(navGroupForRoute("atmosfera")).toBe("ministerios");
+    expect(exclusiveNavGroup("pastoral", "secretaria")).toBe("secretaria");
+    expect(exclusiveNavGroup("secretaria", "secretaria")).toBeNull();
+    expect(areaAllowed(["LIDER_MINISTERIO"], "eventos-gestao")).toBe(false);
   });
 
   it("esconde atalho Louvor/Atmosfera quando o ministério não está no escopo", () => {
@@ -397,6 +405,25 @@ describe("grupo Ministérios e ferramentas", () => {
 describe("shell colapsável por papel", () => {
   const shellSource = readFileSync(join(repoRoot, "apps/web/src/components/AppShell.tsx"), "utf8");
   const shellCss = readFileSync(join(repoRoot, "apps/web/src/components/app-shell.module.css"), "utf8");
+
+  it("deixa os grupos recolhidos e abre só o da rota ativa", () => {
+    process.env.NEXT_PUBLIC_HML_ENABLED = "true";
+    const home = renderToStaticMarkup(
+      <AppShell active="visao" meta="Início" viewer={account("PLATFORM_ADMIN")}>
+        <p>INICIO</p>
+      </AppShell>,
+    );
+    expect(home).toContain('data-section="secretaria" data-open="false"');
+    expect(home).toContain('data-section="pastoral" data-open="false"');
+    expect(home).toContain('data-section="ministerios" data-open="false"');
+    const secretary = renderToStaticMarkup(
+      <AppShell active="secretaria" meta="Secretaria" viewer={account("PLATFORM_ADMIN")}>
+        <p>SECRETARIA</p>
+      </AppShell>,
+    );
+    expect(secretary).toContain('data-section="secretaria" data-open="true"');
+    expect(secretary).toContain('data-section="pastoral" data-open="false"');
+  });
 
   it("recolhe com hambúrguer, gaveta e saída discreta, sem canal no menu principal", () => {
     expect(shellSource).toContain('aria-expanded={menuExpanded}');

@@ -345,7 +345,7 @@ function ReadyExperience({
           ) : null}
 
           {tab === "atividades" ? (
-            <ActivityList panel={activities} schedule={schedule} />
+            <ActivityList panel={activities} schedule={schedule} ministryId={desk.ministry.id} />
           ) : null}
 
           {tab === "recursos" ? (
@@ -410,7 +410,7 @@ function leadershipOf(desk: DeskReady): Array<{ name: string; role: string }> {
   }));
 }
 
-function ActivityList({ panel, schedule }: { panel: ActivityPanel; schedule: string | null }) {
+function ActivityList({ panel, schedule, ministryId }: { panel: ActivityPanel; schedule: string | null; ministryId: string }) {
   return (
     <div className={styles.stack}>
       <article className={styles.escala}>
@@ -429,8 +429,8 @@ function ActivityList({ panel, schedule }: { panel: ActivityPanel; schedule: str
               </header>
               <p>{formatChurchWhen(activity.startsAt)}</p>
               {activity.locationText ? <p>{activity.locationText}</p> : null}
-              <a className={ui.workspaceSecondary} href={withBasePath("/app/eventos-gestao/?evento=" + encodeURIComponent(activity.id))}>
-                Abrir na Gestão de eventos
+              <a className={ui.workspaceSecondary} href={withBasePath(ministryHref(ministryId, "escalas") + "&evento=" + encodeURIComponent(activity.id))}>
+                Escala deste ministério no evento
               </a>
             </article>
           ))
