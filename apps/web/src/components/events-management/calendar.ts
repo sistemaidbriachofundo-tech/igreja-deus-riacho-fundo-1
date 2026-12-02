@@ -67,12 +67,40 @@ export function formatAgendaWhen(iso: string): string {
   return date.toLocaleString("pt-BR", { dateStyle: "medium", timeStyle: "short" });
 }
 
+const MONTH_KEY = /^\d{4}-(0[1-9]|1[0-2])$/;
+
+/** Mês corrente se houver evento nele; senão o próximo; senão o histórico mais recente. */
 export function initialMonth(events: readonly AgendaItem[], today = new Date()): string {
-  const dated = events
-    .map((event) => eventDayKey(event.startsAt))
-    .filter((day): day is string => Boolean(day))
-    .sort((left, right) => left.localeCompare(right, "en"));
-  return dated[0]?.slice(0, 7) ?? monthKey(today);
+  const current = monthKey(today);
+  const months = [...new Set(events.flatMap((event) => {
+    const day = eventDayKey(event.startsAt);
+    return day ? [day.slice(0, 7)] : [];
+  }))].sort((left, right) => left.localeCompare(right, "en"));
+  if (months.includes(current)) return current;
+  return months.find((month) => month > current) ?? months.at(-1) ?? current;
+}
+
+export function readAgendaMonth(search: string): string | "all" | null {
+  const value = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search).get("mes");
+  if (value === "todos") return "all";
+  return value && MONTH_KEY.test(value) ? value : null;
+}
+
+export function resolveAgendaMonth(
+  events: readonly AgendaItem[],
+  stored: string | "all" | null,
+  today = new Date(),
+): { month: string; allMonths: boolean } {
+  if (stored === "all") return { month: initialMonth(events, today), allMonths: true };
+  if (stored) return { month: stored, allMonths: false };
+  return { month: initialMonth(events, today), allMonths: false };
+}
+
+export function agendaSearch(current: string, month: string | "all"): string {
+  const params = new URLSearchParams(current.startsWith("?") ? current.slice(1) : current);
+  params.set("mes", month === "all" ? "todos" : month);
+  const text = params.toString();
+  return text ? `?${text}` : "";
 }
 
 export function filterAgenda<T extends AgendaItem>(

@@ -6,6 +6,7 @@ vi.mock("../AppShell", () => ({
   AppShell: ({ children }: { children: ReactNode }) => <div>{children}</div>,
 }));
 
+import { EventAgenda } from "./EventAgenda";
 import { EventManagementView } from "./EventManagementJourney";
 import { EventReceipt } from "./PublicEventRegistration";
 import { EventPaymentField } from "./EventRegistrationDesk";
@@ -14,6 +15,23 @@ import { ReportsView } from "../reports/ManagementReports";
 const noop = () => undefined;
 
 describe("telas de eventos e relatórios", () => {
+  it("abre a agenda em dezembro e deixa setembro só no histórico", () => {
+    const html = renderToStaticMarkup(<EventAgenda
+      today={new Date("2026-12-02T15:00:00.000Z")}
+      selectedId=""
+      onChoose={() => undefined}
+      events={[
+        { id: "set", name: "Conferência de setembro", status: "PUBLISHED", startsAt: "2026-09-12T15:00:00.000Z" },
+        { id: "dez", name: "Culto de dezembro", status: "PUBLISHED", startsAt: "2026-12-06T19:00:00.000Z" },
+      ]}
+    />);
+    expect(html).toContain("Dezembro de 2026");
+    expect(html).toContain("Culto de dezembro");
+    expect(html).toContain("1 evento encontrado");
+    expect(html).not.toContain("Conferência de setembro");
+    expect(html).toContain("Mostrar todos os meses");
+  });
+
   it("não publica texto com e-mail e não mostra o menor", () => {
     const html = renderToStaticMarkup(<EventManagementView
       phase="ready"
