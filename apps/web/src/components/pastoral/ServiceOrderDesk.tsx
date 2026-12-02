@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { apiGet, apiGetBlob, apiPatch, apiPost, ApiRequestError, loadStoredToken } from "../../lib/api";
 import { dasError, churchLocalToISO } from "../../lib/das-operations";
 import { AppNavLink, usePersonaAccess } from "../AppShell";
@@ -9,6 +9,7 @@ import { Modal } from "../ui/Modal";
 import { PageHeader } from "../ui/PageHeader";
 import { ServiceOrderPlannerPanel } from "./ServiceOrderPlannerPanel";
 import { ServiceOrderTeamPanel } from "./ServiceOrderTeamPanel";
+import { cultoLinkTarget } from "./service-order-link";
 import ui from "../ui/ui.module.css";
 import s from "./service-order.module.css";
 
@@ -295,6 +296,24 @@ export function ServiceOrderDesk() {
     }
   }
 
+  const [linkedId, setLinkedId] = useState<string | null>(null);
+  const [linkMiss, setLinkMiss] = useState(false);
+  const appliedLink = useRef(false);
+  useEffect(() => { setLinkedId(cultoLinkTarget(window.location.search)); }, []);
+  useEffect(() => {
+    if (!linkedId || !orders || appliedLink.current) return;
+    appliedLink.current = true;
+    const match = orders.find(order => order.id === linkedId);
+    if (!match) {
+      setLinkMiss(true);
+      return;
+    }
+    setLinkMiss(false);
+    setScreen(match.status === "PUBLISHED" ? "live" : "editor");
+    if (match.status !== "PUBLISHED") {
+      requestAnimationFrame(() => document.getElementById("culto-" + match.id)?.scrollIntoView({ block: "center" }));
+    }
+  }, [linkedId, orders]);
   const upcoming = [...(orders ?? [])].sort((a, b) => b.serviceAt.localeCompare(a.serviceAt));
   return <div className={s.page}>
     <PageHeader appearance="workspace" heading="h1" title="Ordem de Culto"
@@ -303,6 +322,7 @@ export function ServiceOrderDesk() {
         {canEdit && token && screen === "editor" && <button type="button" className={ui.workspacePrimary} onClick={() => setEditor({ order: null })}>Nova ordem de culto</button>}
         <AppNavLink className={ui.workspaceSecondary} href="/app/pastoral/">Voltar à Pastoral</AppNavLink>
       </div>} />
+    {linkMiss && <p role="status">Este link não corresponde a uma ordem desta congregação.</p>}
     {permitted && <nav className={s.ocTabs} aria-label="Seções da Ordem de Culto">
       {([
         ["calendar", "Calendário"], ["editor", "Roteiro"], ["team", "Integrantes"], ["rules", "Regras"], ["live", "Modo culto"],
@@ -313,19 +333,26 @@ export function ServiceOrderDesk() {
     {permitted && token && screen === "team" && <ServiceOrderTeamPanel token={token} canEdit={canEdit} />}
     {permitted && token && (screen === "calendar" || screen === "rules" || screen === "live") &&
       <ServiceOrderPlannerPanel key={token} token={token}
-        canEdit={canEdit} view={screen} orders={orders ?? []} onGenerated={() => setRevision(n => n + 1)} />}
+        canEdit={canEdit} view={screen} orders={orders ?? []} preferredLiveId={linkedId}
+        onGenerated={() => setRevision(n => n + 1)} />}
     {screen === "editor" && permitted && <>
       {notice && <p role="status">{notice}</p>}
       {error && !decision && <Alert appearance="workspace" tone="danger" title="Informe da Ordem de Culto">{error}
         <div><button type="button" className={ui.workspaceSecondary} onClick={() => setRevision(current => current + 1)}>Tentar novamente</button></div></Alert>}
       {!orders && !error && <p role="status">Carregando ordens de culto…</p>}
       {orders?.length === 0 && <p className={ui.workspaceSurface}>Nenhuma ordem de culto cadastrada.</p>}
-      <div className={s.list}>{upcoming.map(order => <article key={order.id} className={`${ui.workspaceSurface} ${s.card}`}>
+      <div className={s.list}>{upcoming.map(order => <article key={order.id} id={`culto-${order.id}`} data-target={linkedId === order.id} className={`${ui.workspaceSurface} ${s.card}`}>
         <header className={s.cardHeader}><div><h2>{order.title}</h2><time dateTime={order.serviceAt}>{orderDate(order.serviceAt)}</time></div>
           <span className={s.status} data-status={order.status}>{statusLabel[order.status]}</span></header>
         {order.notes && <p className={s.notes}>{order.notes}</p>}
         <ol className={s.items}>{order.items.map((item, index) => <li key={index}><strong>{item.title}</strong>
-          {(item.responsible || item.minutes) && <span>{[item.responsible, item.minutes ? `${item.minutes} min` : ""].filter(Boolean).join(" · ")}</span>}</li>)}</ol>
+          {(item.responsible || item.minutes) && <span>{[item.responsible, item.minutes ? `${item.minutes} min` : ""].filter(Boolean).join(" · ")}</span>}
+          {(item.microphone || item.equipment || item.notes) && <span>{[
+            item.microphone ? `Microfone: ${item.microphone}` : "",
+            item.equipment ? `Equipamento: ${item.equipment}` : "",
+            item.notes ?? "",
+          ].filter(Boolean).join(" · ")}</span>}
+        </li>)}</ol>
         <div className={s.actions}>
           <button type="button" className={ui.workspaceSecondary} onClick={() => void downloadPdf(order)}>Baixar PDF</button>
           <button type="button" className={ui.workspaceQuiet} onClick={() => void copyLink(order)}>Copiar link de leitura</button>

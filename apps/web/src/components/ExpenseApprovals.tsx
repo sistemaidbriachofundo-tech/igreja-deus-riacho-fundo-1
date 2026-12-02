@@ -6,6 +6,7 @@ import { ApiRequestError, apiGet, apiGetBlob, apiPost, loadStoredToken } from ".
 import { dasError, formatBRL } from "../lib/das-operations";
 import { useActionConfirmation } from "./ui/ActionConfirmation";
 import { useFeedback } from "./ui/FeedbackProvider";
+import { Disclosure } from "./ui/Disclosure";
 import { PageHeader } from "./ui/PageHeader";
 import { Modal } from "./ui/Modal";
 import { receiptLoadErrorMessage } from "./expense-receipt-errors";
@@ -311,10 +312,13 @@ export function ExpenseApprovals({ embedded = false, pastoral = false, onApprove
           <span data-done={Boolean(row.firstApprovedByUserId)}><UIIcon name="check" size={15}/> {recordedByTreasury ? "Registrada pela Tesouraria" : "Conferência da Tesouraria"}</span>
           <span data-done={showHistory}><UIIcon name="shield" size={15}/> {showHistory ? historyLabel(row) : "Pastor"}</span>
         </div>
-        <details onToggle={event => { if (event.currentTarget.open && !receipts[row.id]) void listReceipts(row.id); }}>
-          <summary>Comprovantes</summary>
-          {Object.prototype.hasOwnProperty.call(receipts, row.id) && receiptLinks(row.id, receipts[row.id] ?? null)}
-        </details>
+        <Disclosure className={s.receiptDisclosure} label="Comprovantes" onOpen={() => {
+          if (!Object.prototype.hasOwnProperty.call(receipts, row.id)) void listReceipts(row.id);
+        }}>
+          {Object.prototype.hasOwnProperty.call(receipts, row.id)
+            ? receiptLinks(row.id, receipts[row.id] ?? null)
+            : <p role="status">Consultando comprovantes…</p>}
+        </Disclosure>
         {showHistory && row.rejectionReason && <p>Motivo da devolução: {row.rejectionReason}</p>}
         {decisionError?.id === row.id && <p className={s.error} role="alert">{decisionError.text}</p>}
         <div className={s.itemBottom}>
