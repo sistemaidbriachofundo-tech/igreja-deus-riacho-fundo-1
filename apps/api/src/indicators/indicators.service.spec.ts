@@ -67,6 +67,7 @@ describe("IndicatorsService", () => {
           .fn()
           .mockResolvedValueOnce(5)
           .mockResolvedValueOnce(3),
+        findMany: jest.fn().mockResolvedValue([]),
       },
       portalEvent: {
         count: jest
@@ -126,6 +127,90 @@ describe("IndicatorsService", () => {
           roster: {
             organizationId: "org1",
             churchId: "church-rf1",
+          },
+        },
+      },
+    });
+    expect(prisma.ministry.findMany).not.toHaveBeenCalled();
+  });
+
+  it("conta confirmações pendentes só no ministério do líder", async () => {
+    const prisma = prismaStub();
+    const service = new IndicatorsService(
+      prisma as never,
+      { getPilotChurch: jest.fn().mockResolvedValue(pilot) } as never,
+    );
+    const leader: AuthUser = {
+      userId: "u-atm",
+      personId: "p-atm",
+      email: "atmosfera.lider@example.test",
+      organizationId: "org1",
+      churchId: "church-rf1",
+      grants: [
+        {
+          roleCode: "LIDER_MINISTERIO",
+          organizationId: "org1",
+          churchId: "church-rf1",
+          ministryId: "min-atmosfera",
+        },
+      ],
+    };
+    const result = await service.summary(leader);
+    expect(result.counts.rosterAssignmentsPending).toBe(3);
+    expect(prisma.rosterAssignment.count).toHaveBeenCalledWith({
+      where: {
+        status: "PENDING",
+        slot: {
+          roster: {
+            organizationId: "org1",
+            churchId: "church-rf1",
+            ministryId: { in: ["min-atmosfera"] },
+          },
+        },
+      },
+    });
+    expect(prisma.ministry.findMany).not.toHaveBeenCalled();
+    const published = prisma.roster.count.mock.calls.map((call) => call[0].where);
+    expect(published).toEqual([
+      expect.objectContaining({ status: "DRAFT", ministryId: { in: ["min-atmosfera"] } }),
+      expect.objectContaining({ status: "PUBLISHED", ministryId: { in: ["min-atmosfera"] } }),
+    ]);
+  });
+
+  it("não abre a fila de outro ministério quando o líder não tem grant de ministério", async () => {
+    const prisma = prismaStub();
+    prisma.ministry.findMany.mockResolvedValue([]);
+    const service = new IndicatorsService(
+      prisma as never,
+      { getPilotChurch: jest.fn().mockResolvedValue(pilot) } as never,
+    );
+    const leader: AuthUser = {
+      userId: "u-sem",
+      personId: "p-sem",
+      email: "sem.ministerio@example.test",
+      organizationId: "org1",
+      churchId: "church-rf1",
+      grants: [
+        {
+          roleCode: "LIDER_MINISTERIO",
+          organizationId: "org1",
+          churchId: "church-rf1",
+        },
+      ],
+    };
+    await service.summary(leader);
+    expect(prisma.ministry.findMany).toHaveBeenCalledWith({
+      where: { organizationId: "org1", churchId: "church-rf1", leaderPersonId: "p-sem" },
+      select: { id: true },
+    });
+    expect(prisma.rosterAssignment.count).toHaveBeenCalledWith({
+      where: {
+        status: "PENDING",
+        slot: {
+          roster: {
+            organizationId: "org1",
+            churchId: "church-rf1",
+            ministryId: { in: [] },
           },
         },
       },

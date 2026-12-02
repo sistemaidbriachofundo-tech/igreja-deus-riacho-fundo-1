@@ -139,6 +139,8 @@ const STANDARD: Record<string, Partial<Record<CultType, PositionRule[]>>> = {
   "apoio interno": weekly(() => [people("Apoio Interno", 1)]),
   conexao: weekly(() => [people("Conexão", 2)]),
   estacionamento: weekly(() => [people("Estacionamento", 2)]),
+  maquininhas: weekly(() => [people("Maquininhas", 2)]),
+  diaconos: weekly(() => [people("Diáconos", 2)]),
   ofertas: weekly(type => type === "thursday_evening"
     ? [{ label: "Ofertas", count: 1, couple: true }, people("Ofertas", 1, "diaconia")]
     : [{ label: "Ofertas", count: 2, couple: true }]),

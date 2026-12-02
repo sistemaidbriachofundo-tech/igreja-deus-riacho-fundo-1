@@ -3,6 +3,7 @@ import { utcWeeklyWindowsToRiachoLocal } from "./preview-domain/timezone-availab
 import { churchDayKey } from "./church-day";
 import type { MonthCalendarItem, MonthModule, MonthPerson, MonthRosterState, MonthState } from "./roster-month-plan";
 import { moduleIsManual } from "./roster-month-plan";
+import { publicRosterName } from "./roster-person-name";
 import { positionsForModule, rulesWithTeam, volunteerIdsByModule } from "./roster-module-runtime";
 import type { CultType } from "./roster-operating-rules";
 
@@ -75,7 +76,7 @@ export async function loadMonthState(
     const preference = preferenceByPerson.get(String(member.personId));
     const answer = responses.find(item => item.personId === member.personId && appliesToMonth(item));
     return {
-      personId: String(member.personId), name: person?.displayName ?? String(member.personId), ministryIds: [ministryId],
+      personId: String(member.personId), name: publicRosterName(person?.displayName) ?? "", ministryIds: [ministryId],
       householdId: person?.householdId ?? null,
       availability: utcWeeklyWindowsToRiachoLocal(windows.filter(window => window.personId === member.personId)),
       impediments: impediments.filter(item => item.personId === member.personId).map(item => ({ startsAt: new Date(item.startsAt).toISOString(), endsAt: new Date(item.endsAt).toISOString() })),

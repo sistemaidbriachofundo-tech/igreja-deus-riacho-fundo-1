@@ -27,6 +27,7 @@ import { assertOpenModuleSlot, assertSlotEligibility, cultTypeAt, CULT_TYPES, is
 import { loadMonthState } from "./roster-month-load";
 import { capacitySlotChanges, decideMonthSave, draftsToPersist, monthFingerprint, presentMonthlySimulation, type MonthCapacityRequest, type MonthDecision, type MonthPin } from "./roster-month-plan";
 import { openVacancyText, responseStatuses, rosterInScope, surveyIsOpen } from "./roster-module-policy";
+import { publicRosterName } from "./roster-person-name";
 import { inviteSlotCandidate, listMyRosterMemberInvitations, listSlotCandidates, respondRosterMemberInvitation } from "./roster-team";
 import {
   appendParticipantResponse,
@@ -472,6 +473,7 @@ export class PersonalRosterService {
       if (again.action !== "write") throw new ConflictException(again);
       const touched = new Set<string>();
       for (const service of again.simulation.services) {
+        if (!churchDayKey(new Date(service.serviceAt)).startsWith(month)) continue;
         if (service.status === "CANCELLED" || service.status === "PUBLISHED" || service.status === "CLOSED") continue;
         if (!service.persisted) {
           const created = await tx.roster.create({
@@ -600,8 +602,8 @@ export class PersonalRosterService {
           sortOrder: slot.sortOrder,
           assignments: slot.assignments.map(assignment => ({
             ...this.toAssignmentDto(assignment),
-            personName: assignment.person?.displayName ?? null,
-            partnerName: assignment.partner?.displayName ?? null,
+            personName: publicRosterName(assignment.person?.displayName),
+            partnerName: publicRosterName(assignment.partner?.displayName),
           })),
         })),
         };
@@ -1147,7 +1149,7 @@ export class PersonalRosterService {
     };
     const named = row as AssignmentRow & { person?: { displayName?: string | null } | null; partner?: { displayName?: string | null } | null };
     const companionName = row.partnerPersonId
-      ? (row.personId === actorPersonId ? named.partner?.displayName : named.person?.displayName) ?? undefined
+      ? publicRosterName(row.personId === actorPersonId ? named.partner?.displayName : named.person?.displayName) ?? undefined
       : undefined;
     const responses = responseStatuses({
       actorId: actorPersonId, personId: row.personId, partnerPersonId: row.partnerPersonId,

@@ -9,6 +9,7 @@ import {
   MONTHLY_CAPACITY_MAX, rosterEditable, saveRosterMonth, simulateRosterMonth,
   type MonthlyDraftChoice, type MonthlyPosition, type MonthlyPreview, type MonthlyRoster,
 } from "../../lib/monthly-roster-simulation";
+import { publicRosterName, rosterPersonLabel } from "../../lib/roster-person-name";
 import { churchDayKey } from "../../lib/serving-rosters";
 import { UIIcon } from "../ui/UIIcon";
 import { useActionConfirmation } from "../ui/ActionConfirmation";
@@ -194,7 +195,9 @@ export function MonthlyRosterPreview({ token, ministryId, modules, louvor, initi
         onClick={() => void allowDiscard().then(accepted => { if (accepted) onClose(); })}>Voltar à agenda</button>
     </header>
     <form className={s.filters} onSubmit={generate}>
-      <label>Mês da escala <input name="month" type="month" defaultValue={initialMonth ?? nextRosterMonth()} required disabled={Boolean(busy)} /></label>
+      <label>Mês da escala <input name="month" type="month" defaultValue={initialMonth ?? nextRosterMonth()} required disabled={Boolean(busy)} />
+        <small>A gravação fica só neste mês. Janeiro de 2027 não altera dezembro nem fevereiro.</small>
+      </label>
       {modules.length > 0 && <label>Equipe
         <select name="moduleId" defaultValue={initialModuleId ?? (modules.length === 1 ? modules[0].id : "")} disabled={Boolean(busy)}>
           {modules.length > 1 && <option value="">Todas as equipes autorizadas</option>}
@@ -299,7 +302,7 @@ function PositionRow({ position, value, editable, busy, onChange, legacyApply }:
   legacyApply?: () => void;
 }) {
   const { choice, locked } = value;
-  const candidates = (position.candidates ?? []).filter(item => item.personId && item.personName &&
+  const candidates = (position.candidates ?? []).filter(item => item.personId && publicRosterName(item.personName) &&
     (!position.requiresCouple || item.partnerPersonId));
   const options = new Map(candidates.map(item => [monthlyChoiceKey(item), item]));
   const selected = choice ? monthlyChoiceKey(choice) : "";
@@ -307,7 +310,7 @@ function PositionRow({ position, value, editable, busy, onChange, legacyApply }:
   return <li className={s.position} data-open={!choice || undefined}>
     <div>
       <strong>{position.roleLabel}</strong>{position.requiresCouple && <span className={s.couple}>Casal</span>}
-      <p>{choice ? [choice.personName, choice.partnerName].filter(Boolean).join(" e ") : monthlyVacancyMessage(position)}</p>
+      <p>{choice ? [rosterPersonLabel(choice.personName), rosterPersonLabel(choice.partnerName, "")].filter(Boolean).join(" e ") : monthlyVacancyMessage(position)}</p>
     </div>
     {editable && <div className={s.positionActions}>
       {options.size > 0 && <select aria-label={`Escolher integrante ou casal para ${position.roleLabel}`} value={selected}
@@ -316,7 +319,7 @@ function PositionRow({ position, value, editable, busy, onChange, legacyApply }:
           onChange({ choice: next, locked: Boolean(next) });
         }}>
         <option value="">Deixar vaga em aberto</option>
-        {[...options].map(([key, item]) => <option key={key} value={key}>{[item.personName, item.partnerName].filter(Boolean).join(" e ")}</option>)}
+        {[...options].map(([key, item]) => <option key={key} value={key}>{[rosterPersonLabel(item.personName), rosterPersonLabel(item.partnerName, "")].filter(Boolean).join(" e ")}</option>)}
       </select>}
       {choice && <label className={s.checkbox}>
         <input type="checkbox" checked={locked} disabled={busy} onChange={event => onChange({ choice, locked: event.target.checked })} />

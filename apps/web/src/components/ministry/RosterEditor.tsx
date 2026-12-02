@@ -6,6 +6,7 @@ import { apiPatch, apiPost } from "../../lib/api";
 import { dasError } from "../../lib/das-operations";
 import type { FormalMember } from "../../lib/ministry-desk";
 import { ROSTER_LOCATION_LABELS, ROSTER_SERVICE_TYPES, type RosterLocation, rosterPositionSummary, type EscalaAssignment, type EscalaModule, type EscalaModuleRules, type EscalaPosition, type MinistryEscala } from "../../lib/ministry-presentation";
+import { publicRosterName } from "../../lib/roster-person-name";
 import { assignmentStatusLabel } from "../../lib/serving-rosters";
 import { UIIcon } from "../AppShell";
 import { RosterPreviewPanel } from "../serving/RosterPreviewPanel";
@@ -163,7 +164,10 @@ export function RosterActions(props: RosterActionsProps & { roster: MinistryEsca
     }
   }
 
-  const names = new Map(members.map(member => [member.personId, member.displayName]));
+  const names = new Map(members.flatMap(member => {
+    const label = publicRosterName(member.displayName);
+    return label ? [[member.personId, label] as const] : [];
+  }));
   return (
     <div className={s.editor}>
       {confirmation}
@@ -214,10 +218,10 @@ export function RosterActions(props: RosterActionsProps & { roster: MinistryEsca
           </form></details>}
           {listed.map(assignment => (
             <div key={assignment.id} className={s.person}>
-              <div><strong>{names.get(assignment.personId) ?? (assignment.personName || "Integrante escalado")}</strong>
+              <div><strong>{names.get(assignment.personId) ?? publicRosterName(assignment.personName) ?? "Integrante escalado"}</strong>
                 {assignment.personResponseStatus && <small>{assignmentStatusLabel[assignment.personResponseStatus]}</small>}
                 {assignment.partnerPersonId && <span className={s.partner}>
-                  <strong>{names.get(assignment.partnerPersonId) ?? (assignment.partnerName || "Parceiro escalado")}</strong>
+                  <strong>{names.get(assignment.partnerPersonId) ?? publicRosterName(assignment.partnerName) ?? "Parceiro escalado"}</strong>
                   {assignment.partnerResponseStatus && <small>{assignmentStatusLabel[assignment.partnerResponseStatus]}</small>}
                 </span>}
                 {assignment.declinedAt && assignment.status === "SUBSTITUTED" && <small>Recusou antes da substituição</small>}
@@ -295,10 +299,10 @@ function PersonForm({ members, busy, couple, pairs, label, onSubmit }: {
   return (
     <form className={s.form} onSubmit={onSubmit}>
       <label>Integrante<select name="personId" value={person} onChange={event => setPerson(event.target.value)} required>
-        <option value="">Selecionar</option>{people.map(member => <option key={member.personId} value={member.personId}>{member.displayName}</option>)}
+        <option value="">Selecionar</option>{people.map(member => <option key={member.personId} value={member.personId}>{publicRosterName(member.displayName) ?? "Integrante"}</option>)}
       </select></label>
       {couple && <label>Par<select key={person} name="partnerPersonId" required disabled={!person}>
-        <option value="">Selecionar</option>{partners.map(member => <option key={member.personId} value={member.personId}>{member.displayName}</option>)}
+        <option value="">Selecionar</option>{partners.map(member => <option key={member.personId} value={member.personId}>{publicRosterName(member.displayName) ?? "Integrante"}</option>)}
       </select></label>}
       <button type="submit" className={ui.workspaceSecondary} disabled={busy || !person || (couple && !partners.length)}>{label}</button>
     </form>
@@ -310,7 +314,10 @@ function CoupleForm({ members, busy, pairs, label, onSubmit }: {
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
 }) {
   const [selected, setSelected] = useState("");
-  const names = new Map(members.map(member => [member.personId, member.displayName]));
+  const names = new Map(members.flatMap(member => {
+    const label = publicRosterName(member.displayName);
+    return label ? [[member.personId, label] as const] : [];
+  }));
   const eligible = pairs.filter(pair => pair.every(id => names.has(id)));
   const selectedPair = eligible.find(([first]) => first === selected);
   if (!eligible.length) return <p className={s.vacancy}>Nenhum casal elegível disponível para esta vaga.</p>;
