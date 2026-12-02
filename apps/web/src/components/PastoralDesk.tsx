@@ -114,8 +114,8 @@ function PastoralCare({ roles }: { roles: readonly string[] }) {
   return <div className={s.desk}>
     <PageHeader appearance="workspace" heading="h1" title="Cuidado pastoral"
       actions={<button type="button" className={ui.workspaceSecondary} onClick={refresh}>Atualizar</button>} />
-    {failure ? <p role="alert">Não foi possível consultar os acompanhamentos. Use Atualizar para tentar novamente.</p>
+    {failure ? <p className={s.alert} role="alert">Não foi possível consultar os acompanhamentos. Use Atualizar para tentar novamente.</p>
       : cases && token ? <PastoralBoard rows={cases} token={token} roles={roles} refresh={refresh} />
-        : <p role="status">Carregando acompanhamentos…</p>}
+        : <p className={s.pending} role="status">Carregando acompanhamentos…</p>}
   </div>;
 }

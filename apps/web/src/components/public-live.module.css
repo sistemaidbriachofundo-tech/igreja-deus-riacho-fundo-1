@@ -168,6 +168,8 @@
   place-items: center;
   width: 44px;
   height: 44px;
+  min-width: 44px;
+  min-height: 44px;
   padding: 0;
   background: #242324;
   border: 1px solid #554238;
@@ -178,7 +180,7 @@
   transition: background .2s ease, border-color .2s ease, transform .2s ease;
 }
 .agendaEventControls button:hover:enabled { color: #191719; background: #ffad7b; border-color: #ffad7b; transform: translateY(-1px); }
-.agendaEventControls button:focus-visible { outline: 2px solid #ffad7b; outline-offset: 3px; }
+.agendaEventControls button:focus-visible { outline: 3px solid #ffad7b; outline-offset: 3px; }
 .agendaEventControls button:disabled { opacity: .3; cursor: default; }
 .eventStrip {
   display: flex;
@@ -332,7 +334,7 @@
 .agendaEventStatus { align-self: flex-start; margin-top: auto; padding-top: 14px; color: #c8b1a5; font: 600 12px/1.4 Inter, sans-serif; }
 .agendaEventContent > :is(.agendaEventAction, .agendaEventStatus) { margin-block-start: auto; }
 .agendaEventAction:hover { color: #191719; background: #ffad7b; border-color: #ffad7b; }
-.agendaEventAction:focus-visible { outline: 2px solid #ffad7b; outline-offset: 3px; }
+.agendaEventAction:focus-visible { outline: 3px solid #ffad7b; outline-offset: 3px; }
 .agendaEventHint { margin: 10px 0 0; color: #aaa5a2; font-size: 11px; }
 
 @media (max-width: 720px) {
@@ -341,7 +343,7 @@
   .agendaEventNavigation { gap: 10px; }
   .agendaEventCount { font-size: 11px; }
   .agendaEventControls { gap: 6px; }
-  .agendaEventControls button { width: 38px; height: 38px; font-size: 20px; }
+  .agendaEventControls button { width: 44px; height: 44px; min-width: 44px; min-height: 44px; font-size: 20px; }
   .eventStrip > li { flex: 0 0 min(82%, 340px); }
   .eventStrip > li:only-child { flex-basis: 100%; }
   .agendaEventContent { min-height: 225px; padding: 16px; }
