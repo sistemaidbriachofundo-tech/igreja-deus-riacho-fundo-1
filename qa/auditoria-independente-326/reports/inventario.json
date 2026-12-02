@@ -1,5 +1,5 @@
 {
-  "sha": "de6280f01953501bbd595862d92ef710beaa403c",
+  "sha": "671c1c9ca1342191e4e4e86c1f2285198625c6aa",
   "rotas": [
     {
       "rota": "/",
@@ -1578,8 +1578,7 @@
       "rota": "/eventos/inscricao/",
       "arquivo": "apps/web/src/app/eventos/inscricao/page.tsx",
       "delega": [
-        "apps/web/src/components/events-management/PublicEventRegistration.tsx",
-        "apps/web/src/components/PublicPortal.tsx"
+        "apps/web/src/components/events-management/PublicEventRegistration.tsx"
       ],
       "formularios": 1,
       "campos": 3,

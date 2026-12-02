@@ -1,9 +1,177 @@
-sha=de6280f01953501bbd595862d92ef710beaa403c
-PASS=134
-FAIL=1
+sha=671c1c9ca1342191e4e4e86c1f2285198625c6aa
+rotas=48
+endpoints=449
+PASS=135
+FAIL=0
 BLOCKED=0
 NOT_RUN=0
 cobertura=1
-aprovacao=0.9925925925925926
+aprovacao=1
+primeiraPassagem=130 PASS, 5 FAIL, retestados em seguida
 aceite=false
-reteste-membro=PASS
+local=sim
+louvorProximoBloqueados=0
+drift=nenhum
+compare=nao
+E2E-ADMIN-MFA PASS
+SECRETARIA mfa=cadastrado http=201 sessao=sim
+MEMBRO mfa=isento http=201 sessao=sim
+E2E-SECRETARIA-PESSOAS PASS
+PASTOR mfa=cadastrado http=201 sessao=sim
+E2E-PASTOR-ADMISSAO PASS
+TESOURARIA mfa=cadastrado http=201 sessao=sim
+E2E-TESOURARIA-OFX PASS
+LIDER_ATMOSFERA mfa=cadastrado http=201 sessao=sim
+E2E-ATMOSFERA-JAN2027 PASS
+LIDER_LOUVOR mfa=cadastrado http=201 sessao=sim
+E2E-LOUVOR-CICLO PASS
+LIDER_MODULO mfa=cadastrado http=201 sessao=sim
+E2E-LIDER-MODULO PASS
+EDITOR_SITE mfa=cadastrado http=201 sessao=sim
+E2E-EDITOR-RASCUNHO PASS
+PUBLICADOR_SITE mfa=cadastrado http=201 sessao=sim
+E2E-PUBLICADOR-PORTAL PASS
+E2E-MEMBRO-ESCALA FAIL
+E2E-CONVIDADO-APP PASS
+E2E-CONVIDADO-PAGAMENTO PASS
+E2E-NOTIFICACOES PASS
+E2E-QR PASS
+NOTIF-DESTINATARIO PASS
+PLATFORM_ADMIN mfa=desafio http=201 sessao=sim
+cultos=14 gravados=14 pdf=2126 ui=true
+320 Pessoas ok /agent/repos/igreja-deus-riacho-fundo-1/qa/auditoria-independente-326/reports/evidence/secretaria-320.png
+320 Pastoral ok /agent/repos/igreja-deus-riacho-fundo-1/qa/auditoria-independente-326/reports/evidence/pastor-320.png
+320 Tesouraria ok /agent/repos/igreja-deus-riacho-fundo-1/qa/auditoria-independente-326/reports/evidence/tesouraria-320.png
+320 Atmosfera ok /agent/repos/igreja-deus-riacho-fundo-1/qa/auditoria-independente-326/reports/evidence/lider_atmosfera-320.png
+320 Louvor ok /agent/repos/igreja-deus-riacho-fundo-1/qa/auditoria-independente-326/reports/evidence/lider_louvor-320.png
+320 Minha escala ok /agent/repos/igreja-deus-riacho-fundo-1/qa/auditoria-independente-326/reports/evidence/membro-320.png
+320 Site ok /agent/repos/igreja-deus-riacho-fundo-1/qa/auditoria-independente-326/reports/evidence/editor_site-320.png
+320 Acessos ok /agent/repos/igreja-deus-riacho-fundo-1/qa/auditoria-independente-326/reports/evidence/platform_admin-320.png
+390 Pessoas ok /agent/repos/igreja-deus-riacho-fundo-1/qa/auditoria-independente-326/reports/evidence/secretaria-390.png
+390 Pastoral ok /agent/repos/igreja-deus-riacho-fundo-1/qa/auditoria-independente-326/reports/evidence/pastor-390.png
+390 Tesouraria ok /agent/repos/igreja-deus-riacho-fundo-1/qa/auditoria-independente-326/reports/evidence/tesouraria-390.png
+390 Atmosfera ok /agent/repos/igreja-deus-riacho-fundo-1/qa/auditoria-independente-326/reports/evidence/lider_atmosfera-390.png
+390 Louvor ok /agent/repos/igreja-deus-riacho-fundo-1/qa/auditoria-independente-326/reports/evidence/lider_louvor-390.png
+390 Minha escala ok /agent/repos/igreja-deus-riacho-fundo-1/qa/auditoria-independente-326/reports/evidence/membro-390.png
+390 Site ok /agent/repos/igreja-deus-riacho-fundo-1/qa/auditoria-independente-326/reports/evidence/editor_site-390.png
+390 Acessos ok /agent/repos/igreja-deus-riacho-fundo-1/qa/auditoria-independente-326/reports/evidence/platform_admin-390.png
+1440 Pessoas ok /agent/repos/igreja-deus-riacho-fundo-1/qa/auditoria-independente-326/reports/evidence/secretaria-1440.png
+1440 Pastoral ok /agent/repos/igreja-deus-riacho-fundo-1/qa/auditoria-independente-326/reports/evidence/pastor-1440.png
+1440 Tesouraria ok /agent/repos/igreja-deus-riacho-fundo-1/qa/auditoria-independente-326/reports/evidence/tesouraria-1440.png
+1440 Atmosfera ok /agent/repos/igreja-deus-riacho-fundo-1/qa/auditoria-independente-326/reports/evidence/lider_atmosfera-1440.png
+1440 Louvor ok /agent/repos/igreja-deus-riacho-fundo-1/qa/auditoria-independente-326/reports/evidence/lider_louvor-1440.png
+1440 Minha escala ok /agent/repos/igreja-deus-riacho-fundo-1/qa/auditoria-independente-326/reports/evidence/membro-1440.png
+1440 Site ok /agent/repos/igreja-deus-riacho-fundo-1/qa/auditoria-independente-326/reports/evidence/editor_site-1440.png
+1440 Acessos ok /agent/repos/igreja-deus-riacho-fundo-1/qa/auditoria-independente-326/reports/evidence/platform_admin-1440.png
+TELA-EVENTOS-INSCRICAO FAIL
+1440 / botão Reproduzir Quinta do Encontro - 19/11/26,botão Quinta do Encontro 12/11/2026,o estado visível mudou
+1440 /a-igreja/ botão Reproduzir Quinta do Encontro - 19/11/26,botão Culto Santa Ceia Manhã - 08/11/26,o estado visível mudou
+1440 /agenda/ página sem controle; o texto permaneceu
+1440 /ativar-acesso/ página sem controle; o texto permaneceu
+1440 /cadastro/ cadastro de convidado sintético
+1440 /eventos/ página sem controle; o texto permaneceu
+1440 /login/ 
+1440 /quem-somos/ botão Reproduzir Quinta do Encontro - 19/11/26,botão Culto Santa Ceia Manhã - 08/11/26,o estado visível mudou
+1440 /recuperar-senha/ campo email,botão Enviar link de recuperação
+1440 /redefinir-senha/ página sem controle; o texto permaneceu
+1440 /validar-carteirinha/ botão Open Next.js Dev Tools
+1440 /app/ botão Recolher a barra lateral,botão Buscar no painel,o estado visível mudou
+1440 /app/conexao/ botão Expandir a barra lateral,botão Buscar no painel,o estado visível mudou
+1440 /app/eventos-gestao/ botão Recolher a barra lateral,botão Buscar no painel,o estado visível mudou
+1440 /app/eventos/ botão Expandir a barra lateral,botão Buscar no painel,o estado visível mudou
+1440 /app/membros/ botão Recolher a barra lateral,botão Buscar no painel,o estado visível mudou
+1440 /app/membros/carteirinha/ botão Expandir a barra lateral,botão Buscar no painel,o estado visível mudou
+1440 /app/minha-conta/ campo tel,botão Expandir a barra lateral,botão Buscar no painel,o estado visível mudou
+1440 /app/minha-conta/carteirinha/ botão Recolher a barra lateral,botão Buscar no painel,o estado visível mudou
+1440 /app/ministerios/ botão Expandir a barra lateral,botão Buscar no painel,o estado visível mudou
+1440 /app/pedir-oracao/ campo text,botão Recolher a barra lateral,botão Buscar no painel,o estado visível mudou
+1440 /app/relatorios/ botão Expandir a barra lateral,botão Buscar no painel,o estado visível mudou
+1440 /app/servir/aniversariantes/ botão Recolher a barra lateral,botão Buscar no painel,o estado visível mudou
+1440 /app/acessos/ campo search,seleção Ativas,botão Recolher a barra lateral,botão Ministérios,o estado visível mudou
+1440 /app/gestao-do-sistema/ campo search,seleção Ministério de Mulheres,botão Expandir a barra lateral,botão Submenu da Pastoral,o estado visível mudou
+1440 /app/convidado/ botão Recolher a barra lateral,botão Buscar no painel,o estado visível mudou
+1440 /app/editorial/ botão Recolher a barra lateral,botão Buscar no painel,o estado visível mudou
+1440 /app/site/ botão Expandir a barra lateral,botão Buscar no painel,o estado visível mudou
+1440 /app/pastoral/ botão Recolher a barra lateral,botão Ministérios,o estado visível mudou
+1440 /app/pastoral/admissoes/ campo search,campo text,botão Expandir a barra lateral,botão Submenu da Pastoral,o estado visível mudou
+1440 /app/pastoral/aniversariantes/ botão Recolher a barra lateral,botão Ministérios,o estado visível mudou
+1440 /app/pastoral/congregacao/ campo text,botão Expandir a barra lateral,botão Submenu da Pastoral,o estado visível mudou
+1440 /app/pastoral/cuidado/ campo text,campo text,seleção Acolhimento,botão Recolher a barra lateral,botão Ministérios,o estado visível mudou
+1440 /app/pastoral/despesas/ botão Expandir a barra lateral,botão Submenu da Pastoral,o estado visível mudou
+1440 /app/pastoral/mapa/ seleção Em admissão,botão Recolher a barra lateral,botão Ministérios,o estado visível mudou
+1440 /app/pastoral/oracoes/ botão Expandir a barra lateral,botão Submenu da Pastoral,o estado visível mudou
+1440 /app/pastoral/ordem-de-culto/ campo month,botão Recolher a barra lateral,botão Ministérios,o estado visível mudou
+1440 /app/secretaria/ campo date,campo date,botão Recolher a barra lateral,botão Ministérios,o estado visível mudou
+1440 /app/secretaria/admissoes/ campo search,botão Expandir a barra lateral,botão Submenu da Secretaria,o estado visível mudou
+1440 /app/secretaria/aniversariantes/ botão Recolher a barra lateral,botão Ministérios,o estado visível mudou
+1440 /app/secretaria/indicadores/ campo date,campo date,botão Expandir a barra lateral,botão Submenu da Secretaria,o estado visível mudou
+1440 /app/secretaria/pessoas/ campo search,seleção Família Demo (fictícia),botão Recolher a barra lateral,botão Ministérios,o estado visível mudou
+1440 /app/secretaria/pessoas/mapa/ seleção Em admissão,botão Expandir a barra lateral,botão Submenu da Secretaria,o estado visível mudou
+1440 /app/servir/atmosfera/ botão Recolher a barra lateral,botão Ministérios,o estado visível mudou
+1440 /app/servir/louvor/ campo text,campo text,botão Recolher a barra lateral,botão Ministérios,o estado visível mudou
+1440 /app/servir/meu-espaco/ botão Recolher a barra lateral,botão Buscar no painel,o estado visível mudou
+1440 /app/tesouraria/ seleção Administrativo (demo),botão Recolher a barra lateral,botão Buscar no painel,o estado visível mudou
+390 / botão Reproduzir Quinta do Encontro - 19/11/26,botão →,o estado visível mudou
+390 /a-igreja/ botão Reproduzir Quinta do Encontro - 19/11/26,botão →,o estado visível mudou
+390 /agenda/ página sem controle; o texto permaneceu
+390 /ativar-acesso/ página sem controle; o texto permaneceu
+390 /cadastro/ cadastro de convidado sintético
+390 /eventos/ página sem controle; o texto permaneceu
+390 /login/ 
+390 /quem-somos/ botão Reproduzir Quinta do Encontro - 19/11/26,botão →,o estado visível mudou
+390 /recuperar-senha/ campo email,botão Enviar link de recuperação
+390 /redefinir-senha/ página sem controle; o texto permaneceu
+390 /validar-carteirinha/ botão Open Next.js Dev Tools
+390 /app/ botão Abrir menu,botão Fechar menu
+390 /app/conexao/ botão Abrir menu,botão Fechar menu
+390 /app/eventos-gestao/ botão Abrir menu,botão Fechar menu
+390 /app/eventos/ botão Abrir menu,botão Fechar menu
+390 /app/membros/ botão Abrir menu,botão Fechar menu
+390 /app/membros/carteirinha/ botão Abrir menu,botão Buscar no painel,o estado visível mudou
+390 /app/minha-conta/ campo tel,botão Abrir menu,botão Fechar menu,o estado visível mudou
+390 /app/minha-conta/carteirinha/ botão Abrir menu,botão Fechar menu,o estado visível mudou
+390 /app/ministerios/ botão Abrir menu,botão Fechar menu
+390 /app/pedir-oracao/ campo text,botão Abrir menu,botão Fechar menu
+390 /app/relatorios/ botão Abrir menu,botão Fechar menu
+390 /app/servir/aniversariantes/ botão Abrir menu,botão Fechar menu
+390 /app/acessos/ campo search,seleção Ativas,botão Abrir menu,botão Fechar menu,o estado visível mudou
+390 /app/gestao-do-sistema/ campo search,seleção Ministério de Mulheres,botão Abrir menu,botão Fechar menu,o estado visível mudou
+390 /app/convidado/ botão Abrir menu,botão Fechar menu
+390 /app/editorial/ botão Abrir menu,botão Fechar menu,o estado visível mudou
+390 /app/site/ botão Abrir menu,botão Fechar menu,o estado visível mudou
+390 /app/pastoral/ botão Abrir menu,botão Fechar menu
+390 /app/pastoral/admissoes/ campo search,campo text,botão Abrir menu,botão Fechar menu
+390 /app/pastoral/aniversariantes/ botão Abrir menu,botão Fechar menu
+390 /app/pastoral/congregacao/ campo text,botão Abrir menu,botão Fechar menu,o estado visível mudou
+390 /app/pastoral/cuidado/ campo text,campo text,seleção Acolhimento,botão Abrir menu,botão Fechar menu
+390 /app/pastoral/despesas/ botão Abrir menu,botão Fechar menu
+390 /app/pastoral/mapa/ seleção Em admissão,botão Abrir menu,botão Fechar menu,o estado visível mudou
+390 /app/pastoral/oracoes/ botão Abrir menu,botão Fechar menu
+390 /app/pastoral/ordem-de-culto/ campo month,botão Abrir menu,botão Fechar menu,o estado visível mudou
+390 /app/secretaria/ campo date,campo date,botão Abrir menu,botão Fechar menu
+390 /app/secretaria/admissoes/ campo search,botão Abrir menu,botão Fechar menu
+390 /app/secretaria/aniversariantes/ botão Abrir menu,botão Fechar menu
+390 /app/secretaria/indicadores/ campo date,campo date,botão Abrir menu,botão Fechar menu
+390 /app/secretaria/pessoas/ campo search,seleção Família Demo (fictícia),botão Abrir menu,botão Fechar menu,o estado visível mudou
+390 /app/secretaria/pessoas/mapa/ seleção Em admissão,botão Abrir menu,botão Fechar menu,o estado visível mudou
+390 /app/servir/atmosfera/ campo text,campo text,botão Abrir menu,botão Fechar menu,o estado visível mudou
+390 /app/servir/louvor/ campo text,campo text,botão Abrir menu,botão Fechar menu,o estado visível mudou
+390 /app/servir/meu-espaco/ botão Abrir menu,botão Fechar menu,o estado visível mudou
+390 /app/tesouraria/ seleção Administrativo (demo),botão Abrir menu,botão Fechar menu,o estado visível mudou
+
+reteste das falhas da primeira passagem
+TELA-EVENTOS-INSCRICAO FAIL
+TELA-LOGIN PASS
+TELA-ATIVAR-ACESSO PASS
+E2E-MEMBRO-ESCALA PASS
+LOUVOR-JAN2027-FUNCOES PASS
+LOUVOR-JAN2027-HABILITADOS PASS
+LOUVOR-JAN2027-VAGA-ABERTA PASS
+LOUVOR-JAN2027-MULTIFUNCAO PASS
+LOUVOR-JAN2027-RESPOSTA PASS
+LOUVOR-JAN2027-SEM-MINISTRO PASS
+LOUVOR-JAN2027-EXPORT PASS
+LOUVOR-JAN2027-RBAC PASS
+cultos=14 gravados=14 pdf=2118 ui=true
+TELA-EVENTOS-INSCRICAO reteste-final PASS
+matriz-final PASS=135 FAIL=0 BLOCKED=0 aceite=false

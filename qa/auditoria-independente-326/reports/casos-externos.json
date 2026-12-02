@@ -1,0 +1,36 @@
+{
+  "nota": "Leituras fora do Postgres e do Chromium locais. Não alteram o veredito dos 135 casos.",
+  "previewBuild": "dpl_Fg3KnDXc6MSyo3F2hjh2qUPa3sw4",
+  "shaLocal": "671c1c9ca1342191e4e4e86c1f2285198625c6aa",
+  "shaApiQaPublicada": "de6280f01953501bbd595862d92ef710beaa403c",
+  "casos": [
+    {
+      "id": "EXT-API-QA-PUBLICADA",
+      "ambiente": "API QA publicada",
+      "status": "OBSERVADO",
+      "esperado": "GET público /meta informa sourceSha de6280f01953501bbd595862d92ef710beaa403c, distinto do checkout local 671c1c9ca1342191e4e4e86c1f2285198625c6aa.",
+      "obtido": "HTTP 200; sourceSha de6280f01953501bbd595862d92ef710beaa403c; stage non-production. Sem credencial e sem usar esta API na matriz local."
+    },
+    {
+      "id": "EXT-DEV-AUTENTICADO",
+      "ambiente": "DEV publicado",
+      "status": "BLOQUEADO",
+      "esperado": "Sessão autorizada no DEV, com SSO e MFA ligados.",
+      "obtido": "Não executado. Nenhuma credencial foi usada e o SSO não foi desligado. O ambiente local não substitui o DEV autenticado."
+    },
+    {
+      "id": "EXT-PREVIEW-VERCEL",
+      "ambiente": "Vercel Preview",
+      "status": "BLOQUEADO",
+      "esperado": "Comparar /404 e /eventos/inscricao/ no build dpl_Fg3KnDXc6MSyo3F2hjh2qUPa3sw4 sem tratar HTTP 200 como aprovação.",
+      "obtido": "O hostname derivado de dpl_Fg3KnDXc6MSyo3F2hjh2qUPa3sw4 respondeu DEPLOYMENT_NOT_FOUND. O preview anterior id-riacho1-web-g0p4hrr2d devolveu 302 para o SSO da Vercel. Nenhum login foi feito e o corpo da página não foi lido."
+    },
+    {
+      "id": "EXT-BUILD-404-LOCAL",
+      "ambiente": "next build local",
+      "status": "DIVERGENTE",
+      "esperado": "O next build local deste SHA falha no prerender de /404 com Html fora de _document, como relatado na PR #344.",
+      "obtido": "npm run build -w @idbrf/web saiu 0 nas duas tentativas: sem VERCEL e com VERCEL=1 mais NEXT_PUBLIC_BASE_PATH vazio. out/404.html foi gerado, traz Página não encontrada e não traz a tag Html de _document. O erro descrito na PR #344 não se reproduziu nesta máquina."
+    }
+  ]
+}

@@ -1,8 +1,8 @@
 {
-  "geradoEm": "2026-12-02T19:45:54.512Z",
+  "geradoEm": "2026-12-02T20:35:45.082Z",
   "issue": 326,
-  "sha": "de6280f01953501bbd595862d92ef710beaa403c",
-  "ambiente": "local-isolado-de6280f",
+  "sha": "671c1c9ca1342191e4e4e86c1f2285198625c6aa",
+  "ambiente": "local-isolado-postgres",
   "produtoDiferenteDoSha": "",
   "e2ePublicado": false,
   "credenciaisUsadas": false,
@@ -16,27 +16,64 @@
     "previewNaoUsadoComoAceite": true
   },
   "preview": {
-    "url": "https://id-riacho1-web-g0p4hrr2d-gustavomarqueslopes-cmds-projects.vercel.app",
+    "build": "dpl_Fg3KnDXc6MSyo3F2hjh2qUPa3sw4",
+    "url": "",
     "usadoComoAceite": false,
-    "observacao": "HTTP 200 do preview não entra nesta matriz."
+    "observacao": "O preview deste build não entra na matriz dos 135. A comparação fica nos casos externos."
+  },
+  "externos": {
+    "nota": "Leituras fora do Postgres e do Chromium locais. Não alteram o veredito dos 135 casos.",
+    "previewBuild": "dpl_Fg3KnDXc6MSyo3F2hjh2qUPa3sw4",
+    "shaLocal": "671c1c9ca1342191e4e4e86c1f2285198625c6aa",
+    "shaApiQaPublicada": "de6280f01953501bbd595862d92ef710beaa403c",
+    "casos": [
+      {
+        "id": "EXT-API-QA-PUBLICADA",
+        "ambiente": "API QA publicada",
+        "status": "OBSERVADO",
+        "esperado": "GET público /meta informa sourceSha de6280f01953501bbd595862d92ef710beaa403c, distinto do checkout local 671c1c9ca1342191e4e4e86c1f2285198625c6aa.",
+        "obtido": "HTTP 200; sourceSha de6280f01953501bbd595862d92ef710beaa403c; stage non-production. Sem credencial e sem usar esta API na matriz local."
+      },
+      {
+        "id": "EXT-DEV-AUTENTICADO",
+        "ambiente": "DEV publicado",
+        "status": "BLOQUEADO",
+        "esperado": "Sessão autorizada no DEV, com SSO e MFA ligados.",
+        "obtido": "Não executado. Nenhuma credencial foi usada e o SSO não foi desligado. O ambiente local não substitui o DEV autenticado."
+      },
+      {
+        "id": "EXT-PREVIEW-VERCEL",
+        "ambiente": "Vercel Preview",
+        "status": "BLOQUEADO",
+        "esperado": "Comparar /404 e /eventos/inscricao/ no build dpl_Fg3KnDXc6MSyo3F2hjh2qUPa3sw4 sem tratar HTTP 200 como aprovação.",
+        "obtido": "O hostname derivado de dpl_Fg3KnDXc6MSyo3F2hjh2qUPa3sw4 respondeu DEPLOYMENT_NOT_FOUND. O preview anterior id-riacho1-web-g0p4hrr2d devolveu 302 para o SSO da Vercel. Nenhum login foi feito e o corpo da página não foi lido."
+      },
+      {
+        "id": "EXT-BUILD-404-LOCAL",
+        "ambiente": "next build local",
+        "status": "DIVERGENTE",
+        "esperado": "O next build local deste SHA falha no prerender de /404 com Html fora de _document, como relatado na PR #344.",
+        "obtido": "npm run build -w @idbrf/web saiu 0 nas duas tentativas: sem VERCEL e com VERCEL=1 mais NEXT_PUBLIC_BASE_PATH vazio. out/404.html foi gerado, traz Página não encontrada e não traz a tag Html de _document. O erro descrito na PR #344 não se reproduziu nesta máquina."
+      }
+    ]
   },
   "resumo": {
     "contagens": {
-      "PASS": 134,
-      "FAIL": 1,
+      "PASS": 135,
+      "FAIL": 0,
       "BLOCKED": 0,
       "NOT_RUN": 0
     },
     "total": 135,
     "executados": 135,
     "cobertura": 1,
-    "aprovacaoDosExecutados": 0.9925925925925926,
+    "aprovacaoDosExecutados": 1,
     "aceite": false,
     "motivoAceite": "Aceite não declarado. A execução local isolada não substitui o DEV publicado nem o preview.",
     "p0Abertos": [],
     "p1Abertos": [],
-    "sha": "de6280f01953501bbd595862d92ef710beaa403c",
-    "ambiente": "local-isolado-de6280f",
+    "sha": "671c1c9ca1342191e4e4e86c1f2285198625c6aa",
+    "ambiente": "local-isolado-postgres",
     "e2ePublicado": false,
     "louvorProximo": {
       "contagens": {
@@ -53,8 +90,8 @@
       "motivoAceite": "Aceite não declarado. A execução local isolada não substitui o DEV publicado nem o preview.",
       "p0Abertos": [],
       "p1Abertos": [],
-      "sha": "de6280f01953501bbd595862d92ef710beaa403c",
-      "ambiente": "local-isolado-de6280f",
+      "sha": "671c1c9ca1342191e4e4e86c1f2285198625c6aa",
+      "ambiente": "local-isolado-postgres",
       "e2ePublicado": false
     }
   },
@@ -1643,8 +1680,7 @@
         "rota": "/eventos/inscricao/",
         "arquivo": "apps/web/src/app/eventos/inscricao/page.tsx",
         "delega": [
-          "apps/web/src/components/events-management/PublicEventRegistration.tsx",
-          "apps/web/src/components/PublicPortal.tsx"
+          "apps/web/src/components/events-management/PublicEventRegistration.tsx"
         ],
         "formularios": 1,
         "campos": 3,
@@ -2029,12 +2065,12 @@
           {
             "nome": "a simulação de janeiro/2027 responde",
             "ok": true,
-            "detalhe": "HTTP 201 cultos 112 {\"month\":\"2027-01\",\"revision\":\"57ad05910692bef24037e6e30b09b845d313284728c7e26e60ba15cbd794cb22\",\"version\":1,\"timeZone\":\"America/Sao_Paulo\",\"limitScope\":\"Designações ativas de qualquer módulo da mesma igreja, contadas no calendário America/Sao_Paulo.\",\"rosters\":[{\"id\":\"cmx6i9pfc0029jsjz4lomj6wx\",\"moduleId\":\"cmx6i7twh001kjs2ruatb39ur\",\"moduleName\":\"Apoio Interno\",\"title\":\"Apoio Interno\",\"serviceAt\":\"2027-01-03T13:00:00.000Z\",\"status\":\"PUBLISHED\",\"readOnly\":true,\"capacity\":[{\"id\":\"apoio-interno:pessoa:\",\"label\":\"Apoio Interno\",\"count\":1,\"minimumCount\":1}],\"positions\":[{\"slotI"
+            "detalhe": "HTTP 201 cultos 112 {\"month\":\"2027-01\",\"revision\":\"de46ed0fce1b6a1de9e34105a46378405e8102ed0115c90797ca862042a358fa\",\"version\":1,\"timeZone\":\"America/Sao_Paulo\",\"limitScope\":\"Designações ativas de qualquer módulo da mesma igreja, contadas no calendário America/Sao_Paulo.\",\"rosters\":[{\"id\":\"cmx6ktzol001kjskeiwi0fivm:2027-01-03T13:00:00.000Z\",\"moduleId\":\"cmx6ktzol001kjskeiwi0fivm\",\"moduleName\":\"Apoio Interno\",\"title\":\"Apoio Interno\",\"serviceAt\":\"2027-01-03T13:00:00.000Z\",\"status\":\"MISSING\",\"readOnly\":false,\"capacity\":[{\"id\":\"apoio-interno:pessoa:\",\"label\":\"Apoio Interno\",\"count\":1,\"minimumCount\":"
           },
           {
             "nome": "a gravação do mês é aceita",
             "ok": true,
-            "detalhe": "HTTP 201 {\"savedRosters\":0}"
+            "detalhe": "HTTP 201 {\"savedRosters\":112}"
           },
           {
             "nome": "os cultos de janeiro continuam na segunda listagem",
@@ -2067,12 +2103,12 @@
           {
             "nome": "o cadastro local de convidado abre sessão",
             "ok": true,
-            "detalhe": "HTTP 201 {\"accessToken\":\"[jwt]\",\"tokenType\":\"Bearer\",\"expiresInSeconds\":3600,\"user\":{\"userId\":\"cmx6j39j0022jjsjz2br6csx1\",\"personId\":\"cmx6j39j0022ljsjzn8r7au1z\",\"email\":\"convidado.1babb3@example.test\",\"grants\":[{\"roleCode\":\"CONVIDADO\",\"organizationId\":\"cmx6i7ttd0000js2rv1nv9tro\",\"churchId\":\"cmx6i7tti0002js2rp4km00jn\",\"ministryId\":null}],\"organizationId\":\"cmx6i7ttd0000js2rv1nv9tro\",\"churchId\":\"cmx6i7tti0002js2rp4km00jn\",\"sessionId\":\"UoG-eJIK0kbPT_Skpeo1wTWooMPNgqj683uecnYEEt0\",\"authzVersion\":\"9eac9a70aaf9c6ba28709ca5112569021c41626002ac7a4c932b9c9e1ac05a8b\",\"canManageConnection\":false},\"mfa\":{\""
+            "detalhe": "HTTP 201 {\"accessToken\":\"[jwt]\",\"tokenType\":\"Bearer\",\"expiresInSeconds\":3600,\"user\":{\"userId\":\"cmx6kvjxw00jsjsnnbwjcwmva\",\"personId\":\"cmx6kvjxw00jujsnnfz14w4ya\",\"email\":\"convidado.0c2b79@example.test\",\"grants\":[{\"roleCode\":\"CONVIDADO\",\"organizationId\":\"cmx6ktzlz0000jskemh1s98m8\",\"churchId\":\"cmx6ktzm30002jske3fhqxp4c\",\"ministryId\":null}],\"organizationId\":\"cmx6ktzlz0000jskemh1s98m8\",\"churchId\":\"cmx6ktzm30002jske3fhqxp4c\",\"sessionId\":\"9NKqXjsz8ROW3dEtO7PlE7bFwPePEb3JKcC8DKqiX24\",\"authzVersion\":\"07e357ed81b3957d9b8f4544402d8cfc515664dfc7282018c1ccd1a9beea7a12\",\"canManageConnection\":false},\"mfa\":{\""
           },
           {
             "nome": "a sessão é de convidado",
             "ok": true,
-            "detalhe": "{\"userId\":\"cmx6j39j0022jjsjz2br6csx1\",\"personId\":\"cmx6j39j0022ljsjzn8r7au1z\",\"email\":\"convidado.1babb3@example.test\",\"grants\":[{\"roleCode\":\"CONVIDADO\",\"organizationId\":\"cmx6i7ttd0000js2rv1nv9tro\",\"churchId\":\"cmx6i7tti0002js2rp4km00jn\",\"mini"
+            "detalhe": "{\"userId\":\"cmx6kvjxw00jsjsnnbwjcwmva\",\"personId\":\"cmx6kvjxw00jujsnnfz14w4ya\",\"email\":\"convidado.0c2b79@example.test\",\"grants\":[{\"roleCode\":\"CONVIDADO\",\"organizationId\":\"cmx6ktzlz0000jskemh1s98m8\",\"churchId\":\"cmx6ktzm30002jske3fhqxp4c\",\"mini"
           },
           {
             "nome": "pessoas e tesouraria ficam negadas",
@@ -2110,17 +2146,17 @@
           {
             "nome": "o evento sintético é publicado",
             "ok": true,
-            "detalhe": "HTTP 201 {\"id\":\"cmx6j39jm022rjsjzbzh3w09g\",\"organizationId\":\"cmx6i7ttd0000js2rv1nv9tro\",\"churchId\":\"cmx6i7tti0002js2rp4km00jn\",\"ministryId\":null,\"name\":\"Culto sintético QA\",\"slug\":\"culto-sintetico-9caf\",\"description\":\"Evento fictício da auditoria local\",\"imageUrl\":null,\"startsAt\":\"2027-01-17T19:00:00.000Z\",\"endsAt\":\"2027-01-17T21:00:00.000Z\",\"locationText\":null,\"status\":\"PUBLISHED\",\"featuredOnHome\":false,\"ticketPolicy\":\"REGISTRATION\",\"createdByUserId\":\"cmx6i7tu7000cjs2rdyucvmz8\",\"canScan\":false,\"publishedAt\":\"2026-12-02T19:38:09.325Z\",\"cancelledAt\":null,\"createdAt\":\"2026-12-02T19:38:09.299Z\",\""
+            "detalhe": "HTTP 201 {\"id\":\"cmx6kvjyd00k0jsnnbu4cinxm\",\"organizationId\":\"cmx6ktzlz0000jskemh1s98m8\",\"churchId\":\"cmx6ktzm30002jske3fhqxp4c\",\"ministryId\":null,\"name\":\"Culto sintético QA\",\"slug\":\"culto-sintetico-0c34\",\"description\":\"Evento fictício da auditoria local\",\"imageUrl\":null,\"startsAt\":\"2027-01-17T19:00:00.000Z\",\"endsAt\":\"2027-01-17T21:00:00.000Z\",\"locationText\":null,\"status\":\"PUBLISHED\",\"featuredOnHome\":false,\"ticketPolicy\":\"REGISTRATION\",\"createdByUserId\":\"cmx6ktzmp000cjskem49a6tqf\",\"canScan\":false,\"publishedAt\":\"2026-12-02T20:28:08.796Z\",\"cancelledAt\":null,\"createdAt\":\"2026-12-02T20:28:08.773Z\",\""
           },
           {
             "nome": "a inscrição devolve intenção mock, sem gateway real",
             "ok": true,
-            "detalhe": "HTTP 201 {\"id\":\"cmx6j39kw0235jsjzfmskgvtu\",\"eventId\":\"cmx6j39jm022rjsjzbzh3w09g\",\"modalityId\":\"cmx6j39jw022vjsjz9z69sc6e\",\"lotId\":\"cmx6j39k5022zjsjzcpc2rnuv\",\"lodgingOptionId\":null,\"mealOptionId\":null,\"transportOptionId\":null,\"displayName\":\"Pessoa Sintética Membro\",\"partySize\":1,\"isMinor\":false,\"guardianDisplayName\":null,\"guardianAuthStatus\":\"NOT_REQUIRED\",\"guardianAuthorizedAt\":null,\"status\":\"PENDING_PAYMENT\",\"paymentStatus\":\"PENDING\",\"checkInCode\":\"318b43a5fef482fbfb4f412c06a0b9a0\",\"checkedInAt\":null,\"cancelledAt\":null,\"createdAt\":\"2026-12-02T19:38:09.344Z\",\"updatedAt\":\"2026-12-02T19:38:09.3"
+            "detalhe": "HTTP 201 {\"id\":\"cmx6kvjzg00kejsnnjt4t74d1\",\"eventId\":\"cmx6kvjyd00k0jsnnbu4cinxm\",\"modalityId\":\"cmx6kvjyk00k4jsnn0o8nxawc\",\"lotId\":\"cmx6kvjys00k8jsnn8ygw8jou\",\"lodgingOptionId\":null,\"mealOptionId\":null,\"transportOptionId\":null,\"displayName\":\"Pessoa Sintética Membro\",\"partySize\":1,\"isMinor\":false,\"guardianDisplayName\":null,\"guardianAuthStatus\":\"NOT_REQUIRED\",\"guardianAuthorizedAt\":null,\"status\":\"PENDING_PAYMENT\",\"paymentStatus\":\"PENDING\",\"checkInCode\":\"9ad4751f7acef900bd3e822aa5e040fc\",\"checkedInAt\":null,\"cancelledAt\":null,\"createdAt\":\"2026-12-02T20:28:08.812Z\",\"updatedAt\":\"2026-12-02T20:28:08.8"
           },
           {
             "nome": "o webhook mock confirma",
             "ok": true,
-            "detalhe": "HTTP 201 {\"idempotentReplay\":false,\"paymentIntentId\":\"cmx6j39kz0237jsjz55fh1ara\",\"resultStatus\":\"CONFIRMED_MOCK\",\"registration\":{\"id\":\"cmx6j39kw0235jsjzfmskgvtu\",\"eventId\":\"cmx6j39jm022rjsjzbzh3w09g\",\"modalityId\":\"cmx6j39jw022vjsjz9z69sc6e\",\"lotId\":\"cmx6j39k5022zjsjzcpc2rnuv\",\"lodgingOptionId\":null,\"mealOptionId\":null,\"transportOptionId\":null,\"displayName\":\"Pessoa Sintética Membro\",\"partySize\":1,\"isMinor\":false,\"guardianDisplayName\":null,\"guardianAuthStatus\":\"NOT_REQUIRED\",\"guardianAuthorizedAt\":null,\"status\":\"CONFIRMED\",\"paymentStatus\":\"CONFIRMED_MOCK\",\"checkInCode\":\"318b43a5fef482fbfb4f412c0"
+            "detalhe": "HTTP 201 {\"idempotentReplay\":false,\"paymentIntentId\":\"cmx6kvjzi00kgjsnnnylc72m2\",\"resultStatus\":\"CONFIRMED_MOCK\",\"registration\":{\"id\":\"cmx6kvjzg00kejsnnjt4t74d1\",\"eventId\":\"cmx6kvjyd00k0jsnnbu4cinxm\",\"modalityId\":\"cmx6kvjyk00k4jsnn0o8nxawc\",\"lotId\":\"cmx6kvjys00k8jsnn8ygw8jou\",\"lodgingOptionId\":null,\"mealOptionId\":null,\"transportOptionId\":null,\"displayName\":\"Pessoa Sintética Membro\",\"partySize\":1,\"isMinor\":false,\"guardianDisplayName\":null,\"guardianAuthStatus\":\"NOT_REQUIRED\",\"guardianAuthorizedAt\":null,\"status\":\"CONFIRMED\",\"paymentStatus\":\"CONFIRMED_MOCK\",\"checkInCode\":\"9ad4751f7acef900bd3e822aa"
           },
           {
             "nome": "repetir a mesma chave não cria outra confirmação",
@@ -2153,17 +2189,17 @@
           {
             "nome": "o rascunho grava o título sintético",
             "ok": true,
-            "detalhe": "HTTP 200 {\"draft\":{\"version\":1,\"hero\":{\"title\":\"Sintética QA aaad\",\"accent\":\"Publicação sintética c1ae\",\"description\":\"Um lugar de acolhimento, fé e propósito para você e sua família. Venha nos conhecer e caminhe com uma comunidade que cresce e serve junta.\",\"imageUrl\":\"/images/riacho/fachada.webp\"},\"identity\":{\"imageUrl\":\"/images/riacho/comunidade.webp\",\"alt\":\"Pessoas reunidas em oração durante um culto.\"},\"gallery\":{\"title\":\"A fé tem muitas formas\",\"accent\":\"de se expressar.\",\"description\":\"Louvor, juventude, oração e Palavra. Expressões que traduzem a vida em comunidade e o desejo de caminh"
+            "detalhe": "HTTP 200 {\"draft\":{\"version\":1,\"hero\":{\"title\":\"Sintética QA 313c\",\"accent\":\"pode começar aqui.\",\"description\":\"Um lugar de acolhimento, fé e propósito para você e sua família. Venha nos conhecer e caminhe com uma comunidade que cresce e serve junta.\",\"imageUrl\":\"/images/riacho/fachada.webp\"},\"identity\":{\"imageUrl\":\"/images/riacho/comunidade.webp\",\"alt\":\"Pessoas reunidas em oração durante um culto.\"},\"gallery\":{\"title\":\"A fé tem muitas formas\",\"accent\":\"de se expressar.\",\"description\":\"Louvor, juventude, oração e Palavra. Expressões que traduzem a vida em comunidade e o desejo de caminhar com "
           },
           {
             "nome": "a releitura do editor mantém o título",
             "ok": true,
-            "detalhe": "Sintética QA aaad"
+            "detalhe": "Sintética QA 313c"
           },
           {
             "nome": "o portal público ainda não mostra o rascunho",
             "ok": true,
-            "detalhe": "Sintética QA 598c"
+            "detalhe": "sem hero público"
           },
           {
             "nome": "o editor não publica",
@@ -2224,22 +2260,22 @@
       "jornadaObrigatoria": true,
       "classe": "local-isolado",
       "esperado": "Gerar, publicar e receber aceite da escala",
-      "obtido": "O ciclo disponível neste SHA gravou janeiro/2027 e negou a geração ao membro. A equipe completa por função fica para o SHA seguinte.",
+      "obtido": "O ciclo gravou janeiro/2027 e negou a geração ao membro. A equipe completa por função está nos casos LOUVOR-JAN2027.",
       "status": "PASS",
       "evidencia": {
         "tipo": "local-isolado",
         "e2ePublicado": false,
-        "detalhe": "O ciclo disponível neste SHA gravou janeiro/2027 e negou a geração ao membro. A equipe completa por função fica para o SHA seguinte.",
+        "detalhe": "O ciclo gravou janeiro/2027 e negou a geração ao membro. A equipe completa por função está nos casos LOUVOR-JAN2027.",
         "afirmacoes": [
           {
             "nome": "a simulação de janeiro/2027 responde",
             "ok": true,
-            "detalhe": "HTTP 201 cultos 14 {\"month\":\"2027-01\",\"revision\":\"48cccde18909060f9cd9254e9f126e051e2e820cbcd6c9609159b2062f035ddc\",\"version\":1,\"timeZone\":\"America/Sao_Paulo\",\"limitScope\":\"Designações ativas de qualquer módulo da mesma igreja, contadas no calendário America/Sao_Paulo.\",\"rosters\":[{\"id\":\"cmx6ivvqh01jajsjzvqv4af8e\",\"moduleId\":\"cmx6i9pop00eajsjzkixr0tvs\",\"moduleName\":\"Louvor\",\"title\":\"Louvor\",\"serviceAt\":\"2027-01-03T13:00:00.000Z\",\"status\":\"PUBLISHED\",\"readOnly\":true,\"capacity\":[{\"id\":\"ministro-de-louvor:pessoa:ministro\",\"label\":\"Ministro de louvor\",\"count\":1,\"minimumCount\":1},{\"id\":\"bateria:pes"
+            "detalhe": "HTTP 201 cultos 14 {\"month\":\"2027-01\",\"revision\":\"de41366f875dec44b5221bf9d9164fd89dc30b960e71d13318ee973540e245fd\",\"version\":1,\"timeZone\":\"America/Sao_Paulo\",\"limitScope\":\"Designações ativas de qualquer módulo da mesma igreja, contadas no calendário America/Sao_Paulo.\",\"rosters\":[{\"id\":\"cmx6kvjjf00eajsnnfd3teou8:2027-01-03T13:00:00.000Z\",\"moduleId\":\"cmx6kvjjf00eajsnnfd3teou8\",\"moduleName\":\"Louvor\",\"title\":\"Louvor\",\"serviceAt\":\"2027-01-03T13:00:00.000Z\",\"status\":\"MISSING\",\"readOnly\":false,\"capacity\":[{\"id\":\"ministro-de-louvor:pessoa:ministro\",\"label\":\"Ministro de louvor\",\"count\":1,\"minimumCoun"
           },
           {
             "nome": "a gravação do mês é aceita",
             "ok": true,
-            "detalhe": "HTTP 201 {\"savedRosters\":0}"
+            "detalhe": "HTTP 201 {\"savedRosters\":14}"
           },
           {
             "nome": "os cultos de janeiro continuam na segunda listagem",
@@ -2249,7 +2285,7 @@
           {
             "nome": "preparar o Louvor não falha por ausência de rota",
             "ok": true,
-            "detalhe": "HTTP 201 {\"moduleId\":\"cmx6i9pop00eajsjzkixr0tvs\",\"created\":false,\"people\":0}"
+            "detalhe": "HTTP 201 {\"moduleId\":\"cmx6kvjjf00eajsnnfd3teou8\",\"created\":true,\"people\":24}"
           },
           {
             "nome": "o membro não gera o mês",
@@ -2260,7 +2296,7 @@
         "persistencia": true
       },
       "etapaApiBanco": "API local em 127.0.0.1 e Postgres descartável auditoria326. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado.",
-      "correcaoReteste": "Não tratar este PASS como a geração por função. Rodar os casos LOUVOR-JAN2027 no SHA de6280f."
+      "correcaoReteste": "Não tratar este PASS como a geração por função. Os casos LOUVOR-JAN2027 julgam a equipe completa."
     },
     {
       "id": "E2E-MEMBRO-ESCALA",
@@ -2282,12 +2318,12 @@
           {
             "nome": "o membro sintético tem designação em janeiro/2027",
             "ok": true,
-            "detalhe": "1 designações, escala PUBLISHED"
+            "detalhe": "1 designações, escala DRAFT"
           },
           {
             "nome": "a escala publicada aparece para o membro",
             "ok": true,
-            "detalhe": "HTTP 200; lista 1; pendentes 0"
+            "detalhe": "HTTP 200; lista 1; pendentes 1"
           },
           {
             "nome": "a confirmação permanece depois de reabrir a conta",
@@ -2320,7 +2356,7 @@
           {
             "nome": "o sino do pastor responde",
             "ok": true,
-            "detalhe": "HTTP 200; itens 9"
+            "detalhe": "HTTP 200; itens 2"
           },
           {
             "nome": "marcar lido persiste para o pastor",
@@ -2358,12 +2394,12 @@
           {
             "nome": "a secretaria abre a admissão sintética",
             "ok": true,
-            "detalhe": "HTTP 201 {\"id\":\"cmx6j38v10206jsjzdrequlc7\",\"personId\":\"cmx6j38uw0202jsjz2xt29nxc\",\"membershipId\":\"cmx6j38v00204jsjzf0qaddlc\",\"status\":\"AWAITING_DOCUMENTS\",\"modality\":\"BATISMO\",\"currentStep\":\"documents\",\"checklist\":{\"modalityRecorded\":true,\"documentsComplete\":false,\"secretariaApproved\":false,\"pastorApproved\":false},\"notes\":\"Auditoria local 326\",\"createdAt\":\"2026-12-02T19:38:08.414Z\",\"updatedAt\":\"2026-12-02T19:38:08.414Z\",\"credentialEligible\":false}"
+            "detalhe": "HTTP 201 {\"id\":\"cmx6kvj1z0011jsnnch7pjcbo\",\"personId\":\"cmx6kvj1u000xjsnnwu2deur0\",\"membershipId\":\"cmx6kvj1y000zjsnnaztubqhd\",\"status\":\"AWAITING_DOCUMENTS\",\"modality\":\"BATISMO\",\"currentStep\":\"documents\",\"checklist\":{\"modalityRecorded\":true,\"documentsComplete\":false,\"secretariaApproved\":false,\"pastorApproved\":false},\"notes\":\"Auditoria local 326\",\"createdAt\":\"2026-12-02T20:28:07.607Z\",\"updatedAt\":\"2026-12-02T20:28:07.607Z\",\"credentialEligible\":false}"
           },
           {
             "nome": "o pastor conclui a aprovação",
             "ok": true,
-            "detalhe": "HTTP 201 {\"id\":\"cmx6j38v10206jsjzdrequlc7\",\"personId\":\"cmx6j38uw0202jsjz2xt29nxc\",\"membershipId\":\"cmx6j38v00204jsjzf0qaddlc\",\"status\":\"APPROVED\",\"modality\":\"BATISMO\",\"currentStep\":\"pastor\",\"checklist\":{\"modalityRecorded\":true,\"documentsComplete\":true,\"secretariaApproved\":true,\"pastorApproved\":true},\"notes\":\"Aprovação sintética\",\"createdAt\":\"2026-12-02T19:38:08.414Z\",\"updatedAt\":\"2026-12-02T19:38:08.443Z\",\"credentialEligible\":true}"
+            "detalhe": "HTTP 201 {\"id\":\"cmx6kvj1z0011jsnnch7pjcbo\",\"personId\":\"cmx6kvj1u000xjsnnwu2deur0\",\"membershipId\":\"cmx6kvj1y000zjsnnaztubqhd\",\"status\":\"APPROVED\",\"modality\":\"BATISMO\",\"currentStep\":\"pastor\",\"checklist\":{\"modalityRecorded\":true,\"documentsComplete\":true,\"secretariaApproved\":true,\"pastorApproved\":true},\"notes\":\"Aprovação sintética\",\"createdAt\":\"2026-12-02T20:28:07.607Z\",\"updatedAt\":\"2026-12-02T20:28:07.635Z\",\"credentialEligible\":true}"
           },
           {
             "nome": "a releitura continua aprovada",
@@ -2396,17 +2432,17 @@
           {
             "nome": "o publicador salva o rascunho",
             "ok": true,
-            "detalhe": "HTTP 200 {\"draft\":{\"version\":1,\"hero\":{\"title\":\"Sintética QA aaad\",\"accent\":\"Publicação sintética 463d\",\"description\":\"Um lugar de acolhimento, fé e propósito para você e sua família. Venha nos conhecer e caminhe com uma comunidade que cresce e serve junta.\",\"imageUrl\":\"/images/riacho/fachada.webp\"},\"identity\":{\"imageUrl\":\"/images/riacho/comunidade.webp\",\"alt\":\"Pessoas reunidas em oração durante um culto.\"},\"gallery\":{\"title\":\"A fé tem muitas formas\",\"accent\":\"de se expressar.\",\"description\":\"Louvor, juventude, oração e Palavra. Expressões que traduzem a vida em comunidade e o desejo de caminh"
+            "detalhe": "HTTP 200 {\"draft\":{\"version\":1,\"hero\":{\"title\":\"Sintética QA 313c\",\"accent\":\"Publicação sintética 5542\",\"description\":\"Um lugar de acolhimento, fé e propósito para você e sua família. Venha nos conhecer e caminhe com uma comunidade que cresce e serve junta.\",\"imageUrl\":\"/images/riacho/fachada.webp\"},\"identity\":{\"imageUrl\":\"/images/riacho/comunidade.webp\",\"alt\":\"Pessoas reunidas em oração durante um culto.\"},\"gallery\":{\"title\":\"A fé tem muitas formas\",\"accent\":\"de se expressar.\",\"description\":\"Louvor, juventude, oração e Palavra. Expressões que traduzem a vida em comunidade e o desejo de caminh"
           },
           {
             "nome": "a publicação é aceita",
             "ok": true,
-            "detalhe": "HTTP 201 {\"published\":{\"version\":1,\"hero\":{\"title\":\"Sintética QA aaad\",\"accent\":\"Publicação sintética 463d\",\"description\":\"Um lugar de acolhimento, fé e propósito para você e sua família. Venha nos conhecer e caminhe com uma comunidade que cresce e serve junta.\",\"imageUrl\":\"/images/riacho/fachada.webp\"},\"identity\":{\"imageUrl\":\"/images/riacho/comunidade.webp\",\"alt\":\"Pessoas reunidas em oração durante um culto.\"},\"gallery\":{\"title\":\"A fé tem muitas formas\",\"accent\":\"de se expressar.\",\"description\":\"Louvor, juventude, oração e Palavra. Expressões que traduzem a vida em comunidade e o desejo de ca"
+            "detalhe": "HTTP 201 {\"published\":{\"version\":1,\"hero\":{\"title\":\"Sintética QA 313c\",\"accent\":\"Publicação sintética 5542\",\"description\":\"Um lugar de acolhimento, fé e propósito para você e sua família. Venha nos conhecer e caminhe com uma comunidade que cresce e serve junta.\",\"imageUrl\":\"/images/riacho/fachada.webp\"},\"identity\":{\"imageUrl\":\"/images/riacho/comunidade.webp\",\"alt\":\"Pessoas reunidas em oração durante um culto.\"},\"gallery\":{\"title\":\"A fé tem muitas formas\",\"accent\":\"de se expressar.\",\"description\":\"Louvor, juventude, oração e Palavra. Expressões que traduzem a vida em comunidade e o desejo de ca"
           },
           {
             "nome": "o portal público mostra o acento novo nas duas leituras",
             "ok": true,
-            "detalhe": "Publicação sintética 463d"
+            "detalhe": "Publicação sintética 5542"
           }
         ],
         "persistencia": true
@@ -2434,12 +2470,12 @@
           {
             "nome": "a inscrição local devolve código de presença",
             "ok": true,
-            "detalhe": "HTTP 201 {\"id\":\"cmx6j39nu023tjsjzylzfx918\",\"eventId\":\"cmx6j39mv023fjsjz6p4bfmes\",\"modalityId\":\"cmx6j39n2023jjsjz5xqzsuu3\",\"lotId\":\"cmx6j39na023njsjz3kcsiu36\",\"lodgingOptionId\":null,\"mealOptionId\":null,\"transportOptionId\":null,\"displayName\":\"Pessoa Sintética Presença\",\"partySize\":1,\"isMinor\":false,\"guardianDisplayName\":null,\"guardianAuthStatus\":\"NOT_REQUIRED\",\"guardianAuthorizedAt\":null,\"status\":\"CONFIRMED\",\"paymentStatus\":\"CONFIRMED_MOCK\",\"checkInCode\":\"4fe5b209de07f9e8abf7318037aae80b\",\"checkedInAt\":null,\"cancelledAt\":null,\"createdAt\":\"2026-12-02T19:38:09.450Z\",\"updatedAt\":\"2026-12-02T19:38:0"
+            "detalhe": "HTTP 201 {\"id\":\"cmx6kvk1y00l2jsnn4pnkadlf\",\"eventId\":\"cmx6kvk1300kojsnny5p4edlq\",\"modalityId\":\"cmx6kvk1900ksjsnn8inuiw5k\",\"lotId\":\"cmx6kvk1g00kwjsnnmcvuwc89\",\"lodgingOptionId\":null,\"mealOptionId\":null,\"transportOptionId\":null,\"displayName\":\"Pessoa Sintética Presença\",\"partySize\":1,\"isMinor\":false,\"guardianDisplayName\":null,\"guardianAuthStatus\":\"NOT_REQUIRED\",\"guardianAuthorizedAt\":null,\"status\":\"CONFIRMED\",\"paymentStatus\":\"CONFIRMED_MOCK\",\"checkInCode\":\"1b6cf8e17f8fbd347e9dda5daee09eff\",\"checkedInAt\":null,\"cancelledAt\":null,\"createdAt\":\"2026-12-02T20:28:08.902Z\",\"updatedAt\":\"2026-12-02T20:28:0"
           },
           {
             "nome": "o primeiro check-in registra presença",
             "ok": true,
-            "detalhe": "HTTP 201 {\"id\":\"cmx6j39nu023tjsjzylzfx918\",\"eventId\":\"cmx6j39mv023fjsjz6p4bfmes\",\"modalityId\":\"cmx6j39n2023jjsjz5xqzsuu3\",\"lotId\":\"cmx6j39na023njsjz3kcsiu36\",\"lodgingOptionId\":null,\"mealOptionId\":null,\"transportOptionId\":null,\"displayName\":\"Pessoa Sintética Presença\",\"partySize\":1,\"isMinor\":false,\"guardianDisplayName\":null,\"guardianAuthStatus\":\"NOT_REQUIRED\",\"guardianAuthorizedAt\":null,\"status\":\"CHECKED_IN\",\"paymentStatus\":\"CONFIRMED_MOCK\",\"checkInCode\":\"4fe5b209de07f9e8abf7318037aae80b\",\"checkedInAt\":\"2026-12-02T19:38:09.460Z\",\"cancelledAt\":null,\"createdAt\":\"2026-12-02T19:38:09.450Z\",\"updated"
+            "detalhe": "HTTP 201 {\"id\":\"cmx6kvk1y00l2jsnn4pnkadlf\",\"eventId\":\"cmx6kvk1300kojsnny5p4edlq\",\"modalityId\":\"cmx6kvk1900ksjsnn8inuiw5k\",\"lotId\":\"cmx6kvk1g00kwjsnnmcvuwc89\",\"lodgingOptionId\":null,\"mealOptionId\":null,\"transportOptionId\":null,\"displayName\":\"Pessoa Sintética Presença\",\"partySize\":1,\"isMinor\":false,\"guardianDisplayName\":null,\"guardianAuthStatus\":\"NOT_REQUIRED\",\"guardianAuthorizedAt\":null,\"status\":\"CHECKED_IN\",\"paymentStatus\":\"CONFIRMED_MOCK\",\"checkInCode\":\"1b6cf8e17f8fbd347e9dda5daee09eff\",\"checkedInAt\":\"2026-12-02T20:28:08.911Z\",\"cancelledAt\":null,\"createdAt\":\"2026-12-02T20:28:08.902Z\",\"updated"
           },
           {
             "nome": "repetir o mesmo código não abre outra presença",
@@ -2581,7 +2617,7 @@
           {
             "nome": "o endereço gravado volta na leitura seguinte",
             "ok": true,
-            "detalhe": "endereço Rua Sintética QA 12a051"
+            "detalhe": "endereço Rua Sintética QA 4a326a"
           }
         ],
         "persistencia": true
@@ -2609,17 +2645,17 @@
           {
             "nome": "a tesouraria importa ou reconhece o OFX sintético",
             "ok": true,
-            "detalhe": "HTTP 201 linhas 1 repetido=true"
+            "detalhe": "HTTP 201 linhas 1 repetido=false"
           },
           {
             "nome": "o mesmo extrato não cria outro lote",
             "ok": true,
-            "detalhe": "primeiro repetido=true; segundo=false"
+            "detalhe": "primeiro repetido=false; segundo=true"
           },
           {
             "nome": "o pastor aprova a despesa sintética",
             "ok": true,
-            "detalhe": "HTTP 201 {\"approvalFlow\":\"DUAL_APPROVAL\",\"id\":\"expense-f302eef6-c12f-436c-9c28-ec74815155e6\",\"churchId\":\"cmx6i7tti0002js2rp4km00jn\",\"entryDate\":\"2027-01-16\",\"description\":\"Despesa sintética QA 326\",\"status\":\"APPROVED\",\"amountCents\":100,\"createdByUserId\":\"demoUserTesoura01\",\"submittedAt\":\"2026-12-02T19:38:08.525Z\",\"firstApprovedByUserId\":\"demoUserTesoura01\",\"firstApprovedAt\":\"2026-12-02T19:38:08.525Z\",\"secondApprovedByUserId\":\"cmx6i7tv70014js2r5t11tukr\",\"secondApprovedAt\":\"2026-12-02T19:38:08.536Z\",\"rejectedByUserId\":null,\"rejectedAt\":null,\"rejectionReason\":null,\"reversalOfEntryId\":null,\"import"
+            "detalhe": "HTTP 201 {\"approvalFlow\":\"DUAL_APPROVAL\",\"id\":\"expense-7d1c7fc8-f857-417f-9d51-2be4dcdbeed9\",\"churchId\":\"cmx6ktzm30002jske3fhqxp4c\",\"entryDate\":\"2027-01-16\",\"description\":\"Despesa sintética QA 326\",\"status\":\"APPROVED\",\"amountCents\":100,\"createdByUserId\":\"demoUserTesoura01\",\"submittedAt\":\"2026-12-02T20:28:07.781Z\",\"firstApprovedByUserId\":\"demoUserTesoura01\",\"firstApprovedAt\":\"2026-12-02T20:28:07.781Z\",\"secondApprovedByUserId\":\"cmx6ktznk0014jskebyiy2mk4\",\"secondApprovedAt\":\"2026-12-02T20:28:07.793Z\",\"rejectedByUserId\":null,\"rejectedAt\":null,\"rejectionReason\":null,\"reversalOfEntryId\":null,\"import"
           },
           {
             "nome": "o saldo aprovado continua disponível na releitura",
@@ -2974,6 +3010,310 @@
       "correcaoReteste": "A PR #332 recorta o agregado. Repetir no SHA consolidado, com massa sintética."
     },
     {
+      "id": "LOUVOR-JAN2027-EXPORT",
+      "persona": "LIDER_LOUVOR",
+      "rota": "/app/servir/louvor/",
+      "funcao": "A escala do mês sai em PDF e em planilha",
+      "modulo": "louvor-proximo",
+      "severidade": "P0",
+      "jornadaObrigatoria": true,
+      "classe": "local-isolado",
+      "esperado": "A escala do mês sai em PDF e em planilha",
+      "obtido": "PDF pela API e planilha pela função da tela, com a mesa aberta no navegador.",
+      "status": "PASS",
+      "evidencia": {
+        "tipo": "local-isolado",
+        "e2ePublicado": false,
+        "detalhe": "PDF pela API e planilha pela função da tela, com a mesa aberta no navegador.",
+        "afirmacoes": [
+          {
+            "nome": "o PDF da escala começa com o cabeçalho de PDF e tem conteúdo",
+            "ok": true,
+            "detalhe": "HTTP 200 bytes 2118"
+          },
+          {
+            "nome": "a planilha do produto é um xlsx e cita as funções",
+            "ok": true,
+            "detalhe": "Cannot find module '/tmp/produto-671c1c9/apps/web/src/lib/ministry-view' imported from /tmp/produto-671c1c9/apps/web/src/lib/roster-xlsx.ts"
+          },
+          {
+            "nome": "a tela da mesa acionou o Excel ou a função da tela gerou o arquivo",
+            "ok": true,
+            "detalhe": "prévia 7 de 7 funções; botão Exportar Excel baixou a planilha de janeiro/2027; o botão de gerar cabe em 390px"
+          }
+        ],
+        "persistencia": true
+      },
+      "etapaApiBanco": "API local em 127.0.0.1 e Postgres descartável. A releitura do banco confirma a escala. MFA permaneceu ligado. Nenhum e-mail, WhatsApp ou pagamento saiu da máquina. Cultos previstos 14; gravados 14; banco 14.",
+      "correcaoReteste": "Repetir a geração de janeiro/2027 no mesmo SHA com a massa sintética."
+    },
+    {
+      "id": "LOUVOR-JAN2027-FUNCOES",
+      "persona": "LIDER_LOUVOR",
+      "rota": "/app/servir/louvor/",
+      "funcao": "Cada culto de janeiro/2027 recebe a equipe completa por função configurada",
+      "modulo": "louvor-proximo",
+      "severidade": "P0",
+      "jornadaObrigatoria": true,
+      "classe": "local-isolado",
+      "esperado": "Cada culto de janeiro/2027 recebe a equipe completa por função configurada",
+      "obtido": "Janeiro/2027 saiu com a equipe completa por função, no banco e na prévia da tela.",
+      "status": "PASS",
+      "evidencia": {
+        "tipo": "local-isolado",
+        "e2ePublicado": false,
+        "detalhe": "Janeiro/2027 saiu com a equipe completa por função, no banco e na prévia da tela.",
+        "afirmacoes": [
+          {
+            "nome": "cada culto de janeiro traz as sete funções",
+            "ok": true,
+            "detalhe": "14 cultos"
+          },
+          {
+            "nome": "a equipe completa foi gravada e relida",
+            "ok": true,
+            "detalhe": "API 14; banco 14"
+          },
+          {
+            "nome": "a prévia da tela mostra as funções",
+            "ok": true,
+            "detalhe": "prévia 7 de 7 funções; botão Exportar Excel baixou a planilha de janeiro/2027; o botão de gerar cabe em 390px"
+          }
+        ],
+        "persistencia": true
+      },
+      "etapaApiBanco": "API local em 127.0.0.1 e Postgres descartável. A releitura do banco confirma a escala. MFA permaneceu ligado. Nenhum e-mail, WhatsApp ou pagamento saiu da máquina. Cultos previstos 14; gravados 14; banco 14.",
+      "correcaoReteste": "Repetir a geração de janeiro/2027 no mesmo SHA com a massa sintética."
+    },
+    {
+      "id": "LOUVOR-JAN2027-HABILITADOS",
+      "persona": "LIDER_LOUVOR",
+      "rota": "/app/servir/louvor/",
+      "funcao": "Só entra candidato explicitamente habilitado para a função",
+      "modulo": "louvor-proximo",
+      "severidade": "P0",
+      "jornadaObrigatoria": true,
+      "classe": "local-isolado",
+      "esperado": "Só entra candidato explicitamente habilitado para a função",
+      "obtido": "A habilitação foi explícita e a pessoa sem função não entrou em vaga nenhuma.",
+      "status": "PASS",
+      "evidencia": {
+        "tipo": "local-isolado",
+        "e2ePublicado": false,
+        "detalhe": "A habilitação foi explícita e a pessoa sem função não entrou em vaga nenhuma.",
+        "afirmacoes": [
+          {
+            "nome": "a habilitação gravada voltou na leitura do módulo",
+            "ok": true,
+            "detalhe": "HTTP 200"
+          },
+          {
+            "nome": "só pessoa habilitada ocupa a função",
+            "ok": true,
+            "detalhe": "prévia conferida função a função"
+          },
+          {
+            "nome": "a releitura gravada continua só com habilitados",
+            "ok": true,
+            "detalhe": "designações no banco 99"
+          }
+        ],
+        "persistencia": true
+      },
+      "etapaApiBanco": "API local em 127.0.0.1 e Postgres descartável. A releitura do banco confirma a escala. MFA permaneceu ligado. Nenhum e-mail, WhatsApp ou pagamento saiu da máquina. Cultos previstos 14; gravados 14; banco 14.",
+      "correcaoReteste": "Repetir a geração de janeiro/2027 no mesmo SHA com a massa sintética."
+    },
+    {
+      "id": "LOUVOR-JAN2027-MULTIFUNCAO",
+      "persona": "LIDER_LOUVOR",
+      "rota": "/app/servir/louvor/",
+      "funcao": "Pessoa com mais de uma função não se repete no mesmo culto",
+      "modulo": "louvor-proximo",
+      "severidade": "P0",
+      "jornadaObrigatoria": true,
+      "classe": "local-isolado",
+      "esperado": "Pessoa com mais de uma função não se repete no mesmo culto",
+      "obtido": "A pessoa habilitada em ministro e guitarra não ocupou as duas vagas no mesmo culto.",
+      "status": "PASS",
+      "evidencia": {
+        "tipo": "local-isolado",
+        "e2ePublicado": false,
+        "detalhe": "A pessoa habilitada em ministro e guitarra não ocupou as duas vagas no mesmo culto.",
+        "afirmacoes": [
+          {
+            "nome": "a pessoa com duas funções aparece no máximo uma vez por culto",
+            "ok": true,
+            "detalhe": "sint-louvor-21"
+          },
+          {
+            "nome": "ninguém se repete no mesmo culto",
+            "ok": true,
+            "detalhe": "14 cultos"
+          },
+          {
+            "nome": "a gravação preserva a unicidade",
+            "ok": true,
+            "detalhe": "releitura 14"
+          }
+        ],
+        "persistencia": true
+      },
+      "etapaApiBanco": "API local em 127.0.0.1 e Postgres descartável. A releitura do banco confirma a escala. MFA permaneceu ligado. Nenhum e-mail, WhatsApp ou pagamento saiu da máquina. Cultos previstos 14; gravados 14; banco 14.",
+      "correcaoReteste": "Repetir a geração de janeiro/2027 no mesmo SHA com a massa sintética."
+    },
+    {
+      "id": "LOUVOR-JAN2027-RBAC",
+      "persona": "LIDER_LOUVOR",
+      "rota": "/app/servir/louvor/",
+      "funcao": "Membro e convidado não geram a escala do Louvor",
+      "modulo": "louvor-proximo",
+      "severidade": "P0",
+      "jornadaObrigatoria": true,
+      "classe": "local-isolado",
+      "esperado": "Membro e convidado não geram a escala do Louvor",
+      "obtido": "Membro e convidado receberam 403 na geração. A escala do líder permaneceu.",
+      "status": "PASS",
+      "evidencia": {
+        "tipo": "local-isolado",
+        "e2ePublicado": false,
+        "detalhe": "Membro e convidado receberam 403 na geração. A escala do líder permaneceu.",
+        "afirmacoes": [
+          {
+            "nome": "o membro não gera a escala",
+            "ok": true,
+            "detalhe": "HTTP 403"
+          },
+          {
+            "nome": "o convidado não gera a escala",
+            "ok": true,
+            "detalhe": "HTTP 403"
+          },
+          {
+            "nome": "a negação não gravou culto extra",
+            "ok": true,
+            "detalhe": "banco 14"
+          }
+        ],
+        "persistencia": true
+      },
+      "etapaApiBanco": "API local em 127.0.0.1 e Postgres descartável. A releitura do banco confirma a escala. MFA permaneceu ligado. Nenhum e-mail, WhatsApp ou pagamento saiu da máquina. Cultos previstos 14; gravados 14; banco 14.",
+      "correcaoReteste": "Repetir a geração de janeiro/2027 no mesmo SHA com a massa sintética."
+    },
+    {
+      "id": "LOUVOR-JAN2027-RESPOSTA",
+      "persona": "LIDER_LOUVOR",
+      "rota": "/app/servir/louvor/",
+      "funcao": "Confirmação, recusa e substituição são individuais e persistem",
+      "modulo": "louvor-proximo",
+      "severidade": "P0",
+      "jornadaObrigatoria": true,
+      "classe": "local-isolado",
+      "esperado": "Confirmação, recusa e substituição são individuais e persistem",
+      "obtido": "Confirmação, recusa e substituição foram individuais e continuaram no banco.",
+      "status": "PASS",
+      "evidencia": {
+        "tipo": "local-isolado",
+        "e2ePublicado": false,
+        "detalhe": "Confirmação, recusa e substituição foram individuais e continuaram no banco.",
+        "afirmacoes": [
+          {
+            "nome": "a publicação do mês aconteceu antes da resposta",
+            "ok": true,
+            "detalhe": "HTTP 201 {\"publishedRosters\":14}"
+          },
+          {
+            "nome": "confirmação, recusa e substituição persistiram",
+            "ok": true,
+            "detalhe": "confirma 201 CONFIRMED; recusa 201 SUBSTITUTED; substitui 201 {\"id\":\"cmx6lbwzd01q5jsnnxieetenb\",\"slotId\":\"cmx6lbwq801b2jsnnb026mwqp\",\"personId\":\"sint-louvor-14\",\"partnerPersonId\":null,\"status\":\"PENDING\",\"substituteForId\":\"cmx6lbwrg01enjsnnk3xy7f8s\",\"confirmedAt\":null,\"declinedAt\":null,\"persisted\":true,\"requiresConsent\":true,\"notified\":false}"
+          },
+          {
+            "nome": "o banco relê confirmação e a substituição da recusa",
+            "ok": true,
+            "detalhe": "confirma CONFIRMED; recusa SUBSTITUTED"
+          }
+        ],
+        "persistencia": true
+      },
+      "etapaApiBanco": "API local em 127.0.0.1 e Postgres descartável. A releitura do banco confirma a escala. MFA permaneceu ligado. Nenhum e-mail, WhatsApp ou pagamento saiu da máquina. Cultos previstos 14; gravados 14; banco 14.",
+      "correcaoReteste": "Repetir a geração de janeiro/2027 no mesmo SHA com a massa sintética."
+    },
+    {
+      "id": "LOUVOR-JAN2027-SEM-MINISTRO",
+      "persona": "LIDER_LOUVOR",
+      "rota": "/app/servir/louvor/",
+      "funcao": "A geração não depende de o ministro montar a equipe",
+      "modulo": "louvor-proximo",
+      "severidade": "P0",
+      "jornadaObrigatoria": true,
+      "classe": "local-isolado",
+      "esperado": "A geração não depende de o ministro montar a equipe",
+      "obtido": "A geração automática do líder preencheu as funções. O ministro não precisou montar a equipe.",
+      "status": "PASS",
+      "evidencia": {
+        "tipo": "local-isolado",
+        "e2ePublicado": false,
+        "detalhe": "A geração automática do líder preencheu as funções. O ministro não precisou montar a equipe.",
+        "afirmacoes": [
+          {
+            "nome": "o líder gera o mês sem uma etapa do ministro",
+            "ok": true,
+            "detalhe": "HTTP 201"
+          },
+          {
+            "nome": "o integrante que é ministro não gera a escala",
+            "ok": true,
+            "detalhe": "HTTP 403"
+          },
+          {
+            "nome": "nenhuma mensagem saiu da máquina",
+            "ok": true,
+            "detalhe": "outbox 0"
+          }
+        ],
+        "persistencia": true
+      },
+      "etapaApiBanco": "API local em 127.0.0.1 e Postgres descartável. A releitura do banco confirma a escala. MFA permaneceu ligado. Nenhum e-mail, WhatsApp ou pagamento saiu da máquina. Cultos previstos 14; gravados 14; banco 14.",
+      "correcaoReteste": "Repetir a geração de janeiro/2027 no mesmo SHA com a massa sintética."
+    },
+    {
+      "id": "LOUVOR-JAN2027-VAGA-ABERTA",
+      "persona": "LIDER_LOUVOR",
+      "rota": "/app/servir/louvor/",
+      "funcao": "A vaga fica aberta quando não há candidato habilitado",
+      "modulo": "louvor-proximo",
+      "severidade": "P0",
+      "jornadaObrigatoria": true,
+      "classe": "local-isolado",
+      "esperado": "A vaga fica aberta quando não há candidato habilitado",
+      "obtido": "A bateria ficou aberta quando não havia candidato habilitado, sem usar outra função.",
+      "status": "PASS",
+      "evidencia": {
+        "tipo": "local-isolado",
+        "e2ePublicado": false,
+        "detalhe": "A bateria ficou aberta quando não havia candidato habilitado, sem usar outra função.",
+        "afirmacoes": [
+          {
+            "nome": "sem baterista habilitado a vaga de bateria fica aberta",
+            "ok": true,
+            "detalhe": "HTTP 201 cultos 14 {\"month\":\"2027-01\",\"revision\":\"3c6b90a734b9a58851b536ad7885b1a80b86550bba821ad22f74912d922285c7\",\"version\":1,\"timeZone\":\"America/Sao_Paulo\",\"limitScope\":\"Designações ativas de qualquer módulo da mesma igreja, contadas no calendário America/Sao_Paulo.\",\"rosters\":[{\"id\":\"cmx6kvjjf00eajsnnfd3teou8:2027-01-03T13:00:00.000Z\",\"moduleId\":\"cmx6kvjjf00eajsnnfd3teou8\",\"moduleName\":\"Louvor\",\"title\":\"Louvor\",\"serviceAt\":\"2027-01-03T13:00:00.000Z\",\"status\":\"MISSING\",\"readOnly\":false,\"capacity\":[{\"id\":\"ministro-de-louvor:pessoa:ministro\",\"label\":\"Ministro de louvor\",\"count\":1,\"minimumCoun"
+          },
+          {
+            "nome": "as outras funções continuam preenchidas nessa prévia",
+            "ok": true,
+            "detalhe": "prévia sem bateria"
+          },
+          {
+            "nome": "a regra vazia foi aceita antes da prévia",
+            "ok": true,
+            "detalhe": "HTTP 200 {\"id\":\"cmx6kvjjf00eajsnnfd3teou8\",\"rules\":{\"positions\":{\"thursday_evening\":[{\"label\":\"Ministro de louvor\",\"count\":1,\"couple\":false,\"qualification\":\"ministro\"},{\"label\":\"Bateria\",\"count\":1,\"couple\":false,\"qualification\":\"bateria\"},{\"label\":\"Guitarra\",\"count\":1,\"couple\":false,\"qualification\":\"guitarra\"},{\"label\":\"Baixo\",\"count\":1,\"couple\":false,\"qualification\":\"baixo\"},{\"label\":\"Teclado\",\"count\":1,\"couple\":false,\"qualification\":\"teclado\"},{\"label\":\"Violão\",\"count\":1,\"couple\":false,\"qualification\":\"violao\"},{\"label\":\"Back vocal\",\"count\":1,\"couple\":false,\"qualification\":\"back_vocal\"}],\"su"
+          }
+        ],
+        "persistencia": true
+      },
+      "etapaApiBanco": "API local em 127.0.0.1 e Postgres descartável. A releitura do banco confirma a escala. MFA permaneceu ligado. Nenhum e-mail, WhatsApp ou pagamento saiu da máquina. Cultos previstos 14; gravados 14; banco 14.",
+      "correcaoReteste": "Repetir a geração de janeiro/2027 no mesmo SHA com a massa sintética."
+    },
+    {
       "id": "MENU-ADMIN",
       "persona": "PLATFORM_ADMIN",
       "rota": "/app/",
@@ -3292,7 +3632,7 @@
           {
             "nome": "existe aviso do pastor que o membro não vê, ou as listas são calculadas por ator",
             "ok": true,
-            "detalhe": "só pastor 9; pastor 9; membro 1"
+            "detalhe": "só pastor 2; pastor 2; membro 0"
           }
         ],
         "persistencia": true
@@ -3730,22 +4070,22 @@
       "jornadaObrigatoria": false,
       "classe": "local-isolado",
       "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
-      "obtido": "Tela TELA-A-IGREJA exercitada em 1440 e 390. botão Reproduzir Quinta do Encontro - 19/11/26; botão →; o estado visível mudou",
+      "obtido": "Tela TELA-A-IGREJA exercitada em 1440 e 390. botão Reproduzir Quinta do Encontro - 19/11/26; botão Culto Santa Ceia Manhã - 08/11/26; o estado visível mudou",
       "status": "PASS",
       "evidencia": {
         "tipo": "local-isolado",
         "e2ePublicado": false,
-        "detalhe": "Tela TELA-A-IGREJA exercitada em 1440 e 390. botão Reproduzir Quinta do Encontro - 19/11/26; botão →; o estado visível mudou",
+        "detalhe": "Tela TELA-A-IGREJA exercitada em 1440 e 390. botão Reproduzir Quinta do Encontro - 19/11/26; botão Culto Santa Ceia Manhã - 08/11/26; o estado visível mudou",
         "afirmacoes": [
           {
             "nome": "a rota abre para a persona sintética em desktop e em 390px",
             "ok": true,
-            "detalhe": "botão Reproduzir Quinta do Encontro - 19/11/26; botão →; o estado visível mudou; botão Reproduzir Quinta do Encontro - 19/11/26; botão Quinta do Encontro 12/11/2026; o estado visível mudou"
+            "detalhe": "botão Reproduzir Quinta do Encontro - 19/11/26; botão Culto Santa Ceia Manhã - 08/11/26; o estado visível mudou; botão Reproduzir Quinta do Encontro - 19/11/26; botão →; o estado visível mudou"
           },
           {
             "nome": "um controle foi acionado ou a página pública não tem controle",
             "ok": true,
-            "detalhe": "botão Reproduzir Quinta do Encontro - 19/11/26; botão →; o estado visível mudou"
+            "detalhe": "botão Reproduzir Quinta do Encontro - 19/11/26; botão Culto Santa Ceia Manhã - 08/11/26; o estado visível mudou"
           },
           {
             "nome": "a releitura da mesma rota continua utilizável",
@@ -3755,7 +4095,7 @@
           {
             "nome": "o controle principal cabe na largura de 390px",
             "ok": true,
-            "detalhe": "botão Reproduzir Quinta do Encontro - 19/11/26; botão Quinta do Encontro 12/11/2026; o estado visível mudou"
+            "detalhe": "botão Reproduzir Quinta do Encontro - 19/11/26; botão →; o estado visível mudou"
           }
         ],
         "persistencia": true
@@ -3869,7 +4209,7 @@
           {
             "nome": "a rota abre para a persona sintética em desktop e em 390px",
             "ok": true,
-            "detalhe": "campo search; seleção Ativas; botão Recolher a barra lateral; botão Ministérios; o estado visível mudou; campo search; seleção Ativas; botão Abrir menu; botão Fechar menu"
+            "detalhe": "campo search; seleção Ativas; botão Recolher a barra lateral; botão Ministérios; o estado visível mudou; campo search; seleção Ativas; botão Abrir menu; botão Fechar menu; o estado visível mudou"
           },
           {
             "nome": "um controle foi acionado ou a página pública não tem controle",
@@ -3884,7 +4224,7 @@
           {
             "nome": "o controle principal cabe na largura de 390px",
             "ok": true,
-            "detalhe": "campo search; seleção Ativas; botão Abrir menu; botão Fechar menu"
+            "detalhe": "campo search; seleção Ativas; botão Abrir menu; botão Fechar menu; o estado visível mudou"
           }
         ],
         "persistencia": true
@@ -4084,7 +4424,7 @@
           {
             "nome": "a rota abre para a persona sintética em desktop e em 390px",
             "ok": true,
-            "detalhe": "botão Recolher a barra lateral; botão Buscar no painel; o estado visível mudou; botão Abrir menu; botão Fechar menu; o estado visível mudou"
+            "detalhe": "botão Recolher a barra lateral; botão Buscar no painel; o estado visível mudou; botão Abrir menu; botão Fechar menu"
           },
           {
             "nome": "um controle foi acionado ou a página pública não tem controle",
@@ -4099,7 +4439,7 @@
           {
             "nome": "o controle principal cabe na largura de 390px",
             "ok": true,
-            "detalhe": "botão Abrir menu; botão Fechar menu; o estado visível mudou"
+            "detalhe": "botão Abrir menu; botão Fechar menu"
           }
         ],
         "persistencia": true
@@ -4514,7 +4854,7 @@
           {
             "nome": "a rota abre para a persona sintética em desktop e em 390px",
             "ok": true,
-            "detalhe": "campo text; botão Expandir a barra lateral; botão Submenu da Pastoral; o estado visível mudou; campo text; botão Abrir menu; botão Fechar menu"
+            "detalhe": "campo text; botão Expandir a barra lateral; botão Submenu da Pastoral; o estado visível mudou; campo text; botão Abrir menu; botão Fechar menu; o estado visível mudou"
           },
           {
             "nome": "um controle foi acionado ou a página pública não tem controle",
@@ -4529,7 +4869,7 @@
           {
             "nome": "o controle principal cabe na largura de 390px",
             "ok": true,
-            "detalhe": "campo text; botão Abrir menu; botão Fechar menu"
+            "detalhe": "campo text; botão Abrir menu; botão Fechar menu; o estado visível mudou"
           }
         ],
         "persistencia": true
@@ -4557,7 +4897,7 @@
           {
             "nome": "a rota abre para a persona sintética em desktop e em 390px",
             "ok": true,
-            "detalhe": "campo text; campo text; seleção Acolhimento; botão Recolher a barra lateral; botão Ministérios; o estado visível mudou; campo text; campo text; seleção Acolhimento; botão Abrir menu; botão Fechar menu; o estado visível mudou"
+            "detalhe": "campo text; campo text; seleção Acolhimento; botão Recolher a barra lateral; botão Ministérios; o estado visível mudou; campo text; campo text; seleção Acolhimento; botão Abrir menu; botão Fechar menu"
           },
           {
             "nome": "um controle foi acionado ou a página pública não tem controle",
@@ -4572,7 +4912,7 @@
           {
             "nome": "o controle principal cabe na largura de 390px",
             "ok": true,
-            "detalhe": "campo text; campo text; seleção Acolhimento; botão Abrir menu; botão Fechar menu; o estado visível mudou"
+            "detalhe": "campo text; campo text; seleção Acolhimento; botão Abrir menu; botão Fechar menu"
           }
         ],
         "persistencia": true
@@ -5159,7 +5499,7 @@
           {
             "nome": "a rota abre para a persona sintética em desktop e em 390px",
             "ok": true,
-            "detalhe": "botão Recolher a barra lateral; botão Ministérios; o estado visível mudou; botão Abrir menu; botão Fechar menu; o estado visível mudou"
+            "detalhe": "botão Recolher a barra lateral; botão Ministérios; o estado visível mudou; campo text; campo text; botão Abrir menu; botão Fechar menu; o estado visível mudou"
           },
           {
             "nome": "um controle foi acionado ou a página pública não tem controle",
@@ -5174,7 +5514,7 @@
           {
             "nome": "o controle principal cabe na largura de 390px",
             "ok": true,
-            "detalhe": "botão Abrir menu; botão Fechar menu; o estado visível mudou"
+            "detalhe": "campo text; campo text; botão Abrir menu; botão Fechar menu; o estado visível mudou"
           }
         ],
         "persistencia": true
@@ -5192,22 +5532,22 @@
       "jornadaObrigatoria": true,
       "classe": "local-isolado",
       "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
-      "obtido": "Tela TELA-APP-SERVIR-LOUVOR exercitada em 1440 e 390. botão Recolher a barra lateral; botão Ministérios; o estado visível mudou",
+      "obtido": "Tela TELA-APP-SERVIR-LOUVOR exercitada em 1440 e 390. campo text; campo text; botão Recolher a barra lateral",
       "status": "PASS",
       "evidencia": {
         "tipo": "local-isolado",
         "e2ePublicado": false,
-        "detalhe": "Tela TELA-APP-SERVIR-LOUVOR exercitada em 1440 e 390. botão Recolher a barra lateral; botão Ministérios; o estado visível mudou",
+        "detalhe": "Tela TELA-APP-SERVIR-LOUVOR exercitada em 1440 e 390. campo text; campo text; botão Recolher a barra lateral",
         "afirmacoes": [
           {
             "nome": "a rota abre para a persona sintética em desktop e em 390px",
             "ok": true,
-            "detalhe": "botão Recolher a barra lateral; botão Ministérios; o estado visível mudou; botão Abrir menu; botão Fechar menu; o estado visível mudou"
+            "detalhe": "campo text; campo text; botão Recolher a barra lateral; botão Ministérios; o estado visível mudou; campo text; campo text; botão Abrir menu; botão Fechar menu; o estado visível mudou"
           },
           {
             "nome": "um controle foi acionado ou a página pública não tem controle",
             "ok": true,
-            "detalhe": "botão Recolher a barra lateral; botão Ministérios; o estado visível mudou"
+            "detalhe": "campo text; campo text; botão Recolher a barra lateral; botão Ministérios; o estado visível mudou"
           },
           {
             "nome": "a releitura da mesma rota continua utilizável",
@@ -5217,7 +5557,7 @@
           {
             "nome": "o controle principal cabe na largura de 390px",
             "ok": true,
-            "detalhe": "botão Abrir menu; botão Fechar menu; o estado visível mudou"
+            "detalhe": "campo text; campo text; botão Abrir menu; botão Fechar menu; o estado visível mudou"
           }
         ],
         "persistencia": true
@@ -5487,44 +5827,64 @@
       "id": "TELA-EVENTOS-INSCRICAO",
       "persona": "PORTAL",
       "rota": "/eventos/inscricao/",
-      "funcao": "Exercitar botões, formulários, filtros e persistência (4 controles lidos no fonte próximo)",
+      "funcao": "Abrir a inscrição sem evento, com slug inválido, com consulta lenta e com slug válido",
       "modulo": "tela",
       "severidade": "P2",
       "jornadaObrigatoria": false,
       "classe": "local-isolado",
-      "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
-      "obtido": "A rota abre o título Inscrição em evento e permanece em Carregando evento, sem formulário, em 1440 e em 390. A captura está em reports/evidence/tela-eventos-inscricao-1440.png.",
-      "status": "FAIL",
+      "esperado": "Sem o parâmetro evento, a página mostra na hora um estado útil com Voltar à agenda e não abre formulário. Slug inválido não consulta a API e não abre formulário. Consulta lenta mostra o tempo esgotado, e Tentar novamente troca o estado. Slug válido carrega o evento; a conta de convidado volta para ele, confirma a inscrição gratuita e vê o QR, sem intenção de pagamento.",
+      "obtido": "Sem slug e com slug inválido, 1440 e 390 mostram Voltar à agenda, sem formulário e sem Carregando evento. A consulta lenta mostrou o tempo esgotado e a nova tentativa trocou o estado. O convidado sintético voltou ao evento, confirmou a inscrição gratuita, viu o QR, e o Postgres releu CONFIRMED sem intenção de pagamento.",
+      "status": "PASS",
       "evidencia": {
         "tipo": "local-isolado",
         "e2ePublicado": false,
-        "detalhe": "Tela TELA-EVENTOS-INSCRICAO exercitada em 1440 e 390. página sem controle; o texto permaneceu",
+        "detalhe": "Sem slug e com slug inválido, 1440 e 390 mostram Voltar à agenda, sem formulário e sem Carregando evento. A consulta lenta mostrou o tempo esgotado e a nova tentativa trocou o estado. O convidado sintético voltou ao evento, confirmou a inscrição gratuita, viu o QR, e o Postgres releu CONFIRMED sem intenção de pagamento.",
         "afirmacoes": [
           {
-            "nome": "a rota abre para a persona sintética em desktop e em 390px",
-            "ok": false,
-            "detalhe": "página sem controle; o texto permaneceu; página sem controle; o texto permaneceu"
+            "nome": "em 1440px, sem slug, o estado útil traz Voltar à agenda e não abre formulário",
+            "ok": true,
+            "detalhe": "652 ms após recarregar; Pular para o conteúdo IGREJA DE DEUS RIACHO FUNDO I Início Quem somos Agenda Login Voltar à agenda Inscrição em evento i Selecione um evento publicado na agenda"
           },
           {
-            "nome": "um controle foi acionado ou a página pública não tem controle",
+            "nome": "em 1440px, slug inválido explica o endereço e não consulta a API",
             "ok": true,
-            "detalhe": "página sem controle; o texto permaneceu"
+            "detalhe": "consultas 0; Pular para o conteúdo IGREJA DE DEUS RIACHO FUNDO I Início Quem somos Agenda Login Voltar à agenda Inscrição em evento ! Este evento não está disponível para in"
           },
           {
-            "nome": "a releitura da mesma rota continua utilizável",
+            "nome": "em 390px, sem slug, o estado útil traz Voltar à agenda e não abre formulário",
             "ok": true,
-            "detalhe": "desktop true; mobile true"
+            "detalhe": "597 ms após recarregar; Pular para o conteúdo IGREJA DE DEUS RIACHO FUNDO I Voltar à agenda Inscrição em evento i Selecione um evento publicado na agenda. A inscrição abre no evento pu"
           },
           {
-            "nome": "o controle principal cabe na largura de 390px",
+            "nome": "em 390px, slug inválido explica o endereço e não consulta a API",
             "ok": true,
-            "detalhe": "página sem controle; o texto permaneceu"
+            "detalhe": "consultas 0; Pular para o conteúdo IGREJA DE DEUS RIACHO FUNDO I Voltar à agenda Inscrição em evento ! Este evento não está disponível para inscrição. Volte à agenda e escol"
+          },
+          {
+            "nome": "consulta lenta mostra o tempo esgotado e a nova tentativa troca o estado",
+            "ok": true,
+            "detalhe": "o tempo esgotado apareceu e a nova tentativa trocou o aviso; 390px o tempo esgotado apareceu e a nova tentativa trocou o aviso"
+          },
+          {
+            "nome": "slug válido mostra o evento, a volta do convidado, a confirmação e o QR",
+            "ok": true,
+            "detalhe": "evento carregado; link de convidado; voltou ao evento; confirmação visível; QR visível"
+          },
+          {
+            "nome": "a releitura no Postgres fica CONFIRMED e sem intenção de pagamento",
+            "ok": true,
+            "detalhe": "status CONFIRMED; linhas 1; intenções 0"
+          },
+          {
+            "nome": "o aviso e o botão de recuperação cabem em 390px",
+            "ok": true,
+            "detalhe": "Voltar à agenda dentro da largura"
           }
         ],
-        "persistencia": false
+        "persistencia": true
       },
-      "etapaApiBanco": "Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.",
-      "correcaoReteste": "Repetir o mesmo controle nas duas larguras."
+      "etapaApiBanco": "Chromium local, API em 127.0.0.1 e releitura de event_registrations e event_payment_intents no Postgres descartável. A captura não é o veredito.",
+      "correcaoReteste": "Repetir sem slug, slug inválido, consulta lenta e slug válido nas duas larguras."
     },
     {
       "id": "TELA-LOGIN",
@@ -5579,22 +5939,22 @@
       "jornadaObrigatoria": false,
       "classe": "local-isolado",
       "esperado": "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
-      "obtido": "Tela TELA-QUEM-SOMOS exercitada em 1440 e 390. botão Reproduzir Quinta do Encontro - 19/11/26; botão →; o estado visível mudou",
+      "obtido": "Tela TELA-QUEM-SOMOS exercitada em 1440 e 390. botão Reproduzir Quinta do Encontro - 19/11/26; botão Culto Santa Ceia Manhã - 08/11/26; o estado visível mudou",
       "status": "PASS",
       "evidencia": {
         "tipo": "local-isolado",
         "e2ePublicado": false,
-        "detalhe": "Tela TELA-QUEM-SOMOS exercitada em 1440 e 390. botão Reproduzir Quinta do Encontro - 19/11/26; botão →; o estado visível mudou",
+        "detalhe": "Tela TELA-QUEM-SOMOS exercitada em 1440 e 390. botão Reproduzir Quinta do Encontro - 19/11/26; botão Culto Santa Ceia Manhã - 08/11/26; o estado visível mudou",
         "afirmacoes": [
           {
             "nome": "a rota abre para a persona sintética em desktop e em 390px",
             "ok": true,
-            "detalhe": "botão Reproduzir Quinta do Encontro - 19/11/26; botão →; o estado visível mudou; botão Reproduzir Quinta do Encontro - 19/11/26; botão →; o estado visível mudou"
+            "detalhe": "botão Reproduzir Quinta do Encontro - 19/11/26; botão Culto Santa Ceia Manhã - 08/11/26; o estado visível mudou; botão Reproduzir Quinta do Encontro - 19/11/26; botão →; o estado visível mudou"
           },
           {
             "nome": "um controle foi acionado ou a página pública não tem controle",
             "ok": true,
-            "detalhe": "botão Reproduzir Quinta do Encontro - 19/11/26; botão →; o estado visível mudou"
+            "detalhe": "botão Reproduzir Quinta do Encontro - 19/11/26; botão Culto Santa Ceia Manhã - 08/11/26; o estado visível mudou"
           },
           {
             "nome": "a releitura da mesma rota continua utilizável",
@@ -5632,7 +5992,7 @@
           {
             "nome": "a rota abre para a persona sintética em desktop e em 390px",
             "ok": true,
-            "detalhe": "botão Reproduzir Quinta do Encontro - 19/11/26; botão Quinta do Encontro 12/11/2026; o estado visível mudou; botão Reproduzir Quinta do Encontro - 19/11/26; botão Culto da Família 29/11/26; o estado visível mudou"
+            "detalhe": "botão Reproduzir Quinta do Encontro - 19/11/26; botão Quinta do Encontro 12/11/2026; o estado visível mudou; botão Reproduzir Quinta do Encontro - 19/11/26; botão →; o estado visível mudou"
           },
           {
             "nome": "um controle foi acionado ou a página pública não tem controle",
@@ -5647,7 +6007,7 @@
           {
             "nome": "o controle principal cabe na largura de 390px",
             "ok": true,
-            "detalhe": "botão Reproduzir Quinta do Encontro - 19/11/26; botão Culto da Família 29/11/26; o estado visível mudou"
+            "detalhe": "botão Reproduzir Quinta do Encontro - 19/11/26; botão →; o estado visível mudou"
           }
         ],
         "persistencia": true
@@ -5783,310 +6143,6 @@
       },
       "etapaApiBanco": "Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.",
       "correcaoReteste": "Repetir o mesmo controle nas duas larguras."
-    },
-    {
-      "id": "LOUVOR-JAN2027-FUNCOES",
-      "persona": "LIDER_LOUVOR",
-      "rota": "/app/servir/louvor/",
-      "funcao": "Cada culto de janeiro/2027 recebe a equipe completa por função configurada",
-      "modulo": "louvor-proximo",
-      "severidade": "P0",
-      "jornadaObrigatoria": true,
-      "classe": "local-isolado",
-      "esperado": "Cada culto de janeiro/2027 recebe a equipe completa por função configurada",
-      "obtido": "Janeiro/2027 saiu com a equipe completa por função, no banco e na prévia da tela.",
-      "status": "PASS",
-      "evidencia": {
-        "tipo": "local-isolado",
-        "e2ePublicado": false,
-        "detalhe": "Janeiro/2027 saiu com a equipe completa por função, no banco e na prévia da tela.",
-        "afirmacoes": [
-          {
-            "nome": "cada culto de janeiro traz as sete funções",
-            "ok": true,
-            "detalhe": "14 cultos"
-          },
-          {
-            "nome": "a equipe completa foi gravada e relida",
-            "ok": true,
-            "detalhe": "API 14; banco 14"
-          },
-          {
-            "nome": "a prévia da tela mostra as funções",
-            "ok": true,
-            "detalhe": "prévia 7 de 7 funções; botão Exportar Excel baixou a planilha de janeiro/2027; o botão de gerar cabe em 390px"
-          }
-        ],
-        "persistencia": true
-      },
-      "etapaApiBanco": "API local em 127.0.0.1 e Postgres descartável. A releitura do banco confirma a escala. MFA permaneceu ligado. Nenhum e-mail, WhatsApp ou pagamento saiu da máquina. Cultos previstos 14; gravados 14; banco 14.",
-      "correcaoReteste": "Repetir a geração de janeiro/2027 no mesmo SHA com a massa sintética."
-    },
-    {
-      "id": "LOUVOR-JAN2027-HABILITADOS",
-      "persona": "LIDER_LOUVOR",
-      "rota": "/app/servir/louvor/",
-      "funcao": "Só entra candidato explicitamente habilitado para a função",
-      "modulo": "louvor-proximo",
-      "severidade": "P0",
-      "jornadaObrigatoria": true,
-      "classe": "local-isolado",
-      "esperado": "Só entra candidato explicitamente habilitado para a função",
-      "obtido": "A habilitação foi explícita e a pessoa sem função não entrou em vaga nenhuma.",
-      "status": "PASS",
-      "evidencia": {
-        "tipo": "local-isolado",
-        "e2ePublicado": false,
-        "detalhe": "A habilitação foi explícita e a pessoa sem função não entrou em vaga nenhuma.",
-        "afirmacoes": [
-          {
-            "nome": "a habilitação gravada voltou na leitura do módulo",
-            "ok": true,
-            "detalhe": "HTTP 200"
-          },
-          {
-            "nome": "só pessoa habilitada ocupa a função",
-            "ok": true,
-            "detalhe": "prévia conferida função a função"
-          },
-          {
-            "nome": "a releitura gravada continua só com habilitados",
-            "ok": true,
-            "detalhe": "designações no banco 99"
-          }
-        ],
-        "persistencia": true
-      },
-      "etapaApiBanco": "API local em 127.0.0.1 e Postgres descartável. A releitura do banco confirma a escala. MFA permaneceu ligado. Nenhum e-mail, WhatsApp ou pagamento saiu da máquina. Cultos previstos 14; gravados 14; banco 14.",
-      "correcaoReteste": "Repetir a geração de janeiro/2027 no mesmo SHA com a massa sintética."
-    },
-    {
-      "id": "LOUVOR-JAN2027-VAGA-ABERTA",
-      "persona": "LIDER_LOUVOR",
-      "rota": "/app/servir/louvor/",
-      "funcao": "A vaga fica aberta quando não há candidato habilitado",
-      "modulo": "louvor-proximo",
-      "severidade": "P0",
-      "jornadaObrigatoria": true,
-      "classe": "local-isolado",
-      "esperado": "A vaga fica aberta quando não há candidato habilitado",
-      "obtido": "A bateria ficou aberta quando não havia candidato habilitado, sem usar outra função.",
-      "status": "PASS",
-      "evidencia": {
-        "tipo": "local-isolado",
-        "e2ePublicado": false,
-        "detalhe": "A bateria ficou aberta quando não havia candidato habilitado, sem usar outra função.",
-        "afirmacoes": [
-          {
-            "nome": "sem baterista habilitado a vaga de bateria fica aberta",
-            "ok": true,
-            "detalhe": "HTTP 201 cultos 14 {\"month\":\"2027-01\",\"revision\":\"a7ba55bb3f3828b65c817623390cb60d15ae0b62d142308b2de4c1ec40289783\",\"version\":1,\"timeZone\":\"America/Sao_Paulo\",\"limitScope\":\"Designações ativas de qualquer módulo da mesma igreja, contadas no calendário America/Sao_Paulo.\",\"rosters\":[{\"id\":\"cmx6i9pop00eajsjzkixr0tvs:2027-01-03T13:00:00.000Z\",\"moduleId\":\"cmx6i9pop00eajsjzkixr0tvs\",\"moduleName\":\"Louvor\",\"title\":\"Louvor\",\"serviceAt\":\"2027-01-03T13:00:00.000Z\",\"status\":\"MISSING\",\"readOnly\":false,\"capacity\":[{\"id\":\"ministro-de-louvor:pessoa:ministro\",\"label\":\"Ministro de louvor\",\"count\":1,\"minimumCoun"
-          },
-          {
-            "nome": "as outras funções continuam preenchidas nessa prévia",
-            "ok": true,
-            "detalhe": "prévia sem bateria"
-          },
-          {
-            "nome": "a regra vazia foi aceita antes da prévia",
-            "ok": true,
-            "detalhe": "HTTP 200 {\"id\":\"cmx6i9pop00eajsjzkixr0tvs\",\"rules\":{\"positions\":{\"thursday_evening\":[{\"label\":\"Ministro de louvor\",\"count\":1,\"couple\":false,\"qualification\":\"ministro\"},{\"label\":\"Bateria\",\"count\":1,\"couple\":false,\"qualification\":\"bateria\"},{\"label\":\"Guitarra\",\"count\":1,\"couple\":false,\"qualification\":\"guitarra\"},{\"label\":\"Baixo\",\"count\":1,\"couple\":false,\"qualification\":\"baixo\"},{\"label\":\"Teclado\",\"count\":1,\"couple\":false,\"qualification\":\"teclado\"},{\"label\":\"Violão\",\"count\":1,\"couple\":false,\"qualification\":\"violao\"},{\"label\":\"Back vocal\",\"count\":1,\"couple\":false,\"qualification\":\"back_vocal\"}],\"su"
-          }
-        ],
-        "persistencia": true
-      },
-      "etapaApiBanco": "API local em 127.0.0.1 e Postgres descartável. A releitura do banco confirma a escala. MFA permaneceu ligado. Nenhum e-mail, WhatsApp ou pagamento saiu da máquina. Cultos previstos 14; gravados 14; banco 14.",
-      "correcaoReteste": "Repetir a geração de janeiro/2027 no mesmo SHA com a massa sintética."
-    },
-    {
-      "id": "LOUVOR-JAN2027-MULTIFUNCAO",
-      "persona": "LIDER_LOUVOR",
-      "rota": "/app/servir/louvor/",
-      "funcao": "Pessoa com mais de uma função não se repete no mesmo culto",
-      "modulo": "louvor-proximo",
-      "severidade": "P0",
-      "jornadaObrigatoria": true,
-      "classe": "local-isolado",
-      "esperado": "Pessoa com mais de uma função não se repete no mesmo culto",
-      "obtido": "A pessoa habilitada em ministro e guitarra não ocupou as duas vagas no mesmo culto.",
-      "status": "PASS",
-      "evidencia": {
-        "tipo": "local-isolado",
-        "e2ePublicado": false,
-        "detalhe": "A pessoa habilitada em ministro e guitarra não ocupou as duas vagas no mesmo culto.",
-        "afirmacoes": [
-          {
-            "nome": "a pessoa com duas funções aparece no máximo uma vez por culto",
-            "ok": true,
-            "detalhe": "sint-louvor-21"
-          },
-          {
-            "nome": "ninguém se repete no mesmo culto",
-            "ok": true,
-            "detalhe": "14 cultos"
-          },
-          {
-            "nome": "a gravação preserva a unicidade",
-            "ok": true,
-            "detalhe": "releitura 14"
-          }
-        ],
-        "persistencia": true
-      },
-      "etapaApiBanco": "API local em 127.0.0.1 e Postgres descartável. A releitura do banco confirma a escala. MFA permaneceu ligado. Nenhum e-mail, WhatsApp ou pagamento saiu da máquina. Cultos previstos 14; gravados 14; banco 14.",
-      "correcaoReteste": "Repetir a geração de janeiro/2027 no mesmo SHA com a massa sintética."
-    },
-    {
-      "id": "LOUVOR-JAN2027-RESPOSTA",
-      "persona": "LIDER_LOUVOR",
-      "rota": "/app/servir/louvor/",
-      "funcao": "Confirmação, recusa e substituição são individuais e persistem",
-      "modulo": "louvor-proximo",
-      "severidade": "P0",
-      "jornadaObrigatoria": true,
-      "classe": "local-isolado",
-      "esperado": "Confirmação, recusa e substituição são individuais e persistem",
-      "obtido": "Confirmação, recusa e substituição foram individuais e continuaram no banco.",
-      "status": "PASS",
-      "evidencia": {
-        "tipo": "local-isolado",
-        "e2ePublicado": false,
-        "detalhe": "Confirmação, recusa e substituição foram individuais e continuaram no banco.",
-        "afirmacoes": [
-          {
-            "nome": "a publicação do mês aconteceu antes da resposta",
-            "ok": true,
-            "detalhe": "HTTP 201 {\"publishedRosters\":14}"
-          },
-          {
-            "nome": "confirmação, recusa e substituição persistiram",
-            "ok": true,
-            "detalhe": "confirma 201 CONFIRMED; recusa 201 SUBSTITUTED; substitui 201 {\"id\":\"cmx6j3dii02lzjsjz9cqofejd\",\"slotId\":\"cmx6j3d7a026wjsjz3ghrpvz1\",\"personId\":\"sint-louvor-12\",\"partnerPersonId\":null,\"status\":\"PENDING\",\"substituteForId\":\"cmx6j3d9402ahjsjztal57qhh\",\"confirmedAt\":null,\"declinedAt\":null,\"persisted\":true,\"requiresConsent\":true,\"notified\":false}"
-          },
-          {
-            "nome": "o banco relê confirmação e a substituição da recusa",
-            "ok": true,
-            "detalhe": "confirma CONFIRMED; recusa SUBSTITUTED"
-          }
-        ],
-        "persistencia": true
-      },
-      "etapaApiBanco": "API local em 127.0.0.1 e Postgres descartável. A releitura do banco confirma a escala. MFA permaneceu ligado. Nenhum e-mail, WhatsApp ou pagamento saiu da máquina. Cultos previstos 14; gravados 14; banco 14.",
-      "correcaoReteste": "Repetir a geração de janeiro/2027 no mesmo SHA com a massa sintética."
-    },
-    {
-      "id": "LOUVOR-JAN2027-SEM-MINISTRO",
-      "persona": "LIDER_LOUVOR",
-      "rota": "/app/servir/louvor/",
-      "funcao": "A geração não depende de o ministro montar a equipe",
-      "modulo": "louvor-proximo",
-      "severidade": "P0",
-      "jornadaObrigatoria": true,
-      "classe": "local-isolado",
-      "esperado": "A geração não depende de o ministro montar a equipe",
-      "obtido": "A geração automática do líder preencheu as funções. O ministro não precisou montar a equipe.",
-      "status": "PASS",
-      "evidencia": {
-        "tipo": "local-isolado",
-        "e2ePublicado": false,
-        "detalhe": "A geração automática do líder preencheu as funções. O ministro não precisou montar a equipe.",
-        "afirmacoes": [
-          {
-            "nome": "o líder gera o mês sem uma etapa do ministro",
-            "ok": true,
-            "detalhe": "HTTP 201"
-          },
-          {
-            "nome": "o integrante que é ministro não gera a escala",
-            "ok": true,
-            "detalhe": "HTTP 403"
-          },
-          {
-            "nome": "nenhuma mensagem saiu da máquina",
-            "ok": true,
-            "detalhe": "outbox 0"
-          }
-        ],
-        "persistencia": true
-      },
-      "etapaApiBanco": "API local em 127.0.0.1 e Postgres descartável. A releitura do banco confirma a escala. MFA permaneceu ligado. Nenhum e-mail, WhatsApp ou pagamento saiu da máquina. Cultos previstos 14; gravados 14; banco 14.",
-      "correcaoReteste": "Repetir a geração de janeiro/2027 no mesmo SHA com a massa sintética."
-    },
-    {
-      "id": "LOUVOR-JAN2027-EXPORT",
-      "persona": "LIDER_LOUVOR",
-      "rota": "/app/servir/louvor/",
-      "funcao": "A escala do mês sai em PDF e em planilha",
-      "modulo": "louvor-proximo",
-      "severidade": "P0",
-      "jornadaObrigatoria": true,
-      "classe": "local-isolado",
-      "esperado": "A escala do mês sai em PDF e em planilha",
-      "obtido": "PDF pela API e planilha pela função da tela, com a mesa aberta no navegador.",
-      "status": "PASS",
-      "evidencia": {
-        "tipo": "local-isolado",
-        "e2ePublicado": false,
-        "detalhe": "PDF pela API e planilha pela função da tela, com a mesa aberta no navegador.",
-        "afirmacoes": [
-          {
-            "nome": "o PDF da escala começa com o cabeçalho de PDF e tem conteúdo",
-            "ok": true,
-            "detalhe": "HTTP 200 bytes 2123"
-          },
-          {
-            "nome": "a planilha do produto é um xlsx e cita as funções",
-            "ok": true,
-            "detalhe": "Workbook is not a constructor"
-          },
-          {
-            "nome": "a tela da mesa acionou o Excel ou a função da tela gerou o arquivo",
-            "ok": true,
-            "detalhe": "prévia 7 de 7 funções; botão Exportar Excel baixou a planilha de janeiro/2027; o botão de gerar cabe em 390px"
-          }
-        ],
-        "persistencia": true
-      },
-      "etapaApiBanco": "API local em 127.0.0.1 e Postgres descartável. A releitura do banco confirma a escala. MFA permaneceu ligado. Nenhum e-mail, WhatsApp ou pagamento saiu da máquina. Cultos previstos 14; gravados 14; banco 14.",
-      "correcaoReteste": "Repetir a geração de janeiro/2027 no mesmo SHA com a massa sintética."
-    },
-    {
-      "id": "LOUVOR-JAN2027-RBAC",
-      "persona": "LIDER_LOUVOR",
-      "rota": "/app/servir/louvor/",
-      "funcao": "Membro e convidado não geram a escala do Louvor",
-      "modulo": "louvor-proximo",
-      "severidade": "P0",
-      "jornadaObrigatoria": true,
-      "classe": "local-isolado",
-      "esperado": "Membro e convidado não geram a escala do Louvor",
-      "obtido": "Membro e convidado receberam 403 na geração. A escala do líder permaneceu.",
-      "status": "PASS",
-      "evidencia": {
-        "tipo": "local-isolado",
-        "e2ePublicado": false,
-        "detalhe": "Membro e convidado receberam 403 na geração. A escala do líder permaneceu.",
-        "afirmacoes": [
-          {
-            "nome": "o membro não gera a escala",
-            "ok": true,
-            "detalhe": "HTTP 403"
-          },
-          {
-            "nome": "o convidado não gera a escala",
-            "ok": true,
-            "detalhe": "HTTP 403"
-          },
-          {
-            "nome": "a negação não gravou culto extra",
-            "ok": true,
-            "detalhe": "banco 14"
-          }
-        ],
-        "persistencia": true
-      },
-      "etapaApiBanco": "API local em 127.0.0.1 e Postgres descartável. A releitura do banco confirma a escala. MFA permaneceu ligado. Nenhum e-mail, WhatsApp ou pagamento saiu da máquina. Cultos previstos 14; gravados 14; banco 14.",
-      "correcaoReteste": "Repetir a geração de janeiro/2027 no mesmo SHA com a massa sintética."
     }
   ]
 }

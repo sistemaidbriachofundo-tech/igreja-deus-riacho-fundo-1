@@ -96,6 +96,8 @@ if (localApi) {
   try {
     screens = await runLocalScreens({
       webUrl,
+      api: localApi,
+      databaseUrl,
       sessions: journeys.sessions,
       outDir: path.join(outDir, "evidence"),
       productRoot,
@@ -141,10 +143,12 @@ const report = {
   servicosReaisChamados: false,
   local: localMeta,
   preview: {
-    url: "https://id-riacho1-web-g0p4hrr2d-gustavomarqueslopes-cmds-projects.vercel.app",
+    build: "dpl_Fg3KnDXc6MSyo3F2hjh2qUPa3sw4",
+    url: "",
     usadoComoAceite: false,
-    observacao: "HTTP 200 do preview não entra nesta matriz.",
+    observacao: "O preview deste build não entra na matriz dos 135. A comparação fica nos casos externos.",
   },
+  externos: readExternos(path.join(outDir, "casos-externos.json")),
   resumo,
   fixtures,
   inventario: {
@@ -175,14 +179,17 @@ fs.writeFileSync(path.join(outDir, "coordenacao-326.json"), JSON.stringify({
   issue: "https://github.com/sistemaidbriachofundo-tech/igreja-deus-riacho-fundo-1/issues/326",
   shaAvaliado: sha,
   shaLouvorSeguinte: null,
-  observacao: "Rodada no SHA consolidado de6280f, com Louvor janeiro/2027 e as telas no Chromium local. Aceite publicado não declarado. O preview HTTP 200 não entra.",
+  shaProduto: sha,
+  shaAnterior: "de6280f01953501bbd595862d92ef710beaa403c",
+  previewBuild: "dpl_Fg3KnDXc6MSyo3F2hjh2qUPa3sw4",
+  observacao: "Reteste do SHA 671c1c9, PR #344, sobre o único FAIL da auditoria no de6280f. Aceite publicado não declarado. Preview, API QA publicada e DEV autenticado ficam fora da matriz.",
   integracaoObservada: compareSha,
-  comandoLocal: "EVENT_PAYMENT_WEBHOOK_SECRET=<segredo-local> DATABASE_URL=<postgres-descartavel> npm run local -- --product-root <checkout-de6280f> --sha de6280f01953501bbd595862d92ef710beaa403c --web-url http://127.0.0.1:3000",
-  comandoLouvor: "npm run local -- --product-root <checkout-de6280f> --sha de6280f01953501bbd595862d92ef710beaa403c --web-url http://127.0.0.1:3000",
+  comandoLocal: "EVENT_PAYMENT_WEBHOOK_SECRET=<segredo-local> DATABASE_URL=<postgres-descartavel> npm run local -- --product-root <checkout-671c1c9> --sha 671c1c9ca1342191e4e4e86c1f2285198625c6aa --web-url http://127.0.0.1:3000",
+  comandoLouvor: "npm run local -- --product-root <checkout-671c1c9> --sha 671c1c9ca1342191e4e4e86c1f2285198625c6aa --web-url http://127.0.0.1:3000",
   bloqueios: [
     "Sem credencial de DEV publicado",
     "SSO da Vercel e MFA permanecem ligados",
-    "API QA publicada ainda não está neste SHA",
+    "API QA publicada permanece no de6280f",
     "Nenhum pagamento, notificação, banco HML/PROD ou conta real",
   ],
 }, null, 2));
@@ -232,6 +239,11 @@ function defeitosMarkdown(shaAvaliado, items) {
   lines.push("- PNG, HTTP 200 e o preview da Vercel não entram como aprovação.");
   lines.push("- A API QA publicada e o DEV com SSO continuam sem sessão autorizada.");
   return `${lines.join("\n")}\n`;
+}
+
+function readExternos(file) {
+  if (!fs.existsSync(file)) return null;
+  return JSON.parse(fs.readFileSync(file, "utf8"));
 }
 
 function assertLocalDatabase(url) {

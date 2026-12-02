@@ -3,6 +3,7 @@ import path from "node:path";
 import { findEndpoints } from "./papel.mjs";
 import { shellKeys } from "./nav.mjs";
 import { caseRow } from "./veredito.mjs";
+import { INSCRICAO_ESPERADO, INSCRICAO_FUNCAO } from "./inscricao.mjs";
 
 const BLOCKED_E2E = {
   tipo: "bloqueio",
@@ -418,16 +419,21 @@ export function evaluateProduct(ctx) {
   for (const route of routes) {
     const persona = personaDaRota(route.rota);
     const controlCount = route.botoes.length + route.formularios + route.campos;
+    const inscricao = route.rota === "/eventos/inscricao/";
     cases.push(blocked({
       id: telaCaseId(route.rota),
       persona,
       rota: route.rota,
-      funcao: `Exercitar botões, formulários, filtros e persistência (${controlCount} controles lidos no fonte próximo)`,
+      funcao: inscricao
+        ? INSCRICAO_FUNCAO
+        : `Exercitar botões, formulários, filtros e persistência (${controlCount} controles lidos no fonte próximo)`,
       modulo: "tela",
       severidade: route.rota.startsWith("/app") ? "P1" : "P2",
       jornadaObrigatoria: route.rota.startsWith("/app"),
       classe: "e2e-publicado",
-      esperado: "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
+      esperado: inscricao
+        ? INSCRICAO_ESPERADO
+        : "Cada controle muda o estado esperado e o resultado permanece depois do recarregamento",
       obtido: controlCount
         ? `${route.botoes.length} botões, ${route.formularios} formulários, ${route.campos} campos inventariados e não acionados`
         : "A página delega a componentes; nenhum controle foi acionado",
