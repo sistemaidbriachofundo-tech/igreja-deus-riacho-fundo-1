@@ -53,13 +53,16 @@ describe("busca e filtros da secretaria", () => {
 
   it("a lista da secretaria recolhe os filtros e regrava a busca no endereço", () => {
     const source = readFileSync(join(__dirname, "../components/HmlPhaseOne.tsx"), "utf8");
-    expect(source).toContain('data-advanced-filters="pessoas"');
-    expect(source).toContain("Filtros avançados");
+    const frame = readFileSync(join(__dirname, "../components/secretaria/PeopleDirectoryFrame.tsx"), "utf8");
+    expect(source).toContain("PeopleDirectoryFrame");
+    expect(source).toContain('marker="pessoas"');
     expect(source).toContain("writePeopleDirectoryQuery");
     expect(source).toContain("directoryTextIncludes");
-    const filters = source.indexOf('data-advanced-filters="pessoas"');
-    const results = source.indexOf('aria-label="Pessoas encontradas"');
-    expect(filters).toBeGreaterThan(-1);
-    expect(results).toBeGreaterThan(filters);
+    expect(frame).toContain("Filtros avançados");
+    const results = frame.indexOf("data-people-results");
+    const filters = frame.indexOf("data-advanced-filters");
+    expect(results).toBeGreaterThan(-1);
+    expect(filters).toBeGreaterThan(results);
+    expect(source.indexOf('aria-label="Pessoas encontradas"')).toBeLessThan(source.indexOf("Funções eclesiásticas"));
   });
 });

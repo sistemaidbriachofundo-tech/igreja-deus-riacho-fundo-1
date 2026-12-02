@@ -24,6 +24,7 @@ const EMPTY_DATA: Data = {
   admissions: null, expenses: null, openPrayers: null, birthdaysToday: null,
   cases: null, members: null, pendingMembers: null,
 };
+const pt = new Intl.NumberFormat("pt-BR");
 
 function count(value: number | null): string {
   return pastoralIndicatorText("ready", value);
@@ -31,8 +32,24 @@ function count(value: number | null): string {
 function safeCount(value: unknown): number | null {
   return typeof value === "number" && Number.isInteger(value) && value >= 0 ? value : null;
 }
-function statusLabel(n: number | null, singular: string, plural: string) {
-  return n === null ? "Consulta indisponível" : n === 1 ? singular : plural;
+const indicatorCopy: Record<keyof Data, [string, string, string]> = {
+  admissions: ["Nenhuma admissão na fila", "1 admissão aguardando parecer", "admissões aguardando parecer"],
+  expenses: ["Nenhuma despesa na fila", "1 despesa para aprovar", "despesas para aprovar"],
+  openPrayers: ["Nenhum pedido aberto", "1 pedido de oração aberto", "pedidos de oração abertos"],
+  birthdaysToday: ["Nenhum aniversariante hoje", "1 aniversariante hoje", "aniversariantes hoje"],
+  cases: ["Nenhum acompanhamento aberto", "1 acompanhamento em andamento", "acompanhamentos em andamento"],
+  members: ["Nenhum membro ativo", "1 membro ativo", "membros ativos"],
+  pendingMembers: ["Nenhuma admissão em aberto", "1 admissão em aberto", "admissões em aberto"],
+};
+
+/** Legenda lida junto do número. Cor não substitui o texto. */
+export function pastoralIndicatorNote(key: keyof Data, value: number | null, loading: boolean): string {
+  if (loading) return "Consultando…";
+  if (value === null) return "Consulta indisponível";
+  const [none, one, many] = indicatorCopy[key];
+  if (value === 0) return none;
+  if (value === 1) return one;
+  return `${pt.format(value)} ${many}`;
 }
 
 const metrics: Array<{ key: keyof Data; title: string; icon: "layers" | "wallet" | "mail" | "birthday" | "calendar" | "family" | "people"; href: string; tone: string }> = [
@@ -160,6 +177,7 @@ export function PastoralExecutiveDashboard({ roles }: { roles: readonly string[]
     return () => { live = false; window.clearTimeout(timer); };
   }, [revision, isPastor]);
 
+  const loading = data === null && !error;
   return (
     <div className={s.dashboard}>
       <header className={s.intro}>
@@ -167,7 +185,9 @@ export function PastoralExecutiveDashboard({ roles }: { roles: readonly string[]
           <h1>Mesa Pastoral</h1>
           <p>Acompanhe pessoas, decisões, cuidado pastoral e prioridades da congregação.</p>
         </div>
-        <button type="button" className={s.refresh} onClick={() => setRevision(x => x + 1)}><UIIcon name="activity" size={17} /> Atualizar dados</button>
+        <button type="button" className={s.refresh} disabled={loading} onClick={() => setRevision(x => x + 1)}>
+          <UIIcon name="activity" size={17} /> {loading ? "Consultando…" : "Atualizar dados"}
+        </button>
       </header>
       {error && <p className={s.warning} role="alert">{error}</p>}
       <section aria-label="Indicadores da Mesa Pastoral" className={s.kpis} aria-busy={phase === "loading"}>
@@ -176,6 +196,7 @@ export function PastoralExecutiveDashboard({ roles }: { roles: readonly string[]
             <span className={s.kpiIcon}><UIIcon name={item.icon} size={22} /></span>
             <span className={s.kpiContent}><span>{item.title}</span>
               <strong aria-label={phase === "loading" ? "Carregando" : pastoralIndicatorText(phase, data?.[item.key] ?? null)}>{pastoralIndicatorText(phase, data?.[item.key] ?? null)}</strong>
+              <small>{pastoralIndicatorNote(item.key, data?.[item.key] ?? null, phase === "loading")}</small>
             </span>
             <span className={s.kpiArrow}><UIIcon name="arrow" size={17} /></span>
           </AppNavLink>

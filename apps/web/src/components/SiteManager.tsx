@@ -34,6 +34,29 @@ const tabs: {key:Tab;label:string;icon:GlyphName}[] = [
 const optionalSections = ["galeria", "videos"] as const;
 const imageUrl=resolveSitePhoto;
 
+export type EditorialPending = "idle" | "save" | "publish" | "reload";
+
+export function editorialActionLabel(busy: boolean, pending: EditorialPending, kind: Exclude<EditorialPending, "idle">): string {
+  if (busy && pending === kind) {
+    if (kind === "save") return "Salvando rascunho…";
+    if (kind === "publish") return "Publicando…";
+    return "Recarregando…";
+  }
+  if (kind === "save") return "Salvar rascunho";
+  if (kind === "publish") return "Publicar página";
+  return "Recarregar";
+}
+
+export function EditorialFlow({ dirty, saved, canPublish }: { dirty: boolean; saved: boolean; canPublish: boolean }) {
+  const current = dirty || !saved ? "editar" : "rascunho";
+  return <ol className={s.editorialFlow} aria-label="Etapas do fluxo editorial">
+    <li aria-current={current === "editar" ? "step" : undefined}><span>1</span> Editar</li>
+    <li aria-current={current === "rascunho" ? "step" : undefined}><span>2</span> Rascunho salvo</li>
+    <li><span>3</span> Conferir prévia</li>
+    <li data-publish={canPublish ? "allowed" : "restricted"}><span>4</span> {canPublish ? "Publicar" : "Publicação restrita"}</li>
+  </ol>;
+}
+
 function SiteLayoutCanvas({layout,device}:{layout:SiteLayout;device:"desktop"|"mobile"}){
   return <div className={s.previewCanvas} data-device={device} data-appearance={layout.appearance}>
     <div className={s.previewTop}>
@@ -102,6 +125,7 @@ export function SiteManager() {
   const [publishedAt,setPublishedAt]=useState<string|null>(null);
   const [revisions,setRevisions]=useState<Revision[]>([]);
   const [dirty,setDirty]=useState(false),[notice,setNotice]=useState(""),[error,setError]=useState("");
+  const [pending,setPending]=useState<EditorialPending>("idle");
   const [imageSlot,setImageSlot]=useState<"hero"|"identity"|number>("hero");
 
   const configured=Boolean(process.env.NEXT_PUBLIC_API_URL);
@@ -179,7 +203,7 @@ export function SiteManager() {
       action: "Recarregar rascunho",
     })) return;
     if (!token) return;
-    void work(async()=>{await refresh(token);showFeedback({ tone: "info", title: "Rascunho recarregado", message: "A última versão salva foi carregada." });});
+    void work(async()=>{await refresh(token);showFeedback({ tone: "info", title: "Rascunho recarregado", message: "A última versão salva foi carregada." });},"reload");
   }
   async function login(event:FormEvent<HTMLFormElement>){
     event.preventDefault();setBusy(true);setError("");
@@ -190,10 +214,10 @@ export function SiteManager() {
     }catch(err){setError(err instanceof Error?err.message:"Erro de login.");}
     finally{setBusy(false);setChecking(false);}
   }
-  async function work(fn:()=>Promise<void>){
-    setBusy(true);setError("");setNotice("");
+  async function work(fn:()=>Promise<void>, action: EditorialPending = "idle"){
+    setBusy(true);setPending(action);setError("");setNotice("");
     try{await fn();}catch(err){showFeedback({ tone: "error", title: "Operação não concluída", message: err instanceof Error?err.message:"Não foi possível concluir. Tente novamente." });}
-    finally{setBusy(false);}
+    finally{setBusy(false);setPending("idle");}
   }
   function save(){
     if(!token)return;
@@ -203,7 +227,7 @@ export function SiteManager() {
       const result=await siteRequest<{draftUpdatedAt:string}>(token,"/cms/site-layout/draft","PATCH",{layout:validated,expectedUpdatedAt:draftUpdatedAt});
       setDraftUpdatedAt(result.draftUpdatedAt);setDirty(false);
       showFeedback({ tone: "success", title: "Rascunho salvo", message: "Você pode conferir a prévia antes de publicar." });
-    });
+    }, "save");
   }
   async function publish(){
     if(!token||dirty||!draftUpdatedAt||!canPublish||busy)return;
@@ -217,7 +241,7 @@ export function SiteManager() {
       await siteRequest(token,"/cms/site-layout/publish","POST",{expectedUpdatedAt:draftUpdatedAt});
       await refresh(token);
       showFeedback({ tone: "success", title: "Página publicada", message: "A versão foi publicada. Sites com leitura dinâmica habilitada recebem a atualização automaticamente." });
-    });
+    }, "publish");
   }
   async function restore(id:string){
     if (!token || busy) return;
@@ -287,13 +311,14 @@ export function SiteManager() {
           <button disabled={busy} type="submit" className={s.primary}>Entrar no editor</button>
         </form>
       </section>}
-      {token&&<div className={s.workspace}>
+      {token&&<div className={s.workspace} aria-busy={busy}>
+        <EditorialFlow dirty={dirty} saved={Boolean(draftUpdatedAt)} canPublish={canPublish} />
         <div className={s.actionbar}>
-          <div><strong>{dirty?"Alterações não salvas":published?"Página publicada":"Página padrão no ar"}</strong></div>
+          <div><strong>{dirty?"Alterações não salvas":published?"Página publicada":"Página padrão no ar"}</strong><span>{dirty?"Salve o rascunho antes de publicar.":canPublish?"Confira a prévia e publique quando estiver pronto.":"O rascunho fica salvo até um publicador autorizado publicar."}</span></div>
           <div className={s.actions}>
-            <button type="button" disabled={busy} className={ui.workspaceQuiet} onClick={() => void reloadDraft()}>Recarregar</button>
-            <button type="button" disabled={busy||!dirty} className={dirty ? ui.workspacePrimary : ui.workspaceSecondary} onClick={save}>Salvar rascunho</button>
-            {canPublish && <button type="button" disabled={busy||dirty||!draftUpdatedAt} className={dirty ? ui.workspaceSecondary : ui.workspacePrimary} onClick={publish}>Publicar página</button>}
+            <button type="button" disabled={busy} className={ui.workspaceQuiet} onClick={() => void reloadDraft()}>{editorialActionLabel(busy, pending, "reload")}</button>
+            <button type="button" disabled={busy||!dirty} className={dirty ? ui.workspacePrimary : ui.workspaceSecondary} onClick={save}>{editorialActionLabel(busy, pending, "save")}</button>
+            {canPublish && <button type="button" disabled={busy||dirty||!draftUpdatedAt} className={dirty ? ui.workspaceSecondary : ui.workspacePrimary} onClick={() => void publish()}>{editorialActionLabel(busy, pending, "publish")}</button>}
           </div>
         </div>
         {!canPublish&&<p className={s.warning} role="status">Seu perfil pode preparar e salvar o site. A publicação precisa ser feita por um pastor ou publicador autorizado.</p>}
