@@ -84,7 +84,7 @@ function BirthdayList({ pastoral }: { pastoral: boolean }) {
         <label>Mensagem de aniversário<textarea value={greeting.text} rows={5} maxLength={1200}
           onChange={event => setGreeting({ ...greeting, text: event.target.value })} /></label>
         <p>{BIRTHDAY_AUDIENCE}</p>
-        <p>Destinatário: {greeting.name}. {greeting.example ? "Fixture identificada. Nenhum telefone real entra neste fluxo." : "O telefone permanece no cadastro e não sai desta congregação."}</p>
+        <p>Destinatário: {greeting.name}. {greeting.example ? "Exemplo fictício. Nenhum telefone real entra neste fluxo." : "O telefone permanece no cadastro e não sai desta congregação."}</p>
         <label><input type="checkbox" checked={confirmRecipient} onChange={event => setConfirmRecipient(event.target.checked)} /> Confirmo o destinatário {greeting.name}</label>
         <p>Nenhum WhatsApp externo é aberto. O envio real não é feito.</p>
         {sandboxFault && <p role="alert">{sandboxFault}</p>}
@@ -126,10 +126,10 @@ function BirthdayList({ pastoral }: { pastoral: boolean }) {
         </select></label>
         <div role="group" aria-label="Origem dos aniversários">
           <button type="button" aria-pressed={source === "registry"} onClick={() => setSource("registry")}>Cadastro</button>
-          <button type="button" aria-pressed={source === "fixture"} onClick={() => setSource("fixture")}>Fixture identificada</button>
+          <button type="button" aria-pressed={source === "fixture"} onClick={() => setSource("fixture")}>Exemplo fictício</button>
         </div>
       </div>
-      {source === "fixture" && <p className={s.notice} role="status">Fixture qa_birthday. Estes nomes não são pessoas da congregação e nenhuma mensagem sai daqui.</p>}
+      {source === "fixture" && <p className={s.notice} role="status">Estes nomes são um exemplo fictício. Não são pessoas da congregação e nenhuma mensagem sai daqui.</p>}
     {fault && source === "registry" ? <p className={s.notice} role="alert">{fault} <button type="button" className={ui.workspaceQuiet} onClick={() => setAttempt(attempt + 1)}>Tentar novamente</button></p> :
       source === "registry" && birthdays === undefined ? <p className={s.notice} role="status">Carregando aniversariantes…</p> :
       shown.length === 0 ? <div className={s.empty}><UIIcon name="calendar" size={24} /><p>Nenhum aniversário registrado nesse período.</p></div> :

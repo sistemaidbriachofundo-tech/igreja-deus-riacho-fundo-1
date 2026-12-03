@@ -47,7 +47,7 @@ export function PortalHeader({
         <div className={d.headerControls}>
           {!light && <PortalBroadcastHeaderLink home={overlay} />}
           <Link href={accountLink.href} className={d.headerLogin}>
-            {!light && <UIIcon name="badge" size={17} />}{accountLink.label}
+            {!light && <UIIcon name="badge" size={17} />}<span>{accountLink.label}</span>
           </Link>
           <MobilePortalMenu links={light ? [...navigation, accountLink] : navigation} section={section} />
         </div>

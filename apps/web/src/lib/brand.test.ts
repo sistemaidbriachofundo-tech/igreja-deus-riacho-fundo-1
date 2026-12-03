@@ -36,6 +36,12 @@ describe("web brand", () => {
     expect(loginCss).toMatch(/\.brand img\s*\{[^}]*background:\s*transparent/s);
     const publicCss = readFileSync(join(__dirname, "../components/portal-design-system.module.css"), "utf8");
     expect(publicCss).not.toMatch(/\.brand img\s*\{[^}]*background:\s*#0b0b0b/s);
+    expect(publicCss).not.toContain("clip-path: inset(50%)");
+    expect(publicCss).toContain(".masthead .brand { gap: 8px; min-height: 44px; }");
+    const portalCss = readFileSync(join(__dirname, "../components/public-portal.module.css"), "utf8");
+    expect(portalCss).not.toContain("font-size:9.5px");
+    expect(portalCss).not.toContain("font-size:7px");
+    expect(portalCss).toContain("min-height:44px");
     expect(publicCss).not.toMatch(/\.brand img\s*\{[^}]*border-radius:\s*7px/s);
     const editorCss = readFileSync(join(__dirname, "../components/site-manager.module.css"), "utf8");
     expect(editorCss).not.toContain(".previewTop img{border-radius:50%}");
