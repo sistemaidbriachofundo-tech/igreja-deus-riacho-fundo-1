@@ -1,5 +1,5 @@
 {
-  "sha": "299c1a58d62144fd111ec99b2c54c0f39e4eec7d",
+  "sha": "c7faeb70c2f5786d5dd1b204dbcfb884541be15b",
   "rotas": [
     {
       "rota": "/",
@@ -662,10 +662,10 @@
         "apps/web/src/components/secretaria/BirthdaysDesk.tsx"
       ],
       "formularios": 0,
-      "campos": 3,
+      "campos": 4,
       "botoes": [
         {
-          "rotulo": "}> Preparar mensagem",
+          "rotulo": ").then(result => setSandboxNote(result.notice)) .catch(error => setSandboxFault(",
           "arquivo": "apps/web/src/components/secretaria/BirthdaysDesk.tsx"
         },
         {
@@ -1141,10 +1141,10 @@
         "apps/web/src/components/secretaria/BirthdaysDesk.tsx"
       ],
       "formularios": 0,
-      "campos": 3,
+      "campos": 4,
       "botoes": [
         {
-          "rotulo": "}> Preparar mensagem",
+          "rotulo": ").then(result => setSandboxNote(result.notice)) .catch(error => setSandboxFault(",
           "arquivo": "apps/web/src/components/secretaria/BirthdaysDesk.tsx"
         },
         {
@@ -3071,7 +3071,8 @@
       "roles": [
         "LIDER_MINISTERIO",
         "PASTOR",
-        "PLATFORM_ADMIN"
+        "PLATFORM_ADMIN",
+        "SECRETARIA"
       ],
       "unresolved": [],
       "public": false,
@@ -3084,7 +3085,8 @@
       "roles": [
         "LIDER_MINISTERIO",
         "PASTOR",
-        "PLATFORM_ADMIN"
+        "PLATFORM_ADMIN",
+        "SECRETARIA"
       ],
       "unresolved": [],
       "public": false,
@@ -3097,7 +3099,8 @@
       "roles": [
         "LIDER_MINISTERIO",
         "PASTOR",
-        "PLATFORM_ADMIN"
+        "PLATFORM_ADMIN",
+        "SECRETARIA"
       ],
       "unresolved": [],
       "public": false,
@@ -3110,7 +3113,8 @@
       "roles": [
         "LIDER_MINISTERIO",
         "PASTOR",
-        "PLATFORM_ADMIN"
+        "PLATFORM_ADMIN",
+        "SECRETARIA"
       ],
       "unresolved": [],
       "public": false,
@@ -3123,7 +3127,8 @@
       "roles": [
         "LIDER_MINISTERIO",
         "PASTOR",
-        "PLATFORM_ADMIN"
+        "PLATFORM_ADMIN",
+        "SECRETARIA"
       ],
       "unresolved": [],
       "public": false,
@@ -3136,7 +3141,8 @@
       "roles": [
         "LIDER_MINISTERIO",
         "PASTOR",
-        "PLATFORM_ADMIN"
+        "PLATFORM_ADMIN",
+        "SECRETARIA"
       ],
       "unresolved": [],
       "public": false,
@@ -3149,7 +3155,8 @@
       "roles": [
         "LIDER_MINISTERIO",
         "PASTOR",
-        "PLATFORM_ADMIN"
+        "PLATFORM_ADMIN",
+        "SECRETARIA"
       ],
       "unresolved": [],
       "public": false,
@@ -3162,7 +3169,8 @@
       "roles": [
         "LIDER_MINISTERIO",
         "PASTOR",
-        "PLATFORM_ADMIN"
+        "PLATFORM_ADMIN",
+        "SECRETARIA"
       ],
       "unresolved": [],
       "public": false,
@@ -3175,7 +3183,8 @@
       "roles": [
         "LIDER_MINISTERIO",
         "PASTOR",
-        "PLATFORM_ADMIN"
+        "PLATFORM_ADMIN",
+        "SECRETARIA"
       ],
       "unresolved": [],
       "public": false,
@@ -3188,7 +3197,8 @@
       "roles": [
         "LIDER_MINISTERIO",
         "PASTOR",
-        "PLATFORM_ADMIN"
+        "PLATFORM_ADMIN",
+        "SECRETARIA"
       ],
       "unresolved": [],
       "public": false,
@@ -3222,7 +3232,8 @@
       "roles": [
         "LIDER_MINISTERIO",
         "PASTOR",
-        "PLATFORM_ADMIN"
+        "PLATFORM_ADMIN",
+        "SECRETARIA"
       ],
       "unresolved": [],
       "public": false,
@@ -3235,7 +3246,8 @@
       "roles": [
         "LIDER_MINISTERIO",
         "PASTOR",
-        "PLATFORM_ADMIN"
+        "PLATFORM_ADMIN",
+        "SECRETARIA"
       ],
       "unresolved": [],
       "public": false,
@@ -3248,7 +3260,8 @@
       "roles": [
         "LIDER_MINISTERIO",
         "PASTOR",
-        "PLATFORM_ADMIN"
+        "PLATFORM_ADMIN",
+        "SECRETARIA"
       ],
       "unresolved": [],
       "public": false,
@@ -3261,7 +3274,8 @@
       "roles": [
         "LIDER_MINISTERIO",
         "PASTOR",
-        "PLATFORM_ADMIN"
+        "PLATFORM_ADMIN",
+        "SECRETARIA"
       ],
       "unresolved": [],
       "public": false,
@@ -5790,6 +5804,32 @@
     {
       "method": "POST",
       "path": "/reports/birthday-notices/run",
+      "roles": [
+        "PASTOR",
+        "PLATFORM_ADMIN",
+        "SECRETARIA"
+      ],
+      "unresolved": [],
+      "public": false,
+      "inherited": true,
+      "file": "apps/api/src/piloto/birthday-notices.controller.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/reports/birthday-whatsapp",
+      "roles": [
+        "PASTOR",
+        "PLATFORM_ADMIN",
+        "SECRETARIA"
+      ],
+      "unresolved": [],
+      "public": false,
+      "inherited": true,
+      "file": "apps/api/src/piloto/birthday-notices.controller.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/reports/birthday-whatsapp/receipts",
       "roles": [
         "PASTOR",
         "PLATFORM_ADMIN",

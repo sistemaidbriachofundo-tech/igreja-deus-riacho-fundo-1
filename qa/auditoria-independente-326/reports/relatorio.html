@@ -25,64 +25,32 @@
 <body>
   <header>
     <h1>Auditoria independente do gate #326</h1>
-    <p>Matriz do SHA <code>299c1a58d62144fd111ec99b2c54c0f39e4eec7d</code>. A reexecução dos 135 casos e os critérios do comentário 7358197941 ficam na mesma tabela. PASS de jornada local exige afirmação funcional e releitura. Centro regional não é geocódigo real. WhatsApp não executado, planilha original ausente e sessão publicada bloqueada não são PASS. Isto não é aceite de produto.</p>
+    <p>Matriz do SHA <code>c7faeb70c2f5786d5dd1b204dbcfb884541be15b</code>. A reexecução dos 135 casos e os critérios do comentário 7358197941 ficam na mesma tabela. PASS de jornada local exige afirmação funcional e releitura. Centro regional não é geocódigo real. WhatsApp não executado, planilha original ausente e sessão publicada bloqueada não são PASS. Isto não é aceite de produto.</p>
     <div class="meta">
-      <span>SHA 299c1a58d62144fd111ec99b2c54c0f39e4eec7d</span>
+      <span>SHA c7faeb70c2f5786d5dd1b204dbcfb884541be15b</span>
       <span>Ambiente local-isolado-postgres</span>
-      <span>PASS 156</span>
-      <span>FAIL 4</span>
+      <span>PASS 159</span>
+      <span>FAIL 6</span>
       <span>BLOCKED 2</span>
       <span>NOT_RUN 0</span>
       <span>Cobertura 98.8%</span>
-      <span>Aprovação dos executados 97.5%</span>
+      <span>Aprovação dos executados 96.4%</span>
       <span>Aceite: não</span>
     </div>
-    <p>Aceite não declarado. A execução local isolada não substitui o DEV publicado nem o preview. Há 6 jornadas obrigatórias P0/P1 sem PASS.</p>
+    <p>Aceite não declarado. A execução local isolada não substitui o DEV publicado nem o preview. Há 8 jornadas obrigatórias P0/P1 sem PASS.</p>
     <p>Reexecução anterior: 135 PASS, 0 FAIL, 0 BLOCKED, 0 NOT_RUN, em 135 casos.</p>
-    <p>Critérios do comentário 7358197941 e estabilidade: 21 PASS, 4 FAIL, 2 BLOCKED, 0 NOT_RUN, em 27 casos.</p>
+    <p>Critérios do comentário 7358197941 e estabilidade: 24 PASS, 6 FAIL, 2 BLOCKED, 0 NOT_RUN, em 32 casos.</p>
     <p>Os oito casos de Louvor em janeiro/2027 entram na matriz quando a jornada local produz veredito.</p>
   </header>
   <main>
     <h2>Falhas deste SHA</h2>
     <ul>
-    <li><code>CRIT-NIVER-AVISO</code> P1 · SECRETARIA · /reports/birthday-notices/run — o aviso interno foi gravado para pastor, secretaria ou líder: HTTP 201 {&quot;skipped&quot;:false,&quot;reason&quot;:null,&quot;hour&quot;:&quot;00:00&quot;,&quot;date&quot;:&quot;2026-12-03&quot;,&quot;created&quot;:0,&quot;title&quot;:&quot;Há aniversariantes hoje na congregação.&quot;}; avisos 2; papéis SECRETARIA,PASTOR; hora publicação HTTP 409 revisão 201</li>
-    <li><code>CRIT-NIVER-WHATSAPP</code> P1 · SECRETARIA · /app/secretaria/aniversariantes/ — o fluxo WhatsApp foi executado sem sair da igreja: WhatsApp não executado. A prévia permaneceu nesta tela. Texto: ID Riacho 1
-Igreja de Deus
-
-GOVERNANÇA MINISTERIAL
-
-Início
-Secretaria
-Pessoas
-Mapa da Membresia
-Admissões
-Aniversariantes
-Carteirinhas
-Ministérios
-Gestão de eventos
-GESTÃO E CONTEÚDO
-Mídia e conteúdo
-Aniversariantes
-Admi | nenhuma mensagem externa foi disparada: ID Riacho 1
-Igreja de Deus
-
-GOVERNANÇA MINISTERIAL
-
-Início
-Secretaria
-Pessoas
-Mapa da Membresia
-Admissões
-Aniversariantes
-Carteirinhas
-Ministérios
-Gestão de eventos
-GESTÃO E CONTEÚDO
-Mídia e conteúdo
-Aniversariantes
-Admi</li>
-    <li><code>CRIT-MAPA-GEOCODIGO-REAL</code> P0 · SECRETARIA · /reports/membership-map — há coordenada própria de endereço, distinta do centro da RA: Geocódigo real não executado. A API devolveu 0 pontos de RA e 0 pontos de endereço.</li>
-    <li><code>CRIT-TRILHAS-SECRETARIA</code> P1 · SECRETARIA · /discipleship/tracks — a secretaria consulta as trilhas: HTTP 403 Papel insuficiente | a secretaria busca pessoas da trilha: HTTP 403 Papel insuficiente</li></ul>
+    <li><code>CRIT-NIVER-DOIS-DIA</code> P1 · PASTOR · /reports/birthday-notices/run — o pastor aniversariante recebe o aviso sobre a outra pessoa: destinatários 3; pastor incluído=false</li>
+    <li><code>CRIT-NIVER-WHATSAPP</code> P1 · SECRETARIA · /app/secretaria/aniversariantes/ — a integração real de WhatsApp foi executada: Sandbox local, sem entrega externa. Pedidos a wa.me/API/Graph: 0. Botão de sandbox: true. Isso não é WhatsApp real. Texto: Mensagem de aniversário da fixture Ana, com o aviso de que nenhum WhatsApp externo é aberto.</li>
+    <li><code>CRIT-NIVER-FORJAVEL</code> P0 · SECRETARIA · /reports/birthday-whatsapp — id prefixado que não está na fixture fechada é recusado: HTTP 201; nome Pessoa Nao Cadastrada; entrega false</li>
+    <li><code>CRIT-MAPA-GEOCODIGO-REAL</code> P0 · SECRETARIA · /reports/membership-map — um provedor real devolveu coordenada do endereço: Geocódigo real não executado. Adaptador local-synthetic; provedor blocked; pontos de RA 0; pontos artificiais 4. Offset de hash não é geocódigo.</li>
+    <li><code>CRIT-MAPA-REGEX</code> P0 · SECRETARIA · /reports/membership-map — endereço com a palavra Exemplo, sem proveniência de fixture, não vira ponto: ponto -15.89398,-48.00607 região 17 precisão synthetic-address | condomínio e texto QA também ficam sem ponto artificial: condomínio ponto; QA ponto</li>
+    <li><code>CRIT-TRILHAS-MUTACAO</code> P0 · SECRETARIA · /discipleship/tracks — secretaria não cria trilha, etapa nem mentor por um papel genérico: POST trilha 201; POST etapa 201; PATCH etapa 200; POST mentor 201; abertos postTrack,postStage,patchStage,postMentor</li></ul>
     <p>Cobertura é (PASS + FAIL) / total. Casos bloqueados continuam no denominador e não entram na taxa de aprovação. A taxa de aprovação usa só o que foi de fato julgado no fonte.</p>
     <h2>Coordenação</h2>
     <p>Reteste do SHA <code>671c1c9ca1342191e4e4e86c1f2285198625c6aa</code>, PR #344, sobre o único FAIL da auditoria no <code>de6280f</code>. A matriz local não aprova o preview, a API QA publicada nem o DEV autenticado.</p>
@@ -93,7 +61,7 @@ Admi</li>
       <td><code>EXT-API-QA-PUBLICADA</code></td>
       <td>API QA publicada</td>
       <td>OBSERVADO</td>
-      <td>GET público /meta informa sourceSha de6280f01953501bbd595862d92ef710beaa403c, distinto do checkout local 299c1a58d62144fd111ec99b2c54c0f39e4eec7d.</td>
+      <td>GET público /meta informa sourceSha de6280f01953501bbd595862d92ef710beaa403c, distinto do checkout local c7faeb70c2f5786d5dd1b204dbcfb884541be15b.</td>
       <td>HTTP 200; sourceSha de6280f01953501bbd595862d92ef710beaa403c; stage non-production. Sem credencial e sem usar esta API na matriz local.</td>
     </tr>
     <tr>
@@ -107,8 +75,8 @@ Admi</li>
       <td><code>EXT-PREVIEW-VERCEL</code></td>
       <td>Vercel Preview</td>
       <td>BLOQUEADO</td>
-      <td>Comparar /404 e /eventos/inscricao/ no build dpl_Fg3KnDXc6MSyo3F2hjh2qUPa3sw4 sem tratar HTTP 200 como aprovação.</td>
-      <td>O hostname derivado de dpl_Fg3KnDXc6MSyo3F2hjh2qUPa3sw4 respondeu DEPLOYMENT_NOT_FOUND. O preview anterior id-riacho1-web-g0p4hrr2d devolveu 302 para o SSO da Vercel. Nenhum login foi feito e o corpo da página não foi lido.</td>
+      <td>Comparar /404 e /eventos/inscricao/ no build dpl_4B324DjKWeSSyX2gzNXkepoXfYq8 sem tratar HTTP 200 como aprovação.</td>
+      <td>Build dpl_4B324DjKWeSSyX2gzNXkepoXfYq8 sem hostname publicado nesta leitura. Alias id-riacho1-web.vercel.app: DEPLOYMENT_NOT_FOUND. Alias antigo id-riacho1-web-hml-git-0d6b26 e preview g0p4hrr2d: HTTP 302 para o SSO da Vercel. Nenhum login e nenhum corpo autenticado.</td>
     </tr>
     <tr>
       <td><code>EXT-BUILD-404-LOCAL</code></td>
@@ -424,7 +392,7 @@ Admi</li>
       <td>PASS</td>
       <td>P1</td>
       <td>Percorrer os perfis em 320px</td>
-      <td>8 perfis abriram em 320px com texto utilizável. A captura sozinha não aprova o caso.</td>
+      <td>7 perfis abriram em 320px com texto utilizável. A captura sozinha não aprova o caso.</td>
       <td>Chromium local. Sessão injetada depois do login de API com MFA quando o papel exige.</td>
       <td>Repetir os três viewports no SHA seguinte.</td>
     </tr>
@@ -748,7 +716,7 @@ Admi</li>
       <td>PASS</td>
       <td>P0</td>
       <td>Contém secretaria, carteirinha; não contém tesouraria, acessos</td>
-      <td>visao, secretaria, carteirinha, ministerios, escalas, atmosfera, eventos-gestao, site</td>
+      <td>visao, secretaria, conexao, carteirinha, ministerios, escalas, atmosfera, eventos-gestao, site</td>
       <td>leitura de fonte; banco não consultado</td>
       <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
     </tr>
@@ -1284,7 +1252,7 @@ Admi</li>
       <td><code>TELA-APP-PASTORAL-ANIVERSARIANTES</code></td>
       <td>PASTOR</td>
       <td><code>/app/pastoral/aniversariantes/</code></td>
-      <td>Exercitar botões, formulários, filtros e persistência (10 controles lidos no fonte próximo)</td>
+      <td>Exercitar botões, formulários, filtros e persistência (11 controles lidos no fonte próximo)</td>
       <td>PASS</td>
       <td>P1</td>
       <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
@@ -1416,7 +1384,7 @@ Admi</li>
       <td><code>TELA-APP-SECRETARIA-ANIVERSARIANTES</code></td>
       <td>SECRETARIA</td>
       <td><code>/app/secretaria/aniversariantes/</code></td>
-      <td>Exercitar botões, formulários, filtros e persistência (10 controles lidos no fonte próximo)</td>
+      <td>Exercitar botões, formulários, filtros e persistência (11 controles lidos no fonte próximo)</td>
       <td>PASS</td>
       <td>P1</td>
       <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
@@ -1796,17 +1764,29 @@ Admi</li>
       <td>API em 127.0.0.1 e Postgres descartável. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado. Nenhum WhatsApp, e-mail ou pagamento saiu da máquina.</td>
       <td>Repetir o filtro da fixture.</td>
     </tr>
-    <tr data-status="FAIL" data-persona="SECRETARIA" data-modulo="criterio-aceite" data-severity="P1">
+    <tr data-status="PASS" data-persona="SECRETARIA" data-modulo="criterio-aceite" data-severity="P1">
       <td><code>CRIT-NIVER-AVISO</code></td>
       <td>SECRETARIA</td>
       <td><code>/reports/birthday-notices/run</code></td>
       <td>Aviso interno a pastor, secretaria e líder</td>
-      <td>FAIL</td>
+      <td>PASS</td>
       <td>P1</td>
       <td>Aviso interno a pastor, secretaria e líder</td>
-      <td>o aviso interno foi gravado para pastor, secretaria ou líder: HTTP 201 {&quot;skipped&quot;:false,&quot;reason&quot;:null,&quot;hour&quot;:&quot;00:00&quot;,&quot;date&quot;:&quot;2026-12-03&quot;,&quot;created&quot;:0,&quot;title&quot;:&quot;Há aniversariantes hoje na congregação.&quot;}; avisos 2; papéis SECRETARIA,PASTOR; hora publicação HTTP 409 revisão 201</td>
+      <td>O aviso ficou em birthday_notice. Nenhum provedor externo foi chamado.</td>
       <td>API em 127.0.0.1 e Postgres descartável. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado. Nenhum WhatsApp, e-mail ou pagamento saiu da máquina.</td>
-      <td>Repetir a data sintética e a hora local 00:00.</td>
+      <td>Repetir os dois aniversariantes no mesmo dia.</td>
+    </tr>
+    <tr data-status="FAIL" data-persona="PASTOR" data-modulo="criterio-aceite" data-severity="P1">
+      <td><code>CRIT-NIVER-DOIS-DIA</code></td>
+      <td>PASTOR</td>
+      <td><code>/reports/birthday-notices/run</code></td>
+      <td>Pastor aniversariante recebe o aviso dos outros no mesmo dia</td>
+      <td>FAIL</td>
+      <td>P1</td>
+      <td>Pastor aniversariante recebe o aviso dos outros no mesmo dia</td>
+      <td>o pastor aniversariante recebe o aviso sobre a outra pessoa: destinatários 3; pastor incluído=false</td>
+      <td>API em 127.0.0.1 e Postgres descartável. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado. Nenhum WhatsApp, e-mail ou pagamento saiu da máquina.</td>
+      <td>Separar o aviso por pessoa ou manter o pastor na lista quando houver outro aniversariante.</td>
     </tr>
     <tr data-status="FAIL" data-persona="SECRETARIA" data-modulo="criterio-aceite" data-severity="P1">
       <td><code>CRIT-NIVER-WHATSAPP</code></td>
@@ -1816,43 +1796,21 @@ Admi</li>
       <td>FAIL</td>
       <td>P1</td>
       <td>Fluxo WhatsApp sem disparo real</td>
-      <td>o fluxo WhatsApp foi executado sem sair da igreja: WhatsApp não executado. A prévia permaneceu nesta tela. Texto: ID Riacho 1
-Igreja de Deus
-
-GOVERNANÇA MINISTERIAL
-
-Início
-Secretaria
-Pessoas
-Mapa da Membresia
-Admissões
-Aniversariantes
-Carteirinhas
-Ministérios
-Gestão de eventos
-GESTÃO E CONTEÚDO
-Mídia e conteúdo
-Aniversariantes
-Admi | nenhuma mensagem externa foi disparada: ID Riacho 1
-Igreja de Deus
-
-GOVERNANÇA MINISTERIAL
-
-Início
-Secretaria
-Pessoas
-Mapa da Membresia
-Admissões
-Aniversariantes
-Carteirinhas
-Ministérios
-Gestão de eventos
-GESTÃO E CONTEÚDO
-Mídia e conteúdo
-Aniversariantes
-Admi</td>
+      <td>a integração real de WhatsApp foi executada: Sandbox local, sem entrega externa. Pedidos a wa.me/API/Graph: 0. Botão de sandbox: true. Isso não é WhatsApp real. Texto: Mensagem de aniversário da fixture Ana, com o aviso de que nenhum WhatsApp externo é aberto.</td>
       <td>API em 127.0.0.1 e Postgres descartável. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado. Nenhum WhatsApp, e-mail ou pagamento saiu da máquina.</td>
-      <td>Não marcar PASS enquanto o fluxo WhatsApp não for executado.</td>
+      <td>Não marcar PASS enquanto a integração real não existir. O sandbox local permanece separado.</td>
+    </tr>
+    <tr data-status="FAIL" data-persona="SECRETARIA" data-modulo="criterio-aceite" data-severity="P0">
+      <td><code>CRIT-NIVER-FORJAVEL</code></td>
+      <td>SECRETARIA</td>
+      <td><code>/reports/birthday-whatsapp</code></td>
+      <td>Destinatário sintético não é forjável fora da fixture</td>
+      <td>FAIL</td>
+      <td>P0</td>
+      <td>Destinatário sintético não é forjável fora da fixture</td>
+      <td>id prefixado que não está na fixture fechada é recusado: HTTP 201; nome Pessoa Nao Cadastrada; entrega false</td>
+      <td>API em 127.0.0.1 e Postgres descartável. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado. Nenhum WhatsApp, e-mail ou pagamento saiu da máquina.</td>
+      <td>Recusar personId fora da lista fechada, sem consultar o cadastro e sem ambiente de QA explícito.</td>
     </tr>
     <tr data-status="FAIL" data-persona="SECRETARIA" data-modulo="criterio-aceite" data-severity="P0">
       <td><code>CRIT-MAPA-GEOCODIGO-REAL</code></td>
@@ -1862,9 +1820,21 @@ Admi</td>
       <td>FAIL</td>
       <td>P0</td>
       <td>Geocódigo do endereço, não o centro da região</td>
-      <td>há coordenada própria de endereço, distinta do centro da RA: Geocódigo real não executado. A API devolveu 0 pontos de RA e 0 pontos de endereço.</td>
+      <td>um provedor real devolveu coordenada do endereço: Geocódigo real não executado. Adaptador local-synthetic; provedor blocked; pontos de RA 0; pontos artificiais 4. Offset de hash não é geocódigo.</td>
       <td>API em 127.0.0.1 e Postgres descartável. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado. Nenhum WhatsApp, e-mail ou pagamento saiu da máquina.</td>
-      <td>Só aprovar com um provedor de geocódigo e coordenada do endereço.</td>
+      <td>Só aprovar com um provedor de geocódigo e coordenada do endereço. Não aprovar sandbox local nem offset de hash.</td>
+    </tr>
+    <tr data-status="FAIL" data-persona="SECRETARIA" data-modulo="criterio-aceite" data-severity="P0">
+      <td><code>CRIT-MAPA-REGEX</code></td>
+      <td>SECRETARIA</td>
+      <td><code>/reports/membership-map</code></td>
+      <td>Regex textual não classifica endereço real como fixture</td>
+      <td>FAIL</td>
+      <td>P0</td>
+      <td>Regex textual não classifica endereço real como fixture</td>
+      <td>endereço com a palavra Exemplo, sem proveniência de fixture, não vira ponto: ponto -15.89398,-48.00607 região 17 precisão synthetic-address | condomínio e texto QA também ficam sem ponto artificial: condomínio ponto; QA ponto</td>
+      <td>API em 127.0.0.1 e Postgres descartável. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado. Nenhum WhatsApp, e-mail ou pagamento saiu da máquina.</td>
+      <td>Não inferir sintético por exemplo|qa. Não exibir offset de hash como geocódigo real.</td>
     </tr>
     <tr data-status="PASS" data-persona="SECRETARIA" data-modulo="criterio-aceite" data-severity="P1">
       <td><code>CRIT-MAPA-REGIAO</code></td>
@@ -1902,17 +1872,41 @@ Admi</td>
       <td>API em 127.0.0.1 e Postgres descartável. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado. Nenhum WhatsApp, e-mail ou pagamento saiu da máquina.</td>
       <td>Repetir a busca com outro nome sintético.</td>
     </tr>
-    <tr data-status="FAIL" data-persona="SECRETARIA" data-modulo="criterio-aceite" data-severity="P1">
+    <tr data-status="PASS" data-persona="SECRETARIA" data-modulo="criterio-aceite" data-severity="P1">
       <td><code>CRIT-TRILHAS-SECRETARIA</code></td>
       <td>SECRETARIA</td>
       <td><code>/discipleship/tracks</code></td>
-      <td>Secretaria opera Conexões e Trilhas</td>
-      <td>FAIL</td>
+      <td>Secretaria consulta Conexões e Trilhas</td>
+      <td>PASS</td>
       <td>P1</td>
-      <td>Secretaria opera Conexões e Trilhas</td>
-      <td>a secretaria consulta as trilhas: HTTP 403 Papel insuficiente | a secretaria busca pessoas da trilha: HTTP 403 Papel insuficiente</td>
+      <td>Secretaria consulta Conexões e Trilhas</td>
+      <td>A secretaria consultou a API de trilhas. A mutação está no caso separado.</td>
       <td>API em 127.0.0.1 e Postgres descartável. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado. Nenhum WhatsApp, e-mail ou pagamento saiu da máquina.</td>
-      <td>Se continuar 403, a experiência pedida para a secretaria não está neste SHA.</td>
+      <td>Se a consulta continuar 403, a experiência pedida para a secretaria não está neste SHA.</td>
+    </tr>
+    <tr data-status="FAIL" data-persona="SECRETARIA" data-modulo="criterio-aceite" data-severity="P0">
+      <td><code>CRIT-TRILHAS-MUTACAO</code></td>
+      <td>SECRETARIA</td>
+      <td><code>/discipleship/tracks</code></td>
+      <td>Mutação de trilha só nas operações necessárias</td>
+      <td>FAIL</td>
+      <td>P0</td>
+      <td>Mutação de trilha só nas operações necessárias</td>
+      <td>secretaria não cria trilha, etapa nem mentor por um papel genérico: POST trilha 201; POST etapa 201; PATCH etapa 200; POST mentor 201; abertos postTrack,postStage,patchStage,postMentor</td>
+      <td>API em 127.0.0.1 e Postgres descartável. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado. Nenhum WhatsApp, e-mail ou pagamento saiu da máquina.</td>
+      <td>Documentar POST/PATCH por operação. Não usar LEAD_ROLES em todas as mutações.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="SECRETARIA" data-modulo="criterio-aceite" data-severity="P0">
+      <td><code>CRIT-GRUPOS-SECRETARIA</code></td>
+      <td>SECRETARIA</td>
+      <td><code>/small-groups</code></td>
+      <td>Secretaria não administra grupos de amizade</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>Secretaria não administra grupos de amizade</td>
+      <td>O cadastro de grupos permanece fora da secretaria.</td>
+      <td>API em 127.0.0.1 e Postgres descartável. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado. Nenhum WhatsApp, e-mail ou pagamento saiu da máquina.</td>
+      <td>Não acrescentar SECRETARIA aos papéis de /small-groups.</td>
     </tr>
     <tr data-status="PASS" data-persona="MEMBRO" data-modulo="criterio-aceite" data-severity="P1">
       <td><code>CRIT-TRILHAS-AUTOINSCRICAO</code></td>

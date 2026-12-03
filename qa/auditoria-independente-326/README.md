@@ -19,11 +19,13 @@ npm run local -- --product-root <checkout> --sha <sha> --database-url "$DATABASE
 
 O comando não desliga MFA, não usa o preview como aceite e não grava senha nem token no relatório.
 
-Para o SHA `299c1a58`, com os critérios do comentário 7358197941:
+Para o SHA `c7faeb70`, reteste da PR #355 sobre o consolidado `f90b69ae`:
 
 ```bash
-npm run local -- --product-root <checkout-299c1a58> --sha 299c1a58d62144fd111ec99b2c54c0f39e4eec7d --database-url "$DATABASE_URL" --web-url http://127.0.0.1:3000
+npm run local -- --product-root <checkout-c7faeb70> --sha c7faeb70c2f5786d5dd1b204dbcfb884541be15b --database-url "$DATABASE_URL" --web-url http://127.0.0.1:3000
 ```
+
+Sandbox de WhatsApp e coordenada artificial não contam como integração real. A planilha original e a sessão publicada continuam fora da matriz como bloqueio.
 
 Os casos do preview, da API QA publicada e do DEV autenticado saem em `reports/casos-externos.json` e não entram na contagem da matriz.
 

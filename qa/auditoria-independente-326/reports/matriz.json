@@ -1,7 +1,7 @@
 {
-  "geradoEm": "2026-12-03T10:36:15.101Z",
+  "geradoEm": "2026-12-03T12:58:26.075Z",
   "issue": 326,
-  "sha": "299c1a58d62144fd111ec99b2c54c0f39e4eec7d",
+  "sha": "c7faeb70c2f5786d5dd1b204dbcfb884541be15b",
   "ambiente": "local-isolado-postgres",
   "produtoDiferenteDoSha": "",
   "e2ePublicado": false,
@@ -16,22 +16,22 @@
     "previewNaoUsadoComoAceite": true
   },
   "preview": {
-    "build": "dpl_Fg3KnDXc6MSyo3F2hjh2qUPa3sw4",
+    "build": "dpl_4B324DjKWeSSyX2gzNXkepoXfYq8",
     "url": "",
     "usadoComoAceite": false,
-    "observacao": "O preview deste build não entra na matriz dos 135. A comparação fica nos casos externos."
+    "observacao": "Build dpl_4B324DjKWeSSyX2gzNXkepoXfYq8 sem hostname publicado nesta leitura. Alias id-riacho1-web.vercel.app: DEPLOYMENT_NOT_FOUND. Alias antigo id-riacho1-web-hml-git-0d6b26 e preview g0p4hrr2d: HTTP 302 para o SSO da Vercel. Nenhum login e nenhum corpo autenticado."
   },
   "externos": {
     "nota": "Leituras fora do Postgres e do Chromium locais. Não alteram o veredito dos 135 casos.",
-    "previewBuild": "dpl_Fg3KnDXc6MSyo3F2hjh2qUPa3sw4",
-    "shaLocal": "299c1a58d62144fd111ec99b2c54c0f39e4eec7d",
+    "previewBuild": "dpl_4B324DjKWeSSyX2gzNXkepoXfYq8",
+    "shaLocal": "c7faeb70c2f5786d5dd1b204dbcfb884541be15b",
     "shaApiQaPublicada": "de6280f01953501bbd595862d92ef710beaa403c",
     "casos": [
       {
         "id": "EXT-API-QA-PUBLICADA",
         "ambiente": "API QA publicada",
         "status": "OBSERVADO",
-        "esperado": "GET público /meta informa sourceSha de6280f01953501bbd595862d92ef710beaa403c, distinto do checkout local 299c1a58d62144fd111ec99b2c54c0f39e4eec7d.",
+        "esperado": "GET público /meta informa sourceSha de6280f01953501bbd595862d92ef710beaa403c, distinto do checkout local c7faeb70c2f5786d5dd1b204dbcfb884541be15b.",
         "obtido": "HTTP 200; sourceSha de6280f01953501bbd595862d92ef710beaa403c; stage non-production. Sem credencial e sem usar esta API na matriz local."
       },
       {
@@ -45,8 +45,8 @@
         "id": "EXT-PREVIEW-VERCEL",
         "ambiente": "Vercel Preview",
         "status": "BLOQUEADO",
-        "esperado": "Comparar /404 e /eventos/inscricao/ no build dpl_Fg3KnDXc6MSyo3F2hjh2qUPa3sw4 sem tratar HTTP 200 como aprovação.",
-        "obtido": "O hostname derivado de dpl_Fg3KnDXc6MSyo3F2hjh2qUPa3sw4 respondeu DEPLOYMENT_NOT_FOUND. O preview anterior id-riacho1-web-g0p4hrr2d devolveu 302 para o SSO da Vercel. Nenhum login foi feito e o corpo da página não foi lido."
+        "esperado": "Comparar /404 e /eventos/inscricao/ no build dpl_4B324DjKWeSSyX2gzNXkepoXfYq8 sem tratar HTTP 200 como aprovação.",
+        "obtido": "Build dpl_4B324DjKWeSSyX2gzNXkepoXfYq8 sem hostname publicado nesta leitura. Alias id-riacho1-web.vercel.app: DEPLOYMENT_NOT_FOUND. Alias antigo id-riacho1-web-hml-git-0d6b26 e preview g0p4hrr2d: HTTP 302 para o SSO da Vercel. Nenhum login e nenhum corpo autenticado."
       },
       {
         "id": "EXT-BUILD-404-LOCAL",
@@ -59,28 +59,30 @@
   },
   "resumo": {
     "contagens": {
-      "PASS": 156,
-      "FAIL": 4,
+      "PASS": 159,
+      "FAIL": 6,
       "BLOCKED": 2,
       "NOT_RUN": 0
     },
-    "total": 162,
-    "executados": 160,
-    "cobertura": 0.9876543209876543,
-    "aprovacaoDosExecutados": 0.975,
+    "total": 167,
+    "executados": 165,
+    "cobertura": 0.9880239520958084,
+    "aprovacaoDosExecutados": 0.9636363636363636,
     "aceite": false,
-    "motivoAceite": "Aceite não declarado. A execução local isolada não substitui o DEV publicado nem o preview. Há 6 jornadas obrigatórias P0/P1 sem PASS.",
+    "motivoAceite": "Aceite não declarado. A execução local isolada não substitui o DEV publicado nem o preview. Há 8 jornadas obrigatórias P0/P1 sem PASS.",
     "p0Abertos": [
+      "CRIT-NIVER-FORJAVEL",
       "CRIT-MAPA-GEOCODIGO-REAL",
+      "CRIT-MAPA-REGEX",
+      "CRIT-TRILHAS-MUTACAO",
       "CRIT-SESSAO-PUBLICADA"
     ],
     "p1Abertos": [
       "CRIT-LITURGIA-PLANILHA",
-      "CRIT-NIVER-AVISO",
-      "CRIT-NIVER-WHATSAPP",
-      "CRIT-TRILHAS-SECRETARIA"
+      "CRIT-NIVER-DOIS-DIA",
+      "CRIT-NIVER-WHATSAPP"
     ],
-    "sha": "299c1a58d62144fd111ec99b2c54c0f39e4eec7d",
+    "sha": "c7faeb70c2f5786d5dd1b204dbcfb884541be15b",
     "ambiente": "local-isolado-postgres",
     "e2ePublicado": false,
     "reexecucao": {
@@ -98,34 +100,36 @@
       "motivoAceite": "Aceite não declarado. A execução local isolada não substitui o DEV publicado nem o preview.",
       "p0Abertos": [],
       "p1Abertos": [],
-      "sha": "299c1a58d62144fd111ec99b2c54c0f39e4eec7d",
+      "sha": "c7faeb70c2f5786d5dd1b204dbcfb884541be15b",
       "ambiente": "local-isolado-postgres",
       "e2ePublicado": false
     },
     "criterios": {
       "contagens": {
-        "PASS": 21,
-        "FAIL": 4,
+        "PASS": 24,
+        "FAIL": 6,
         "BLOCKED": 2,
         "NOT_RUN": 0
       },
-      "total": 27,
-      "executados": 25,
-      "cobertura": 0.9259259259259259,
-      "aprovacaoDosExecutados": 0.84,
+      "total": 32,
+      "executados": 30,
+      "cobertura": 0.9375,
+      "aprovacaoDosExecutados": 0.8,
       "aceite": false,
-      "motivoAceite": "Aceite não declarado. A execução local isolada não substitui o DEV publicado nem o preview. Há 6 jornadas obrigatórias P0/P1 sem PASS.",
+      "motivoAceite": "Aceite não declarado. A execução local isolada não substitui o DEV publicado nem o preview. Há 8 jornadas obrigatórias P0/P1 sem PASS.",
       "p0Abertos": [
+        "CRIT-NIVER-FORJAVEL",
         "CRIT-MAPA-GEOCODIGO-REAL",
+        "CRIT-MAPA-REGEX",
+        "CRIT-TRILHAS-MUTACAO",
         "CRIT-SESSAO-PUBLICADA"
       ],
       "p1Abertos": [
         "CRIT-LITURGIA-PLANILHA",
-        "CRIT-NIVER-AVISO",
-        "CRIT-NIVER-WHATSAPP",
-        "CRIT-TRILHAS-SECRETARIA"
+        "CRIT-NIVER-DOIS-DIA",
+        "CRIT-NIVER-WHATSAPP"
       ],
-      "sha": "299c1a58d62144fd111ec99b2c54c0f39e4eec7d",
+      "sha": "c7faeb70c2f5786d5dd1b204dbcfb884541be15b",
       "ambiente": "local-isolado-postgres",
       "e2ePublicado": false
     },
@@ -144,7 +148,7 @@
       "motivoAceite": "Aceite não declarado. A execução local isolada não substitui o DEV publicado nem o preview.",
       "p0Abertos": [],
       "p1Abertos": [],
-      "sha": "299c1a58d62144fd111ec99b2c54c0f39e4eec7d",
+      "sha": "c7faeb70c2f5786d5dd1b204dbcfb884541be15b",
       "ambiente": "local-isolado-postgres",
       "e2ePublicado": false
     }
@@ -818,10 +822,10 @@
           "apps/web/src/components/secretaria/BirthdaysDesk.tsx"
         ],
         "formularios": 0,
-        "campos": 3,
+        "campos": 4,
         "botoes": [
           {
-            "rotulo": "}> Preparar mensagem",
+            "rotulo": ").then(result => setSandboxNote(result.notice)) .catch(error => setSandboxFault(",
             "arquivo": "apps/web/src/components/secretaria/BirthdaysDesk.tsx"
           },
           {
@@ -1297,10 +1301,10 @@
           "apps/web/src/components/secretaria/BirthdaysDesk.tsx"
         ],
         "formularios": 0,
-        "campos": 3,
+        "campos": 4,
         "botoes": [
           {
-            "rotulo": "}> Preparar mensagem",
+            "rotulo": ").then(result => setSandboxNote(result.notice)) .catch(error => setSandboxFault(",
             "arquivo": "apps/web/src/components/secretaria/BirthdaysDesk.tsx"
           },
           {
@@ -1841,7 +1845,7 @@
         "botoes": []
       }
     ],
-    "endpoints": 454,
+    "endpoints": 456,
     "menuCarregado": true,
     "menuErro": null
   },
@@ -2155,7 +2159,7 @@
           {
             "nome": "a simulação de janeiro/2027 responde",
             "ok": true,
-            "detalhe": "HTTP 201 cultos 112 {\"month\":\"2027-01\",\"revision\":\"fe43199c5f2b6b71cab360a82ccae36dd0bbacb8db071888589885ea2ea8fb48\",\"version\":1,\"timeZone\":\"America/Sao_Paulo\",\"limitScope\":\"Designações ativas de qualquer módulo da mesma igreja, contadas no calendário America/Sao_Paulo.\",\"rosters\":[{\"id\":\"cmx7e3y3k001kjs7b1fzklaxz:2027-01-03T13:00:00.000Z\",\"moduleId\":\"cmx7e3y3k001kjs7b1fzklaxz\",\"moduleName\":\"Apoio Interno\",\"title\":\"Apoio Interno\",\"serviceAt\":\"2027-01-03T13:00:00.000Z\",\"status\":\"MISSING\",\"readOnly\":false,\"capacity\":[{\"id\":\"apoio-interno:pessoa:\",\"label\":\"Apoio Interno\",\"count\":1,\"minimumCount\":"
+            "detalhe": "HTTP 201 cultos 112 {\"month\":\"2027-01\",\"revision\":\"4033bbd1ee17921620df6db4af9c240321b6daeb768a67bd6a26f7c0ab5f00cf\",\"version\":1,\"timeZone\":\"America/Sao_Paulo\",\"limitScope\":\"Designações ativas de qualquer módulo da mesma igreja, contadas no calendário America/Sao_Paulo.\",\"rosters\":[{\"id\":\"cmx7jv8x4001kjs787urybfyl:2027-01-03T13:00:00.000Z\",\"moduleId\":\"cmx7jv8x4001kjs787urybfyl\",\"moduleName\":\"Apoio Interno\",\"title\":\"Apoio Interno\",\"serviceAt\":\"2027-01-03T13:00:00.000Z\",\"status\":\"MISSING\",\"readOnly\":false,\"capacity\":[{\"id\":\"apoio-interno:pessoa:\",\"label\":\"Apoio Interno\",\"count\":1,\"minimumCount\":"
           },
           {
             "nome": "a gravação do mês é aceita",
@@ -2193,12 +2197,12 @@
           {
             "nome": "o cadastro local de convidado abre sessão",
             "ok": true,
-            "detalhe": "HTTP 201 {\"accessToken\":\"[jwt]\",\"tokenType\":\"Bearer\",\"expiresInSeconds\":3600,\"user\":{\"userId\":\"cmx7e5lmb00mojspo3rq95g04\",\"personId\":\"cmx7e5lmb00mqjspor44pqc14\",\"email\":\"convidado.ecd11b@example.test\",\"grants\":[{\"roleCode\":\"CONVIDADO\",\"organizationId\":\"cmx7e3y0m0000js7bvior1yu7\",\"churchId\":\"cmx7e3y0r0002js7b778mxehz\",\"ministryId\":null}],\"organizationId\":\"cmx7e3y0m0000js7bvior1yu7\",\"churchId\":\"cmx7e3y0r0002js7b778mxehz\",\"sessionId\":\"C01oydDZgGk_uzTwxffLC-_6dcEZn9eTARcVXpfkt80\",\"authzVersion\":\"57528b849caf90ebef6bb6002dba79b14643b93faa092df84aee50aaa1b8c974\",\"canManageConnection\":false},\"mfa\":{\""
+            "detalhe": "HTTP 201 {\"accessToken\":\"[jwt]\",\"tokenType\":\"Bearer\",\"expiresInSeconds\":3600,\"user\":{\"userId\":\"cmx7jvxru00mojsplg6aqgf62\",\"personId\":\"cmx7jvxrv00mqjsplm9wm24md\",\"email\":\"convidado.847298@example.test\",\"grants\":[{\"roleCode\":\"CONVIDADO\",\"organizationId\":\"cmx7jv8tm0000js78vnwg4zpi\",\"churchId\":\"cmx7jv8tr0002js78xowu0m6r\",\"ministryId\":null}],\"organizationId\":\"cmx7jv8tm0000js78vnwg4zpi\",\"churchId\":\"cmx7jv8tr0002js78xowu0m6r\",\"sessionId\":\"ixVExthDvYFrZYL65fZt27n6P-v_Ejpp2oXNlJtMkeA\",\"authzVersion\":\"426c9adba8d1e58364d87e5e47469381cf65134064cd561544a7d865d6de392c\",\"canManageConnection\":false},\"mfa\":{\""
           },
           {
             "nome": "a sessão é de convidado",
             "ok": true,
-            "detalhe": "{\"userId\":\"cmx7e5lmb00mojspo3rq95g04\",\"personId\":\"cmx7e5lmb00mqjspor44pqc14\",\"email\":\"convidado.ecd11b@example.test\",\"grants\":[{\"roleCode\":\"CONVIDADO\",\"organizationId\":\"cmx7e3y0m0000js7bvior1yu7\",\"churchId\":\"cmx7e3y0r0002js7b778mxehz\",\"mini"
+            "detalhe": "{\"userId\":\"cmx7jvxru00mojsplg6aqgf62\",\"personId\":\"cmx7jvxrv00mqjsplm9wm24md\",\"email\":\"convidado.847298@example.test\",\"grants\":[{\"roleCode\":\"CONVIDADO\",\"organizationId\":\"cmx7jv8tm0000js78vnwg4zpi\",\"churchId\":\"cmx7jv8tr0002js78xowu0m6r\",\"mini"
           },
           {
             "nome": "pessoas e tesouraria ficam negadas",
@@ -2236,17 +2240,17 @@
           {
             "nome": "o evento sintético é publicado",
             "ok": true,
-            "detalhe": "HTTP 201 {\"id\":\"cmx7e5lmx00mwjspozbha1yl9\",\"organizationId\":\"cmx7e3y0m0000js7bvior1yu7\",\"churchId\":\"cmx7e3y0r0002js7b778mxehz\",\"ministryId\":null,\"name\":\"Culto sintético QA\",\"slug\":\"culto-sintetico-b654\",\"description\":\"Evento fictício da auditoria local\",\"imageUrl\":null,\"startsAt\":\"2027-01-17T19:00:00.000Z\",\"endsAt\":\"2027-01-17T21:00:00.000Z\",\"locationText\":null,\"status\":\"PUBLISHED\",\"featuredOnHome\":false,\"ticketPolicy\":\"REGISTRATION\",\"createdByUserId\":\"cmx7e3y1h000cjs7b7180fyzx\",\"canScan\":false,\"publishedAt\":\"2026-12-03T10:07:46.404Z\",\"cancelledAt\":null,\"createdAt\":\"2026-12-03T10:07:46.378Z\",\""
+            "detalhe": "HTTP 201 {\"id\":\"cmx7jvxsi00mwjsplbst91nni\",\"organizationId\":\"cmx7jv8tm0000js78vnwg4zpi\",\"churchId\":\"cmx7jv8tr0002js78xowu0m6r\",\"ministryId\":null,\"name\":\"Culto sintético QA\",\"slug\":\"culto-sintetico-1b19\",\"description\":\"Evento fictício da auditoria local\",\"imageUrl\":null,\"startsAt\":\"2027-01-17T19:00:00.000Z\",\"endsAt\":\"2027-01-17T21:00:00.000Z\",\"locationText\":null,\"status\":\"PUBLISHED\",\"featuredOnHome\":false,\"ticketPolicy\":\"REGISTRATION\",\"createdByUserId\":\"cmx7jv8ul000cjs78rcs465ay\",\"canScan\":false,\"publishedAt\":\"2026-12-03T12:48:13.298Z\",\"cancelledAt\":null,\"createdAt\":\"2026-12-03T12:48:13.267Z\",\""
           },
           {
             "nome": "a inscrição devolve intenção mock, sem gateway real",
             "ok": true,
-            "detalhe": "HTTP 201 {\"id\":\"cmx7e5lo800najspobp8vibgj\",\"eventId\":\"cmx7e5lmx00mwjspozbha1yl9\",\"modalityId\":\"cmx7e5ln600n0jspowdljczto\",\"lotId\":\"cmx7e5lnf00n4jspozco4fr9t\",\"lodgingOptionId\":null,\"mealOptionId\":null,\"transportOptionId\":null,\"displayName\":\"Pessoa Sintética Membro\",\"partySize\":1,\"isMinor\":false,\"guardianDisplayName\":null,\"guardianAuthStatus\":\"NOT_REQUIRED\",\"guardianAuthorizedAt\":null,\"status\":\"PENDING_PAYMENT\",\"paymentStatus\":\"PENDING\",\"checkInCode\":\"cb26dc9580c0fe0d5a725fda93ace752\",\"checkedInAt\":null,\"cancelledAt\":null,\"createdAt\":\"2026-12-03T10:07:46.425Z\",\"updatedAt\":\"2026-12-03T10:07:46.4"
+            "detalhe": "HTTP 201 {\"id\":\"cmx7jvxu100najspluabe04oq\",\"eventId\":\"cmx7jvxsi00mwjsplbst91nni\",\"modalityId\":\"cmx7jvxsu00n0jspl0saolvr7\",\"lotId\":\"cmx7jvxt400n4jspl60of84e5\",\"lodgingOptionId\":null,\"mealOptionId\":null,\"transportOptionId\":null,\"displayName\":\"Pessoa Sintética Membro\",\"partySize\":1,\"isMinor\":false,\"guardianDisplayName\":null,\"guardianAuthStatus\":\"NOT_REQUIRED\",\"guardianAuthorizedAt\":null,\"status\":\"PENDING_PAYMENT\",\"paymentStatus\":\"PENDING\",\"checkInCode\":\"73765f1ca02d8bb370b26d53939e6966\",\"checkedInAt\":null,\"cancelledAt\":null,\"createdAt\":\"2026-12-03T12:48:13.321Z\",\"updatedAt\":\"2026-12-03T12:48:13.3"
           },
           {
             "nome": "o webhook mock confirma",
             "ok": true,
-            "detalhe": "HTTP 201 {\"idempotentReplay\":false,\"paymentIntentId\":\"cmx7e5loc00ncjspoktmnbi7x\",\"resultStatus\":\"CONFIRMED_MOCK\",\"registration\":{\"id\":\"cmx7e5lo800najspobp8vibgj\",\"eventId\":\"cmx7e5lmx00mwjspozbha1yl9\",\"modalityId\":\"cmx7e5ln600n0jspowdljczto\",\"lotId\":\"cmx7e5lnf00n4jspozco4fr9t\",\"lodgingOptionId\":null,\"mealOptionId\":null,\"transportOptionId\":null,\"displayName\":\"Pessoa Sintética Membro\",\"partySize\":1,\"isMinor\":false,\"guardianDisplayName\":null,\"guardianAuthStatus\":\"NOT_REQUIRED\",\"guardianAuthorizedAt\":null,\"status\":\"CONFIRMED\",\"paymentStatus\":\"CONFIRMED_MOCK\",\"checkInCode\":\"cb26dc9580c0fe0d5a725fda9"
+            "detalhe": "HTTP 201 {\"idempotentReplay\":false,\"paymentIntentId\":\"cmx7jvxu400ncjsplvlutg1gg\",\"resultStatus\":\"CONFIRMED_MOCK\",\"registration\":{\"id\":\"cmx7jvxu100najspluabe04oq\",\"eventId\":\"cmx7jvxsi00mwjsplbst91nni\",\"modalityId\":\"cmx7jvxsu00n0jspl0saolvr7\",\"lotId\":\"cmx7jvxt400n4jspl60of84e5\",\"lodgingOptionId\":null,\"mealOptionId\":null,\"transportOptionId\":null,\"displayName\":\"Pessoa Sintética Membro\",\"partySize\":1,\"isMinor\":false,\"guardianDisplayName\":null,\"guardianAuthStatus\":\"NOT_REQUIRED\",\"guardianAuthorizedAt\":null,\"status\":\"CONFIRMED\",\"paymentStatus\":\"CONFIRMED_MOCK\",\"checkInCode\":\"73765f1ca02d8bb370b26d539"
           },
           {
             "nome": "repetir a mesma chave não cria outra confirmação",
@@ -2279,12 +2283,12 @@
           {
             "nome": "o rascunho grava o título sintético",
             "ok": true,
-            "detalhe": "HTTP 200 {\"draft\":{\"version\":1,\"hero\":{\"title\":\"Sintética QA 153e\",\"accent\":\"pode começar aqui.\",\"description\":\"Um lugar de acolhimento, fé e propósito para você e sua família. Venha nos conhecer e caminhe com uma comunidade que cresce e serve junta.\",\"imageUrl\":\"/images/riacho/fachada.webp\"},\"identity\":{\"imageUrl\":\"/images/riacho/comunidade.webp\",\"alt\":\"Pessoas reunidas em oração durante um culto.\"},\"gallery\":{\"title\":\"A fé tem muitas formas\",\"accent\":\"de se expressar.\",\"description\":\"Louvor, juventude, oração e Palavra. Expressões que traduzem a vida em comunidade e o desejo de caminhar com "
+            "detalhe": "HTTP 200 {\"draft\":{\"version\":1,\"hero\":{\"title\":\"Sintética QA a867\",\"accent\":\"pode começar aqui.\",\"description\":\"Um lugar de acolhimento, fé e propósito para você e sua família. Venha nos conhecer e caminhe com uma comunidade que cresce e serve junta.\",\"imageUrl\":\"/images/riacho/fachada.webp\"},\"identity\":{\"imageUrl\":\"/images/riacho/comunidade.webp\",\"alt\":\"Pessoas reunidas em oração durante um culto.\"},\"gallery\":{\"title\":\"A fé tem muitas formas\",\"accent\":\"de se expressar.\",\"description\":\"Louvor, juventude, oração e Palavra. Expressões que traduzem a vida em comunidade e o desejo de caminhar com "
           },
           {
             "nome": "a releitura do editor mantém o título",
             "ok": true,
-            "detalhe": "Sintética QA 153e"
+            "detalhe": "Sintética QA a867"
           },
           {
             "nome": "o portal público ainda não mostra o rascunho",
@@ -2360,7 +2364,7 @@
           {
             "nome": "a simulação de janeiro/2027 responde",
             "ok": true,
-            "detalhe": "HTTP 201 cultos 14 {\"month\":\"2027-01\",\"revision\":\"c5e9833993bb2f0c5446eaa79927e35d29568d704de31f44eadf8b42103f78e6\",\"version\":1,\"timeZone\":\"America/Sao_Paulo\",\"limitScope\":\"Designações ativas de qualquer módulo da mesma igreja, contadas no calendário America/Sao_Paulo.\",\"rosters\":[{\"id\":\"cmx7e5l4000eajspo9i6btvme:2027-01-03T13:00:00.000Z\",\"moduleId\":\"cmx7e5l4000eajspo9i6btvme\",\"moduleName\":\"Louvor\",\"title\":\"Louvor\",\"serviceAt\":\"2027-01-03T13:00:00.000Z\",\"status\":\"MISSING\",\"readOnly\":false,\"capacity\":[{\"id\":\"ministro-de-louvor:pessoa:ministro\",\"label\":\"Ministro de louvor\",\"count\":1,\"minimumCoun"
+            "detalhe": "HTTP 201 cultos 14 {\"month\":\"2027-01\",\"revision\":\"fffcadf1b89e4f0b86344794452a676beec0632d284224c08a571767975d4be3\",\"version\":1,\"timeZone\":\"America/Sao_Paulo\",\"limitScope\":\"Designações ativas de qualquer módulo da mesma igreja, contadas no calendário America/Sao_Paulo.\",\"rosters\":[{\"id\":\"cmx7jvx7p00eajspljwm2dn2s:2027-01-03T13:00:00.000Z\",\"moduleId\":\"cmx7jvx7p00eajspljwm2dn2s\",\"moduleName\":\"Louvor\",\"title\":\"Louvor\",\"serviceAt\":\"2027-01-03T13:00:00.000Z\",\"status\":\"MISSING\",\"readOnly\":false,\"capacity\":[{\"id\":\"ministro-de-louvor:pessoa:ministro\",\"label\":\"Ministro de louvor\",\"count\":1,\"minimumCoun"
           },
           {
             "nome": "a gravação do mês é aceita",
@@ -2375,7 +2379,7 @@
           {
             "nome": "preparar o Louvor não falha por ausência de rota",
             "ok": true,
-            "detalhe": "HTTP 201 {\"moduleId\":\"cmx7e5l4000eajspo9i6btvme\",\"created\":true,\"people\":24}"
+            "detalhe": "HTTP 201 {\"moduleId\":\"cmx7jvx7p00eajspljwm2dn2s\",\"created\":true,\"people\":24}"
           },
           {
             "nome": "o membro não gera o mês",
@@ -2479,12 +2483,12 @@
           {
             "nome": "a secretaria abre a admissão sintética",
             "ok": true,
-            "detalhe": "HTTP 201 {\"id\":\"cmx7e5kkf0011jspol8kyuwcx\",\"personId\":\"cmx7e5kk8000xjspov58du6x1\",\"membershipId\":\"cmx7e5kkd000zjspo7wq0rovt\",\"status\":\"AWAITING_DOCUMENTS\",\"modality\":\"BATISMO\",\"currentStep\":\"documents\",\"checklist\":{\"modalityRecorded\":true,\"documentsComplete\":false,\"secretariaApproved\":false,\"pastorApproved\":false},\"notes\":\"Auditoria local 326\",\"createdAt\":\"2026-12-03T10:07:44.991Z\",\"updatedAt\":\"2026-12-03T10:07:44.991Z\",\"credentialEligible\":false}"
+            "detalhe": "HTTP 201 {\"id\":\"cmx7jvwm20011jsplscnxwr5s\",\"personId\":\"cmx7jvwlw000xjspldmgluggt\",\"membershipId\":\"cmx7jvwm1000zjsplmf0q3dun\",\"status\":\"AWAITING_DOCUMENTS\",\"modality\":\"BATISMO\",\"currentStep\":\"documents\",\"checklist\":{\"modalityRecorded\":true,\"documentsComplete\":false,\"secretariaApproved\":false,\"pastorApproved\":false},\"notes\":\"Auditoria local 326\",\"createdAt\":\"2026-12-03T12:48:11.739Z\",\"updatedAt\":\"2026-12-03T12:48:11.739Z\",\"credentialEligible\":false}"
           },
           {
             "nome": "o pastor conclui a aprovação",
             "ok": true,
-            "detalhe": "HTTP 201 {\"id\":\"cmx7e5kkf0011jspol8kyuwcx\",\"personId\":\"cmx7e5kk8000xjspov58du6x1\",\"membershipId\":\"cmx7e5kkd000zjspo7wq0rovt\",\"status\":\"APPROVED\",\"modality\":\"BATISMO\",\"currentStep\":\"pastor\",\"checklist\":{\"modalityRecorded\":true,\"documentsComplete\":true,\"secretariaApproved\":true,\"pastorApproved\":true},\"notes\":\"Aprovação sintética\",\"createdAt\":\"2026-12-03T10:07:44.991Z\",\"updatedAt\":\"2026-12-03T10:07:45.025Z\",\"credentialEligible\":true}"
+            "detalhe": "HTTP 201 {\"id\":\"cmx7jvwm20011jsplscnxwr5s\",\"personId\":\"cmx7jvwlw000xjspldmgluggt\",\"membershipId\":\"cmx7jvwm1000zjsplmf0q3dun\",\"status\":\"APPROVED\",\"modality\":\"BATISMO\",\"currentStep\":\"pastor\",\"checklist\":{\"modalityRecorded\":true,\"documentsComplete\":true,\"secretariaApproved\":true,\"pastorApproved\":true},\"notes\":\"Aprovação sintética\",\"createdAt\":\"2026-12-03T12:48:11.739Z\",\"updatedAt\":\"2026-12-03T12:48:11.774Z\",\"credentialEligible\":true}"
           },
           {
             "nome": "a releitura continua aprovada",
@@ -2517,17 +2521,17 @@
           {
             "nome": "o publicador salva o rascunho",
             "ok": true,
-            "detalhe": "HTTP 200 {\"draft\":{\"version\":1,\"hero\":{\"title\":\"Sintética QA 153e\",\"accent\":\"Publicação sintética 91a1\",\"description\":\"Um lugar de acolhimento, fé e propósito para você e sua família. Venha nos conhecer e caminhe com uma comunidade que cresce e serve junta.\",\"imageUrl\":\"/images/riacho/fachada.webp\"},\"identity\":{\"imageUrl\":\"/images/riacho/comunidade.webp\",\"alt\":\"Pessoas reunidas em oração durante um culto.\"},\"gallery\":{\"title\":\"A fé tem muitas formas\",\"accent\":\"de se expressar.\",\"description\":\"Louvor, juventude, oração e Palavra. Expressões que traduzem a vida em comunidade e o desejo de caminh"
+            "detalhe": "HTTP 200 {\"draft\":{\"version\":1,\"hero\":{\"title\":\"Sintética QA a867\",\"accent\":\"Publicação sintética 7e5b\",\"description\":\"Um lugar de acolhimento, fé e propósito para você e sua família. Venha nos conhecer e caminhe com uma comunidade que cresce e serve junta.\",\"imageUrl\":\"/images/riacho/fachada.webp\"},\"identity\":{\"imageUrl\":\"/images/riacho/comunidade.webp\",\"alt\":\"Pessoas reunidas em oração durante um culto.\"},\"gallery\":{\"title\":\"A fé tem muitas formas\",\"accent\":\"de se expressar.\",\"description\":\"Louvor, juventude, oração e Palavra. Expressões que traduzem a vida em comunidade e o desejo de caminh"
           },
           {
             "nome": "a publicação é aceita",
             "ok": true,
-            "detalhe": "HTTP 201 {\"published\":{\"version\":1,\"hero\":{\"title\":\"Sintética QA 153e\",\"accent\":\"Publicação sintética 91a1\",\"description\":\"Um lugar de acolhimento, fé e propósito para você e sua família. Venha nos conhecer e caminhe com uma comunidade que cresce e serve junta.\",\"imageUrl\":\"/images/riacho/fachada.webp\"},\"identity\":{\"imageUrl\":\"/images/riacho/comunidade.webp\",\"alt\":\"Pessoas reunidas em oração durante um culto.\"},\"gallery\":{\"title\":\"A fé tem muitas formas\",\"accent\":\"de se expressar.\",\"description\":\"Louvor, juventude, oração e Palavra. Expressões que traduzem a vida em comunidade e o desejo de ca"
+            "detalhe": "HTTP 201 {\"published\":{\"version\":1,\"hero\":{\"title\":\"Sintética QA a867\",\"accent\":\"Publicação sintética 7e5b\",\"description\":\"Um lugar de acolhimento, fé e propósito para você e sua família. Venha nos conhecer e caminhe com uma comunidade que cresce e serve junta.\",\"imageUrl\":\"/images/riacho/fachada.webp\"},\"identity\":{\"imageUrl\":\"/images/riacho/comunidade.webp\",\"alt\":\"Pessoas reunidas em oração durante um culto.\"},\"gallery\":{\"title\":\"A fé tem muitas formas\",\"accent\":\"de se expressar.\",\"description\":\"Louvor, juventude, oração e Palavra. Expressões que traduzem a vida em comunidade e o desejo de ca"
           },
           {
             "nome": "o portal público mostra o acento novo nas duas leituras",
             "ok": true,
-            "detalhe": "Publicação sintética 91a1"
+            "detalhe": "Publicação sintética 7e5b"
           }
         ],
         "persistencia": true
@@ -2555,12 +2559,12 @@
           {
             "nome": "a inscrição local devolve código de presença",
             "ok": true,
-            "detalhe": "HTTP 201 {\"id\":\"cmx7e5lr800nyjspo9knn018l\",\"eventId\":\"cmx7e5lq800nkjspom6vj8tuk\",\"modalityId\":\"cmx7e5lqe00nojsposv4b55ut\",\"lotId\":\"cmx7e5lqm00nsjspodyru3shy\",\"lodgingOptionId\":null,\"mealOptionId\":null,\"transportOptionId\":null,\"displayName\":\"Pessoa Sintética Presença\",\"partySize\":1,\"isMinor\":false,\"guardianDisplayName\":null,\"guardianAuthStatus\":\"NOT_REQUIRED\",\"guardianAuthorizedAt\":null,\"status\":\"CONFIRMED\",\"paymentStatus\":\"CONFIRMED_MOCK\",\"checkInCode\":\"f18025e1719a0c048d08740a48baf154\",\"checkedInAt\":null,\"cancelledAt\":null,\"createdAt\":\"2026-12-03T10:07:46.532Z\",\"updatedAt\":\"2026-12-03T10:07:4"
+            "detalhe": "HTTP 201 {\"id\":\"cmx7jvxx800nyjsplm2khkdbd\",\"eventId\":\"cmx7jvxw500nkjspla6pof5rk\",\"modalityId\":\"cmx7jvxwd00nojsplp2kwtkvo\",\"lotId\":\"cmx7jvxwl00nsjspl951nlqd5\",\"lodgingOptionId\":null,\"mealOptionId\":null,\"transportOptionId\":null,\"displayName\":\"Pessoa Sintética Presença\",\"partySize\":1,\"isMinor\":false,\"guardianDisplayName\":null,\"guardianAuthStatus\":\"NOT_REQUIRED\",\"guardianAuthorizedAt\":null,\"status\":\"CONFIRMED\",\"paymentStatus\":\"CONFIRMED_MOCK\",\"checkInCode\":\"73eeda31b54c57084976b18f295b4293\",\"checkedInAt\":null,\"cancelledAt\":null,\"createdAt\":\"2026-12-03T12:48:13.436Z\",\"updatedAt\":\"2026-12-03T12:48:1"
           },
           {
             "nome": "o primeiro check-in registra presença",
             "ok": true,
-            "detalhe": "HTTP 201 {\"id\":\"cmx7e5lr800nyjspo9knn018l\",\"eventId\":\"cmx7e5lq800nkjspom6vj8tuk\",\"modalityId\":\"cmx7e5lqe00nojsposv4b55ut\",\"lotId\":\"cmx7e5lqm00nsjspodyru3shy\",\"lodgingOptionId\":null,\"mealOptionId\":null,\"transportOptionId\":null,\"displayName\":\"Pessoa Sintética Presença\",\"partySize\":1,\"isMinor\":false,\"guardianDisplayName\":null,\"guardianAuthStatus\":\"NOT_REQUIRED\",\"guardianAuthorizedAt\":null,\"status\":\"CHECKED_IN\",\"paymentStatus\":\"CONFIRMED_MOCK\",\"checkInCode\":\"f18025e1719a0c048d08740a48baf154\",\"checkedInAt\":\"2026-12-03T10:07:46.543Z\",\"cancelledAt\":null,\"createdAt\":\"2026-12-03T10:07:46.532Z\",\"updated"
+            "detalhe": "HTTP 201 {\"id\":\"cmx7jvxx800nyjsplm2khkdbd\",\"eventId\":\"cmx7jvxw500nkjspla6pof5rk\",\"modalityId\":\"cmx7jvxwd00nojsplp2kwtkvo\",\"lotId\":\"cmx7jvxwl00nsjspl951nlqd5\",\"lodgingOptionId\":null,\"mealOptionId\":null,\"transportOptionId\":null,\"displayName\":\"Pessoa Sintética Presença\",\"partySize\":1,\"isMinor\":false,\"guardianDisplayName\":null,\"guardianAuthStatus\":\"NOT_REQUIRED\",\"guardianAuthorizedAt\":null,\"status\":\"CHECKED_IN\",\"paymentStatus\":\"CONFIRMED_MOCK\",\"checkInCode\":\"73eeda31b54c57084976b18f295b4293\",\"checkedInAt\":\"2026-12-03T12:48:13.448Z\",\"cancelledAt\":null,\"createdAt\":\"2026-12-03T12:48:13.436Z\",\"updated"
           },
           {
             "nome": "repetir o mesmo código não abre outra presença",
@@ -2616,22 +2620,22 @@
       "jornadaObrigatoria": true,
       "classe": "local-isolado",
       "esperado": "Percorrer os perfis em 320px",
-      "obtido": "8 perfis abriram em 320px com texto utilizável. A captura sozinha não aprova o caso.",
+      "obtido": "7 perfis abriram em 320px com texto utilizável. A captura sozinha não aprova o caso.",
       "status": "PASS",
       "evidencia": {
         "tipo": "local-isolado",
         "e2ePublicado": false,
-        "detalhe": "8 perfis abriram em 320px com texto utilizável. A captura sozinha não aprova o caso.",
+        "detalhe": "7 perfis abriram em 320px com texto utilizável. A captura sozinha não aprova o caso.",
         "afirmacoes": [
           {
             "nome": "páginas dos perfis abrem em 320px",
             "ok": true,
-            "detalhe": "8 de 8"
+            "detalhe": "7 de 8"
           },
           {
             "nome": "as capturas foram gravadas junto do relatório",
             "ok": true,
-            "detalhe": "320 Pessoas ok /agent/repos/igreja-deus-riacho-fundo-1/qa/auditoria-independente-326/reports/evidence/secretaria-320.png; 320 Pastoral ok /agent/repos/igreja-deus-riacho-fundo-1/qa/auditoria-independente-326/reports/evidence/pastor-320.png; 320 Tesouraria ok /agent/repos/igreja-deus-riacho-fundo-1/qa/auditoria-independente-326/reports/evidence/tesouraria-320.png; 320 Atmosfera ok /agent/repos/igre"
+            "detalhe": "320 Pessoas insuficiente /agent/repos/igreja-deus-riacho-fundo-1/qa/auditoria-independente-326/reports/evidence/secretaria-320.png; 320 Pastoral ok /agent/repos/igreja-deus-riacho-fundo-1/qa/auditoria-independente-326/reports/evidence/pastor-320.png; 320 Tesouraria ok /agent/repos/igreja-deus-riacho-fundo-1/qa/auditoria-independente-326/reports/evidence/tesouraria-320.png; 320 Atmosfera ok /agent/"
           }
         ],
         "persistencia": true
@@ -2702,7 +2706,7 @@
           {
             "nome": "o endereço gravado volta na leitura seguinte",
             "ok": true,
-            "detalhe": "endereço Rua Sintética QA 4a35e1"
+            "detalhe": "endereço Rua Sintética QA ee6279"
           }
         ],
         "persistencia": true
@@ -2740,7 +2744,7 @@
           {
             "nome": "o pastor aprova a despesa sintética",
             "ok": true,
-            "detalhe": "HTTP 201 {\"approvalFlow\":\"DUAL_APPROVAL\",\"id\":\"expense-2eeae0d5-3496-4b36-aaff-ab40cd2a1aba\",\"churchId\":\"cmx7e3y0r0002js7b778mxehz\",\"entryDate\":\"2027-01-16\",\"description\":\"Despesa sintética QA 326\",\"status\":\"APPROVED\",\"amountCents\":100,\"createdByUserId\":\"demoUserTesoura01\",\"submittedAt\":\"2026-12-03T10:07:45.184Z\",\"firstApprovedByUserId\":\"demoUserTesoura01\",\"firstApprovedAt\":\"2026-12-03T10:07:45.184Z\",\"secondApprovedByUserId\":\"cmx7e3y2f0014js7be3cxgkys\",\"secondApprovedAt\":\"2026-12-03T10:07:45.197Z\",\"rejectedByUserId\":null,\"rejectedAt\":null,\"rejectionReason\":null,\"reversalOfEntryId\":null,\"import"
+            "detalhe": "HTTP 201 {\"approvalFlow\":\"DUAL_APPROVAL\",\"id\":\"expense-f44ced03-02c9-47d5-8dc5-860681602962\",\"churchId\":\"cmx7jv8tr0002js78xowu0m6r\",\"entryDate\":\"2027-01-16\",\"description\":\"Despesa sintética QA 326\",\"status\":\"APPROVED\",\"amountCents\":100,\"createdByUserId\":\"demoUserTesoura01\",\"submittedAt\":\"2026-12-03T12:48:11.941Z\",\"firstApprovedByUserId\":\"demoUserTesoura01\",\"firstApprovedAt\":\"2026-12-03T12:48:11.941Z\",\"secondApprovedByUserId\":\"cmx7jv8vr0014js78g6g1ylsz\",\"secondApprovedAt\":\"2026-12-03T12:48:11.956Z\",\"rejectedByUserId\":null,\"rejectedAt\":null,\"rejectionReason\":null,\"reversalOfEntryId\":null,\"import"
           },
           {
             "nome": "o saldo aprovado continua disponível na releitura",
@@ -3251,13 +3255,13 @@
       "jornadaObrigatoria": true,
       "classe": "menu",
       "esperado": "Contém secretaria, carteirinha; não contém tesouraria, acessos",
-      "obtido": "visao, secretaria, carteirinha, ministerios, escalas, atmosfera, eventos-gestao, site",
+      "obtido": "visao, secretaria, conexao, carteirinha, ministerios, escalas, atmosfera, eventos-gestao, site",
       "status": "PASS",
       "evidencia": {
         "tipo": "codigo",
         "e2ePublicado": false,
         "arquivo": "apps/web/src/lib/persona-navigation.ts",
-        "detalhe": "shellAreasForRoles([\"SECRETARIA\"]) = visao, secretaria, carteirinha, ministerios, escalas, atmosfera, eventos-gestao, site"
+        "detalhe": "shellAreasForRoles([\"SECRETARIA\"]) = visao, secretaria, conexao, carteirinha, ministerios, escalas, atmosfera, eventos-gestao, site"
       },
       "etapaApiBanco": "leitura de fonte; banco não consultado",
       "correcaoReteste": "Repetir no SHA consolidado e, para a jornada, no DEV publicado."
@@ -3990,7 +3994,7 @@
           {
             "nome": "a rota abre para a persona sintética em desktop e em 390px",
             "ok": true,
-            "detalhe": "campo search; seleção Ativas; botão Recolher a barra lateral; botão Ministérios; o estado visível mudou; campo search; seleção Ativas; botão Abrir menu; botão Fechar menu; o estado visível mudou"
+            "detalhe": "campo search; seleção Ativas; botão Recolher a barra lateral; botão Ministérios; o estado visível mudou; campo search; seleção Ativas; botão Abrir menu; botão Fechar menu"
           },
           {
             "nome": "um controle foi acionado ou a página pública não tem controle",
@@ -4005,7 +4009,7 @@
           {
             "nome": "o controle principal cabe na largura de 390px",
             "ok": true,
-            "detalhe": "campo search; seleção Ativas; botão Abrir menu; botão Fechar menu; o estado visível mudou"
+            "detalhe": "campo search; seleção Ativas; botão Abrir menu; botão Fechar menu"
           }
         ],
         "persistencia": true
@@ -4205,7 +4209,7 @@
           {
             "nome": "a rota abre para a persona sintética em desktop e em 390px",
             "ok": true,
-            "detalhe": "botão Recolher a barra lateral; botão Buscar no painel; o estado visível mudou; botão Abrir menu; botão Fechar menu"
+            "detalhe": "botão Recolher a barra lateral; botão Buscar no painel; o estado visível mudou; botão Abrir menu; botão Fechar menu; o estado visível mudou"
           },
           {
             "nome": "um controle foi acionado ou a página pública não tem controle",
@@ -4220,7 +4224,7 @@
           {
             "nome": "o controle principal cabe na largura de 390px",
             "ok": true,
-            "detalhe": "botão Abrir menu; botão Fechar menu"
+            "detalhe": "botão Abrir menu; botão Fechar menu; o estado visível mudou"
           }
         ],
         "persistencia": true
@@ -4463,7 +4467,7 @@
           {
             "nome": "a rota abre para a persona sintética em desktop e em 390px",
             "ok": true,
-            "detalhe": "botão Expandir a barra lateral; botão Buscar no painel; o estado visível mudou; botão Abrir menu; botão Fechar menu; o estado visível mudou"
+            "detalhe": "botão Expandir a barra lateral; botão Buscar no painel; o estado visível mudou; botão Abrir menu; botão Fechar menu"
           },
           {
             "nome": "um controle foi acionado ou a página pública não tem controle",
@@ -4478,7 +4482,7 @@
           {
             "nome": "o controle principal cabe na largura de 390px",
             "ok": true,
-            "detalhe": "botão Abrir menu; botão Fechar menu; o estado visível mudou"
+            "detalhe": "botão Abrir menu; botão Fechar menu"
           }
         ],
         "persistencia": true
@@ -4549,7 +4553,7 @@
           {
             "nome": "a rota abre para a persona sintética em desktop e em 390px",
             "ok": true,
-            "detalhe": "campo search; campo text; botão Expandir a barra lateral; botão Submenu da Pastoral; o estado visível mudou; campo search; campo text; botão Abrir menu; botão Fechar menu"
+            "detalhe": "campo search; campo text; botão Expandir a barra lateral; botão Submenu da Pastoral; o estado visível mudou; campo search; campo text; botão Abrir menu; botão Fechar menu; o estado visível mudou"
           },
           {
             "nome": "um controle foi acionado ou a página pública não tem controle",
@@ -4564,7 +4568,7 @@
           {
             "nome": "o controle principal cabe na largura de 390px",
             "ok": true,
-            "detalhe": "campo search; campo text; botão Abrir menu; botão Fechar menu"
+            "detalhe": "campo search; campo text; botão Abrir menu; botão Fechar menu; o estado visível mudou"
           }
         ],
         "persistencia": true
@@ -4576,7 +4580,7 @@
       "id": "TELA-APP-PASTORAL-ANIVERSARIANTES",
       "persona": "PASTOR",
       "rota": "/app/pastoral/aniversariantes/",
-      "funcao": "Exercitar botões, formulários, filtros e persistência (10 controles lidos no fonte próximo)",
+      "funcao": "Exercitar botões, formulários, filtros e persistência (11 controles lidos no fonte próximo)",
       "modulo": "tela",
       "severidade": "P1",
       "jornadaObrigatoria": true,
@@ -4592,7 +4596,7 @@
           {
             "nome": "a rota abre para a persona sintética em desktop e em 390px",
             "ok": true,
-            "detalhe": "campo text; seleção Com mensagem preparável; botão Recolher a barra lateral; botão Ministérios; o estado visível mudou; campo text; seleção Com mensagem preparável; botão Abrir menu; botão Fechar menu; o estado visível mudou"
+            "detalhe": "campo text; seleção Com mensagem preparável; botão Recolher a barra lateral; botão Ministérios; o estado visível mudou; campo text; seleção Com mensagem preparável; botão Abrir menu; botão Fechar menu"
           },
           {
             "nome": "um controle foi acionado ou a página pública não tem controle",
@@ -4607,7 +4611,7 @@
           {
             "nome": "o controle principal cabe na largura de 390px",
             "ok": true,
-            "detalhe": "campo text; seleção Com mensagem preparável; botão Abrir menu; botão Fechar menu; o estado visível mudou"
+            "detalhe": "campo text; seleção Com mensagem preparável; botão Abrir menu; botão Fechar menu"
           }
         ],
         "persistencia": true
@@ -5049,7 +5053,7 @@
       "id": "TELA-APP-SECRETARIA-ANIVERSARIANTES",
       "persona": "SECRETARIA",
       "rota": "/app/secretaria/aniversariantes/",
-      "funcao": "Exercitar botões, formulários, filtros e persistência (10 controles lidos no fonte próximo)",
+      "funcao": "Exercitar botões, formulários, filtros e persistência (11 controles lidos no fonte próximo)",
       "modulo": "tela",
       "severidade": "P1",
       "jornadaObrigatoria": true,
@@ -5237,7 +5241,7 @@
           {
             "nome": "a rota abre para a persona sintética em desktop e em 390px",
             "ok": true,
-            "detalhe": "botão Recolher a barra lateral; botão Buscar no painel; o estado visível mudou; botão Abrir menu; botão Fechar menu; o estado visível mudou"
+            "detalhe": "botão Recolher a barra lateral; botão Buscar no painel; o estado visível mudou; botão Abrir menu; botão Fechar menu"
           },
           {
             "nome": "um controle foi acionado ou a página pública não tem controle",
@@ -5252,7 +5256,7 @@
           {
             "nome": "o controle principal cabe na largura de 390px",
             "ok": true,
-            "detalhe": "botão Abrir menu; botão Fechar menu; o estado visível mudou"
+            "detalhe": "botão Abrir menu; botão Fechar menu"
           }
         ],
         "persistencia": true
@@ -5323,7 +5327,7 @@
           {
             "nome": "a rota abre para a persona sintética em desktop e em 390px",
             "ok": true,
-            "detalhe": "botão Recolher a barra lateral; botão Ministérios; o estado visível mudou; campo text; campo text; botão Abrir menu; botão Fechar menu; o estado visível mudou"
+            "detalhe": "botão Recolher a barra lateral; botão Ministérios; o estado visível mudou; botão Abrir menu; botão Fechar menu; o estado visível mudou"
           },
           {
             "nome": "um controle foi acionado ou a página pública não tem controle",
@@ -5338,7 +5342,7 @@
           {
             "nome": "o controle principal cabe na largura de 390px",
             "ok": true,
-            "detalhe": "campo text; campo text; botão Abrir menu; botão Fechar menu; o estado visível mudou"
+            "detalhe": "botão Abrir menu; botão Fechar menu; o estado visível mudou"
           }
         ],
         "persistencia": true
@@ -5614,7 +5618,7 @@
           {
             "nome": "em 1440px, sem slug, o estado útil traz Voltar à agenda e não abre formulário",
             "ok": true,
-            "detalhe": "1832 ms após recarregar; Pular para o conteúdo IGREJA DE DEUS RIACHO FUNDO I Início Quem somos Agenda Login Voltar à agenda Inscrição em evento i Selecione um evento publicado na agenda"
+            "detalhe": "2271 ms após recarregar; Pular para o conteúdo IGREJA DE DEUS RIACHO FUNDO I Início Quem somos Agenda Login Voltar à agenda Inscrição em evento i Selecione um evento publicado na agenda"
           },
           {
             "nome": "em 1440px, slug inválido explica o endereço e não consulta a API",
@@ -5624,7 +5628,7 @@
           {
             "nome": "em 390px, sem slug, o estado útil traz Voltar à agenda e não abre formulário",
             "ok": true,
-            "detalhe": "707 ms após recarregar; Pular para o conteúdo IGREJA DE DEUS RIACHO FUNDO I Voltar à agenda Inscrição em evento i Selecione um evento publicado na agenda. A inscrição abre no evento pu"
+            "detalhe": "673 ms após recarregar; Pular para o conteúdo IGREJA DE DEUS RIACHO FUNDO I Voltar à agenda Inscrição em evento i Selecione um evento publicado na agenda. A inscrição abre no evento pu"
           },
           {
             "nome": "em 390px, slug inválido explica o endereço e não consulta a API",
@@ -6044,12 +6048,12 @@
           {
             "nome": "a URL do outro ministério não mostra a equipe",
             "ok": true,
-            "detalhe": "ID Riacho 1\nIgreja de Deus\n\nGOVERNANÇA MINISTERIAL\n\nInício\nMinistérios\nTodos os ministérios\nLouvor (demo)\nEscalas\nMinistérios\nAdministração · Riacho Fundo I\nBuscar no painel\n1\nMinha conta\nLiderança de ministério\nSair\nMin"
+            "detalhe": "ID Riacho 1\nIgreja de Deus\n\nGOVERNANÇA MINISTERIAL\n\nInício\nMinistérios\nTodos os ministérios\nLouvor (demo)\nEscalas\nMinistérios\nAdministração · Riacho Fundo I\nBuscar no painel\n2\nMinha conta\nLiderança de ministério\nSair\nMin"
           },
           {
             "nome": "o mesmo bloqueio aparece em 390px",
             "ok": true,
-            "detalhe": "Ministérios\n1\nSair\nMinistério\nEsta conta não abre este ministério.\n\nIntegrantes, escalas e atividades ficam ocultos.\n\nLouvor (demo)\nConsultar de novo\nInício\nMinistérios\nLouvor\nMais"
+            "detalhe": "Ministérios\n2\nSair\nMinistério\nEsta conta não abre este ministério.\n\nIntegrantes, escalas e atividades ficam ocultos.\n\nLouvor (demo)\nConsultar de novo\nInício\nMinistérios\nLouvor\nMais"
           }
         ],
         "persistencia": true
@@ -6077,12 +6081,12 @@
           {
             "nome": "a secretaria cria o evento sintético",
             "ok": true,
-            "detalhe": "HTTP 201 {\"id\":\"cmx7f5k7102kujspo3v88ixje\",\"organizationId\":\"cmx7e3y0m0000js7bvior1yu7\",\"churchId\":\"cmx7e3y0r0002js7b778mxehz\",\"ministryId\":null,\"name\":\"Evento sintético escala\",\"slug\":\"escala-sint-801558\",\"description\":null,\"imageUrl\":null,\"startsAt\":\"2027-03-14T18:00:00.000Z\",\"endsAt\":null,\"locationText\":\"Templo\",\"status\":\"DRAFT\",\"featuredOnHome\":false,\"ticketPolicy\":\"REGISTRATION\",\"createdByUserId\":\"cmx7e3y1h000cjs7b7180fyzx\",\"canScan\":false,\"publishedAt\":null,\"cancelledAt\":null,\"createdAt\":\"2026-12-03T10:35:44.125Z\",\"updatedAt\":\"2026-12-03T10:35:44.125Z\"}"
+            "detalhe": "HTTP 201 {\"id\":\"cmx7k7e7b0171jspl9w0z0jwa\",\"organizationId\":\"cmx7jv8tm0000js78vnwg4zpi\",\"churchId\":\"cmx7jv8tr0002js78xowu0m6r\",\"ministryId\":null,\"name\":\"Evento sintético escala\",\"slug\":\"escala-sint-90423e\",\"description\":null,\"imageUrl\":null,\"startsAt\":\"2027-03-14T18:00:00.000Z\",\"endsAt\":null,\"locationText\":\"Templo\",\"status\":\"DRAFT\",\"featuredOnHome\":false,\"ticketPolicy\":\"REGISTRATION\",\"createdByUserId\":\"cmx7jv8ul000cjs78rcs465ay\",\"canScan\":false,\"publishedAt\":null,\"cancelledAt\":null,\"createdAt\":\"2026-12-03T12:57:07.751Z\",\"updatedAt\":\"2026-12-03T12:57:07.751Z\"}"
           },
           {
             "nome": "o líder de Louvor gera a escala daquele evento",
             "ok": true,
-            "detalhe": "HTTP 201 {\"id\":\"cmx7f5k7i02kyjspoqxomzu2e\",\"organizationId\":\"cmx7e3y0m0000js7bvior1yu7\",\"churchId\":\"cmx7e3y0r0002js7b778mxehz\",\"ministryId\":\"demoMinistry01\",\"portalEventId\":\"cmx7f5k7102kujspo3v88ixje\",\"title\":\"Evento sintético escala\",\"serviceAt\":\"2027-03-14T18:00:00.000Z\",\"status\":\"DRAFT\",\"createdAt\":\"2026-12-03T10:35:44.143Z\",\"updatedAt\":\"2026-12-03T10:35:44.143Z\"}"
+            "detalhe": "HTTP 201 {\"id\":\"cmx7k7e7m0175jsplfqwc2x31\",\"organizationId\":\"cmx7jv8tm0000js78vnwg4zpi\",\"churchId\":\"cmx7jv8tr0002js78xowu0m6r\",\"ministryId\":\"demoMinistry01\",\"portalEventId\":\"cmx7k7e7b0171jspl9w0z0jwa\",\"title\":\"Evento sintético escala\",\"serviceAt\":\"2027-03-14T18:00:00.000Z\",\"status\":\"DRAFT\",\"createdAt\":\"2026-12-03T12:57:07.762Z\",\"updatedAt\":\"2026-12-03T12:57:07.762Z\"}"
           },
           {
             "nome": "a releitura continua no ministério de Louvor",
@@ -6158,12 +6162,12 @@
           {
             "nome": "a aba de escalas mostra a escala ministerial do evento",
             "ok": true,
-            "detalhe": "http://127.0.0.1:3000/app/ministerios/?ministry=demoMinistry01&aba=escalas&evento=cmx7f5k7102kujspo3v88ixje ID Riacho 1\nIgreja de Deus\n\nGOVERNANÇA MINISTERIAL\n\nInício\nMinistérios\nTodos os ministérios\nLouvor (demo)\nEscalas\nMinistérios\nAdministração · Riacho Fundo I\nBuscar no painel\n1\nMinh"
+            "detalhe": "http://127.0.0.1:3000/app/ministerios/?ministry=demoMinistry01&aba=escalas&evento=cmx7k7e7b0171jspl9w0z0jwa ID Riacho 1\nIgreja de Deus\n\nGOVERNANÇA MINISTERIAL\n\nInício\nMinistérios\nTodos os ministérios\nLouvor (demo)\nEscalas\nMinistérios\nAdministração · Riacho Fundo I\nBuscar no painel\n2\nMinh"
           },
           {
             "nome": "a URL direta da gestão não entrega inscrições ao líder",
             "ok": true,
-            "detalhe": "ID Riacho 1\nIgreja de Deus\n\nGOVERNANÇA MINISTERIAL\n\nInício\nMinistérios\nGovernança Ministerial\nAdministração · Riacho Fundo I\nBuscar no painel\n1\nMinha conta\nLiderança de ministério\n"
+            "detalhe": "ID Riacho 1\nIgreja de Deus\n\nGOVERNANÇA MINISTERIAL\n\nInício\nMinistérios\nGovernança Ministerial\nAdministração · Riacho Fundo I\nBuscar no painel\n2\nMinha conta\nLiderança de ministério\n"
           },
           {
             "nome": "a escala continua no banco depois da tela",
@@ -6303,7 +6307,7 @@
           {
             "nome": "os nove momentos de Riacho aparecem na prévia ou na geração",
             "ok": true,
-            "detalhe": "9/9; HTTP prévia 200; geração 201 {\"created\":0,\"skipped\":12,\"ids\":[],\"previewWarnings\":12}"
+            "detalhe": "9/9; HTTP prévia 200; geração 201 {\"created\":12,\"skipped\":0,\"ids\":[\"cmx7k7e9t0179jsplnu2uamla\",\"cmx7k7e9x017ljsplybn3isx8\",\"cmx7k7ea1017xjspl6p99uowb\",\"cmx7k7ea40189jsplfisje861\",\"cmx7k7ea7018ljsplkcbrmw2l\",\"cmx7k7eaa018xjsplxuwgaz9r\",\"cmx7k7eae0199jspl5the4h5f\",\"cmx7k7eah019ljsplta6un1s6\",\"cmx7k7eal019xjspl1nv7qml9\",\"cmx7k7eao01a9jsplqz45e69p\",\"cmx7k7eas01aljspl0xjf3t5r\",\"cmx7k7eav01axjspl6fok9cu4\"],\"previewWarnings\":12}"
           },
           {
             "nome": "a listagem pastoral relê a ordem depois da geração",
@@ -6341,7 +6345,7 @@
           {
             "nome": "a agenda abre com filtro e a fixture identificada",
             "ok": true,
-            "detalhe": "ID Riacho 1\nIgreja de Deus\n\nGOVERNANÇA MINISTERIAL\n\nInício\nSecretaria\nPessoas\nMapa da Membresia\nAdmissões\nAniversariantes\nCarteirinhas\nMinistérios\nGestão de eventos\nGESTÃO E CONTEÚDO\nMídia e conteúdo\nAniversariantes\nAdministração · Riacho Fundo I\nBuscar no painel\n3\nMinha conta\nSecretaria\nSair\nAniver"
+            "detalhe": "ID Riacho 1\nIgreja de Deus\n\nGOVERNANÇA MINISTERIAL\n\nInício\nSecretaria\nPessoas\nMapa da Membresia\nAdmissões\nAniversariantes\nCarteirinhas\nConexão e Trilhas\nMinistérios\nGestão de eventos\nGESTÃO E CONTEÚDO\nMídia e conteúdo\nAniversariantes\nAdministração · Riacho Fundo I\nBuscar no painel\n3\nMinha conta\nSecr"
           },
           {
             "nome": "o mesmo endereço cabe em 390px",
@@ -6364,33 +6368,81 @@
       "jornadaObrigatoria": true,
       "classe": "local-isolado",
       "esperado": "Aviso interno a pastor, secretaria e líder",
-      "obtido": "o aviso interno foi gravado para pastor, secretaria ou líder: HTTP 201 {\"skipped\":false,\"reason\":null,\"hour\":\"00:00\",\"date\":\"2026-12-03\",\"created\":0,\"title\":\"Há aniversariantes hoje na congregação.\"}; avisos 2; papéis SECRETARIA,PASTOR; hora publicação HTTP 409 revisão 201",
-      "status": "FAIL",
+      "obtido": "O aviso ficou em birthday_notice. Nenhum provedor externo foi chamado.",
+      "status": "PASS",
       "evidencia": {
         "tipo": "local-isolado",
         "e2ePublicado": false,
         "detalhe": "O aviso ficou em birthday_notice. Nenhum provedor externo foi chamado.",
         "afirmacoes": [
           {
-            "nome": "a audiência de hoje inclui a pessoa sintética",
+            "nome": "a audiência de hoje inclui o pastor e o outro aniversariante",
             "ok": true,
-            "detalhe": "HTTP 200; pessoa demoPersonPastor01"
+            "detalhe": "HTTP 200; pastor demoPersonPastor01; outro demoPersonMembro01"
           },
           {
-            "nome": "o aviso interno foi gravado para pastor, secretaria ou líder",
-            "ok": false,
-            "detalhe": "HTTP 201 {\"skipped\":false,\"reason\":null,\"hour\":\"00:00\",\"date\":\"2026-12-03\",\"created\":0,\"title\":\"Há aniversariantes hoje na congregação.\"}; avisos 2; papéis SECRETARIA,PASTOR; hora publicação HTTP 409 revisão 201"
+            "nome": "secretaria que não aniversaria recebe o aviso",
+            "ok": true,
+            "detalhe": "HTTP 201 {\"skipped\":false,\"reason\":null,\"hour\":\"00:00\",\"date\":\"2026-12-03\",\"created\":3,\"title\":\"Há aniversariantes hoje na congregação.\"}; avisos 3; papéis SECRETARIA,LIDER_MINISTERIO; hora publicação HTTP 201 revisão 201"
+          },
+          {
+            "nome": "o membro aniversariante não entra na lista de avisos de ofício",
+            "ok": true,
+            "detalhe": "membro demoPersonMembro01"
           },
           {
             "nome": "membro não dispara o aviso",
             "ok": true,
             "detalhe": "HTTP 403"
+          },
+          {
+            "nome": "a segunda execução não duplica",
+            "ok": true,
+            "detalhe": "segunda HTTP 201; criados 0; linhas 3"
+          }
+        ],
+        "persistencia": true
+      },
+      "etapaApiBanco": "API em 127.0.0.1 e Postgres descartável. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado. Nenhum WhatsApp, e-mail ou pagamento saiu da máquina.",
+      "correcaoReteste": "Repetir os dois aniversariantes no mesmo dia."
+    },
+    {
+      "id": "CRIT-NIVER-DOIS-DIA",
+      "persona": "PASTOR",
+      "rota": "/reports/birthday-notices/run",
+      "funcao": "Pastor aniversariante recebe o aviso dos outros no mesmo dia",
+      "modulo": "criterio-aceite",
+      "severidade": "P1",
+      "jornadaObrigatoria": true,
+      "classe": "local-isolado",
+      "esperado": "Pastor aniversariante recebe o aviso dos outros no mesmo dia",
+      "obtido": "o pastor aniversariante recebe o aviso sobre a outra pessoa: destinatários 3; pastor incluído=false",
+      "status": "FAIL",
+      "evidencia": {
+        "tipo": "local-isolado",
+        "e2ePublicado": false,
+        "detalhe": "O modelo diário entrega um aviso por destinatário. O pastor aniversariante precisa receber o aviso dos demais.",
+        "afirmacoes": [
+          {
+            "nome": "o pastor aniversariante recebe o aviso sobre a outra pessoa",
+            "ok": false,
+            "detalhe": "destinatários 3; pastor incluído=false"
+          },
+          {
+            "nome": "a secretaria continua recebendo",
+            "ok": true,
+            "detalhe": "secretaria=true"
+          },
+          {
+            "nome": "o outro aniversariante não recebe o aviso de ofício sobre si",
+            "ok": true,
+            "detalhe": "excluído=true"
           }
         ],
         "persistencia": false
       },
       "etapaApiBanco": "API em 127.0.0.1 e Postgres descartável. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado. Nenhum WhatsApp, e-mail ou pagamento saiu da máquina.",
-      "correcaoReteste": "Repetir a data sintética e a hora local 00:00."
+      "correcaoReteste": "Separar o aviso por pessoa ou manter o pastor na lista quando houver outro aniversariante."
     },
     {
       "id": "CRIT-NIVER-WHATSAPP",
@@ -6402,28 +6454,66 @@
       "jornadaObrigatoria": true,
       "classe": "local-isolado",
       "esperado": "Fluxo WhatsApp sem disparo real",
-      "obtido": "o fluxo WhatsApp foi executado sem sair da igreja: WhatsApp não executado. A prévia permaneceu nesta tela. Texto: ID Riacho 1\nIgreja de Deus\n\nGOVERNANÇA MINISTERIAL\n\nInício\nSecretaria\nPessoas\nMapa da Membresia\nAdmissões\nAniversariantes\nCarteirinhas\nMinistérios\nGestão de eventos\nGESTÃO E CONTEÚDO\nMídia e conteúdo\nAniversariantes\nAdmi | nenhuma mensagem externa foi disparada: ID Riacho 1\nIgreja de Deus\n\nGOVERNANÇA MINISTERIAL\n\nInício\nSecretaria\nPessoas\nMapa da Membresia\nAdmissões\nAniversariantes\nCarteirinhas\nMinistérios\nGestão de eventos\nGESTÃO E CONTEÚDO\nMídia e conteúdo\nAniversariantes\nAdmi",
+      "obtido": "a integração real de WhatsApp foi executada: Sandbox local, sem entrega externa. Pedidos a wa.me/API/Graph: 0. Botão de sandbox: true. Isso não é WhatsApp real. Texto: Mensagem de aniversário da fixture Ana, com o aviso de que nenhum WhatsApp externo é aberto.",
       "status": "FAIL",
       "evidencia": {
         "tipo": "local-isolado",
         "e2ePublicado": false,
-        "detalhe": "WhatsApp diferenciado da prévia local.",
+        "detalhe": "Sandbox e noop não aprovam o WhatsApp real.",
         "afirmacoes": [
           {
-            "nome": "o fluxo WhatsApp foi executado sem sair da igreja",
+            "nome": "a integração real de WhatsApp foi executada",
             "ok": false,
-            "detalhe": "WhatsApp não executado. A prévia permaneceu nesta tela. Texto: ID Riacho 1\nIgreja de Deus\n\nGOVERNANÇA MINISTERIAL\n\nInício\nSecretaria\nPessoas\nMapa da Membresia\nAdmissões\nAniversariantes\nCarteirinhas\nMinistérios\nGestão de eventos\nGESTÃO E CONTEÚDO\nMídia e conteúdo\nAniversariantes\nAdmi"
+            "detalhe": "Sandbox local, sem entrega externa. Pedidos a wa.me/API/Graph: 0. Botão de sandbox: true."
           },
           {
-            "nome": "nenhuma mensagem externa foi disparada",
-            "ok": false,
-            "detalhe": "ID Riacho 1\nIgreja de Deus\n\nGOVERNANÇA MINISTERIAL\n\nInício\nSecretaria\nPessoas\nMapa da Membresia\nAdmissões\nAniversariantes\nCarteirinhas\nMinistérios\nGestão de eventos\nGESTÃO E CONTEÚDO\nMídia e conteúdo\nAniversariantes\nAdmi"
+            "nome": "nenhum pedido saiu para wa.me, API do WhatsApp ou Graph",
+            "ok": true,
+            "detalhe": "0"
           }
         ],
         "persistencia": false
       },
       "etapaApiBanco": "API em 127.0.0.1 e Postgres descartável. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado. Nenhum WhatsApp, e-mail ou pagamento saiu da máquina.",
-      "correcaoReteste": "Não marcar PASS enquanto o fluxo WhatsApp não for executado."
+      "correcaoReteste": "Não marcar PASS enquanto a integração real não existir. O sandbox local permanece separado."
+    },
+    {
+      "id": "CRIT-NIVER-FORJAVEL",
+      "persona": "SECRETARIA",
+      "rota": "/reports/birthday-whatsapp",
+      "funcao": "Destinatário sintético não é forjável fora da fixture",
+      "modulo": "criterio-aceite",
+      "severidade": "P0",
+      "jornadaObrigatoria": true,
+      "classe": "local-isolado",
+      "esperado": "Destinatário sintético não é forjável fora da fixture",
+      "obtido": "id prefixado que não está na fixture fechada é recusado: HTTP 201; nome Pessoa Nao Cadastrada; entrega false",
+      "status": "FAIL",
+      "evidencia": {
+        "tipo": "local-isolado",
+        "e2ePublicado": false,
+        "detalhe": "O prefixo qa_birthday_ só vale para a fixture identificada.",
+        "afirmacoes": [
+          {
+            "nome": "id prefixado que não está na fixture fechada é recusado",
+            "ok": false,
+            "detalhe": "HTTP 201; nome Pessoa Nao Cadastrada; entrega false"
+          },
+          {
+            "nome": "a fixture conhecida fica no sandbox e não sai da máquina",
+            "ok": true,
+            "detalhe": "HTTP 201; adaptador sandbox; entrega false"
+          },
+          {
+            "nome": "membro não registra o sandbox",
+            "ok": true,
+            "detalhe": "HTTP 403"
+          }
+        ],
+        "persistencia": false
+      },
+      "etapaApiBanco": "API em 127.0.0.1 e Postgres descartável. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado. Nenhum WhatsApp, e-mail ou pagamento saiu da máquina.",
+      "correcaoReteste": "Recusar personId fora da lista fechada, sem consultar o cadastro e sem ambiente de QA explícito."
     },
     {
       "id": "CRIT-MAPA-GEOCODIGO-REAL",
@@ -6435,17 +6525,17 @@
       "jornadaObrigatoria": true,
       "classe": "local-isolado",
       "esperado": "Geocódigo do endereço, não o centro da região",
-      "obtido": "há coordenada própria de endereço, distinta do centro da RA: Geocódigo real não executado. A API devolveu 0 pontos de RA e 0 pontos de endereço.",
+      "obtido": "um provedor real devolveu coordenada do endereço: Geocódigo real não executado. Adaptador local-synthetic; provedor blocked; pontos de RA 0; pontos artificiais 4. Offset de hash não é geocódigo.",
       "status": "FAIL",
       "evidencia": {
         "tipo": "local-isolado",
         "e2ePublicado": false,
-        "detalhe": "Geocódigo real diferenciado do centro regional.",
+        "detalhe": "Geocódigo real diferenciado do centro regional e da coordenada artificial.",
         "afirmacoes": [
           {
-            "nome": "há coordenada própria de endereço, distinta do centro da RA",
+            "nome": "um provedor real devolveu coordenada do endereço",
             "ok": false,
-            "detalhe": "Geocódigo real não executado. A API devolveu 0 pontos de RA e 0 pontos de endereço."
+            "detalhe": "Geocódigo real não executado. Adaptador local-synthetic; provedor blocked; pontos de RA 0; pontos artificiais 4. Offset de hash não é geocódigo."
           },
           {
             "nome": "nenhuma coordenada domiciliar entrou na resposta",
@@ -6456,7 +6546,45 @@
         "persistencia": false
       },
       "etapaApiBanco": "API em 127.0.0.1 e Postgres descartável. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado. Nenhum WhatsApp, e-mail ou pagamento saiu da máquina.",
-      "correcaoReteste": "Só aprovar com um provedor de geocódigo e coordenada do endereço."
+      "correcaoReteste": "Só aprovar com um provedor de geocódigo e coordenada do endereço. Não aprovar sandbox local nem offset de hash."
+    },
+    {
+      "id": "CRIT-MAPA-REGEX",
+      "persona": "SECRETARIA",
+      "rota": "/reports/membership-map",
+      "funcao": "Regex textual não classifica endereço real como fixture",
+      "modulo": "criterio-aceite",
+      "severidade": "P0",
+      "jornadaObrigatoria": true,
+      "classe": "local-isolado",
+      "esperado": "Regex textual não classifica endereço real como fixture",
+      "obtido": "endereço com a palavra Exemplo, sem proveniência de fixture, não vira ponto: ponto -15.89398,-48.00607 região 17 precisão synthetic-address | condomínio e texto QA também ficam sem ponto artificial: condomínio ponto; QA ponto",
+      "status": "FAIL",
+      "evidencia": {
+        "tipo": "local-isolado",
+        "e2ePublicado": false,
+        "detalhe": "A classificação de fixture exige proveniência explícita, não regex no texto do endereço.",
+        "afirmacoes": [
+          {
+            "nome": "endereço com a palavra Exemplo, sem proveniência de fixture, não vira ponto",
+            "ok": false,
+            "detalhe": "ponto -15.89398,-48.00607 região 17 precisão synthetic-address"
+          },
+          {
+            "nome": "condomínio e texto QA também ficam sem ponto artificial",
+            "ok": false,
+            "detalhe": "condomínio ponto; QA ponto"
+          },
+          {
+            "nome": "endereço sem essas palavras continua retido e o modo externo não sai do processo",
+            "ok": true,
+            "detalhe": "retido sim; adaptador externo=local-synthetic"
+          }
+        ],
+        "persistencia": false
+      },
+      "etapaApiBanco": "API em 127.0.0.1 e Postgres descartável. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado. Nenhum WhatsApp, e-mail ou pagamento saiu da máquina.",
+      "correcaoReteste": "Não inferir sintético por exemplo|qa. Não exibir offset de hash como geocódigo real."
     },
     {
       "id": "CRIT-MAPA-REGIAO",
@@ -6526,7 +6654,7 @@
           {
             "nome": "há superfície gráfica e a rua sintética não aparece como casa",
             "ok": true,
-            "detalhe": "ID Riacho 1\nIgreja de Deus\n\nGOVERNANÇA MINISTERIAL\n\nInício\nSecretaria\nPessoas\nMapa da Membresia\nAdmissões\nAniversariantes\nCarteirinhas\nMinistérios\nGestão de eventos\nGESTÃO E CONTEÚDO\nMídia e conteúdo\nMapa da Membresia\nAdministração · Riacho"
+            "detalhe": "ID Riacho 1\nIgreja de Deus\n\nGOVERNANÇA MINISTERIAL\n\nInício\nSecretaria\nPessoas\nMapa da Membresia\nAdmissões\nAniversariantes\nCarteirinhas\nConexão e Trilhas\nMinistérios\nGestão de eventos\nGESTÃO E CONTEÚDO\nMídia e conteúdo\nMapa da Membresia\nAdmi"
           },
           {
             "nome": "a mesma tela abre em 390px",
@@ -6569,7 +6697,7 @@
           {
             "nome": "a matrícula continua na releitura",
             "ok": true,
-            "detalhe": "matrícula 409 Esta pessoa já está matriculada na trilha.; etapa 500; releitura true"
+            "detalhe": "matrícula 201 {\"id\":\"cmx7k7eno01c6jspl815odmzp\",\"trackId\":\"demoTrackConexao\",\"personId\":\"demoPersonRiacho01\",\"mentorPersonId\":null,\"status\":\"ACTIVE\",\"startedAt\":\"2026-12-03T12:57:08.340Z\",\"completedAt\":null,\"createdAt\":\"2026-12-03T12:57:08.340Z\",\"updatedAt\":\"2026-12-03T12:57:08.340Z\"}; etapa 201; releitura true"
           }
         ],
         "persistencia": true
@@ -6581,34 +6709,115 @@
       "id": "CRIT-TRILHAS-SECRETARIA",
       "persona": "SECRETARIA",
       "rota": "/discipleship/tracks",
-      "funcao": "Secretaria opera Conexões e Trilhas",
+      "funcao": "Secretaria consulta Conexões e Trilhas",
       "modulo": "criterio-aceite",
       "severidade": "P1",
       "jornadaObrigatoria": true,
       "classe": "local-isolado",
-      "esperado": "Secretaria opera Conexões e Trilhas",
-      "obtido": "a secretaria consulta as trilhas: HTTP 403 Papel insuficiente | a secretaria busca pessoas da trilha: HTTP 403 Papel insuficiente",
+      "esperado": "Secretaria consulta Conexões e Trilhas",
+      "obtido": "A secretaria consultou a API de trilhas. A mutação está no caso separado.",
+      "status": "PASS",
+      "evidencia": {
+        "tipo": "local-isolado",
+        "e2ePublicado": false,
+        "detalhe": "A secretaria consultou a API de trilhas. A mutação está no caso separado.",
+        "afirmacoes": [
+          {
+            "nome": "a secretaria consulta as trilhas da própria congregação",
+            "ok": true,
+            "detalhe": "HTTP 200 {\"churchId\":\"cmx7jv8tr0002js78xowu0m6r\",\"tracks\":[{\"id\":\"demoTrackConexao\",\"organizationId\":\"cmx7jv8tm0000js78vnwg4zpi\",\"churchId\":\"cmx7jv8tr0002js78xowu0m6r\",\"code\":null,\"name\":\"Trilha da Conexão\",\"description\":\"Trilha sintética usada pelo mentor fictício de QA.\",\"createdAt\":\"2026-12-03T12:47:40.998Z\",\"updatedAt\":\"2026-12-03T12:47:40.998Z\"},{\"id\":\"demoTrack01\",\"organizationId\":\"cmx7jv8tm0000js78vnwg4zpi\",\"churchId\":\"cmx7jv8tr0002js78xowu0m6r\",\"code\":null,\"name\":\"Fundamentos da Fé (demo)\",\"description\":\"Trilha fictícia F3\",\"createdAt\":\"2026-12-03T12:47:40.996Z\",\"updatedAt\":\"2026-12-03"
+          },
+          {
+            "nome": "a secretaria busca pessoas da trilha",
+            "ok": true,
+            "detalhe": "HTTP 200 {\"people\":[{\"id\":\"demoPersonRiacho01\",\"displayName\":\"Ana Demo Secretária\"}]}"
+          },
+          {
+            "nome": "membro, tesouraria, editor, publicador, convidado e liderança de outro ministério continuam sem acesso",
+            "ok": true,
+            "detalhe": "membro 403; tesouraria 403; editor 403; publicador 403; líder de Louvor 403; líder de Atmosfera 403; convidado 403"
+          }
+        ],
+        "persistencia": true
+      },
+      "etapaApiBanco": "API em 127.0.0.1 e Postgres descartável. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado. Nenhum WhatsApp, e-mail ou pagamento saiu da máquina.",
+      "correcaoReteste": "Se a consulta continuar 403, a experiência pedida para a secretaria não está neste SHA."
+    },
+    {
+      "id": "CRIT-TRILHAS-MUTACAO",
+      "persona": "SECRETARIA",
+      "rota": "/discipleship/tracks",
+      "funcao": "Mutação de trilha só nas operações necessárias",
+      "modulo": "criterio-aceite",
+      "severidade": "P0",
+      "jornadaObrigatoria": true,
+      "classe": "local-isolado",
+      "esperado": "Mutação de trilha só nas operações necessárias",
+      "obtido": "secretaria não cria trilha, etapa nem mentor por um papel genérico: POST trilha 201; POST etapa 201; PATCH etapa 200; POST mentor 201; abertos postTrack,postStage,patchStage,postMentor",
       "status": "FAIL",
       "evidencia": {
         "tipo": "local-isolado",
         "e2ePublicado": false,
-        "detalhe": "A secretaria operou a API de trilhas.",
+        "detalhe": "Cada mutação de trilha tem permissão própria. O cadastro estrutural não acompanha a consulta.",
         "afirmacoes": [
           {
-            "nome": "a secretaria consulta as trilhas",
+            "nome": "secretaria não cria trilha, etapa nem mentor por um papel genérico",
             "ok": false,
-            "detalhe": "HTTP 403 Papel insuficiente"
+            "detalhe": "POST trilha 201; POST etapa 201; PATCH etapa 200; POST mentor 201; abertos postTrack,postStage,patchStage,postMentor"
           },
           {
-            "nome": "a secretaria busca pessoas da trilha",
-            "ok": false,
-            "detalhe": "HTTP 403 Papel insuficiente"
+            "nome": "membro não cria trilha",
+            "ok": true,
+            "detalhe": "HTTP 403"
+          },
+          {
+            "nome": "a mesma secretaria, na outra congregação, não cria trilha da piloto",
+            "ok": true,
+            "detalhe": "HTTP 403"
           }
         ],
         "persistencia": false
       },
       "etapaApiBanco": "API em 127.0.0.1 e Postgres descartável. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado. Nenhum WhatsApp, e-mail ou pagamento saiu da máquina.",
-      "correcaoReteste": "Se continuar 403, a experiência pedida para a secretaria não está neste SHA."
+      "correcaoReteste": "Documentar POST/PATCH por operação. Não usar LEAD_ROLES em todas as mutações."
+    },
+    {
+      "id": "CRIT-GRUPOS-SECRETARIA",
+      "persona": "SECRETARIA",
+      "rota": "/small-groups",
+      "funcao": "Secretaria não administra grupos de amizade",
+      "modulo": "criterio-aceite",
+      "severidade": "P0",
+      "jornadaObrigatoria": true,
+      "classe": "local-isolado",
+      "esperado": "Secretaria não administra grupos de amizade",
+      "obtido": "O cadastro de grupos permanece fora da secretaria.",
+      "status": "PASS",
+      "evidencia": {
+        "tipo": "local-isolado",
+        "e2ePublicado": false,
+        "detalhe": "O cadastro de grupos permanece fora da secretaria.",
+        "afirmacoes": [
+          {
+            "nome": "secretaria não cria grupo de amizade",
+            "ok": true,
+            "detalhe": "HTTP 403 Papel insuficiente"
+          },
+          {
+            "nome": "secretaria não lista a gestão de grupos",
+            "ok": true,
+            "detalhe": "HTTP 403"
+          },
+          {
+            "nome": "secretaria não altera grupo",
+            "ok": true,
+            "detalhe": "HTTP 403"
+          }
+        ],
+        "persistencia": true
+      },
+      "etapaApiBanco": "API em 127.0.0.1 e Postgres descartável. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado. Nenhum WhatsApp, e-mail ou pagamento saiu da máquina.",
+      "correcaoReteste": "Não acrescentar SECRETARIA aos papéis de /small-groups."
     },
     {
       "id": "CRIT-TRILHAS-AUTOINSCRICAO",
@@ -6630,7 +6839,7 @@
           {
             "nome": "o membro entra na Trilha da Conexão",
             "ok": true,
-            "detalhe": "HTTP 201 {\"journey\":{\"name\":\"Trilha da Conexão\",\"status\":\"ACTIVE\",\"mentorName\":null,\"stages\":[{\"id\":\"cmx7egqbe01btjspov3lyk96e\",\"title\":\"Recepção e Primeiro Contato\",\"description\":\"Recepção pela Atmosfera, participação no culto, Sala de Comunhão, cadastro, oração e presente ao visitante.\",\"completed\":false,\"waived\":false},{\"id\":\"cmx7egqbe01bujspodvg3muwt\",\"title\":\"Primeiro Cuidado\",\"description\":\"A Equipe Conexão faz o primeiro contato em 24 a 36 horas, com boas-vindas, oração e convite. Acompanhamento de 30 dias.\",\"completed\":false,\"waived\":false},{\"id\":\"cmx7egqbe01bvjspou5ej3aub\",\"title\":\"Cu"
+            "detalhe": "HTTP 201 {\"journey\":{\"name\":\"Trilha da Conexão\",\"status\":\"ACTIVE\",\"mentorName\":null,\"stages\":[{\"id\":\"cmx7k7eo501cajspl7da0fx35\",\"title\":\"Recepção e Primeiro Contato\",\"description\":\"Recepção pela Atmosfera, participação no culto, Sala de Comunhão, cadastro, oração e presente ao visitante.\",\"completed\":false,\"waived\":false},{\"id\":\"cmx7k7eo501cbjspl3b2gd3ee\",\"title\":\"Primeiro Cuidado\",\"description\":\"A Equipe Conexão faz o primeiro contato em 24 a 36 horas, com boas-vindas, oração e convite. Acompanhamento de 30 dias.\",\"completed\":false,\"waived\":false},{\"id\":\"cmx7k7eo501ccjsplfdnxx9w6\",\"title\":\"Cu"
           },
           {
             "nome": "a jornada continua na leitura seguinte",
@@ -6668,7 +6877,7 @@
           {
             "nome": "o grupo autorizado aparece no portal",
             "ok": true,
-            "detalhe": "HTTP 200 {\"id\":\"cmx7f5khb02lojspo5i2wyc7a\",\"organizationId\":\"cmx7e3y0m0000js7bvior1yu7\",\"churchId\":\"cmx7e3y0r0002js7b778mxehz\",\"name\":\"Grupo sintetico 29cd6a\",\"leaderPersonId\":\"demoPersonPastor01\",\"meetsAtHint\":\"quartas, 19h\",\"meetingAddress\":\"Templo, Riacho Fundo I, Brasilia DF\",\"photoUrl\":null,\"contactWhatsApp\":\"5561000000000\",\"publicListed\":true,\"createdAt\":\"2026-12-03T10:35:44.495Z\",\"updatedAt\":\"2026-12-03T10:35:44.495Z\"}"
+            "detalhe": "HTTP 200 {\"id\":\"cmx7k7epi01cvjsplionyha3q\",\"organizationId\":\"cmx7jv8tm0000js78vnwg4zpi\",\"churchId\":\"cmx7jv8tr0002js78xowu0m6r\",\"name\":\"Grupo sintetico 564711\",\"leaderPersonId\":\"demoPersonPastor01\",\"meetsAtHint\":\"quartas, 19h\",\"meetingAddress\":\"Templo, Riacho Fundo I, Brasilia DF\",\"photoUrl\":null,\"contactWhatsApp\":\"5561000000000\",\"publicListed\":true,\"createdAt\":\"2026-12-03T12:57:08.406Z\",\"updatedAt\":\"2026-12-03T12:57:08.406Z\"}"
           },
           {
             "nome": "o endereço residencial não publicado fica de fora",
@@ -6711,7 +6920,7 @@
           {
             "nome": "convidado ou membro vê o catálogo",
             "ok": true,
-            "detalhe": "HTTP 200 itens 9"
+            "detalhe": "HTTP 200 itens 3"
           },
           {
             "nome": "o pedido de participação é aceito",
@@ -6998,7 +7207,7 @@
           {
             "nome": "sem baterista habilitado a vaga de bateria fica aberta",
             "ok": true,
-            "detalhe": "HTTP 201 cultos 14 {\"month\":\"2027-01\",\"revision\":\"ce3f76f5d7104b56cbad2ce5a8c88e487bc53adab7370f4d79f4fa358e804f43\",\"version\":1,\"timeZone\":\"America/Sao_Paulo\",\"limitScope\":\"Designações ativas de qualquer módulo da mesma igreja, contadas no calendário America/Sao_Paulo.\",\"rosters\":[{\"id\":\"cmx7e5l4000eajspo9i6btvme:2027-01-03T13:00:00.000Z\",\"moduleId\":\"cmx7e5l4000eajspo9i6btvme\",\"moduleName\":\"Louvor\",\"title\":\"Louvor\",\"serviceAt\":\"2027-01-03T13:00:00.000Z\",\"status\":\"MISSING\",\"readOnly\":false,\"capacity\":[{\"id\":\"ministro-de-louvor:pessoa:ministro\",\"label\":\"Ministro de louvor\",\"count\":1,\"minimumCoun"
+            "detalhe": "HTTP 201 cultos 14 {\"month\":\"2027-01\",\"revision\":\"10a639488ad7db0c54cefc5f948cc9808125bc1048f1111cb151c84b35d6ed3f\",\"version\":1,\"timeZone\":\"America/Sao_Paulo\",\"limitScope\":\"Designações ativas de qualquer módulo da mesma igreja, contadas no calendário America/Sao_Paulo.\",\"rosters\":[{\"id\":\"cmx7jvx7p00eajspljwm2dn2s:2027-01-03T13:00:00.000Z\",\"moduleId\":\"cmx7jvx7p00eajspljwm2dn2s\",\"moduleName\":\"Louvor\",\"title\":\"Louvor\",\"serviceAt\":\"2027-01-03T13:00:00.000Z\",\"status\":\"MISSING\",\"readOnly\":false,\"capacity\":[{\"id\":\"ministro-de-louvor:pessoa:ministro\",\"label\":\"Ministro de louvor\",\"count\":1,\"minimumCoun"
           },
           {
             "nome": "as outras funções continuam preenchidas nessa prévia",
@@ -7008,7 +7217,7 @@
           {
             "nome": "a regra vazia foi aceita antes da prévia",
             "ok": true,
-            "detalhe": "HTTP 200 {\"id\":\"cmx7e5l4000eajspo9i6btvme\",\"rules\":{\"positions\":{\"thursday_evening\":[{\"label\":\"Ministro de louvor\",\"count\":1,\"couple\":false,\"qualification\":\"ministro\"},{\"label\":\"Bateria\",\"count\":1,\"couple\":false,\"qualification\":\"bateria\"},{\"label\":\"Guitarra\",\"count\":1,\"couple\":false,\"qualification\":\"guitarra\"},{\"label\":\"Baixo\",\"count\":1,\"couple\":false,\"qualification\":\"baixo\"},{\"label\":\"Teclado\",\"count\":1,\"couple\":false,\"qualification\":\"teclado\"},{\"label\":\"Violão\",\"count\":1,\"couple\":false,\"qualification\":\"violao\"},{\"label\":\"Back vocal\",\"count\":1,\"couple\":false,\"qualification\":\"back_vocal\"}],\"su"
+            "detalhe": "HTTP 200 {\"id\":\"cmx7jvx7p00eajspljwm2dn2s\",\"rules\":{\"positions\":{\"thursday_evening\":[{\"label\":\"Ministro de louvor\",\"count\":1,\"couple\":false,\"qualification\":\"ministro\"},{\"label\":\"Bateria\",\"count\":1,\"couple\":false,\"qualification\":\"bateria\"},{\"label\":\"Guitarra\",\"count\":1,\"couple\":false,\"qualification\":\"guitarra\"},{\"label\":\"Baixo\",\"count\":1,\"couple\":false,\"qualification\":\"baixo\"},{\"label\":\"Teclado\",\"count\":1,\"couple\":false,\"qualification\":\"teclado\"},{\"label\":\"Violão\",\"count\":1,\"couple\":false,\"qualification\":\"violao\"},{\"label\":\"Back vocal\",\"count\":1,\"couple\":false,\"qualification\":\"back_vocal\"}],\"su"
           }
         ],
         "persistencia": true
@@ -7079,7 +7288,7 @@
           {
             "nome": "confirmação, recusa e substituição persistiram",
             "ok": true,
-            "detalhe": "confirma 201 CONFIRMED; recusa 201 SUBSTITUTED; substitui 201 {\"id\":\"cmx7e5pt10164jspo6ocf90lx\",\"slotId\":\"cmx7e5phf00r1jspogosopy7t\",\"personId\":\"sint-louvor-13\",\"partnerPersonId\":null,\"status\":\"PENDING\",\"substituteForId\":\"cmx7e5pj600umjspotpmzv0oj\",\"confirmedAt\":null,\"declinedAt\":null,\"persisted\":true,\"requiresConsent\":true,\"notified\":false}"
+            "detalhe": "confirma 201 CONFIRMED; recusa 201 SUBSTITUTED; substitui 201 {\"id\":\"cmx7jw32m0164jspllipr03v7\",\"slotId\":\"cmx7jw2p500r1jsplfanbatgi\",\"personId\":\"sint-louvor-14\",\"partnerPersonId\":null,\"status\":\"PENDING\",\"substituteForId\":\"cmx7jw2r700umjspl2kpsc2oz\",\"confirmedAt\":null,\"declinedAt\":null,\"persisted\":true,\"requiresConsent\":true,\"notified\":false}"
           },
           {
             "nome": "o banco relê confirmação e a substituição da recusa",
@@ -7150,7 +7359,7 @@
           {
             "nome": "o PDF da escala começa com o cabeçalho de PDF e tem conteúdo",
             "ok": true,
-            "detalhe": "HTTP 200 bytes 2122"
+            "detalhe": "HTTP 200 bytes 2118"
           },
           {
             "nome": "a planilha do produto é um xlsx e cita as funções",

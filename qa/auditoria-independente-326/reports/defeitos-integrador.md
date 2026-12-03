@@ -1,64 +1,51 @@
 # Defeitos para o integrador
 
-SHA avaliado: `299c1a58d62144fd111ec99b2c54c0f39e4eec7d`. Ambiente local isolado. Aceite publicado: não.
+SHA avaliado: `c7faeb70c2f5786d5dd1b204dbcfb884541be15b`. Ambiente: API e Postgres locais descartáveis, MFA ligado. O preview não foi usado como aceite.
 
-## CRIT-NIVER-AVISO (P1)
-- Perfil: SECRETARIA
+## CRIT-NIVER-DOIS-DIA (P1)
+- Perfil: PASTOR
 - Rota: /reports/birthday-notices/run
-- Esperado: Aviso interno a pastor, secretaria e líder
-- Obtido: o aviso interno foi gravado para pastor, secretaria ou líder: HTTP 201 {"skipped":false,"reason":null,"hour":"00:00","date":"2026-12-03","created":0,"title":"Há aniversariantes hoje na congregação."}; avisos 2; papéis SECRETARIA,PASTOR; hora publicação HTTP 409 revisão 201
-- Reteste: Repetir a data sintética e a hora local 00:00.
+- Esperado: Pastor aniversariante recebe o aviso dos outros no mesmo dia
+- Obtido: o pastor aniversariante recebe o aviso sobre a outra pessoa: destinatários 3; pastor incluído=false
+- Reteste: Separar o aviso por pessoa ou manter o pastor na lista quando houver outro aniversariante.
 
 ## CRIT-NIVER-WHATSAPP (P1)
 - Perfil: SECRETARIA
 - Rota: /app/secretaria/aniversariantes/
 - Esperado: Fluxo WhatsApp sem disparo real
-- Obtido: o fluxo WhatsApp foi executado sem sair da igreja: WhatsApp não executado. A prévia permaneceu nesta tela. Texto: ID Riacho 1
-Igreja de Deus
+- Obtido: Sandbox local, sem entrega externa. Pedidos a wa.me, API do WhatsApp ou Graph: 0. O botão Registrar no sandbox apareceu depois da confirmação do destinatário da fixture. Isso não é WhatsApp real.
+- Reteste: Não marcar PASS enquanto a integração real não existir. O sandbox local permanece separado.
 
-GOVERNANÇA MINISTERIAL
-
-Início
-Secretaria
-Pessoas
-Mapa da Membresia
-Admissões
-Aniversariantes
-Carteirinhas
-Ministérios
-Gestão de eventos
-GESTÃO E CONTEÚDO
-Mídia e conteúdo
-Aniversariantes
-Admi | nenhuma mensagem externa foi disparada: ID Riacho 1
-Igreja de Deus
-
-GOVERNANÇA MINISTERIAL
-
-Início
-Secretaria
-Pessoas
-Mapa da Membresia
-Admissões
-Aniversariantes
-C
-- Reteste: Não marcar PASS enquanto o fluxo WhatsApp não for executado.
+## CRIT-NIVER-FORJAVEL (P0)
+- Perfil: SECRETARIA
+- Rota: /reports/birthday-whatsapp
+- Esperado: Destinatário sintético não é forjável fora da fixture
+- Obtido: id prefixado que não está na fixture fechada é recusado: HTTP 201; nome Pessoa Nao Cadastrada; entrega false
+- Reteste: Recusar personId fora da lista fechada, sem consultar o cadastro e sem ambiente de QA explícito.
 
 ## CRIT-MAPA-GEOCODIGO-REAL (P0)
 - Perfil: SECRETARIA
 - Rota: /reports/membership-map
 - Esperado: Geocódigo do endereço, não o centro da região
-- Obtido: há coordenada própria de endereço, distinta do centro da RA: Geocódigo real não executado. A API devolveu 0 pontos de RA e 0 pontos de endereço.
-- Reteste: Só aprovar com um provedor de geocódigo e coordenada do endereço.
+- Obtido: um provedor real devolveu coordenada do endereço: Geocódigo real não executado. Adaptador local-synthetic; provedor blocked; pontos de RA 0; pontos artificiais 4. Offset de hash não é geocódigo.
+- Reteste: Só aprovar com um provedor de geocódigo e coordenada do endereço. Não aprovar sandbox local nem offset de hash.
 
-## CRIT-TRILHAS-SECRETARIA (P1)
+## CRIT-MAPA-REGEX (P0)
+- Perfil: SECRETARIA
+- Rota: /reports/membership-map
+- Esperado: Regex textual não classifica endereço real como fixture
+- Obtido: endereço com a palavra Exemplo, sem proveniência de fixture, não vira ponto: ponto -15.89398,-48.00607 região 17 precisão synthetic-address | condomínio e texto QA também ficam sem ponto artificial: condomínio ponto; QA ponto
+- Reteste: Não inferir sintético por exemplo|qa. Não exibir offset de hash como geocódigo real.
+
+## CRIT-TRILHAS-MUTACAO (P0)
 - Perfil: SECRETARIA
 - Rota: /discipleship/tracks
-- Esperado: Secretaria opera Conexões e Trilhas
-- Obtido: a secretaria consulta as trilhas: HTTP 403 Papel insuficiente | a secretaria busca pessoas da trilha: HTTP 403 Papel insuficiente
-- Reteste: Se continuar 403, a experiência pedida para a secretaria não está neste SHA.
+- Esperado: Mutação de trilha só nas operações necessárias
+- Obtido: secretaria não cria trilha, etapa nem mentor por um papel genérico: POST trilha 201; POST etapa 201; PATCH etapa 200; POST mentor 201; abertos postTrack,postStage,patchStage,postMentor
+- Reteste: Documentar POST/PATCH por operação. Não usar LEAD_ROLES em todas as mutações.
 
 ## O que não está aprovado
-- Aceite publicado: não.
-- Geocódigo real, WhatsApp executado, planilha original e sessão publicada não foram aprovados.
-- MFA e SSO não foram desligados.
+- Aceite publicado: não. Esta rodada é local, com Postgres descartável e contas @example.test.
+- MFA e SSO não foram desligados. Nenhum banco de HML ou produção foi usado.
+- PNG, HTTP 200 e o preview da Vercel não entram como aprovação.
+- A API QA publicada e o DEV com SSO continuam sem sessão autorizada.

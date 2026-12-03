@@ -2,9 +2,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const PREVIEW_BUILD = "dpl_Fg3KnDXc6MSyo3F2hjh2qUPa3sw4";
+const PREVIEW_BUILD = "dpl_4B324DjKWeSSyX2gzNXkepoXfYq8";
 const QA_META = "https://id-riacho1-api-qa.vercel.app/meta";
-const LOCAL_SHA = "299c1a58d62144fd111ec99b2c54c0f39e4eec7d";
+const LOCAL_SHA = "c7faeb70c2f5786d5dd1b204dbcfb884541be15b";
 const PUBLISHED_QA_SHA = "de6280f01953501bbd595862d92ef710beaa403c";
 
 function arg(name, fallback = "") {
@@ -53,7 +53,7 @@ export function externalCases({ meta, preview, buildLog }) {
       ambiente: "Vercel Preview",
       status: preview?.readable ? "OBSERVADO" : "BLOQUEADO",
       esperado: `Comparar /404 e /eventos/inscricao/ no build ${PREVIEW_BUILD} sem tratar HTTP 200 como aprovação.`,
-      obtido: preview?.obtido ?? `O hostname derivado de ${PREVIEW_BUILD} respondeu DEPLOYMENT_NOT_FOUND. O preview anterior id-riacho1-web-g0p4hrr2d devolveu 302 para o SSO da Vercel. Nenhum login foi feito e o corpo da página não foi lido.`,
+      obtido: preview?.obtido ?? `O build ${PREVIEW_BUILD} foi sondado sem login. HTTP 200 não aprova. O alias oficial antigo e o SSO da Vercel ficam registrados à parte. Nenhum corpo autenticado foi lido.`,
     },
     {
       id: "EXT-BUILD-404-LOCAL",

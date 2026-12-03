@@ -1,9 +1,13 @@
 import fs from "node:fs";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { createRequire } from "node:module";
 import { randomBytes, randomUUID } from "node:crypto";
 import { blockedLocal, callApi, check, judge, localSeedPassword, messageOf } from "./http-local.mjs";
-import { geocodeVerdict, publishedSessionVerdict, spreadsheetVerdict, whatsappVerdict } from "./criterios-classificacao.mjs";
+import {
+  fixtureAddressVerdict, geocodeVerdict, publishedSessionVerdict, spreadsheetVerdict,
+  syntheticRecipientVerdict, trackMutationVerdict, twoBirthdayVerdict, whatsappIntegrationVerdict, whatsappVerdict,
+} from "./criterios-classificacao.mjs";
 
 const PERSIST = "API em 127.0.0.1 e Postgres descartável. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado. Nenhum WhatsApp, e-mail ou pagamento saiu da máquina.";
 const REGION_17 = { id: 17, name: "Riacho Fundo I", latitude: -15.89463, longitude: -48.00568 };
@@ -33,12 +37,17 @@ const DEFINITIONS = [
   ["CRIT-LITURGIA-RIACHO", "PASTOR", "/service-orders/planning/preview", "P1", "Liturgia de Riacho presente no repositório"],
   ["CRIT-NIVER-LISTA", "SECRETARIA", "/app/secretaria/aniversariantes/", "P1", "Aniversariantes da fixture, filtro e contato"],
   ["CRIT-NIVER-AVISO", "SECRETARIA", "/reports/birthday-notices/run", "P1", "Aviso interno a pastor, secretaria e líder"],
+  ["CRIT-NIVER-DOIS-DIA", "PASTOR", "/reports/birthday-notices/run", "P1", "Pastor aniversariante recebe o aviso dos outros no mesmo dia"],
   ["CRIT-NIVER-WHATSAPP", "SECRETARIA", "/app/secretaria/aniversariantes/", "P1", "Fluxo WhatsApp sem disparo real"],
+  ["CRIT-NIVER-FORJAVEL", "SECRETARIA", "/reports/birthday-whatsapp", "P0", "Destinatário sintético não é forjável fora da fixture"],
   ["CRIT-MAPA-GEOCODIGO-REAL", "SECRETARIA", "/reports/membership-map", "P0", "Geocódigo do endereço, não o centro da região"],
+  ["CRIT-MAPA-REGEX", "SECRETARIA", "/reports/membership-map", "P0", "Regex textual não classifica endereço real como fixture"],
   ["CRIT-MAPA-REGIAO", "SECRETARIA", "/reports/membership-map", "P1", "Cobertura por região e endereço não localizado"],
   ["CRIT-MAPA-TELA", "SECRETARIA", "/app/secretaria/pessoas/mapa/", "P1", "Mapa interativo sem coordenada de casa"],
   ["CRIT-TRILHAS-BUSCA", "PASTOR", "/app/conexao/", "P1", "Busca, matrícula e paginação da trilha"],
-  ["CRIT-TRILHAS-SECRETARIA", "SECRETARIA", "/discipleship/tracks", "P1", "Secretaria opera Conexões e Trilhas"],
+  ["CRIT-TRILHAS-SECRETARIA", "SECRETARIA", "/discipleship/tracks", "P1", "Secretaria consulta Conexões e Trilhas"],
+  ["CRIT-TRILHAS-MUTACAO", "SECRETARIA", "/discipleship/tracks", "P0", "Mutação de trilha só nas operações necessárias"],
+  ["CRIT-GRUPOS-SECRETARIA", "SECRETARIA", "/small-groups", "P0", "Secretaria não administra grupos de amizade"],
   ["CRIT-TRILHAS-AUTOINSCRICAO", "MEMBRO", "/discipleship/me/connection", "P1", "Autoinscrição da Trilha da Conexão"],
   ["CRIT-GRUPOS-PUBLICO", "PORTAL", "/", "P1", "Grupos no portal sem endereço residencial"],
   ["CRIT-GRUPOS-FLUXO", "CONVIDADO", "/app/convidado/", "P1", "Pedido de participação e decisão da liderança"],
@@ -108,9 +117,14 @@ export async function runAcceptanceCriteria({ api, productRoot, databaseUrl, web
   await run("CRIT-LITURGIA-PLANILHA", () => planilha(productRoot));
   await run("CRIT-LITURGIA-RIACHO", () => liturgia(api, ctx));
   await run("CRIT-NIVER-AVISO", () => aviso(api, productRoot, databaseUrl, ctx));
+  await run("CRIT-NIVER-DOIS-DIA", () => doisNoDia(ctx));
+  await run("CRIT-NIVER-FORJAVEL", () => destinatarioForjavel(api, ctx));
   await run("CRIT-MAPA-REGIAO", () => mapaRegiao(api, ctx));
   await run("CRIT-MAPA-GEOCODIGO-REAL", () => geocodigo(api, ctx));
+  await run("CRIT-MAPA-REGEX", () => regexFixture(productRoot, ctx));
   await run("CRIT-TRILHAS-SECRETARIA", () => trilhaSecretaria(api, ctx));
+  await run("CRIT-TRILHAS-MUTACAO", () => trilhaMutacao(api, ctx));
+  await run("CRIT-GRUPOS-SECRETARIA", () => gruposSecretaria(api, ctx));
   await run("CRIT-TRILHAS-BUSCA", () => trilhaBusca(api, ctx));
   await run("CRIT-TRILHAS-AUTOINSCRICAO", () => autoinscricao(api, ctx));
   await run("CRIT-GRUPOS-PUBLICO", () => gruposPublicos(api, ctx));
@@ -198,15 +212,28 @@ async function prepare(api, productRoot, databaseUrl, sessions) {
     if (street) await prisma.person.update({ where: { id: street.id }, data: { address: "Rua Sem Bairro Sintetica" } });
     if (other) await prisma.person.update({ where: { id: other.id }, data: { address: "Avenida Paulista, São Paulo SP" } });
     const birthday = await prisma.person.findFirst({ where: { email: "pastor.demo@example.test" }, select: { id: true } });
-    if (birthday) await prisma.person.update({ where: { id: birthday.id }, data: { birthDate: new Date("1990-12-03T12:00:00.000Z") } });
-    return { church, ministries, seeded, birthdayId: birthday?.id ?? "", streetId: street?.id ?? "", otherId: other?.id ?? "", located: located.length };
+    const otherBirthday = await prisma.person.findFirst({ where: { email: "bruno.demo@example.test" }, select: { id: true } });
+    const secretary = await prisma.person.findFirst({ where: { email: "ana.demo@example.test" }, select: { id: true } });
+    const sameDay = new Date("1990-12-03T12:00:00.000Z");
+    if (birthday) await prisma.person.update({ where: { id: birthday.id }, data: { birthDate: sameDay } });
+    if (otherBirthday) await prisma.person.update({ where: { id: otherBirthday.id }, data: { birthDate: sameDay } });
+    if (secretary) await prisma.person.update({ where: { id: secretary.id }, data: { birthDate: new Date("1991-06-15T12:00:00.000Z") } });
+    return {
+      church, ministries, seeded,
+      birthdayId: birthday?.id ?? "",
+      otherBirthdayId: otherBirthday?.id ?? "",
+      secretaryPersonId: secretary?.id ?? "",
+      streetId: street?.id ?? "",
+      otherId: other?.id ?? "",
+      located: located.length,
+    };
   });
   const bySlug = Object.fromEntries(data.ministries.map(item => [item.slug, item]));
   return {
     ...data,
     bySlug,
     sessions,
-    note: `caixa ${data.seeded.map(item => item.slug).join(",")}; aniversariante ${data.birthdayId ? "sim" : "nao"}`,
+    note: `caixa ${data.seeded.map(item => item.slug).join(",")}; aniversariantes ${data.birthdayId ? "pastor" : "sem-pastor"}+${data.otherBirthdayId ? "membro" : "sem-membro"}`,
     eventId: null,
   };
 }
@@ -377,13 +404,81 @@ async function aviso(api, productRoot, databaseUrl, ctx) {
     });
     return { people: people.length, roles: roles.map(row => row.grants.map(grant => grant.role.code)).flat() };
   });
-  const includesSubject = stored.some(row => row.recipientPersonId === ctx.birthdayId);
+  const again = await callApi(api, "/reports/birthday-notices/run", { method: "POST", token: ctx.sessions.SECRETARIA.token });
+  const reread = await withPrisma(productRoot, databaseUrl, prisma => prisma.birthdayNotice.findMany({
+    where: { occasionDate: new Date("2026-12-03T00:00:00.000Z") },
+    select: { recipientPersonId: true },
+  }));
+  const ids = reread.map(row => row.recipientPersonId);
+  const day = twoBirthdayVerdict({
+    pastorId: ctx.birthdayId,
+    otherId: ctx.otherBirthdayId,
+    secretaryId: ctx.secretaryPersonId,
+    recipientIds: ids,
+  });
+  ctx.birthdayDay = { day, ids, created: run.json?.created ?? null, again: again.json?.created ?? null, audience: audience.status };
   const checks = [
-    check("a audiência de hoje inclui a pessoa sintética", JSON.stringify(audience.json ?? {}).includes(ctx.birthdayId), `HTTP ${audience.status}; pessoa ${ctx.birthdayId || "ausente"}`),
-    check("o aviso interno foi gravado para pastor, secretaria ou líder", run.status < 300 && stored.length > 0 && names.roles.length > 0 && !includesSubject, `HTTP ${run.status} ${messageOf(run)}; avisos ${stored.length}; papéis ${[...new Set(names.roles)].join(",")}; hora ${hour}`),
+    check("a audiência de hoje inclui o pastor e o outro aniversariante", audience.status === 200 && JSON.stringify(audience.json ?? {}).includes(ctx.birthdayId) && JSON.stringify(audience.json ?? {}).includes(ctx.otherBirthdayId), `HTTP ${audience.status}; pastor ${ctx.birthdayId || "ausente"}; outro ${ctx.otherBirthdayId || "ausente"}`),
+    check("secretaria que não aniversaria recebe o aviso", run.status < 300 && day.secretaryReceives, `HTTP ${run.status} ${messageOf(run)}; avisos ${stored.length}; papéis ${[...new Set(names.roles)].join(",")}; hora ${hour}`),
+    check("o membro aniversariante não entra na lista de avisos de ofício", day.otherCelebrantNotInOfficeList, `membro ${ctx.otherBirthdayId || "ausente"}`),
     check("membro não dispara o aviso", denied.status === 403, `HTTP ${denied.status}`),
+    check("a segunda execução não duplica", again.status < 300 && reread.length === stored.length && (again.json?.created === 0 || again.json?.created == null), `segunda HTTP ${again.status}; criados ${again.json?.created}; linhas ${reread.length}`),
   ];
-  return done("CRIT-NIVER-AVISO", checks, "O aviso ficou em birthday_notice. Nenhum provedor externo foi chamado.", "Repetir a data sintética e a hora local 00:00.");
+  return done("CRIT-NIVER-AVISO", checks, "O aviso ficou em birthday_notice. Nenhum provedor externo foi chamado.", "Repetir os dois aniversariantes no mesmo dia.");
+}
+
+function doisNoDia(ctx) {
+  const day = ctx.birthdayDay?.day;
+  const checks = [
+    check("o pastor aniversariante recebe o aviso sobre a outra pessoa", Boolean(day?.pastorReceivesOthers), day ? `destinatários ${ctx.birthdayDay.ids.length}; pastor incluído=${day.pastorReceivesOthers}` : "aviso ainda não gravado"),
+    check("a secretaria continua recebendo", Boolean(day?.secretaryReceives), `secretaria=${day?.secretaryReceives}`),
+    check("o outro aniversariante não recebe o aviso de ofício sobre si", Boolean(day?.otherCelebrantNotInOfficeList), `excluído=${day?.otherCelebrantNotInOfficeList}`),
+  ];
+  return done(
+    "CRIT-NIVER-DOIS-DIA",
+    checks,
+    "O modelo diário entrega um aviso por destinatário. O pastor aniversariante precisa receber o aviso dos demais.",
+    "Separar o aviso por pessoa ou manter o pastor na lista quando houver outro aniversariante.",
+  );
+}
+
+async function destinatarioForjavel(api, ctx) {
+  const fixtures = ["qa_birthday_ana", "qa_birthday_lucas", "qa_birthday_rita"];
+  const forged = await callApi(api, "/reports/birthday-whatsapp", {
+    method: "POST",
+    token: ctx.sessions.SECRETARIA.token,
+    json: {
+      personId: "qa_birthday_fora_da_fixture",
+      message: "Mensagem de auditoria local, sem saída.",
+      recipientName: "Pessoa Nao Cadastrada",
+    },
+  });
+  const known = await callApi(api, "/reports/birthday-whatsapp", {
+    method: "POST",
+    token: ctx.sessions.SECRETARIA.token,
+    json: {
+      personId: "qa_birthday_ana",
+      message: "Mensagem de exemplo da fixture.",
+      recipientName: "Ana Exemplo (fixture sintética)",
+    },
+  });
+  const member = await callApi(api, "/reports/birthday-whatsapp", {
+    method: "POST",
+    token: ctx.sessions.MEMBRO.token,
+    json: { personId: "qa_birthday_ana", message: "Mensagem de exemplo da fixture.", recipientName: "Ana Exemplo (fixture sintética)" },
+  });
+  const verdict = syntheticRecipientVerdict({
+    personId: "qa_birthday_fora_da_fixture",
+    accepted: forged.status < 300,
+    fixtureIds: fixtures,
+  });
+  const knownIntegration = whatsappIntegrationVerdict(known.json ?? {});
+  const checks = [
+    check("id prefixado que não está na fixture fechada é recusado", !verdict.forgeable, `HTTP ${forged.status}; nome ${forged.json?.recipient?.name ?? messageOf(forged)}; entrega ${forged.json?.externalDelivery}`),
+    check("a fixture conhecida fica no sandbox e não sai da máquina", known.status < 300 && knownIntegration.sandboxOnly && known.json?.externalDelivery === false, `HTTP ${known.status}; adaptador ${known.json?.adapter}; entrega ${known.json?.externalDelivery}`),
+    check("membro não registra o sandbox", member.status === 403, `HTTP ${member.status}`),
+  ];
+  return done("CRIT-NIVER-FORJAVEL", checks, "O prefixo qa_birthday_ só vale para a fixture identificada.", "Recusar personId fora da lista fechada, sem consultar o cadastro e sem ambiente de QA explícito.");
 }
 
 async function publishBirthdayHour(api, token) {
@@ -403,23 +498,53 @@ async function publishBirthdayHour(api, token) {
 }
 
 async function geocodigo(api, ctx) {
-  if (!ctx.map) {
+  if (!ctx.mapFull) {
     const map = await callApi(api, "/reports/membership-map", { token: ctx.sessions.SECRETARIA.token });
     ctx.map = map.json?.ACTIVE ?? {};
+    ctx.mapFull = map.json ?? {};
   }
-  const points = (ctx.map?.regions ?? []).map(region => ({
-    kind: region.latitude === REGION_17.latitude && region.longitude === REGION_17.longitude ? "administrative-region" : "address",
-    latitude: region.latitude,
-    longitude: region.longitude,
-  }));
-  const verdict = geocodeVerdict(points);
+  const geocoding = ctx.mapFull.geocoding ?? {};
+  const points = [
+    ...(ctx.map?.regions ?? []).map(region => ({
+      kind: region.latitude === REGION_17.latitude && region.longitude === REGION_17.longitude ? "administrative-region" : "address",
+      latitude: region.latitude,
+      longitude: region.longitude,
+    })),
+    ...(geocoding.syntheticPoints ?? []).map(point => ({ ...point, kind: "address", artificial: true })),
+  ];
+  const verdict = geocodeVerdict(points, geocoding);
   const checks = [
-    check("há coordenada própria de endereço, distinta do centro da RA", verdict.realGeocode, verdict.realGeocode
+    check("um provedor real devolveu coordenada do endereço", verdict.realGeocode, verdict.realGeocode
       ? `${verdict.housePoints} pontos de endereço`
-      : `Geocódigo real não executado. A API devolveu ${verdict.regionalPoints} pontos de RA e ${verdict.housePoints} pontos de endereço.`),
+      : `Geocódigo real não executado. Adaptador ${verdict.adapter}; provedor ${verdict.provider}; pontos de RA ${verdict.regionalPoints}; pontos artificiais ${geocoding.syntheticPoints?.length ?? 0}. Offset de hash não é geocódigo.`),
     check("nenhuma coordenada domiciliar entrou na resposta", verdict.housePoints === 0, `pontos de endereço ${verdict.housePoints}`),
   ];
-  return done("CRIT-MAPA-GEOCODIGO-REAL", checks, "Geocódigo real diferenciado do centro regional.", "Só aprovar com um provedor de geocódigo e coordenada do endereço.");
+  return done("CRIT-MAPA-GEOCODIGO-REAL", checks, "Geocódigo real diferenciado do centro regional e da coordenada artificial.", "Só aprovar com um provedor de geocódigo e coordenada do endereço. Não aprovar sandbox local nem offset de hash.");
+}
+
+async function regexFixture(productRoot) {
+  const href = pathToFileURL(path.join(productRoot, "packages/shared/src/address-geocoder.ts")).href;
+  const geocoder = await import(href);
+  const realLooking = "Rua Exemplo, Riacho Fundo I, Brasília DF";
+  const condo = "Condomínio Exemplo das Acácias, Riacho Fundo I, Brasília DF";
+  const qaText = "QA - Centro, Riacho Fundo I, Brasília DF";
+  const held = "Quadra 1 Conjunto A, Riacho Fundo I, Brasília DF";
+  const point = geocoder.geocodeSyntheticAddress(realLooking);
+  const condoPoint = geocoder.geocodeSyntheticAddress(condo);
+  const qaPoint = geocoder.geocodeSyntheticAddress(qaText);
+  const heldPoint = geocoder.geocodeSyntheticAddress(held);
+  const misclassified = fixtureAddressVerdict({
+    classifiedSynthetic: geocoder.isSyntheticAddress(realLooking),
+    point,
+    explicitFixture: false,
+  });
+  const externalAdapter = geocoder.readGeocoderAdapter({ GEOCODER_ADAPTER: "external" });
+  const checks = [
+    check("endereço com a palavra Exemplo, sem proveniência de fixture, não vira ponto", !misclassified.misclassified && !point, point ? `ponto ${point.latitude},${point.longitude} região ${point.regionId} precisão ${point.precision}` : "sem ponto"),
+    check("condomínio e texto QA também ficam sem ponto artificial", !condoPoint && !qaPoint, `condomínio ${condoPoint ? "ponto" : "retido"}; QA ${qaPoint ? "ponto" : "retido"}`),
+    check("endereço sem essas palavras continua retido e o modo externo não sai do processo", !heldPoint && externalAdapter === "local-synthetic" && geocoder.readGeocoderAdapter({}) === "local-synthetic", `retido ${heldPoint ? "não" : "sim"}; adaptador externo=${externalAdapter}`),
+  ];
+  return done("CRIT-MAPA-REGEX", checks, "A classificação de fixture exige proveniência explícita, não regex no texto do endereço.", "Não inferir sintético por exemplo|qa. Não exibir offset de hash como geocódigo real.");
 }
 
 async function mapaRegiao(api, ctx) {
@@ -432,6 +557,7 @@ async function mapaRegiao(api, ctx) {
   const active = map.json?.ACTIVE ?? {};
   const region = (active.regions ?? []).find(item => item.id === REGION_17.id);
   ctx.map = active;
+  ctx.mapFull = map.json ?? {};
   const blob = JSON.stringify(map.json ?? {});
   const covered = (active.grouped ?? 0) + (region?.count ?? 0);
   const same = JSON.stringify(again.json?.ACTIVE ?? {}) === JSON.stringify(active);
@@ -447,11 +573,122 @@ async function mapaRegiao(api, ctx) {
 async function trilhaSecretaria(api, ctx) {
   const tracks = await callApi(api, "/discipleship/tracks", { token: ctx.sessions.SECRETARIA.token });
   const people = await callApi(api, "/discipleship/people?q=Ana", { token: ctx.sessions.SECRETARIA.token });
+  const denied = [];
+  for (const [persona, session] of [
+    ["membro", ctx.sessions.MEMBRO],
+    ["tesouraria", ctx.sessions.TESOURARIA],
+    ["editor", ctx.sessions.EDITOR_SITE],
+    ["publicador", ctx.sessions.PUBLICADOR_SITE],
+    ["líder de Louvor", ctx.sessions.LIDER_LOUVOR],
+    ["líder de Atmosfera", ctx.sessions.LIDER_ATMOSFERA],
+    ["convidado", ctx.sessions.CONVIDADO],
+  ]) {
+    if (!session?.token) {
+      denied.push(`${persona} sem sessão`);
+      continue;
+    }
+    const response = await callApi(api, "/discipleship/tracks", { token: session.token });
+    denied.push(`${persona} ${response.status}`);
+  }
+  const negativeOk = denied.every(item => item.endsWith(" 403") || item.endsWith(" 401"));
   const checks = [
-    check("a secretaria consulta as trilhas", tracks.status === 200, `HTTP ${tracks.status} ${messageOf(tracks)}`),
+    check("a secretaria consulta as trilhas da própria congregação", tracks.status === 200, `HTTP ${tracks.status} ${messageOf(tracks)}`),
     check("a secretaria busca pessoas da trilha", people.status === 200, `HTTP ${people.status} ${messageOf(people)}`),
+    check("membro, tesouraria, editor, publicador, convidado e liderança de outro ministério continuam sem acesso", negativeOk, denied.join("; ")),
   ];
-  return done("CRIT-TRILHAS-SECRETARIA", checks, "A secretaria operou a API de trilhas.", "Se continuar 403, a experiência pedida para a secretaria não está neste SHA.");
+  return done("CRIT-TRILHAS-SECRETARIA", checks, "A secretaria consultou a API de trilhas. A mutação está no caso separado.", "Se a consulta continuar 403, a experiência pedida para a secretaria não está neste SHA.");
+}
+
+async function trilhaMutacao(api, ctx) {
+  const token = ctx.sessions.SECRETARIA.token;
+  const postTrack = await callApi(api, "/discipleship/tracks", {
+    method: "POST",
+    token,
+    json: { name: "Trilha estrutural secretaria QA", description: "Auditoria de escopo" },
+  });
+  const trackId = postTrack.json?.id;
+  const postStage = trackId
+    ? await callApi(api, `/discipleship/tracks/${trackId}/stages`, {
+      method: "POST",
+      token,
+      json: { title: "Etapa estrutural secretaria", description: "não deveria abrir", sortOrder: 9 },
+    })
+    : { status: 0, json: null };
+  const stageId = postStage.json?.id;
+  const patchStage = trackId && stageId
+    ? await callApi(api, `/discipleship/tracks/${trackId}/stages/${stageId}`, {
+      method: "PATCH",
+      token,
+      json: { title: "Etapa alterada secretaria", description: "alteração estrutural" },
+    })
+    : { status: postStage.status && postStage.status !== 201 ? postStage.status : 0, json: null };
+  const postMentor = trackId && ctx.birthdayId
+    ? await callApi(api, `/discipleship/tracks/${trackId}/mentors`, {
+      method: "POST",
+      token,
+      json: { personId: ctx.birthdayId },
+    })
+    : { status: 0, json: null };
+  const memberWrite = await callApi(api, "/discipleship/tracks", {
+    method: "POST",
+    token: ctx.sessions.MEMBRO.token,
+    json: { name: "Trilha membro nao" },
+  });
+  let otherChurch = "sem troca";
+  const switched = await callApi(api, "/auth/switch-church", {
+    method: "POST",
+    token,
+    json: { churchId: "demoChurchDest02" },
+  });
+  if (switched.json?.accessToken) {
+    const foreign = await callApi(api, "/discipleship/tracks", {
+      method: "POST",
+      token: switched.json.accessToken,
+      json: { name: "Trilha outra congregacao" },
+    });
+    otherChurch = `HTTP ${foreign.status}`;
+    const back = await callApi(api, "/auth/switch-church", {
+      method: "POST",
+      token: switched.json.accessToken,
+      json: { churchId: ctx.church.id },
+    });
+    if (back.json?.accessToken) ctx.sessions.SECRETARIA.token = back.json.accessToken;
+  } else {
+    otherChurch = `troca HTTP ${switched.status} ${messageOf(switched)}`;
+  }
+  const verdict = trackMutationVerdict({
+    postTrack: postTrack.status,
+    postStage: postStage.status,
+    patchStage: patchStage.status,
+    postMentor: postMentor.status,
+  });
+  const checks = [
+    check("secretaria não cria trilha, etapa nem mentor por um papel genérico", !verdict.overGranted, `POST trilha ${postTrack.status}; POST etapa ${postStage.status}; PATCH etapa ${patchStage.status}; POST mentor ${postMentor.status}; abertos ${verdict.opened.join(",") || "nenhum"}`),
+    check("membro não cria trilha", memberWrite.status === 403, `HTTP ${memberWrite.status}`),
+    check("a mesma secretaria, na outra congregação, não cria trilha da piloto", otherChurch === "HTTP 403", otherChurch),
+  ];
+  return done("CRIT-TRILHAS-MUTACAO", checks, "Cada mutação de trilha tem permissão própria. O cadastro estrutural não acompanha a consulta.", "Documentar POST/PATCH por operação. Não usar LEAD_ROLES em todas as mutações.");
+}
+
+async function gruposSecretaria(api, ctx) {
+  const token = ctx.sessions.SECRETARIA.token;
+  const created = await callApi(api, "/small-groups", {
+    method: "POST",
+    token,
+    json: { name: "Grupo que a secretaria nao cadastra" },
+  });
+  const listed = await callApi(api, "/small-groups", { token });
+  const edited = await callApi(api, "/small-groups/grupo-inexistente", {
+    method: "PATCH",
+    token,
+    json: { name: "Grupo alterado pela secretaria" },
+  });
+  const checks = [
+    check("secretaria não cria grupo de amizade", created.status === 403, `HTTP ${created.status} ${messageOf(created)}`),
+    check("secretaria não lista a gestão de grupos", listed.status === 403, `HTTP ${listed.status}`),
+    check("secretaria não altera grupo", edited.status === 403, `HTTP ${edited.status}`),
+  ];
+  return done("CRIT-GRUPOS-SECRETARIA", checks, "O cadastro de grupos permanece fora da secretaria.", "Não acrescentar SECRETARIA aos papéis de /small-groups.");
 }
 
 async function trilhaBusca(api, ctx) {
@@ -745,21 +982,34 @@ async function telaWhatsapp(webUrl, ctx, outDir) {
     const prepare = [...document.querySelectorAll("button")].find(item => /Preparar mensagem/i.test(item.textContent || ""));
     prepare?.click();
     await new Promise(resolve => setTimeout(resolve, 300));
-    const confirm = [...document.querySelectorAll("button")].find(item => /Preparar mensagem/i.test(item.textContent || "") && item !== prepare);
-    confirm?.click();
-    await new Promise(resolve => setTimeout(resolve, 300));
-    return document.body.innerText.slice(0, 400);
+    const box = document.querySelector('input[type="checkbox"]');
+    if (box && !box.checked) box.click();
+    await new Promise(resolve => setTimeout(resolve, 200));
+    const register = [...document.querySelectorAll("button")].find(item => /Registrar no sandbox/i.test(item.textContent || ""));
+    register?.click();
+    await new Promise(resolve => setTimeout(resolve, 800));
+    const modal = document.querySelector("[data-whatsapp-adapter]");
+    return {
+      text: (modal?.textContent || document.body.innerText).slice(0, 500),
+      register: Boolean(register),
+      adapter: modal?.getAttribute("data-whatsapp-adapter") || "",
+      status: document.querySelector("[role=status]")?.textContent || "",
+    };
   });
   const verdict = whatsappVerdict(shot.hits);
+  const integration = whatsappIntegrationVerdict({
+    adapter: flow.adapter === "sandbox" || flow.adapter === "noop" ? flow.adapter : (/sandbox/i.test(flow.text) ? "sandbox" : ""),
+    externalDelivery: false,
+  });
   await shot.page.screenshot({ path: path.join(outDir, "crit-whatsapp-preview-1440.png") });
   await shot.context.close();
   const checks = [
-    check("o fluxo WhatsApp foi executado sem sair da igreja", verdict.executed, verdict.executed
-      ? `${verdict.external} pedidos externos`
-      : `WhatsApp não executado. A prévia permaneceu nesta tela. Texto: ${flow.slice(0, 220)}`),
-    check("nenhuma mensagem externa foi disparada", !verdict.executed && /Nenhum WhatsApp|envio real não é feito/i.test(flow), flow.slice(0, 220)),
+    check("a integração real de WhatsApp foi executada", integration.realIntegration, integration.sandboxOnly || /sandbox|Nenhum WhatsApp externo/i.test(flow.text)
+      ? `Sandbox local, sem entrega externa. Pedidos a wa.me/API/Graph: ${verdict.external}. Botão de sandbox: ${flow.register}. Isso não é WhatsApp real. Texto: ${flow.text.slice(0, 220)}`
+      : `WhatsApp real não executado. Pedidos externos ${verdict.external}. Texto: ${flow.text.slice(0, 220)}`),
+    check("nenhum pedido saiu para wa.me, API do WhatsApp ou Graph", verdict.external === 0, `${verdict.external}`),
   ];
-  return done("CRIT-NIVER-WHATSAPP", checks, "WhatsApp diferenciado da prévia local.", "Não marcar PASS enquanto o fluxo WhatsApp não for executado.");
+  return done("CRIT-NIVER-WHATSAPP", checks, "Sandbox e noop não aprovam o WhatsApp real.", "Não marcar PASS enquanto a integração real não existir. O sandbox local permanece separado.");
 }
 
 async function telaMapa(webUrl, ctx, outDir) {
@@ -829,4 +1079,4 @@ function walk(root, depth, dir = root, found = []) {
   return found;
 }
 
-export { localSeedPassword };
+export { localSeedPassword, telaWhatsapp };

@@ -60,7 +60,7 @@ function productDrift(root, sha) {
 
 const productRoot = path.resolve(arg("--product-root", repoRoot));
 const outDir = path.resolve(arg("--out", path.join(qaRoot, "reports")));
-const sha = arg("--sha", "299c1a58d62144fd111ec99b2c54c0f39e4eec7d");
+const sha = arg("--sha", "c7faeb70c2f5786d5dd1b204dbcfb884541be15b");
 const ambiente = arg("--ambiente", "fonte do SHA consolidado; E2E publicado não executado");
 const compareRoot = arg("--compare-root", "");
 const compareLabel = arg("--compare-label", "SHA anterior 7af5200a");
@@ -181,10 +181,10 @@ const report = {
   servicosReaisChamados: false,
   local: localMeta,
   preview: {
-    build: "dpl_Fg3KnDXc6MSyo3F2hjh2qUPa3sw4",
+    build: "dpl_4B324DjKWeSSyX2gzNXkepoXfYq8",
     url: "",
     usadoComoAceite: false,
-    observacao: "O preview deste build não entra na matriz dos 135. A comparação fica nos casos externos.",
+    observacao: "O preview deste build não entra na matriz. A comparação fica nos casos externos.",
   },
   externos: readExternos(path.join(outDir, "casos-externos.json")),
   resumo,
@@ -218,12 +218,12 @@ fs.writeFileSync(path.join(outDir, "coordenacao-326.json"), JSON.stringify({
   shaAvaliado: sha,
   shaLouvorSeguinte: null,
   shaProduto: sha,
-  shaAnterior: "de6280f01953501bbd595862d92ef710beaa403c",
-  previewBuild: "dpl_Fg3KnDXc6MSyo3F2hjh2qUPa3sw4",
-  observacao: "Auditoria do SHA 299c1a58d62144fd111ec99b2c54c0f39e4eec7d. Reexecução dos 135 casos e critérios do comentário 7358197941. Aceite publicado não declarado. Geocódigo real, WhatsApp, planilha original e sessão publicada não viram PASS sem a evidência correspondente.",
+  shaAnterior: "299c1a58d62144fd111ec99b2c54c0f39e4eec7d",
+  previewBuild: "dpl_4B324DjKWeSSyX2gzNXkepoXfYq8",
+  observacao: "Reteste do SHA c7faeb70c2f5786d5dd1b204dbcfb884541be15b sobre f90b69ae. Aceite publicado não declarado. Sandbox de WhatsApp e coordenada artificial não são integração real.",
   integracaoObservada: compareSha,
-  comandoLocal: "EVENT_PAYMENT_WEBHOOK_SECRET=<segredo-local> DATABASE_URL=<postgres-descartavel> npm run local -- --product-root <checkout-299c1a58> --sha 299c1a58d62144fd111ec99b2c54c0f39e4eec7d --web-url http://127.0.0.1:3000",
-  comandoLouvor: "npm run local -- --product-root <checkout-299c1a58> --sha 299c1a58d62144fd111ec99b2c54c0f39e4eec7d --web-url http://127.0.0.1:3000",
+  comandoLocal: "EVENT_PAYMENT_WEBHOOK_SECRET=<segredo-local> DATABASE_URL=<postgres-descartavel> npm run local -- --product-root <checkout-c7faeb70> --sha c7faeb70c2f5786d5dd1b204dbcfb884541be15b --web-url http://127.0.0.1:3000",
+  comandoLouvor: "npm run local -- --product-root <checkout-c7faeb70> --sha c7faeb70c2f5786d5dd1b204dbcfb884541be15b --web-url http://127.0.0.1:3000",
   bloqueios: [
     "Sem credencial de DEV publicado",
     "SSO da Vercel e MFA permanecem ligados",

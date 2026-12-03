@@ -1,12 +1,12 @@
-sha=299c1a58d62144fd111ec99b2c54c0f39e4eec7d
+sha=c7faeb70c2f5786d5dd1b204dbcfb884541be15b
 rotas=48
-endpoints=454
-PASS=156
-FAIL=4
+endpoints=456
+PASS=159
+FAIL=6
 BLOCKED=2
 NOT_RUN=0
-cobertura=0.9876543209876543
-aprovacao=0.975
+cobertura=0.9880239520958084
+aprovacao=0.9636363636363636
 aceite=false
 local=sim
 louvorProximoBloqueados=0
@@ -37,8 +37,8 @@ E2E-NOTIFICACOES PASS
 E2E-QR PASS
 NOTIF-DESTINATARIO PASS
 PLATFORM_ADMIN mfa=desafio http=201 sessao=sim
-cultos=14 gravados=14 pdf=2122 ui=true
-320 Pessoas ok /agent/repos/igreja-deus-riacho-fundo-1/qa/auditoria-independente-326/reports/evidence/secretaria-320.png
+cultos=14 gravados=14 pdf=2118 ui=true
+320 Pessoas insuficiente /agent/repos/igreja-deus-riacho-fundo-1/qa/auditoria-independente-326/reports/evidence/secretaria-320.png
 320 Pastoral ok /agent/repos/igreja-deus-riacho-fundo-1/qa/auditoria-independente-326/reports/evidence/pastor-320.png
 320 Tesouraria ok /agent/repos/igreja-deus-riacho-fundo-1/qa/auditoria-independente-326/reports/evidence/tesouraria-320.png
 320 Atmosfera ok /agent/repos/igreja-deus-riacho-fundo-1/qa/auditoria-independente-326/reports/evidence/lider_atmosfera-320.png
@@ -123,24 +123,24 @@ TELA-EVENTOS-INSCRICAO PASS
 390 /validar-carteirinha/ botão Open Next.js Dev Tools
 390 /app/ botão Abrir menu,botão Fechar menu
 390 /app/conexao/ botão Abrir menu,botão Fechar menu
-390 /app/eventos-gestao/ botão Abrir menu,botão Fechar menu
+390 /app/eventos-gestao/ botão Abrir menu,botão Fechar menu,o estado visível mudou
 390 /app/eventos/ botão Abrir menu,botão Fechar menu
 390 /app/membros/ botão Abrir menu,botão Fechar menu
 390 /app/membros/carteirinha/ botão Abrir menu,botão Buscar no painel,o estado visível mudou
 390 /app/minha-conta/ campo tel,botão Abrir menu,botão Fechar menu,o estado visível mudou
 390 /app/minha-conta/carteirinha/ botão Abrir menu,botão Fechar menu,o estado visível mudou
-390 /app/ministerios/ botão Abrir menu,botão Fechar menu,o estado visível mudou
+390 /app/ministerios/ botão Abrir menu,botão Fechar menu
 390 /app/pedir-oracao/ campo text,botão Abrir menu,botão Fechar menu
 390 /app/relatorios/ botão Abrir menu,botão Fechar menu
-390 /app/servir/aniversariantes/ botão Abrir menu,botão Fechar menu,o estado visível mudou
-390 /app/acessos/ campo search,seleção Ativas,botão Abrir menu,botão Fechar menu,o estado visível mudou
+390 /app/servir/aniversariantes/ botão Abrir menu,botão Fechar menu
+390 /app/acessos/ campo search,seleção Ativas,botão Abrir menu,botão Fechar menu
 390 /app/gestao-do-sistema/ campo search,seleção Ministério de Mulheres,botão Abrir menu,botão Fechar menu,o estado visível mudou
 390 /app/convidado/ botão Abrir menu,botão Fechar menu
 390 /app/editorial/ botão Abrir menu,botão Fechar menu,o estado visível mudou
 390 /app/site/ botão Abrir menu,botão Fechar menu,o estado visível mudou
 390 /app/pastoral/ botão Abrir menu,botão Fechar menu
-390 /app/pastoral/admissoes/ campo search,campo text,botão Abrir menu,botão Fechar menu
-390 /app/pastoral/aniversariantes/ campo text,seleção Com mensagem preparável,botão Abrir menu,botão Fechar menu,o estado visível mudou
+390 /app/pastoral/admissoes/ campo search,campo text,botão Abrir menu,botão Fechar menu,o estado visível mudou
+390 /app/pastoral/aniversariantes/ campo text,seleção Com mensagem preparável,botão Abrir menu,botão Fechar menu
 390 /app/pastoral/congregacao/ campo text,botão Abrir menu,botão Fechar menu
 390 /app/pastoral/cuidado/ campo text,campo text,seleção Acolhimento,botão Abrir menu,botão Fechar menu
 390 /app/pastoral/despesas/ botão Abrir menu,botão Fechar menu
@@ -154,30 +154,35 @@ TELA-EVENTOS-INSCRICAO PASS
 390 /app/secretaria/pessoas/ campo search,seleção Família Demo (fictícia),botão Abrir menu,botão Fechar menu,o estado visível mudou
 390 /app/secretaria/pessoas/mapa/ seleção Em admissão,botão Abrir menu,botão Fechar menu,o estado visível mudou
 390 /app/servir/atmosfera/ botão Abrir menu,botão Fechar menu,o estado visível mudou
-390 /app/servir/louvor/ campo text,campo text,botão Abrir menu,botão Fechar menu,o estado visível mudou
+390 /app/servir/louvor/ botão Abrir menu,botão Fechar menu,o estado visível mudou
 390 /app/servir/meu-espaco/ botão Abrir menu,botão Fechar menu,o estado visível mudou
 390 /app/tesouraria/ seleção Administrativo (demo),botão Abrir menu,botão Fechar menu,o estado visível mudou
 CRIT-SESSAO-PUBLICADA BLOCKED
-caixa louvor-demo,atmosfera; aniversariante sim
+caixa louvor-demo,atmosfera; aniversariantes pastor+membro
 CRIT-RBAC-CAIXA-CRUZADO PASS
 CRIT-RBAC-CAIXA-PROPRIO PASS
-CRIT-RBAC-MEMBROS-CRUZADO FAIL
+CRIT-RBAC-MEMBROS-CRUZADO PASS
 CRIT-ESCALA-EVENTO-PROPRIA PASS
 CRIT-ESCALA-EVENTO-CRUZADA PASS
 CRIT-LITURGIA-PLANILHA BLOCKED
 CRIT-LITURGIA-RIACHO PASS
-CRIT-NIVER-AVISO FAIL
-CRIT-MAPA-REGIAO FAIL
+CRIT-NIVER-AVISO PASS
+CRIT-NIVER-DOIS-DIA FAIL
+CRIT-NIVER-FORJAVEL FAIL
+CRIT-MAPA-REGIAO PASS
 CRIT-MAPA-GEOCODIGO-REAL FAIL
-CRIT-TRILHAS-SECRETARIA FAIL
+CRIT-MAPA-REGEX FAIL
+CRIT-TRILHAS-SECRETARIA PASS
+CRIT-TRILHAS-MUTACAO FAIL
+CRIT-GRUPOS-SECRETARIA PASS
 CRIT-TRILHAS-BUSCA PASS
 CRIT-TRILHAS-AUTOINSCRICAO PASS
 CRIT-GRUPOS-PUBLICO PASS
-CRIT-GRUPOS-FLUXO FAIL
+CRIT-GRUPOS-FLUXO PASS
 CRIT-RBAC-URL-OUTRO PASS
 CRIT-ESCALA-EVENTO-UI PASS
-CRIT-ACORDEAO FAIL
-CRIT-COMPROVANTES FAIL
+CRIT-ACORDEAO PASS
+CRIT-COMPROVANTES PASS
 CRIT-NIVER-LISTA PASS
 CRIT-NIVER-WHATSAPP FAIL
 CRIT-MAPA-TELA PASS
