@@ -163,7 +163,8 @@ export function RosterNotifications({ token, mode, onAccepted }: {
 
   if (mode === "settings") {
     return <section className={styles.card} aria-label="Notificações no dispositivo">
-      <h2>Notificações no dispositivo</h2>
+      <h2>Notificações do aplicativo</h2>
+      <p>Aniversário, escala, lembrete, confirmação e eventos. O aviso no aparelho só sai depois que você ativa, e a tela bloqueada não mostra o conteúdo.</p>
       {!feed && !notice && <p role="status">Carregando preferências…</p>}
       {feed && !feed.publicKey && <p>As notificações no dispositivo estão indisponíveis.</p>}
       {feed?.publicKey && installOnIos && <p>No iPhone ou iPad, abra Compartilhar no Safari e toque em “Adicionar à Tela de Início”. Depois, ative as notificações no app instalado.</p>}

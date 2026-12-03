@@ -120,4 +120,32 @@ describe("NotificationsService", () => {
       userId: pastor.userId, churchId: scope.churchId, noticeId: "birthday:n1",
     }] });
   });
+
+  it("mostra o aviso do aplicativo só para a pessoa da congregação e guarda o link", async () => {
+    const createdAt = new Date("2026-12-03T12:00:00.000Z");
+    const appNotice = { findMany: jest.fn().mockResolvedValue([{
+      id: "event:riacho:inscricao:me", kind: "event", title: "Inscrição confirmada",
+      body: "Sua inscrição foi confirmada. O e-mail com o QR continua quando ele já estava previsto.",
+      path: "/app/eventos/", createdAt,
+    }]) };
+    const scoped = new NotificationsService(
+      { appNotice, workspaceNotificationRead: { findMany: jest.fn().mockResolvedValue([]), createMany: jest.fn() },
+        ministry: { findMany: jest.fn().mockResolvedValue([]) }, rosterAssignment: { findMany: jest.fn().mockResolvedValue([]) },
+        ledgerEntry: { findMany: jest.fn().mockResolvedValue([]) }, admissionProtocol: { findMany: jest.fn().mockResolvedValue([]) },
+        auditLog: { findMany: jest.fn().mockResolvedValue([]) }, birthdayNotice: { findMany: jest.fn().mockResolvedValue([]) },
+      } as never,
+      { getPilotChurch: async () => scope } as never,
+      { list: jest.fn().mockResolvedValue({ notices: [] }) } as never,
+      { inbox: jest.fn().mockResolvedValue([]) } as never,
+    );
+    const feed = await scoped.list(volunteer, createdAt);
+    expect(feed.unread).toBe(1);
+    expect(feed.items).toEqual([expect.objectContaining({
+      id: "app:event:riacho:inscricao:me", category: "Eventos", href: "/app/eventos/", readAt: null,
+    })]);
+    expect(feed.items[0]?.detail).not.toMatch(/telefone|\+55/i);
+    const other = await scoped.list({ ...volunteer, churchId: "outra" }, createdAt);
+    expect(other.items).toEqual([]);
+    expect(appNotice.findMany).toHaveBeenCalledTimes(1);
+  });
 });

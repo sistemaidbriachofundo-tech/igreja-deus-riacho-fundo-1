@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { BIRTHDAY_AUDIENCE, birthdayFixture, birthdayMessage, filterBirthdays } from "./birthday-roster";
 
@@ -14,7 +15,16 @@ describe("aniversariantes demonstráveis", () => {
     expect(text).toContain("Lucas");
     expect(text).not.toMatch(/wa\.me|\+55/);
     expect(BIRTHDAY_AUDIENCE).toMatch(/pastor, secretaria e líder/);
-    expect(BIRTHDAY_AUDIENCE).toMatch(/não é avisado sobre si/);
+    expect(BIRTHDAY_AUDIENCE).toMatch(/sem avisar a pessoa sobre si/);
     expect(BIRTHDAY_AUDIENCE).toMatch(/Nenhum WhatsApp/);
+    expect(BIRTHDAY_AUDIENCE).toMatch(/tela bloqueada/);
+  });
+
+  it("a mesa registra no aplicativo e não oferece WhatsApp nem sandbox", () => {
+    const desk = readFileSync(new URL("./BirthdaysDesk.tsx", import.meta.url), "utf8");
+    expect(desk).not.toMatch(/whatsapp|sandbox|wa\.me/i);
+    expect(desk).toContain("Avisar no aplicativo");
+    expect(desk).toContain("Registrar no aplicativo");
+    expect(desk).toContain('data-app-notice="official"');
   });
 });

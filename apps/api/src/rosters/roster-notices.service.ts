@@ -3,6 +3,7 @@ import { BadRequestException, ConflictException, ForbiddenException, Injectable,
 import { grantMatchesScope, ROLE_CODES } from "@idbrf/shared";
 import webPush from "web-push";
 import type { AuthUser } from "../auth/types/auth-user";
+import { deliverOfficialNotices, lockPayload } from "../notifications/official-notice";
 import { BirthdayNoticesService } from "../piloto/birthday-notices.service";
 import { SystemSettingsService } from "../piloto/system-settings.service";
 import { PilotService } from "../pilot/pilot.service";
@@ -217,6 +218,10 @@ export class RosterNoticesService {
           notices.push({ id: ["reminder", assignment.id, serviceAt, personId].join(":"), churchId, personId, kind: "reminder",
             title: "Lembrete da sua escala", body: "Seu culto está próximo. Consulte os detalhes no portal.", path: PORTAL });
         }
+        if (assignment.status === "CONFIRMED") {
+          notices.push({ id: ["confirmed", assignment.id, personId].join(":"), churchId, personId, kind: "confirmed",
+            title: "Confirmação registrada", body: "Sua resposta ficou registrada. Os detalhes abrem no aplicativo.", path: PORTAL + "#escala-" + encodeURIComponent(assignment.id) });
+        }
       }
     }
     const declined = await this.db.rosterAssignment.findMany({ where: {
@@ -339,7 +344,7 @@ export class RosterNoticesService {
   ) {
     try {
       await webPush.sendNotification({ endpoint: device.endpoint, keys: { p256dh: device.p256dh, auth: device.auth } },
-        JSON.stringify(payload), { TTL: ttl, timeout: 3000, vapidDetails: config });
+        JSON.stringify(lockPayload(payload)), { TTL: ttl, timeout: 3000, vapidDetails: config });
       return "accepted" as const;
     } catch (error) {
       const status = (error as { statusCode?: number }).statusCode;
@@ -395,7 +400,8 @@ export class RosterNoticesService {
       } });
       if (results.includes("accepted")) delivered++;
     }
-    return delivered;
+    const official = await deliverOfficialNotices(this.db as never, churchId, now);
+    return delivered + official.delivered;
   }
 
   private async personScope(actor: AuthUser) {
