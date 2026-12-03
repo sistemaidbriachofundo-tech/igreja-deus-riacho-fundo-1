@@ -10,7 +10,7 @@ function rolesOf(method: keyof ServiceOrdersController): string[] {
 }
 
 describe("Ordem do Culto — tags não são RBAC", () => {
-  const read = ["rules", "people", "preview", "list", "pdf", "get"] as const;
+  const read = ["rules", "people", "preview", "list", "pdf", "floor", "get"] as const;
   const write = ["updateRules", "saveTeamMember", "generate", "create", "update", "approve", "publish", "revise"] as const;
 
   it("consulta pastor e administrador; escrita só do pastor", () => {

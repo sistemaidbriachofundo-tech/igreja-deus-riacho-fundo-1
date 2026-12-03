@@ -43,6 +43,50 @@ export type ServiceOrderRules = {
   teamMembers?: OcTeamMember[];
 };
 export type SuggestedMoment = { title: string; minutes: number; responsible: string | null; responsiblePersonId: string | null; microphone?: string | null; equipment?: string | null; notes?: string | null };
+
+/** Microfones sugeridos pela liturgia original de Riacho. São equipamentos, não pessoas. */
+export const RIACHO_MICROPHONES = {
+  preacher: "Pregador handheld",
+  director: "Diretor handheld",
+  minister: "Ministro headset",
+  notices: "Avisos/Generosidade handheld",
+} as const;
+
+export const SUPPORT_TEAM_LABELS = {
+  midia: "Mídia",
+  backstage: "Backstage",
+  intercessao: "Intercessão",
+  ofertas: "Ofertas",
+  conexao: "Conexão",
+  cerimonial: "Cerimonial",
+  recepcao: "Recepção",
+  estacionamento: "Estacionamento",
+  outro: "Outros postos da escala",
+} as const;
+export type SupportTeam = keyof typeof SUPPORT_TEAM_LABELS;
+export type FloorSource = {
+  locationName?: string | null;
+  title?: string | null;
+  ministry?: { name?: string | null } | null;
+  module?: { name?: string | null } | null;
+  slots: Array<{
+    roleLabel?: string | null;
+    sector?: string | null;
+    zone?: string | null;
+    side?: string | null;
+    assignments?: Array<{ status?: string | null; person?: { displayName?: string | null } | null }>;
+  }>;
+};
+export type FloorPost = {
+  team: SupportTeam;
+  teamLabel: string;
+  zone: string | null;
+  sector: string | null;
+  position: string;
+  location: string | null;
+  name: string;
+  status: "CONFIRMED" | "PENDING" | "DECLINED" | "VAGO";
+};
 export type Candidate = { personId: string; displayName: string; roleLabel: string; rosterId: string; status: "PENDING" | "CONFIRMED" };
 export type ServingHistory = { personId: string; serviceAt: string; role: string };
 
@@ -236,24 +280,127 @@ export function chooseRoleCandidate(
   return ranked[0]?.row ?? null;
 }
 
+const CONTACT = /(?:https?:\/\/(?:wa\.me|api\.whatsapp\.com|chat\.whatsapp\.com)\/\S+)|(?:\bwhats?app\b[\s:.-]*\+?\d[\d\s().-]{7,}\d)|(?:\+\d{1,3}[\s.-]?)?(?:\(?\d{2}\)?[\s.-]?)?\d{4,5}[\s.-]\d{4}/gi;
+
+/** Texto de PDF e leitura: nome e orientação permanecem; telefone e WhatsApp saem. */
+export function sanitizePublicLiturgyText(value: string): string {
+  return value.replace(CONTACT, "[contato oculto]").replace(/\bwhats?app\b/gi, "").replace(/\s{2,}/g, " ").trim();
+}
+
+function cleanLabel(value: string | null | undefined, max = 120): string | null {
+  const text = sanitizePublicLiturgyText(typeof value === "string" ? value : "");
+  return text ? text.slice(0, max) : null;
+}
+
+/** Domingo de manhã oficial é 10h. Só nesse culto o prelúdio começa às 09h50. */
+export function liturgySchedule(serviceAt: string, items: ReadonlyArray<{ title: string; minutes?: number | null }>) {
+  const officialAt = new Date(serviceAt).toISOString();
+  const first = items[0];
+  const prelude = first && /prel[uú]dio/i.test(first.title) ? Math.max(0, Number(first.minutes) || 0) : 0;
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: TZ, weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+  }).formatToParts(new Date(officialAt));
+  const clock = Object.fromEntries(parts.map(part => [part.type, part.value]));
+  const sundayMorning = clock.weekday === "Sun" && clock.hour === "10" && clock.minute === "00";
+  const liturgyStartsAt = sundayMorning && prelude > 0
+    ? new Date(Date.parse(officialAt) - prelude * 60_000).toISOString()
+    : officialAt;
+  return { officialAt, liturgyStartsAt, preludeBeforeOfficial: liturgyStartsAt !== officialAt };
+}
+
+export function supportTeamFor(text: string): SupportTeam {
+  const value = text.normalize("NFC").toLocaleLowerCase("pt-BR");
+  if (/intercess/.test(value)) return "intercessao";
+  if (/m[ií]dia|v[ií]deo|proje|transmiss|cabine|\bnews\b|\bsom\b/.test(value)) return "midia";
+  if (/backstage|bastidor/.test(value)) return "backstage";
+  if (/oferta|maquininha|diacon|generosidade|coleta/.test(value)) return "ofertas";
+  if (/conex/.test(value)) return "conexao";
+  if (/cerim[oô]n/.test(value)) return "cerimonial";
+  if (/recep|acolh|porta|boas/.test(value)) return "recepcao";
+  if (/estacion/.test(value)) return "estacionamento";
+  return "outro";
+}
+
+function assignmentStatus(status: string | null | undefined): FloorPost["status"] {
+  if (status === "CONFIRMED" || status === "PENDING" || status === "DECLINED") return status;
+  return "VAGO";
+}
+
+/** Mapa da escala publicada: zona, setor, posição, local, nome e status. Sem contato. */
+export function buildOperationalFloor(rosters: readonly FloorSource[]): FloorPost[] {
+  const posts: FloorPost[] = [];
+  for (const roster of rosters) {
+    const location = cleanLabel(roster.locationName, 120);
+    const context = [roster.module?.name, roster.ministry?.name, roster.title].filter(Boolean).join(" ");
+    for (const slot of roster.slots) {
+      const position = cleanLabel(slot.roleLabel, 80) ?? "Posição";
+      const team = supportTeamFor(`${position} ${context} ${slot.zone ?? ""} ${slot.sector ?? ""}`);
+      const base = {
+        team, teamLabel: SUPPORT_TEAM_LABELS[team],
+        zone: cleanLabel(slot.zone, 80), sector: cleanLabel(slot.sector, 80), position, location,
+      };
+      const assignments = slot.assignments ?? [];
+      if (!assignments.length) {
+        posts.push({ ...base, name: "A definir", status: "VAGO" });
+        continue;
+      }
+      for (const assignment of assignments) {
+        posts.push({
+          ...base,
+          name: cleanLabel(assignment.person?.displayName, 80) ?? "A definir",
+          status: assignmentStatus(assignment.status),
+        });
+      }
+    }
+  }
+  return posts;
+}
+
+function liturgyMoment(
+  title: string, minutes: number, person: Candidate | null,
+  microphone: string | null, equipment: string | null, notes: string | null,
+): SuggestedMoment {
+  return {
+    title, minutes,
+    responsible: person?.displayName ?? "A definir",
+    responsiblePersonId: person?.personId ?? null,
+    microphone, equipment, notes,
+  };
+}
+
+/**
+ * Liturgia de Riacho recuperada de buildRiachoLiturgy.
+ * Pessoa só entra quando já está na escala ou no cadastro elegível. Equipe de apoio não vira nome inventado.
+ * O rodízio, o intervalo e a indisponibilidade ficam em chooseRoleCandidate — não reiniciam a cada culto.
+ */
 export function buildServiceMoments(
   director: Candidate | null, preacher: Candidate | null, praise: Candidate | null,
   welcome: Candidate | null, rules: ServiceOrderRules,
   extra: { media?: Candidate | null; generosity?: Candidate | null; prayer?: Candidate | null; instrumental?: Candidate | null } = {},
 ): SuggestedMoment[] {
-  const m = (title:string, minutes:number, person:Candidate|null, fallback?:string, notes?:string):SuggestedMoment =>
-    ({ title, minutes, responsible:person?.displayName??fallback??"A definir", responsiblePersonId:person?.personId??null, notes:notes??null });
-  const blessing = rules.blessing === "PREACHER" ? preacher : null;
+  const blessingPerson = rules.blessing === "PREACHER" ? preacher
+    : rules.blessing === "LEADERSHIP" ? (extra.prayer ?? null)
+    : null;
+  const blessingNote = rules.blessing === "DESIGNATED"
+    ? "Escolha manualmente quem realizará a bênção. Equipe de apoio: intercessão."
+    : rules.blessing === "LEADERSHIP" && !blessingPerson
+      ? "Responsável definido pela liderança pastoral. Equipe de apoio: intercessão."
+      : "Equipe de apoio: intercessão.";
+  const welcomeNote = welcome
+    ? `Equipe de apoio: recepção e conexão. Recepção confirmada: ${welcome.displayName}.`
+    : "Equipe de apoio: recepção e conexão.";
+  const generosityNote = extra.generosity
+    ? `Canal: Mic Diretor. Apoio confirmado: ${extra.generosity.displayName}. Equipe: ofertas, maquininhas e diaconia.`
+    : "Canal: Mic Diretor. Equipe de apoio: ofertas, maquininhas e diaconia.";
   return [
-    m("Vídeo prelúdio",10,extra.media ?? null,"Equipe de Mídia"),
-    m("Louvor e adoração",25,praise,"Ministério de Louvor"),
-    m("Momento de acolher",5,welcome??director),
-    m("IDB News",3,extra.media ?? null,"Equipe de Mídia"),
-    m("Generosidade",5,extra.generosity??director??welcome),
-    m("Louvor durante a coleta",5,praise,"Ministério de Louvor"),
-    m("Pregação e ministração",40,preacher),
-    m("Oração pelas famílias / bênção apostólica",5,blessing??extra.prayer??null,undefined,
-      rules.blessing==="LEADERSHIP"?"Responsável definido pela liderança pastoral.":rules.blessing==="DESIGNATED"?"Escolha manualmente quem realizará a bênção.":undefined),
-    m("Instrumental de despedida",5,extra.instrumental??praise,"Louvor / Backstage"),
+    liturgyMoment("Vídeo Prelúdio", 10, extra.media ?? null, null, "Intercessão posicionada", "Função prevista: Mídia. Equipe de apoio: intercessão posicionada."),
+    liturgyMoment("Louvor e Adoração", 25, praise, RIACHO_MICROPHONES.minister, "Backstage", "Equipe de apoio: backstage."),
+    liturgyMoment("Momento de Acolher", 5, director, RIACHO_MICROPHONES.director, "Recepção / conexão", welcomeNote),
+    liturgyMoment("IDB News", 5, extra.media ?? null, RIACHO_MICROPHONES.notices, "Mídia", "Canal: Mic Diretor."),
+    liturgyMoment("Generosidade", 5, director, RIACHO_MICROPHONES.notices, "Ofertas / maquininhas / diaconia", generosityNote),
+    liturgyMoment("Ministério de Louvor / Generosidade", 5, praise, RIACHO_MICROPHONES.minister, "Coleta", "Coleta durante o louvor."),
+    liturgyMoment("Pregação e Ministração", 40, preacher, RIACHO_MICROPHONES.preacher, "Cerimonial", "Equipe de apoio: cerimonial."),
+    liturgyMoment("Oração pelas Famílias / Bênção Apostólica", 8, blessingPerson, RIACHO_MICROPHONES.preacher, "Intercessão", blessingNote),
+    liturgyMoment("Instrumental de Despedida", 5, extra.instrumental ?? null, null, "Backstage / recepção / conexão / estacionamento", "Equipe de apoio: backstage, recepção, conexão e estacionamento."),
   ];
 }

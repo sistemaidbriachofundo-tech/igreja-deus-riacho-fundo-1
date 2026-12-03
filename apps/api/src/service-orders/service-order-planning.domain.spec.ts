@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
 import { BadRequestException } from "@nestjs/common";
-import { RF1_SERVICE_ORDER_DEFAULTS as p, brasiliaInstant, buildServiceMoments, chooseRoleCandidate, exceptionFor, monthServiceDates, parseOrderRules } from "./service-order-planning.domain";
+import { RF1_SERVICE_ORDER_DEFAULTS as p, brasiliaInstant, buildOperationalFloor, buildServiceMoments, chooseRoleCandidate, exceptionFor, liturgySchedule, monthServiceDates, parseOrderRules, RIACHO_MICROPHONES, sanitizePublicLiturgyText } from "./service-order-planning.domain";
 
 describe("OC: regras e prévia mensal", () => {
   it("gera 13 cultos no mês em Brasília, com domingo manhã/noite e quinta", () => {
@@ -81,6 +81,84 @@ describe("OC: regras e prévia mensal", () => {
     expect(moments[0].responsiblePersonId).toBe("m1");
     expect(moments[3].responsiblePersonId).toBe("m1");
     expect(moments[7].responsiblePersonId).toBe("p2");
+  });
+
+  it("reproduz os nove momentos de Riacho sem inventar pessoa", () => {
+    const moments = buildServiceMoments(null, null, null, null, p);
+    expect(moments.map(item => [item.title, item.minutes])).toEqual([
+      ["Vídeo Prelúdio", 10],
+      ["Louvor e Adoração", 25],
+      ["Momento de Acolher", 5],
+      ["IDB News", 5],
+      ["Generosidade", 5],
+      ["Ministério de Louvor / Generosidade", 5],
+      ["Pregação e Ministração", 40],
+      ["Oração pelas Famílias / Bênção Apostólica", 8],
+      ["Instrumental de Despedida", 5],
+    ]);
+    expect(moments.every(item => item.responsible === "A definir" && item.responsiblePersonId === null)).toBe(true);
+    expect(moments[1].microphone).toBe(RIACHO_MICROPHONES.minister);
+    expect(moments[2].microphone).toBe(RIACHO_MICROPHONES.director);
+    expect(moments[3].microphone).toBe(RIACHO_MICROPHONES.notices);
+    expect(moments[4].microphone).toBe(RIACHO_MICROPHONES.notices);
+    expect(moments[5].microphone).toBe(RIACHO_MICROPHONES.minister);
+    expect(moments[6].microphone).toBe(RIACHO_MICROPHONES.preacher);
+    expect(moments[7].microphone).toBe(RIACHO_MICROPHONES.preacher);
+    expect(moments[0].equipment).toMatch(/intercessão/i);
+    expect(moments[1].equipment).toMatch(/backstage/i);
+    expect(moments[4].notes).toMatch(/ofertas, maquininhas e diaconia/i);
+    expect(moments[6].equipment).toMatch(/cerimonial/i);
+    expect(moments[8].equipment).toMatch(/estacionamento/i);
+    expect(JSON.stringify(moments)).not.toMatch(/whatsapp|wa\.me|\+55/i);
+  });
+
+  it("separa o horário oficial do início do roteiro", () => {
+    const items = buildServiceMoments(null, null, null, null, p);
+    const morning = liturgySchedule("2026-12-06T13:00:00.000Z", items);
+    expect(morning.officialAt).toBe("2026-12-06T13:00:00.000Z");
+    expect(morning.liturgyStartsAt).toBe("2026-12-06T12:50:00.000Z");
+    expect(morning.preludeBeforeOfficial).toBe(true);
+    expect(liturgySchedule("2026-12-03T23:00:00.000Z", items).liturgyStartsAt).toBe("2026-12-03T23:00:00.000Z");
+    expect(liturgySchedule("2026-12-06T22:00:00.000Z", items).liturgyStartsAt).toBe("2026-12-06T22:00:00.000Z");
+  });
+
+  it("usa o diretor no acolhimento e na generosidade e não coloca o ministro na despedida", () => {
+    const director = { personId: "d1", displayName: "Direção QA", rosterId: "r", roleLabel: "Dirigente", status: "CONFIRMED" as const };
+    const praise = { personId: "l1", displayName: "Louvor QA", rosterId: "r", roleLabel: "Louvor", status: "CONFIRMED" as const };
+    const welcome = { personId: "w1", displayName: "Recepção QA", rosterId: "r", roleLabel: "Recepção", status: "CONFIRMED" as const };
+    const moments = buildServiceMoments(director, null, praise, welcome, p);
+    expect(moments[2].responsiblePersonId).toBe("d1");
+    expect(moments[2].notes).toContain("Recepção QA");
+    expect(moments[4].responsiblePersonId).toBe("d1");
+    expect(moments[5].responsiblePersonId).toBe("l1");
+    expect(moments[8].responsiblePersonId).toBeNull();
+    const preacher = { personId: "g1", displayName: "Pregador QA", rosterId: "r", roleLabel: "Pregador", status: "CONFIRMED" as const };
+    const blessed = buildServiceMoments(null, preacher, null, null, { ...p, blessing: "PREACHER" });
+    expect(blessed[7]).toMatchObject({ responsiblePersonId: "g1", minutes: 8, microphone: RIACHO_MICROPHONES.preacher });
+    const manual = buildServiceMoments(null, preacher, null, null, { ...p, blessing: "DESIGNATED" });
+    expect(manual[7].responsiblePersonId).toBeNull();
+    expect(manual[7].notes).toMatch(/manualmente/i);
+  });
+
+  it("monta o mapa pelos postos reais e oculta contato", () => {
+    const posts = buildOperationalFloor([{
+      locationName: "Templo QA",
+      title: "Escala",
+      ministry: { name: "Atmosfera" },
+      module: { name: "Ofertas e Maquininhas" },
+      slots: [{
+        roleLabel: "Ofertas", sector: "Altar", zone: "Frente", side: null,
+        assignments: [{ status: "CONFIRMED", person: { displayName: "Pessoa QA" } }],
+      }, {
+        roleLabel: "Mídia", sector: null, zone: "Cabine", side: null,
+        assignments: [],
+      }],
+    }]);
+    expect(posts.map(post => post.team)).toEqual(["ofertas", "midia"]);
+    expect(posts[0]).toMatchObject({ name: "Pessoa QA", zone: "Frente", sector: "Altar", position: "Ofertas", location: "Templo QA", status: "CONFIRMED" });
+    expect(posts[1]).toMatchObject({ name: "A definir", status: "VAGO", zone: "Cabine" });
+    expect(sanitizePublicLiturgyText("Avisar no WhatsApp https://wa.me/5561999998888")).not.toMatch(/wa\.me|99999|whatsapp/i);
+    expect(JSON.stringify(posts)).not.toMatch(/whatsapp|telefone|\+55/i);
   });
 
   it("continua o rodízio por pessoa e registra exceção sem nome fixo", () => {
