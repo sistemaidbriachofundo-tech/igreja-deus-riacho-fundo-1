@@ -125,7 +125,7 @@ function toModule(module: Record<string, unknown>, teams: Map<string, string[]> 
   return {
     id: String(module.id), name: String(module.name ?? ""), manual: moduleIsManual(String(module.name ?? "")), louvor: isLouvor,
     minIntervalDays: rules.minIntervalDays, maxMonthlyAssignments: rules.maxMonthlyAssignments,
-    positions: Object.fromEntries(cults.map(cult => [cult, positionsForModule(String(module.name ?? ""), cult, module.rules)])),
+    positions: Object.fromEntries(cults.map(cult => [cult, positionsForModule(String(module.name ?? ""), cult, module.rules, { louvor: isLouvor })])),
     volunteerIds: rules.volunteerIds ?? [], couples: rules.couples, qualifications: rules.qualifications,
   };
 }

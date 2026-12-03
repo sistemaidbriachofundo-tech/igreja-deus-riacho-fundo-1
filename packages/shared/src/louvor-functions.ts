@@ -1,8 +1,9 @@
 /**
  * Catálogo único das funções de Louvor.
- * A quantidade de cada culto é configurável. O modelo inicial não torna nenhuma função obrigatória
- * além do que a liderança salvar, e não habilita pessoas: vaga sem habilitado permanece aberta.
- * Posições genéricas antigas só são trocadas quando a liderança pede. Nada aqui infere função de pessoa real.
+ * A quantidade de cada culto é configurável. O modelo inicial não habilita pessoas:
+ * vaga sem habilitado permanece aberta. A geração do mês troca só vaga genérica vazia.
+ * Escala publicada, histórico e pessoa já escalada ficam como estão.
+ * Nada aqui infere função de pessoa real.
  */
 export type LouvorFunctionTemplate = {
   qualification: string;
@@ -61,13 +62,49 @@ export function isUnqualifiedLouvorVacancy(position: { qualification?: string | 
   return !position.qualification?.trim();
 }
 
-/** Troca só vagas sem função. Mantém as que já têm habilitação e não escolhe quem toca o quê. */
+export const CULT_SERVICE_LABELS: Record<string, string> = {
+  wednesday_afternoon: "quarta-feira à tarde",
+  wednesday_evening: "quarta-feira à noite",
+  thursday_evening: "quinta-feira à noite",
+  sunday_morning: "domingo de manhã",
+  sunday_evening: "domingo à noite",
+  special_event: "evento especial",
+};
+
+export function cultServiceLabel(serviceType: string | null | undefined): string {
+  const key = (serviceType ?? "").trim();
+  return CULT_SERVICE_LABELS[key] ?? key;
+}
+
+/** Troca a chave técnica do culto pela etiqueta em português. Título sem chave permanece. */
+export function displayRosterTitle(title: string | null | undefined): string {
+  return (title ?? "").replace(
+    /\b(wednesday_afternoon|wednesday_evening|thursday_evening|sunday_morning|sunday_evening|special_event)\b/g,
+    (match) => CULT_SERVICE_LABELS[match] ?? match,
+  );
+}
+
+export function rosterDraftTitle(moduleName: string, serviceType: string): string {
+  const name = moduleName.trim() || "Escala";
+  return `${name} · ${cultServiceLabel(serviceType)}`;
+}
+
+/**
+ * Troca só vagas sem função. Mantém quantidade e habilitação já gravadas.
+ * Funções extras já habilitadas no módulo entram com quantidade 1.
+ * Não escolhe quem toca o quê.
+ */
 export function replaceGenericLouvorPositions<T extends { label: string; count: number; couple: boolean; qualification?: string | null }>(
   positions: readonly T[],
+  options?: { enabledQualifications?: readonly string[] },
 ): T[] {
   if (!positions.some(isUnqualifiedLouvorVacancy)) return positions.map(position => ({ ...position }));
   const kept = positions.filter(position => !isUnqualifiedLouvorVacancy(position)).map(position => ({ ...position }));
   const present = new Set(kept.map(position => position.qualification).filter((tag): tag is string => Boolean(tag)));
   const additions = louvorPositionRules().filter(position => !present.has(position.qualification));
-  return [...kept, ...additions.map(position => ({ ...position }) as T)];
+  for (const position of additions) present.add(position.qualification);
+  const extras = (options?.enabledQualifications ?? [])
+    .filter(tag => LOUVOR_QUALIFICATION_LABELS[tag] && !present.has(tag))
+    .map(tag => ({ label: LOUVOR_QUALIFICATION_LABELS[tag], count: 1, couple: false, qualification: tag }));
+  return [...kept, ...additions.map(position => ({ ...position }) as T), ...extras.map(position => ({ ...position }) as T)];
 }

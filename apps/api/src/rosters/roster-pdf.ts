@@ -1,4 +1,5 @@
 import PDFDocument from "pdfkit";
+import { displayRosterTitle } from "@idbrf/shared";
 import { publicRosterName } from "./roster-person-name";
 import "pdfkit/standard-fonts/Helvetica";
 
@@ -24,7 +25,8 @@ const statusLabels: Record<string, string> = { DRAFT: "Rascunho", PUBLISHED: "Pu
 
 export function renderRosterPdf(roster: RosterPdf): Promise<Buffer> {
   return new Promise((resolve, reject) => {
-    const doc = new PDFDocument({ size: "A4", layout: "landscape", margin: 42, info: { Title: roster.title } });
+    const title = displayRosterTitle(roster.title);
+    const doc = new PDFDocument({ size: "A4", layout: "landscape", margin: 42, info: { Title: title } });
     const chunks: Buffer[] = [];
     doc.on("data", (chunk: Buffer) => chunks.push(chunk));
     doc.on("end", () => resolve(Buffer.concat(chunks)));
@@ -39,7 +41,7 @@ export function renderRosterPdf(roster: RosterPdf): Promise<Buffer> {
     const cellOptions = (index: number) => ({ width: columns[index].width - 14, lineGap: 2 });
     function heading() {
       doc.fillColor("#a13813").fontSize(10).text("IGREJA DE DEUS · RIACHO FUNDO I", margin, margin);
-      doc.moveDown(0.65).fillColor("#192537").fontSize(24).text(roster.title);
+      doc.moveDown(0.65).fillColor("#192537").fontSize(24).text(title);
       const detail = [roster.ministry?.name, roster.module?.name, statusLabels[roster.status]].filter(Boolean).join(" · ");
       doc.moveDown(0.45).fontSize(11).text(detail).text(dateTime.format(roster.serviceAt));
       const y = doc.y + 17;

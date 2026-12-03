@@ -11,6 +11,7 @@ import {
 } from "../../lib/monthly-roster-simulation";
 import { publicRosterName, rosterPersonLabel } from "../../lib/roster-person-name";
 import { churchDayKey } from "../../lib/serving-rosters";
+import { Select } from "../ui/Input";
 import { UIIcon } from "../ui/UIIcon";
 import { useActionConfirmation } from "../ui/ActionConfirmation";
 import s from "./monthly-roster-simulation.module.css";
@@ -197,12 +198,12 @@ export function MonthlyRosterPreview({ token, ministryId, modules, louvor, initi
       <label>Mês da escala <input name="month" type="month" defaultValue={initialMonth ?? nextRosterMonth()} required disabled={Boolean(busy)} />
         <small>A gravação fica só neste mês. Janeiro de 2027 não altera dezembro nem fevereiro.</small>
       </label>
-      {modules.length > 0 && <label>Equipe
-        <select name="moduleId" defaultValue={initialModuleId ?? (modules.length === 1 ? modules[0].id : "")} disabled={Boolean(busy)}>
-          {modules.length > 1 && <option value="">Todas as equipes autorizadas</option>}
-          {modules.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-        </select>
-      </label>}
+      {modules.length > 0 && <Select name="moduleId" label="Equipe"
+        defaultValue={initialModuleId ?? (modules.length === 1 ? modules[0].id : "")} disabled={Boolean(busy)}
+        options={[
+          ...(modules.length > 1 ? [{ value: "", label: "Todas as equipes autorizadas" }] : []),
+          ...modules.map(item => ({ value: item.id, label: item.name })),
+        ]} />}
       <button type="submit" className={s.primary} disabled={Boolean(busy)}>
         <UIIcon name="spark" size={18} /> {busy === "generating" ? "Sorteando cultos…" : louvor ? "Sortear o mês inteiro" : "Gerar simulação"}
       </button>
@@ -247,7 +248,7 @@ export function MonthlyRosterPreview({ token, ministryId, modules, louvor, initi
                   roster.status === "CANCELLED" || roster.status === "CANCELED" ? "Cancelada" : "Somente leitura"}</span>}
               </header>
               {revision && editable && Boolean(roster.capacity?.length) && <details className={s.capacity}>
-                <summary>Ajustar quantidade neste culto</summary>
+                <summary>{louvor ? "Ajustar quantidade por função" : "Ajustar quantidade neste culto"}</summary>
                 <div>{roster.capacity?.map(group => {
                   const key = capacityKey(roster.id, group.id);
                   return <label key={key}>{group.label}
@@ -269,7 +270,7 @@ export function MonthlyRosterPreview({ token, ministryId, modules, louvor, initi
                 ? <LouvorFunctionColumns groups={groupPositions(roster.positions, edits).map(group => ({
                   ...group,
                   nodes: group.positions.map(position => <PositionRow key={position.slotId} position={position}
-                    value={monthlySlotChoice(position, edits)}
+                    value={monthlySlotChoice(position, edits)} compact
                     editable={Boolean(revision) && editable && !position.readOnly} busy={Boolean(busy)}
                     onChange={value => setEdits(current => ({ ...current, [position.slotId]: value }))}
                     legacyApply={!revision && editable && !position.readOnly ? () => void applyLegacy(position) : undefined} />),
@@ -329,13 +330,14 @@ export function LouvorFunctionColumns({ groups }: {
   </div>;
 }
 
-function PositionRow({ position, value, editable, busy, onChange, legacyApply }: {
+function PositionRow({ position, value, editable, busy, onChange, legacyApply, compact = false }: {
   position: MonthlyPosition;
   value: MonthlyDraftChoice;
   editable: boolean;
   busy: boolean;
   onChange: (choice: MonthlyDraftChoice) => void;
   legacyApply?: () => void;
+  compact?: boolean;
 }) {
   const { choice, locked } = value;
   const candidates = (position.candidates ?? []).filter(item => item.personId && publicRosterName(item.personName) &&
@@ -343,20 +345,24 @@ function PositionRow({ position, value, editable, busy, onChange, legacyApply }:
   const options = new Map(candidates.map(item => [monthlyChoiceKey(item), item]));
   const selected = choice ? monthlyChoiceKey(choice) : "";
   if (choice && !options.has(selected)) options.set(selected, choice);
+  const legacyReview = position.reasons?.includes("LOUVOR_LEGACY_REVIEW")
+    ? monthlyVacancyMessage({ ...position, reasons: ["LOUVOR_LEGACY_REVIEW"] })
+    : "";
   return <li className={s.position} data-open={!choice || undefined}>
     <div>
-      <strong>{position.roleLabel}</strong>{position.requiresCouple && <span className={s.couple}>Casal</span>}
+      {!compact && <strong>{position.roleLabel}</strong>}{position.requiresCouple && <span className={s.couple}>Casal</span>}
       <p>{choice ? [rosterPersonLabel(choice.personName), rosterPersonLabel(choice.partnerName, "")].filter(Boolean).join(" e ") : monthlyVacancyMessage(position)}</p>
+      {legacyReview && <p data-legacy-review="">{legacyReview}</p>}
     </div>
     {editable && <div className={s.positionActions}>
-      {options.size > 0 && <select aria-label={`Escolher integrante ou casal para ${position.roleLabel}`} value={selected}
+      {options.size > 0 && <Select label={`Integrante para ${position.roleLabel}`} value={selected}
         disabled={busy} onChange={event => {
           const next = options.get(event.target.value) ?? null;
           onChange({ choice: next, locked: Boolean(next) });
-        }}>
-        <option value="">Deixar vaga em aberto</option>
-        {[...options].map(([key, item]) => <option key={key} value={key}>{[rosterPersonLabel(item.personName), rosterPersonLabel(item.partnerName, "")].filter(Boolean).join(" e ")}</option>)}
-      </select>}
+        }} options={[
+          { value: "", label: "Deixar vaga em aberto" },
+          ...[...options].map(([key, item]) => ({ value: key, label: [rosterPersonLabel(item.personName), rosterPersonLabel(item.partnerName, "")].filter(Boolean).join(" e ") })),
+        ]} />}
       {choice && <label className={s.checkbox}>
         <input type="checkbox" checked={locked} disabled={busy} onChange={event => onChange({ choice, locked: event.target.checked })} />
         {locked ? "Nome fixado" : "Fixar escolha"}
