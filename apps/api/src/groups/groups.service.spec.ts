@@ -539,5 +539,10 @@ describe("GroupsService", () => {
     expect(editTx.smallGroup.update).toHaveBeenCalledWith(expect.objectContaining({
       data: expect.objectContaining({ publicListed: false, contactWhatsApp: "5561999990000" }),
     }));
+    expect(editTx.auditLog.create).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ metadata: { name: "Célula Norte" } }),
+    }));
+    expect(JSON.stringify(editTx.auditLog.create.mock.calls)).not.toMatch(/99999|5561999990000|\(61\)/);
+    expect(JSON.stringify(tx.auditLog.create.mock.calls)).not.toMatch(/contactWhatsApp|99999|5561/);
   });
 });

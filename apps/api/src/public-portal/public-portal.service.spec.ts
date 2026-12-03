@@ -197,13 +197,13 @@ describe("PublicPortalService", () => {
     const list = await service.listGroups();
     expect(findMany).toHaveBeenCalledWith(expect.objectContaining({
       where: expect.objectContaining({ churchId: "church-rf1", publicListed: true }),
-      select: expect.not.objectContaining({ leaderPersonId: true }),
+      select: expect.not.objectContaining({ leaderPersonId: true, contactWhatsApp: true }),
     }));
     expect(list.groups[0].meetingRegion).toMatchObject({ id: 17, name: "Riacho Fundo I" });
     expect(list.groups[0].approximateLabel).toBe("Ponto aproximado · Riacho Fundo I");
-    expect(list.groups[0].contactWhatsApp).toBe("5561999990000");
+    expect(list.groups[0].contactWhatsApp).toBeNull();
     expect(list.groups[1].meetingRegion).toBeNull();
-    expect(JSON.stringify(list)).not.toMatch(/personId|latitude":-15\.123|casa |QS 7|Rua sem localidade|meetingAddress/i);
+    expect(JSON.stringify(list)).not.toMatch(/personId|latitude":-15\.123|casa |QS 7|Rua sem localidade|meetingAddress|5561999990000|5561999990001/i);
   });
 
   it("reproduz a massa legada: publicado sem regex aparece, privado não vaza nem por id", async () => {
@@ -215,8 +215,8 @@ describe("PublicPortalService", () => {
     );
     const list = await service.listGroups();
     expect(list.groups.map(group => group.name)).toEqual(["Grupo Centro"]);
-    expect(list.groups[0].contactWhatsApp).toBe("5561999990000");
-    expect(JSON.stringify(list)).not.toMatch(/casa 10|casa 4|Grupo Norte|não informado|meetingAddress/);
+    expect(list.groups[0].contactWhatsApp).toBeNull();
+    expect(JSON.stringify(list)).not.toMatch(/casa 10|casa 4|Grupo Norte|não informado|meetingAddress|99999|5561999990000|98888/);
     const withoutPhone = {
       ...LEGACY_QA_FRIENDSHIP_SNAPSHOT[5], photoUrl: null, contactWhatsApp: null,
     };
@@ -226,7 +226,26 @@ describe("PublicPortalService", () => {
     await expect(service.getGroup("qa-legado-1")).rejects.toBeInstanceOf(NotFoundException);
     expect(findFirst).toHaveBeenCalledWith(expect.objectContaining({
       where: expect.objectContaining({ id: "qa-legado-1", publicListed: true }),
+      select: expect.not.objectContaining({ contactWhatsApp: true }),
     }));
+  });
+
+  it("detalhe público não devolve telefone formatado sem consentimento e some se o grupo é privado", async () => {
+    const formatted = {
+      id: "g-audit", name: "Grupo Centro", meetsAtHint: "terça, 19h30", publicListed: true,
+      meetingAddress: "QS 7 conjunto 8 casa 4, Riacho Fundo I, Brasília/DF",
+      photoUrl: null, contactWhatsApp: "(61) 98888-3333",
+    };
+    const findFirst = jest.fn().mockResolvedValue(formatted);
+    const service = new PublicPortalService(
+      { smallGroup: { findFirst } } as never,
+      { getPilotChurch: jest.fn().mockResolvedValue(pilot) } as never,
+    );
+    const detail = await service.getGroup("g-audit");
+    expect(detail).toMatchObject({ name: "Grupo Centro", contactWhatsApp: null, meetsAtHint: "terça, 19h30" });
+    expect(JSON.stringify(detail)).not.toMatch(/98888|5561988883333|casa 4|QS 7/);
+    findFirst.mockResolvedValueOnce({ ...formatted, publicListed: false });
+    await expect(service.getGroup("g-audit")).rejects.toBeInstanceOf(NotFoundException);
   });
 
   it("lists public ministries", async () => {

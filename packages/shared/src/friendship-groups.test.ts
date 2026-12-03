@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  GROUP_PUBLIC_CONTACT_PURPOSE,
   LEGACY_QA_FRIENDSHIP_SNAPSHOT,
   authorizedWhatsAppContact,
+  discloseGroupContact,
   projectPublicFriendshipGroup,
   safeGroupId,
 } from "./friendship-groups";
@@ -31,7 +33,7 @@ describe("grupos de amizade legados do DEV", () => {
       return projected ? [projected] : [];
     });
     assert.deepEqual(visible.map(group => group.name), ["Grupo Centro"]);
-    assert.equal(visible[0]?.contactWhatsApp, "5561999990000");
+    assert.equal(visible[0]?.contactWhatsApp, null);
     assert.equal(visible[0]?.approximateLabel, "Ponto aproximado · Riacho Fundo I");
     assert.equal(visible[0]?.meetsAtHint, "terça, 19h30");
     const payload = JSON.stringify(visible);
@@ -40,6 +42,8 @@ describe("grupos de amizade legados do DEV", () => {
     assert.equal(payload.includes("Grupo Norte"), false);
     assert.equal(payload.includes("não informado"), false);
     assert.equal(payload.includes("meetingAddress"), false);
+    assert.equal(payload.includes("99999"), false);
+    assert.equal(payload.includes("5561999990000"), false);
   });
 
   it("mostra grupo publicado sem telefone e não promove texto a número", () => {
@@ -53,6 +57,33 @@ describe("grupos de amizade legados do DEV", () => {
     assert.equal(authorizedWhatsAppContact("123"), null);
     assert.equal(authorizedWhatsAppContact("5561999990000"), "5561999990000");
     assert.equal(authorizedWhatsAppContact("(61) 99999-0000"), "5561999990000");
+    assert.equal(projectPublicFriendshipGroup({ ...published, contactWhatsApp: "(61) 98888-3333" })?.contactWhatsApp, null);
+    assert.equal(JSON.stringify(projectPublicFriendshipGroup({ ...published, contactWhatsApp: "(61) 98888-3333" }, "PUBLIC_DETAIL")).includes("98888"), false);
+  });
+
+  it("não publica número formatado sem prova, nem depois da revogação, nem com opt-in de outra finalidade", () => {
+    const formatted = "(61) 98888-3333";
+    const holder = { holderPersonId: "ldr-6", scope: "PUBLIC_PORTAL" as const };
+    assert.equal(discloseGroupContact(formatted, null, holder), null);
+    assert.equal(discloseGroupContact(formatted, {
+      holderPersonId: "ldr-6", purpose: GROUP_PUBLIC_CONTACT_PURPOSE, scope: "PUBLIC_PORTAL", revokedAt: "2026-12-03T18:00:00.000Z",
+    }, holder), null);
+    assert.equal(discloseGroupContact(formatted, {
+      holderPersonId: "ldr-6", purpose: "CMS_PUBLISH", scope: "PUBLIC_PORTAL",
+    }, holder), null);
+    assert.equal(discloseGroupContact(formatted, {
+      holderPersonId: "outra-pessoa", purpose: GROUP_PUBLIC_CONTACT_PURPOSE, scope: "PUBLIC_PORTAL",
+    }, holder), null);
+    assert.equal(discloseGroupContact(formatted, {
+      holderPersonId: "ldr-6", purpose: GROUP_PUBLIC_CONTACT_PURPOSE, scope: "AUTHENTICATED_CATALOG",
+    }, holder), null);
+    const released = discloseGroupContact(formatted, {
+      holderPersonId: "ldr-6", purpose: GROUP_PUBLIC_CONTACT_PURPOSE, scope: "PUBLIC_PORTAL", revokedAt: null,
+    }, holder);
+    assert.equal(released, "5561988883333");
+    assert.equal(projectPublicFriendshipGroup({
+      id: "qa-legado-6", name: "Grupo Centro", publicListed: true, contactWhatsApp: formatted,
+    })?.contactWhatsApp, null);
   });
 
   it("aceita só id de retorno do próprio grupo", () => {

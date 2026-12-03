@@ -37,13 +37,15 @@ describe("grupos publicados com a massa legada do DEV", () => {
     expect(legacyPortalParser(rawLegacyPayload)).toEqual([]);
     const parsed = parsePublishedGroups(rawLegacyPayload);
     expect(parsed?.map(group => group.name)).toEqual(["Grupo Centro"]);
-    expect(parsed?.[0]?.contact).toBe("5561999990000");
+    expect(parsed?.[0]?.contact).toBeNull();
     expect(parsed?.[0]?.approximate).toBe("Ponto aproximado · Riacho Fundo I");
     const html = renderToStaticMarkup(<FriendshipGroupsView view={{ status: "ready", groups: parsed ?? [] }} />);
     expect(html).toContain("Grupo Centro");
     expect(html).toContain("Pedir para participar");
     expect(html).toContain('href="/login?grupo=qa-legado-6"');
-    expect(html).toContain("https://wa.me/5561999990000");
+    expect(html).not.toContain("wa.me");
+    expect(html).not.toContain("99999");
+    expect(html).not.toContain("5561999990000");
     expect(html).toContain("Ponto aproximado · Riacho Fundo I");
     expect(html).not.toContain("casa 4");
     expect(html).not.toContain("QS 7");
@@ -56,15 +58,20 @@ describe("grupos publicados com a massa legada do DEV", () => {
       { ...published, contactWhatsApp: null, id: "qa-sem-telefone", name: "Grupo Sem Telefone" },
       { ...LEGACY_QA_FRIENDSHIP_SNAPSHOT[0], contactWhatsApp: "5561988887777" },
       { id: "qa-texto", name: "Grupo Texto", publicListed: true, meetsAtHint: "sexta", meetingAddress: "Guará I", contactWhatsApp: "não informado" },
+      { id: "qa-formatado", name: "Grupo Formatado", publicListed: true, meetsAtHint: "quinta", meetingAddress: "Riacho Fundo I", contactWhatsApp: "(61) 98888-3333" },
     ] };
     const parsed = parsePublishedGroups(payload);
-    expect(parsed?.map(group => group.name)).toEqual(["Grupo Sem Telefone", "Grupo Texto"]);
+    expect(parsed?.map(group => group.name)).toEqual(["Grupo Sem Telefone", "Grupo Texto", "Grupo Formatado"]);
     expect(parsed?.every(group => group.contact === null)).toBe(true);
     const html = renderToStaticMarkup(<FriendshipGroupsView view={{ status: "ready", groups: parsed ?? [] }} />);
     expect(html).toContain("Grupo Sem Telefone");
+    expect(html).toContain("Grupo Formatado");
     expect(html).toContain("Pedir para participar");
     expect(html).not.toContain("wa.me");
     expect(html).not.toContain("não informado");
+    expect(html).not.toContain("98888");
+    expect(html).not.toContain("5561988883333");
+    expect(html).not.toContain("5561988887777");
     expect(html).not.toContain("Grupo Norte");
     expect(html).not.toContain("casa 10");
   });
@@ -93,5 +100,9 @@ describe("grupos publicados com a massa legada do DEV", () => {
     expect(read("lib/persona-navigation.ts")).toContain('href: "/app/convidado/#grupos-de-amizade"');
     expect(read("components/ConnectionDesk.tsx")).toContain('name="publicListed"');
     expect(read("components/ConnectionDesk.tsx")).toContain("região aproximada");
+    expect(read("components/ConnectionDesk.tsx")).toContain("não aparece no site nem no catálogo");
+    expect(read("components/GroupRequests.tsx")).not.toContain("wa.me");
+    expect(read("components/PublishedFriendshipGroups.tsx")).not.toContain("wa.me");
+    expect(read("components/GroupRequests.tsx")).toContain("Pedir para participar");
   });
 });
