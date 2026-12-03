@@ -208,6 +208,42 @@ describe("experiência de ministérios", () => {
     expect(recursos).not.toContain("Pedidos internos");
   });
 
+  it("mostra saldo, entradas, despesas e extrato sem dado de outro ministério", () => {
+    const html = renderToStaticMarkup(
+      <MinistryExperience
+        desk={{
+          ...ready,
+          finance: {
+            kind: "ready",
+            balanceCents: 4500,
+            incomeCents: 6000,
+            expenseCents: 1500,
+            entries: [{
+              id: "mov-1",
+              entryDate: "2026-11-02",
+              competence: "2026-11",
+              kind: "entrada",
+              amountCents: 6000,
+              description: "Oferta sintética",
+            }],
+          },
+        }}
+        escalas={{ kind: "hidden" }}
+        activities={{ kind: "hidden" }}
+        tab="recursos"
+        {...quiet}
+      />,
+    );
+    expect(html).toContain("Saldo em caixa");
+    expect(html).toContain("Entradas");
+    expect(html).toContain("Despesas");
+    expect(html).toContain("Extrato");
+    expect(html).toContain("Oferta sintética");
+    expect(html).toContain("R$");
+    expect(html).not.toContain("min-mulheres");
+    expect(html).not.toContain("@");
+  });
+
   it("responde 403 sem integrantes, escala ou saldo", () => {
     const html = renderToStaticMarkup(
       <MinistryExperience

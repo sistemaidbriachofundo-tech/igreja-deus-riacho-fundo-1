@@ -79,19 +79,21 @@ export function visibleSchedule(desk: DeskReady): string | null {
 }
 
 /** A URL canônica usa ministry; links antigos com ministerio continuam válidos. */
-export function parseMinistryRoute(search: string): { ministryId?: string; tab: MinistryTabId; escalaId?: string } {
+export function parseMinistryRoute(search: string): { ministryId?: string; tab: MinistryTabId; escalaId?: string; eventId?: string } {
   const params = new URLSearchParams(search);
   const ministryId = params.get("ministry")?.trim() || params.get("ministerio")?.trim() || undefined;
   const tab = params.get("aba");
   const escalaId = params.get("escala")?.trim() || undefined;
-  return { ministryId, tab: isMinistryTab(tab) ? tab : "visao", escalaId };
+  const eventId = params.get("evento")?.trim() || undefined;
+  return { ministryId, tab: isMinistryTab(tab) ? tab : "visao", escalaId, eventId };
 }
 
-export function ministryHref(ministryId: string, tab: MinistryTabId = "visao", escalaId?: string): string {
+export function ministryHref(ministryId: string, tab: MinistryTabId = "visao", escalaId?: string, eventId?: string): string {
   const params = new URLSearchParams();
   params.set("ministry", ministryId);
   params.set("aba", tab);
   if (escalaId) params.set("escala", escalaId);
+  if (eventId) params.set("evento", eventId);
   return `/app/ministerios/?${params.toString()}`;
 }
 

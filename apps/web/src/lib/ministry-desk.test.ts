@@ -305,7 +305,7 @@ describe("catálogo formal de ministério", () => {
 
   it("mostra os centavos de um caixa autorizado", () => {
     expect(presentFinance(200, { currency: "BRL", balanceCents: 4500, incomeCents: 6000, expenseCents: 1500 }))
-      .toEqual({ kind: "ready", balanceCents: 4500, incomeCents: 6000, expenseCents: 1500 });
+      .toEqual({ kind: "ready", balanceCents: 4500, incomeCents: 6000, expenseCents: 1500, entries: [] });
     expect(presentFinance(403, { currency: "BRL", balanceCents: 4500 }).kind).toBe("denied");
   });
 

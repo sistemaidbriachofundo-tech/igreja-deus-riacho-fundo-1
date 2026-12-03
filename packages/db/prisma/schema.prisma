@@ -998,7 +998,7 @@ model PortalEvent {
   lodgingOptions   EventLodgingOption[]
   mealOptions      EventMealOption[]
   transportOptions EventTransportOption[]
-  teamRoster Roster?
+  ministryRosters Roster[]
 
   @@unique([churchId, slug])
   @@index([organizationId, churchId])
@@ -1608,7 +1608,7 @@ model Roster {
   churchId       String       @map("church_id")
   ministryId     String?      @map("ministry_id")
   moduleId       String?      @map("module_id")
-  portalEventId  String?      @unique @map("portal_event_id")
+  portalEventId  String?      @map("portal_event_id")
   title          String
   serviceAt      DateTime     @map("service_at")
   locationName   String?      @map("location_name")
@@ -1627,6 +1627,7 @@ model Roster {
   slots        RosterSlot[]
   capacityOverrides RosterCapacityOverride[]
 
+  @@unique([portalEventId, ministryId])
   @@index([churchId, serviceAt])
   @@index([ministryId])
   @@index([moduleId])

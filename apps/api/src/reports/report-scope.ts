@@ -3,12 +3,9 @@ import { canAdministerMinistries, type AuthGrant } from "@idbrf/shared";
 import type { AuthUser } from "../auth/types/auth-user";
 import type { PilotScope } from "../common/ministry-access";
 
-const PARTICIPATION_ROLES = [
-  "SECRETARIA",
-  "PASTOR",
-  "PLATFORM_ADMIN",
-  "LIDER_MINISTERIO",
-] as const;
+const EVENT_ADMIN_ROLES = ["SECRETARIA", "PASTOR", "PLATFORM_ADMIN"] as const;
+
+const PARTICIPATION_ROLES = [...EVENT_ADMIN_ROLES, "LIDER_MINISTERIO"] as const;
 
 const MEMBERSHIP_ROLES = ["SECRETARIA", "PASTOR", "PLATFORM_ADMIN"] as const;
 
@@ -16,7 +13,7 @@ export function assertParticipationAccess(
   actor: AuthUser,
   pilot: PilotScope,
 ): void {
-  assertRole(actor, pilot, PARTICIPATION_ROLES, "Sem permissão para o relatório de participação");
+  assertRole(actor, pilot, EVENT_ADMIN_ROLES, "Sem permissão para o relatório de participação");
 }
 
 export function assertMembershipAccess(

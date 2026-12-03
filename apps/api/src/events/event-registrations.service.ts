@@ -12,7 +12,7 @@ import { createHmac, createHash, randomBytes, timingSafeEqual } from "crypto";
 import { hasAccess, ROLE_CODES } from "@idbrf/shared";
 import type { AuthUser } from "../auth/types/auth-user";
 import {
-  assertMinistryScopedWrite,
+  assertEventAdministration,
   filterRowsForMinistryLeader,
 } from "../common/ministry-access";
 import { queueEventCheckInNotice, queueParticipantTicketNotices } from "../mail/check-in-notice";
@@ -1875,6 +1875,7 @@ export class EventRegistrationsService {
 
   private async requireEventWrite(actor: AuthUser, eventId: string) {
     const pilot = await this.pilot.getPilotChurch();
+    assertEventAdministration(actor, pilot);
     const event = await this.prisma.portalEvent.findFirst({
       where: {
         id: eventId,
@@ -1885,10 +1886,6 @@ export class EventRegistrationsService {
     if (!event) {
       throw new NotFoundException("Evento não encontrado");
     }
-    assertMinistryScopedWrite(actor, pilot, event.ministryId, {
-      missingMinistry: "Líder precisa de ministryId no evento",
-      forbidden: "Sem permissão neste ministério/evento",
-    });
     return { pilot, event };
   }
 
@@ -1897,6 +1894,7 @@ export class EventRegistrationsService {
     registrationId: string,
   ) {
     const pilot = await this.pilot.getPilotChurch();
+    assertEventAdministration(actor, pilot);
     const registration = await this.prisma.eventRegistration.findFirst({
       where: {
         id: registrationId,
@@ -1913,10 +1911,6 @@ export class EventRegistrationsService {
     if (!event) {
       throw new NotFoundException("Evento não encontrado");
     }
-    assertMinistryScopedWrite(actor, pilot, event.ministryId, {
-      missingMinistry: "Líder precisa de ministryId no evento",
-      forbidden: "Sem permissão nesta inscrição",
-    });
     return { pilot, registration, event };
   }
 

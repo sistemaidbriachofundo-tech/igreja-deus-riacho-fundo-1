@@ -75,11 +75,20 @@ export type RequestsPanel =
   | (BlockedPanel & { requests: null })
   | (DeniedPanel & { requests: null });
 
+export type MinistryCashEntryView = {
+  id: string;
+  entryDate: string;
+  competence: string | null;
+  kind: "entrada" | "despesa" | "transferencia" | "estorno";
+  amountCents: number;
+  description: string;
+};
+
 export type FinancePanel =
   | { kind: "unconfigured" }
   | (BlockedPanel & { balance: null; dependency: "issue-96" })
   | (DeniedPanel & { balance: null })
-  | { kind: "ready"; balanceCents: number; incomeCents: number; expenseCents: number };
+  | { kind: "ready"; balanceCents: number; incomeCents: number; expenseCents: number; entries: MinistryCashEntryView[] };
 
 export type DeskReady = {
   kind: "ready";
@@ -350,6 +359,31 @@ export function presentRequests(status: number, body: unknown): RequestsPanel {
   };
 }
 
+function readCashEntries(value: unknown): MinistryCashEntryView[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((item) => {
+    const row = asRecord(item);
+    if (!row) return [];
+    const id = typeof row.id === "string" ? row.id : "";
+    const entryDate = typeof row.entryDate === "string" ? row.entryDate : "";
+    const description = typeof row.description === "string" ? row.description : "";
+    const kind = row.kind;
+    const amountCents = row.amountCents;
+    if (!id || !/^\d{4}-\d{2}-\d{2}$/.test(entryDate)) return [];
+    if (kind !== "entrada" && kind !== "despesa" && kind !== "transferencia" && kind !== "estorno") return [];
+    if (typeof amountCents !== "number" || !Number.isSafeInteger(amountCents)) return [];
+    if (/@|cpf|pix/i.test(description)) return [];
+    const competence = typeof row.competence === "string" && /^\d{4}-\d{2}$/.test(row.competence) ? row.competence : null;
+    return [{ id, entryDate, competence, kind, amountCents, description }];
+  });
+}
+
+function mergeFinance(summary: FinancePanel, statement: FinancePanel): FinancePanel {
+  if (statement.kind === "ready") return statement;
+  if (summary.kind === "ready") return summary;
+  return summary.kind === "unconfigured" || statement.kind !== "unconfigured" ? summary : statement;
+}
+
 export function presentFinance(status: number, body: unknown): FinancePanel {
   const data = asRecord(body);
   if (status === 200 && data?.currency === "BRL") {
@@ -358,7 +392,7 @@ export function presentFinance(status: number, body: unknown): FinancePanel {
     if (typeof balanceCents === "number" && Number.isSafeInteger(balanceCents)
       && typeof incomeCents === "number" && Number.isSafeInteger(incomeCents)
       && typeof expenseCents === "number" && Number.isSafeInteger(expenseCents)) {
-      return { kind: "ready", balanceCents, incomeCents, expenseCents };
+      return { kind: "ready", balanceCents, incomeCents, expenseCents, entries: readCashEntries(data.entries) };
     }
   }
   if (status === 403) {
@@ -520,10 +554,11 @@ export async function loadMinistryDesk(options: {
     };
   }
 
-  const [agendaRes, requestsRes, financeRes] = await Promise.all([
+  const [agendaRes, requestsRes, financeRes, statementRes] = await Promise.all([
     requestJson(fetchImpl, `${scope}/agenda`, options.token),
     requestJson(fetchImpl, `${scope}/requests`, options.token),
     requestJson(fetchImpl, `${scope}/cost-center-balance`, options.token),
+    requestJson(fetchImpl, `${scope}/financial-entries`, options.token),
   ]);
   const requests = presentRequests(requestsRes.status, requestsRes.body);
   const legacyInterests = requestsRes.status === 501
@@ -543,7 +578,7 @@ export async function loadMinistryDesk(options: {
         : readMessage(legacyInterests?.body ?? requestsRes.body, "Os interesses deste ministério não puderam ser lidos."),
     agenda: presentAgenda(agendaRes.status, agendaRes.body, ministry.id),
     requests,
-    finance: presentFinance(financeRes.status, financeRes.body),
+    finance: mergeFinance(presentFinance(financeRes.status, financeRes.body), presentFinance(statementRes.status, statementRes.body)),
   };
 }
 
