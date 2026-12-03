@@ -55,3 +55,23 @@ O relatório da #345 (`qa/auditoria-independente-326/reports/defeitos-integrador
 - WhatsApp: a prévia do aniversariante copia a mensagem nesta tela e não abre o WhatsApp. Nenhum aviso real foi enviado.
 - Planilha da ordem de culto: o arquivo combinado com o responsável e o `worshipOrder.ts` do Kairos não estão no repositório. A liturgia segue `buildRiachoLiturgy` e a #267. O que só existiria na planilha continua BLOCKED.
 - DEV publicado com SSO e MFA: sem sessão autorizada. A API QA publicada não é este SHA.
+
+## Reexecução independente no mesmo código
+
+O cherry-pick local bate com a árvore de `a74eccf6`. Nesta máquina, depois do ajuste do relatório:
+
+- API Jest: 155 suítes, 1078 testes, 0 falhas.
+- Web: 105 arquivos, 665 testes, 0 falhas; mais 4 testes node.
+- Typecheck de api, web, db e shared: passou.
+- Postgres 16 só em `127.0.0.1`, banco `idbrf_rf1_isolated`, depois apagado. `prisma migrate deploy` aplicou `20261202235900_ministry_event_rosters`. Os dois índices de escala por evento e ministério existiam.
+- `rf1-escalas-oc.isolated.spec.ts`: 3 testes, 0 falhas (janeiro/2027 do Louvor, líder de módulo da Atmosfera, rascunho da ordem).
+- Trilha, data de nascimento e um grupo em cada congregação foram gravados, relidos e apagados. A consulta da org A na igreja B devolveu zero.
+
+SHA-256 desta reexecução:
+
+```
+1ec6a883fb66adfc85c1fa7510d1dacfe06f3ff7ca2b1282a8420c465e2248f5  api-full-2.log
+7ba4b85179382129cadfe0d08022b5c5b6f0af55213ffbe31f7f135de0d544bc  web-full.log
+982948ff9c5b3a6eb594f3be3128d410b948457b43045f7ac9dea6e570a21f32  pg-migrate.log
+fc592894b163783639db35c3f0e9a6295871bcc72f6ac1bf5cedbc1ba4dac526  pg-isolated.log
+```
