@@ -1,0 +1,36 @@
+{
+  "nota": "Leituras fora do Postgres e do Chromium locais. Não entram na matriz de 167 casos e não aprovam o SHA.",
+  "previewBuild": "dpl_H5C6fPAGSVbBkdLMh85yhhQpEuAU",
+  "shaLocal": "a13fc83c247af9ceee1e2e70beeb36b1fd9fc9fc",
+  "shaApiQaPublicada": "de6280f01953501bbd595862d92ef710beaa403c",
+  "casos": [
+    {
+      "id": "EXT-API-QA-PUBLICADA",
+      "ambiente": "API QA publicada",
+      "status": "OBSERVADO",
+      "esperado": "GET público /meta informa sourceSha de6280f01953501bbd595862d92ef710beaa403c, distinto do checkout local a13fc83c247af9ceee1e2e70beeb36b1fd9fc9fc.",
+      "obtido": "HTTP 200; sourceSha de6280f01953501bbd595862d92ef710beaa403c; stage non-production. Sem credencial e sem usar esta API na matriz local."
+    },
+    {
+      "id": "EXT-DEV-AUTENTICADO",
+      "ambiente": "DEV publicado",
+      "status": "BLOQUEADO",
+      "esperado": "Sessão autorizada no DEV, com SSO e MFA ligados.",
+      "obtido": "Não executado. Nenhuma credencial foi usada e o SSO não foi desligado. O ambiente local não substitui o DEV autenticado."
+    },
+    {
+      "id": "EXT-PREVIEW-VERCEL",
+      "ambiente": "Vercel Preview",
+      "status": "BLOQUEADO",
+      "esperado": "Ler o build dpl_H5C6fPAGSVbBkdLMh85yhhQpEuAU sem login e sem tratar HTTP 200 como aprovação.",
+      "obtido": "O build dpl_H5C6fPAGSVbBkdLMh85yhhQpEuAU não teve hostname público resolvido. Alias id-riacho1-web.vercel.app: HTTP 404 DEPLOYMENT_NOT_FOUND. Alias id-riacho1-web-hml-git-0d6b26-gustavomarqueslopes-cmds-projects.vercel.app: a leitura caiu no SSO da Vercel. Nenhum login e nenhum corpo autenticado."
+    },
+    {
+      "id": "EXT-BUILD-404-LOCAL",
+      "ambiente": "next build local",
+      "status": "BLOQUEADO",
+      "esperado": "O next build local deste SHA falha no prerender de /404 com Html fora de _document, como relatado na PR #344.",
+      "obtido": "O next build local não foi executado nesta rodada. O veredito local veio da API e do Next de desenvolvimento, não do export."
+    }
+  ]
+}

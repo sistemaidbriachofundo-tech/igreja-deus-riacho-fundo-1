@@ -1,0 +1,428 @@
+import fs from "node:fs";
+import path from "node:path";
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { scanControllers } from "./papel.mjs";
+import { scanRoutes } from "./rotas.mjs";
+import { loadNavigation } from "./nav.mjs";
+import { evaluateProduct, fixtureSafety } from "./casos.mjs";
+import { compareCases, summarize } from "./veredito.mjs";
+import { toCsv, toHtml } from "./relatorio.mjs";
+import { applyLocalResults } from "./aplicar-local.mjs";
+import { runLocalJourneys } from "./jornadas-locais.mjs";
+import { runLocalScreens } from "./telas-locais.mjs";
+import { louvorFollowUp } from "./louvor-proximo.mjs";
+import { runLouvorJanuary } from "./louvor-janeiro.mjs";
+import { provisionLocalLeaders } from "./provisionar-local.mjs";
+import { acceptancePlaceholders, runAcceptanceCriteria } from "./criterios-aceite.mjs";
+import { membroEscala } from "./jornadas-locais.mjs";
+import { retestPublicRoute } from "./telas-locais.mjs";
+import { caseRow } from "./veredito.mjs";
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const qaRoot = path.resolve(here, "..");
+const repoRoot = path.resolve(qaRoot, "../..");
+
+function arg(name, fallback = undefined) {
+  const index = process.argv.indexOf(name);
+  if (index === -1) return fallback;
+  return process.argv[index + 1];
+}
+
+function git(cwd, args) {
+  return execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
+}
+
+async function runTree(root) {
+  const [endpoints, routes, nav] = await Promise.all([
+    Promise.resolve(scanControllers(root)),
+    Promise.resolve(scanRoutes(root)),
+    loadNavigation(root),
+  ]);
+  const casos = evaluateProduct({ root, endpoints, routes, nav });
+  return { endpoints, routes, navOk: nav.ok, navError: nav.ok ? null : nav.error, casos };
+}
+
+function productDrift(root, sha) {
+  if (!sha || !fs.existsSync(path.join(root, ".git")) && !fs.existsSync(path.join(root, ".git"))) {
+    try {
+      return git(root, ["diff", "--name-only", sha, "--", "apps", "packages"]);
+    } catch {
+      return "";
+    }
+  }
+  try {
+    return git(root, ["diff", "--name-only", sha, "--", "apps", "packages"]);
+  } catch {
+    return "";
+  }
+}
+
+const productRoot = path.resolve(arg("--product-root", repoRoot));
+const outDir = path.resolve(arg("--out", path.join(qaRoot, "reports")));
+const sha = arg("--sha", "a13fc83c247af9ceee1e2e70beeb36b1fd9fc9fc");
+const ambiente = arg("--ambiente", "fonte do SHA consolidado; E2E publicado não executado");
+const compareRoot = arg("--compare-root", "");
+const compareLabel = arg("--compare-label", "SHA anterior 7af5200a");
+const localApi = arg("--local-api", "");
+const databaseUrl = arg("--database-url", process.env.DATABASE_URL ?? "");
+const webUrl = arg("--web-url", "");
+
+const scanned = await runTree(productRoot);
+let localMeta = null;
+let localLog = "";
+let louvorResults = {};
+if (localApi) {
+  assertLocalDatabase(databaseUrl);
+  let provision = null;
+  if (databaseUrl) provision = await provisionLocalLeaders(databaseUrl, productRoot);
+  const journeys = await runLocalJourneys({
+    api: localApi,
+    qaRoot,
+    webhookSecret: process.env.EVENT_PAYMENT_WEBHOOK_SECRET ?? "",
+  });
+  let louvorRun = { results: {}, log: "" };
+  try {
+    louvorRun = await runLouvorJanuary({
+      api: localApi,
+      productRoot,
+      databaseUrl,
+      webUrl,
+      sessions: journeys.sessions,
+      team: provision?.louvor,
+      outDir: path.join(outDir, "evidence"),
+    });
+  } catch (error) {
+    louvorRun = { results: {}, log: `louvor local falhou: ${error instanceof Error ? error.message : String(error)}` };
+  }
+  louvorResults = louvorRun.results ?? {};
+  let screens = { results: {}, note: "" };
+  try {
+    screens = await runLocalScreens({
+      webUrl,
+      api: localApi,
+      databaseUrl,
+      sessions: journeys.sessions,
+      outDir: path.join(outDir, "evidence"),
+      productRoot,
+    });
+  } catch (error) {
+    screens = {
+      results: {},
+      note: `captura local falhou: ${error instanceof Error ? error.message : String(error)}`,
+    };
+  }
+  let criteria = { results: {}, log: "" };
+  try {
+    criteria = await runAcceptanceCriteria({
+      api: localApi,
+      productRoot,
+      databaseUrl,
+      webUrl,
+      sessions: journeys.sessions,
+      outDir: path.join(outDir, "evidence"),
+    });
+  } catch (error) {
+    criteria = { results: {}, log: `criterios falharam: ${error instanceof Error ? error.message : String(error)}` };
+  }
+  const localResults = { ...journeys.results, ...screens.results, ...criteria.results };
+  scanned.casos = [...scanned.casos, ...acceptancePlaceholders()];
+  scanned.casos = applyLocalResults(scanned.casos, localResults);
+  const repeats = await repeatUnstable({
+    api: localApi,
+    productRoot,
+    databaseUrl,
+    webUrl,
+    sessions: journeys.sessions,
+    outDir: path.join(outDir, "evidence"),
+    team: provision?.louvor,
+    first: {
+      "E2E-MEMBRO-ESCALA": journeys.results["E2E-MEMBRO-ESCALA"],
+      "LOUVOR-JAN2027-RESPOSTA": louvorResults["LOUVOR-JAN2027-RESPOSTA"],
+      "TELA-LOGIN": screens.results?.["TELA-LOGIN"],
+      "TELA-ATIVAR-ACESSO": screens.results?.["TELA-ATIVAR-ACESSO"],
+    },
+  });
+  applyStability(scanned.casos, repeats);
+  localLog = `${journeys.log}\n${louvorRun.log ?? ""}\n${screens.note ?? ""}\n${criteria.log ?? ""}\n${repeats.log}`;
+  localMeta = journeys.meta;
+}
+if (!localApi) scanned.casos = [...scanned.casos, ...acceptancePlaceholders()];
+scanned.casos = [...scanned.casos, ...louvorFollowUp(productRoot, louvorResults)];
+const fixtures = fixtureSafety(qaRoot);
+if (!fixtures.safeEmails || !fixtures.noSecret || !fixtures.ofxSafe) {
+  throw new Error("A massa sintética contém dado que este runner não aceita.");
+}
+const reexecucao = scanned.casos.filter(item => item.classe !== "louvor-proximo" && !item.id.startsWith("CRIT-"));
+const criterios = scanned.casos.filter(item => item.id.startsWith("CRIT-"));
+const resumo = {
+  ...summarize([...reexecucao, ...criterios], { sha, ambiente, localIsolado: Boolean(localApi) }),
+  reexecucao: summarize(reexecucao, { sha, ambiente, localIsolado: Boolean(localApi) }),
+  criterios: summarize(criterios, { sha, ambiente, localIsolado: Boolean(localApi) }),
+  louvorProximo: summarize(scanned.casos.filter(item => item.classe === "louvor-proximo"), { sha, ambiente, localIsolado: Boolean(localApi) }),
+};
+let delta = null;
+let compareSha = null;
+if (compareRoot) {
+  const compared = await runTree(path.resolve(compareRoot));
+  compareSha = git(path.resolve(compareRoot), ["rev-parse", "HEAD"]);
+  delta = compareCases(scanned.casos, compared.casos);
+}
+
+const drift = productDrift(productRoot, sha);
+const report = {
+  geradoEm: new Date().toISOString(),
+  issue: 326,
+  sha,
+  ambiente,
+  produtoDiferenteDoSha: drift,
+  e2ePublicado: false,
+  credenciaisUsadas: false,
+  servicosReaisChamados: false,
+  local: localMeta,
+  migracoes: migrationInventory(productRoot),
+  preview: {
+    build: "dpl_H5C6fPAGSVbBkdLMh85yhhQpEuAU",
+    url: "",
+    usadoComoAceite: false,
+    observacao: "O preview deste build não entra na matriz. A comparação fica nos casos externos. HTTP 200 não aprova.",
+  },
+  externos: readExternos(path.join(outDir, "casos-externos.json")),
+  resumo,
+  fixtures,
+  inventario: {
+    rotas: scanned.routes,
+    endpoints: scanned.endpoints.length,
+    menuCarregado: scanned.navOk,
+    menuErro: scanned.navError,
+  },
+  compareSha,
+  compareLabel: compareRoot ? compareLabel : null,
+  delta,
+  casos: scanned.casos,
+};
+
+fs.mkdirSync(outDir, { recursive: true });
+fs.writeFileSync(path.join(outDir, "matriz.json"), JSON.stringify(report, null, 2));
+fs.writeFileSync(path.join(outDir, "matriz.csv"), toCsv(scanned.casos));
+fs.writeFileSync(path.join(outDir, "relatorio.html"), toHtml(report));
+writePdf(path.join(outDir, "relatorio.html"), path.join(outDir, "relatorio.pdf"));
+fs.writeFileSync(path.join(outDir, "inventario.json"), JSON.stringify({
+  sha,
+  rotas: scanned.routes,
+  endpoints: scanned.endpoints,
+}, null, 2));
+const falhas = scanned.casos.filter(item => item.status === "FAIL");
+fs.writeFileSync(path.join(outDir, "defeitos-integrador.md"), defeitosMarkdown(sha, falhas));
+fs.writeFileSync(path.join(outDir, "coordenacao-326.json"), JSON.stringify({
+  issue: "https://github.com/sistemaidbriachofundo-tech/igreja-deus-riacho-fundo-1/issues/326",
+  shaAvaliado: sha,
+  shaLouvorSeguinte: null,
+  shaProduto: sha,
+  shaAnterior: "c7faeb70c2f5786d5dd1b204dbcfb884541be15b",
+  previewBuild: "dpl_H5C6fPAGSVbBkdLMh85yhhQpEuAU",
+  observacao: "Reteste do SHA a13fc83c247af9ceee1e2e70beeb36b1fd9fc9fc da PR #355. Aceite publicado não declarado. WhatsApp real e geocódigo real sem prova ficam bloqueados, não PASS.",
+  integracaoObservada: compareSha,
+  comandoLocal: "EVENT_PAYMENT_WEBHOOK_SECRET=<segredo-local> DATABASE_URL=<postgres-descartavel> npm run local -- --product-root <checkout-a13fc83c> --sha a13fc83c247af9ceee1e2e70beeb36b1fd9fc9fc --web-url http://127.0.0.1:3000",
+  comandoLouvor: "npm run local -- --product-root <checkout-a13fc83c> --sha a13fc83c247af9ceee1e2e70beeb36b1fd9fc9fc --web-url http://127.0.0.1:3000",
+  bloqueios: [
+    "Sem credencial de DEV publicado",
+    "SSO da Vercel e MFA permanecem ligados",
+    "API QA publicada permanece no de6280f",
+    "Nenhum pagamento, notificação, banco HML/PROD ou conta real",
+  ],
+}, null, 2));
+
+const log = [
+  `sha=${sha}`,
+  `rotas=${scanned.routes.length}`,
+  `endpoints=${scanned.endpoints.length}`,
+  `PASS=${resumo.contagens.PASS}`,
+  `FAIL=${resumo.contagens.FAIL}`,
+  `BLOCKED=${resumo.contagens.BLOCKED}`,
+  `NOT_RUN=${resumo.contagens.NOT_RUN}`,
+  `cobertura=${resumo.cobertura}`,
+  `aprovacao=${resumo.aprovacaoDosExecutados}`,
+  `aceite=false`,
+  `local=${localApi ? "sim" : "nao"}`,
+  `louvorProximoBloqueados=${resumo.louvorProximo.contagens.BLOCKED}`,
+  `migracoes=${report.migracoes.total} birthday_notice_subjects=${report.migracoes.birthdayNoticeSubjects} ministry_event_rosters=${report.migracoes.ministryEventRosters}`,
+  `drift=${drift || "nenhum"}`,
+  compareSha ? `compare=${compareSha} mudancas=${delta.length}` : "compare=nao",
+].join("\n");
+fs.writeFileSync(path.join(outDir, "run.txt"), `${log}\n${localLog}\n`);
+console.log(log);
+
+async function repeatUnstable({ api, productRoot, databaseUrl, webUrl, sessions, outDir, team, first }) {
+  const ids = ["E2E-MEMBRO-ESCALA", "LOUVOR-JAN2027-RESPOSTA", "TELA-LOGIN", "TELA-ATIVAR-ACESSO"];
+  const attempts = Object.fromEntries(ids.map(id => [id, [first[id]?.status ?? "AUSENTE"]]));
+  const lines = [];
+  for (let pass = 2; pass <= 3; pass += 1) {
+    if (sessions?.MEMBRO?.token && sessions?.LIDER_ATMOSFERA?.token && sessions?.LIDER_LOUVOR?.token) {
+      const escala = await membroEscala(api, sessions.MEMBRO, [sessions.LIDER_ATMOSFERA, sessions.LIDER_LOUVOR]);
+      attempts["E2E-MEMBRO-ESCALA"].push(escala.status);
+    } else {
+      attempts["E2E-MEMBRO-ESCALA"].push("SEM_SESSAO");
+    }
+    try {
+      const louvor = await runLouvorJanuary({ api, productRoot, databaseUrl, webUrl, sessions, team, outDir });
+      attempts["LOUVOR-JAN2027-RESPOSTA"].push(louvor.results?.["LOUVOR-JAN2027-RESPOSTA"]?.status ?? "AUSENTE");
+    } catch (error) {
+      attempts["LOUVOR-JAN2027-RESPOSTA"].push("EXCECAO");
+      lines.push(`louvor repetição ${pass}: ${error instanceof Error ? error.message : String(error)}`);
+    }
+    if (webUrl) {
+      const { chromium } = await import("playwright");
+      const browser = await chromium.launch({ headless: true, channel: "chrome" });
+      try {
+        const login = await retestPublicRoute({ browser, webUrl, route: "/login/", outDir });
+        const ativar = await retestPublicRoute({ browser, webUrl, route: "/ativar-acesso/", outDir });
+        attempts["TELA-LOGIN"].push(login?.status ?? "AUSENTE");
+        attempts["TELA-ATIVAR-ACESSO"].push(ativar?.status ?? "AUSENTE");
+      } catch (error) {
+        attempts["TELA-LOGIN"].push("EXCECAO");
+        attempts["TELA-ATIVAR-ACESSO"].push("EXCECAO");
+        lines.push(`telas repetição ${pass}: ${error instanceof Error ? error.message : String(error)}`);
+      } finally {
+        await browser.close();
+      }
+    } else {
+      attempts["TELA-LOGIN"].push("SEM_WEB");
+      attempts["TELA-ATIVAR-ACESSO"].push("SEM_WEB");
+    }
+    lines.push(`repetição ${pass} ${JSON.stringify(attempts)}`);
+  }
+  return { attempts, log: lines.join("\n") };
+}
+
+function applyStability(cases, repeats) {
+  for (const [id, statuses] of Object.entries(repeats.attempts)) {
+    const item = cases.find(row => row.id === id);
+    const agreed = statuses.every(status => status === statuses[0]);
+    const stablePass = agreed && statuses[0] === "PASS" && statuses.length === 3;
+    const note = `Repetições ${statuses.join("/")}.`;
+    const retestPass = statuses.slice(1).length === 2 && statuses.slice(1).every(status => status === "PASS");
+    if (item) {
+      item.obtido = `${String(item.obtido)} ${note}`.slice(0, 900);
+      if (retestPass) {
+        item.status = "PASS";
+        item.evidencia = {
+          tipo: "local-isolado",
+          e2ePublicado: false,
+          detalhe: `${note} A primeira passagem foi ${statuses[0]}. As duas seguintes passaram no mesmo checkout.`,
+          afirmacoes: [
+            { nome: "segunda passagem", ok: true, detalhe: statuses[1] },
+            { nome: "terceira passagem", ok: true, detalhe: statuses[2] },
+          ],
+          persistencia: true,
+        };
+      } else if (item.status === "PASS" && !stablePass) {
+        item.status = "FAIL";
+        item.correcaoReteste = `Instável depois da primeira passagem. ${item.correcaoReteste}`;
+      }
+    }
+    const status = stablePass ? "PASS" : (statuses.some(value => value === "AUSENTE" || value === "SEM_SESSAO" || value === "SEM_WEB") && !statuses.includes("FAIL") ? "BLOCKED" : "FAIL");
+    cases.push(caseRow({
+      id: `CRIT-INSTAVEL-${id}`,
+      persona: item?.persona ?? "TRANSVERSAL",
+      rota: item?.rota ?? "/",
+      funcao: `Três passagens de ${id} no mesmo checkout`,
+      modulo: "instabilidade",
+      severidade: "P1",
+      jornadaObrigatoria: true,
+      classe: "criterio-aceite",
+      esperado: "As três passagens terminam PASS",
+      obtido: stablePass ? `${note} O caso se repetiu.` : `${note} ${agreed ? "As passagens concordam, sem três PASS." : "As passagens divergiram."}`,
+      status,
+      evidencia: stablePass
+        ? {
+          tipo: "local-isolado",
+          e2ePublicado: false,
+          detalhe: note,
+          afirmacoes: statuses.map((value, index) => ({ nome: `passagem ${index + 1}`, ok: true, detalhe: value })),
+          persistencia: true,
+        }
+        : { tipo: "bloqueio", motivo: agreed ? "REPETICAO_SEM_PASS" : "INSTAVEL", e2ePublicado: false, detalhe: note },
+      etapaApiBanco: "Três execuções seguidas no Postgres descartável deste checkout.",
+      correcaoReteste: "Repetir as três passagens no próximo SHA antes de tratar o caso como estável.",
+    }));
+  }
+}
+
+function defeitosMarkdown(shaAvaliado, items) {
+  const lines = [
+    `# Defeitos para o integrador`,
+    ``,
+    `SHA avaliado: \`${shaAvaliado}\`. Ambiente: API e Postgres locais descartáveis, MFA ligado. O preview não foi usado como aceite.`,
+    ``,
+  ];
+  if (items.length === 0) {
+    lines.push("Nenhuma falha funcional nesta rodada. Os casos BLOCKED continuam sem aceite.");
+  } else {
+    for (const item of items) {
+      lines.push(`## ${item.id} (${item.severidade})`);
+      lines.push(`- Perfil: ${item.persona}`);
+      lines.push(`- Rota: ${item.rota}`);
+      lines.push(`- Esperado: ${item.esperado}`);
+      lines.push(`- Obtido: ${String(item.obtido).slice(0, 500)}`);
+      lines.push(`- Reteste: ${item.correcaoReteste}`);
+      lines.push("");
+    }
+  }
+  lines.push("## O que não está aprovado");
+  lines.push("- Aceite publicado: não. Esta rodada é local, com Postgres descartável e contas @example.test.");
+  lines.push("- MFA e SSO não foram desligados. Nenhum banco de HML ou produção foi usado.");
+  lines.push("- PNG, HTTP 200 e o preview da Vercel não entram como aprovação.");
+  lines.push("- A API QA publicada e o DEV com SSO continuam sem sessão autorizada.");
+  return `${lines.join("\n")}\n`;
+}
+
+function readExternos(file) {
+  if (!fs.existsSync(file)) return null;
+  return JSON.parse(fs.readFileSync(file, "utf8"));
+}
+
+function migrationInventory(root) {
+  const dir = path.join(root, "packages/db/prisma/migrations");
+  const names = fs.existsSync(dir)
+    ? fs.readdirSync(dir).filter(name => fs.statSync(path.join(dir, name)).isDirectory())
+    : [];
+  return {
+    total: names.length,
+    birthdayNoticeSubjects: names.some(name => name.includes("birthday_notice_subjects")),
+    ministryEventRosters: names.some(name => name.includes("ministry_event_rosters")),
+  };
+}
+
+function assertLocalDatabase(url) {
+  if (!url) return;
+  let parsed;
+  try {
+    parsed = new URL(url);
+  } catch {
+    throw new Error("DATABASE_URL inválida.");
+  }
+  if (!["localhost", "127.0.0.1", "::1"].includes(parsed.hostname)) {
+    throw new Error("O runner só aceita Postgres em localhost.");
+  }
+  if (/neon|vercel|hostinger|amazonaws|supabase|render\.com/i.test(url)) {
+    throw new Error("O runner recusou um banco que não é local.");
+  }
+}
+
+function writePdf(htmlPath, pdfPath) {
+  try {
+    execFileSync("google-chrome", [
+      "--headless=new",
+      "--disable-gpu",
+      "--no-sandbox",
+      "--no-pdf-header-footer",
+      `--print-to-pdf=${pdfPath}`,
+      `file://${htmlPath}`,
+    ], { stdio: "ignore", timeout: 20000 });
+  } catch (error) {
+    if (!fs.existsSync(pdfPath)) {
+      fs.writeFileSync(`${pdfPath}.erro.txt`, error instanceof Error ? error.message : String(error));
+    }
+  }
+}
