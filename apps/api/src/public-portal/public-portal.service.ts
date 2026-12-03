@@ -23,12 +23,12 @@ export class PublicPortalService {
       take: 50,
       select: {
         id: true, name: true, meetsAtHint: true, meetingAddress: true,
-        photoUrl: true, contactWhatsApp: true, publicListed: true,
+        photoUrl: true, publicListed: true,
       },
     });
     return {
       groups: groups.flatMap(group => {
-        const projected = projectPublicFriendshipGroup(group);
+        const projected = projectPublicFriendshipGroup(group, "PUBLIC_PORTAL");
         return projected ? [projected] : [];
       }),
     };
@@ -40,10 +40,10 @@ export class PublicPortalService {
       where: { id, organizationId, churchId, publicListed: true },
       select: {
         id: true, name: true, meetsAtHint: true, meetingAddress: true,
-        photoUrl: true, contactWhatsApp: true, publicListed: true,
+        photoUrl: true, publicListed: true,
       },
     });
-    const projected = group ? projectPublicFriendshipGroup(group) : null;
+    const projected = group ? projectPublicFriendshipGroup(group, "PUBLIC_DETAIL") : null;
     if (!projected) throw new NotFoundException("Grupo não encontrado");
     return projected;
   }

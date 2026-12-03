@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import {
-  administrativeRegionPoint, authorizedWhatsAppContact, locateAdministrativeRegion, safeGroupId,
+  administrativeRegionPoint, locateAdministrativeRegion, safeGroupId,
 } from "@idbrf/shared";
 import { FriendshipGroupMap } from "./FriendshipGroupMap";
 import type { FriendshipRegion } from "../lib/friendship-map";
@@ -38,7 +38,7 @@ function readRegion(value: unknown): FriendshipRegion | null {
   return { id: row.id, name: row.name, latitude: row.latitude, longitude: row.longitude };
 }
 
-/** Aceita o payload atual e o legado cru. Grupo sem telefone permanece. Endereço não entra na lista. */
+/** Aceita o payload atual e o legado cru. Grupo sem telefone permanece. Endereço e telefone não entram na lista. */
 export function parsePublishedGroups(value: unknown): PublishedGroup[] | null {
   const rows = record(value)?.groups;
   if (!Array.isArray(rows)) return null;
@@ -49,14 +49,13 @@ export function parsePublishedGroups(value: unknown): PublishedGroup[] | null {
     if (!id || !name || data?.publicListed === false) return [];
     const region = readRegion(data?.meetingRegion)
       ?? administrativeRegionPoint(locateAdministrativeRegion(typeof data?.meetingAddress === "string" ? data.meetingAddress : null));
-    const contact = authorizedWhatsAppContact(typeof data?.contactWhatsApp === "string" ? data.contactWhatsApp : null);
     const photo = typeof data?.photoUrl === "string" && /^https:\/\//i.test(data.photoUrl) ? data.photoUrl : undefined;
     const schedule = typeof data?.meetsAtHint === "string" ? data.meetsAtHint.trim() : "";
     const approximate = typeof data?.approximateLabel === "string" && data.approximateLabel.startsWith("Ponto aproximado")
       ? data.approximateLabel
       : region ? `Ponto aproximado · ${region.name}` : null;
     return [{
-      id, name, schedule, region, regionName: region?.name ?? null, approximate, contact, photo,
+      id, name, schedule, region, regionName: region?.name ?? null, approximate, contact: null, photo,
     }];
   });
 }
@@ -112,7 +111,6 @@ export function FriendshipGroupsView({ view }: { view: View }) {
               <p>{group.schedule || "Horário a combinar com a liderança"}</p>
               {group.approximate && <p>{group.approximate}</p>}
               {groupId && <Link href={`/login/?grupo=${encodeURIComponent(groupId)}`}>Pedir para participar</Link>}
-              {group.contact && <a href={"https://wa.me/" + group.contact} target="_blank" rel="noopener noreferrer">Falar com a liderança pelo WhatsApp</a>}
             </li>;
           })}
         </ul>

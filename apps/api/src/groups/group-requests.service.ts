@@ -1,8 +1,13 @@
 import { ConflictException, ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
-import { authorizedWhatsAppContact, hasAccess, projectPublicFriendshipGroup, ROLE_CODES } from "@idbrf/shared";
+import { discloseGroupContact, hasAccess, projectPublicFriendshipGroup, ROLE_CODES } from "@idbrf/shared";
 import type { AuthUser } from "../auth/types/auth-user";
 import { PilotService } from "../pilot/pilot.service";
 import { PrismaService } from "../prisma/prisma.service";
+
+function storedGroupContact(group: object): string | null {
+  const value = (group as { contactWhatsApp?: unknown }).contactWhatsApp;
+  return typeof value === "string" ? value : null;
+}
 
 @Injectable()
 export class GroupRequestsService {
@@ -26,7 +31,7 @@ export class GroupRequestsService {
         { members: { some: { personId: actor.personId } } },
       ] }, orderBy: { name: "asc" },
       select: { id: true, name: true, meetsAtHint: true, leaderPersonId: true,
-        photoUrl: true, publicListed: true, meetingAddress: true, contactWhatsApp: true,
+        photoUrl: true, publicListed: true, meetingAddress: true,
         leader: { select: { displayName: true } },
         members: { where: { personId: actor.personId }, select: { id: true } },
         joinRequests: { where: { personId: actor.personId }, select: { status: true } } },
@@ -43,7 +48,10 @@ export class GroupRequestsService {
         meetingRegion: projected?.meetingRegion ?? null,
         approximateLabel: projected?.approximateLabel ?? null,
         meetingAddress: belongs ? group.meetingAddress : null,
-        contactWhatsApp: belongs || group.publicListed ? authorizedWhatsAppContact(group.contactWhatsApp) : null,
+        contactWhatsApp: discloseGroupContact(storedGroupContact(group), null, {
+          holderPersonId: group.leaderPersonId ?? "",
+          scope: "AUTHENTICATED_CATALOG",
+        }),
         status: belongs ? "MEMBER" : group.joinRequests[0]?.status ?? null,
       }];
     }) };

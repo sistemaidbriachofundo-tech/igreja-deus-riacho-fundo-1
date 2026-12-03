@@ -27,12 +27,12 @@ describe("GroupRequestsService", () => {
     }));
     expect(catalog.groups.map(group => group.name)).toEqual(["Grupo Centro"]);
     expect(catalog.groups[0]).toMatchObject({
-      contactWhatsApp: "5561999990000",
+      contactWhatsApp: null,
       meetingAddress: null,
       approximateLabel: "Ponto aproximado · Riacho Fundo I",
       meetsAtHint: "terça, 19h30",
     });
-    expect(JSON.stringify(catalog)).not.toMatch(/casa 10|casa 4|Grupo Norte|não informado/);
+    expect(JSON.stringify(catalog)).not.toMatch(/casa 10|casa 4|Grupo Norte|não informado|99999|5561999990000|98888/);
   });
 
   it("pede participação no publicado sem telefone e responde igual para grupo privado ou inexistente", async () => {
@@ -85,7 +85,7 @@ describe("GroupRequestsService", () => {
     expect(grantCreate).not.toHaveBeenCalled();
     await expect(service.inbox(convidado)).resolves.toEqual([]);
     const catalog = await service.catalog(convidado);
-    expect(catalog.groups[0]).toMatchObject({ status: null, meetingAddress: null, contactWhatsApp: "5561999990000" });
+    expect(catalog.groups[0]).toMatchObject({ status: null, meetingAddress: null, contactWhatsApp: null });
     expect(JSON.stringify(catalog)).not.toContain("casa 4");
 
     findFirst.mockResolvedValueOnce({ id: convidado.personId }).mockResolvedValueOnce({
@@ -108,6 +108,19 @@ describe("GroupRequestsService", () => {
     const catalog = await serviceFor({ smallGroup: { findMany: jest.fn().mockResolvedValue(rows) } }).catalog(membro);
     expect(catalog.groups).toHaveLength(1);
     expect(catalog.groups[0]).toMatchObject({ name: "Grupo Centro", contactWhatsApp: null });
+  });
+
+  it("número formatado sem consentimento não sai no catálogo, nem para quem já participa", async () => {
+    const row = {
+      id: "qa-legado-6", name: "Grupo Centro", meetsAtHint: "terça, 19h30", leaderPersonId: "ldr-6",
+      photoUrl: null, publicListed: true, meetingAddress: "QS 7 conjunto 8 casa 4",
+      contactWhatsApp: "(61) 98888-3333",
+      leader: { displayName: "Responsável" }, members: [{ id: "m1" }], joinRequests: [],
+    };
+    const catalog = await serviceFor({ smallGroup: { findMany: jest.fn().mockResolvedValue([row]) } }).catalog(membro);
+    expect(catalog.groups[0]).toMatchObject({ status: "MEMBER", contactWhatsApp: null });
+    expect(catalog.groups[0].meetingAddress).toContain("casa 4");
+    expect(JSON.stringify(catalog)).not.toMatch(/98888|5561988883333/);
   });
 
   it("não abre pedido em grupo publicado sem responsável", async () => {

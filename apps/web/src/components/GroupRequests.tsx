@@ -1,6 +1,6 @@
 "use client";
 
-import { authorizedWhatsAppContact, safeGroupId, sortByName } from "@idbrf/shared";
+import { safeGroupId, sortByName } from "@idbrf/shared";
 import { useEffect, useState } from "react";
 import { FriendshipGroupMap } from "./FriendshipGroupMap";
 import type { FriendshipPlace } from "../lib/friendship-map";
@@ -155,7 +155,6 @@ export function GroupRequests({ token, manage = false, hideEmpty = false }: { to
           <button className={s.retry} type="button" disabled={Boolean(busy)} onClick={() => void decide(item, false)}>Recusar</button>
         </div>}
       </article>) : listed.map(group => {
-        const contact = authorizedWhatsAppContact(group.contactWhatsApp);
         const anchor = safeGroupId(group.id);
         return <article className={s.group} key={group.id} id={anchor ? "grupo-" + anchor : undefined}>
         {group.photoUrl && (
@@ -167,7 +166,6 @@ export function GroupRequests({ token, manage = false, hideEmpty = false }: { to
         {group.approximateLabel && <p>{group.approximateLabel}</p>}
         {group.meetingAddress && <p>{group.meetingAddress}</p>}
         {group.status ? <span className={s.groupState} data-status={group.status}>{group.leads ? "Você lidera este grupo" : statusLabel[group.status]}</span> : <button className={s.retry} type="button" disabled={Boolean(busy)} onClick={() => void request(group)}>Pedir para participar</button>}
-        {contact && !group.status && <a href={"https://wa.me/" + contact}>WhatsApp autorizado</a>}
       </article>;
       })}
     </div>

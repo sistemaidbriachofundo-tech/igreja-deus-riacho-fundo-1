@@ -402,10 +402,14 @@ export {
 } from "./louvor-functions";
 
 export {
+  GROUP_PUBLIC_CONTACT_PURPOSE,
   LEGACY_QA_FRIENDSHIP_SNAPSHOT,
   authorizedWhatsAppContact,
+  discloseGroupContact,
   projectPublicFriendshipGroup,
   safeGroupId,
+  type GroupContactConsentProof,
+  type GroupContactScope,
   type LegacyFriendshipGroup,
   type PublicFriendshipGroup,
 } from "./friendship-groups";
