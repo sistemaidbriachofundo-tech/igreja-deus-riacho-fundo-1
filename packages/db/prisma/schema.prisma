@@ -3182,8 +3182,22 @@ model BirthdayNotice {
   occasionDate       DateTime @map("occasion_date") @db.Date
   createdAt          DateTime @default(now()) @map("created_at")
 
+  subjects BirthdayNoticeSubject[]
+
   @@unique([churchId, recipientPersonId, occasionDate])
   @@map("birthday_notices")
+}
+
+/// Assuntos do aviso diário. O destinatário não entra como assunto de si mesmo.
+model BirthdayNoticeSubject {
+  noticeId        String @map("notice_id")
+  subjectPersonId String @map("subject_person_id")
+
+  notice BirthdayNotice @relation(fields: [noticeId], references: [id], onDelete: Cascade)
+
+  @@id([noticeId, subjectPersonId])
+  @@index([subjectPersonId])
+  @@map("birthday_notice_subjects")
 }
 
 enum VocalClassification {

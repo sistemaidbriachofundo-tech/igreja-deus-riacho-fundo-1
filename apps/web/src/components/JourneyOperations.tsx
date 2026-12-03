@@ -56,9 +56,11 @@ export function PeopleSearch({ token, label, onSelect }: { token: string; label:
   </div>;
 }
 
-export function JourneyOperations({ token, trackId, initialPeople: people, initialStages: stages, groups = [], onPeopleChange, onStagesChange }: {
+export function JourneyOperations({ token, trackId, initialPeople: people, initialStages: stages, groups = [], canStructure = true, onPeopleChange, onStagesChange }: {
   token: string; trackId: string; initialPeople: Enrollment[]; initialStages: Stage[];
   groups?: FriendshipGroup[];
+  /** Etapa, mentor novo, progresso e grupo ficam com a liderança. A secretaria matricula e acompanha. */
+  canStructure?: boolean;
   onPeopleChange: (people: Enrollment[]) => void;
   onStagesChange: (stages: Stage[]) => void;
 }) {
@@ -157,7 +159,7 @@ export function JourneyOperations({ token, trackId, initialPeople: people, initi
         </>}
     </section>
     <div className={s.operationGrid}>
-      <details className={s.operationPanel}>
+      {canStructure && <details className={s.operationPanel}>
         <summary><UIIcon name="plus" size={18} /> Cadastrar etapa</summary>
         <form className={s.operationForm} onSubmit={event => {
           event.preventDefault();
@@ -173,8 +175,8 @@ export function JourneyOperations({ token, trackId, initialPeople: people, initi
           <label>Orientação para o participante<input maxLength={240} value={stageDescription} onChange={event => setStageDescription(event.target.value)} /></label>
           <button className={s.retry} type="submit" disabled={busy || !stageTitle.trim()}>Salvar etapa</button>
         </form>
-      </details>
-      <details className={s.operationPanel}>
+      </details>}
+      {canStructure && <details className={s.operationPanel}>
         <summary><UIIcon name="layers" size={18} /> Editar etapas da trilha</summary>
         {editingStage ? <form className={s.operationForm} key={editingStage.id} onSubmit={event => {
           event.preventDefault();
@@ -199,7 +201,7 @@ export function JourneyOperations({ token, trackId, initialPeople: people, initi
           <strong>{stage.title}</strong>
           <button className={s.retry} type="button" onClick={() => setEditingStage(stage)}>Editar<span className={s.srOnly}> {stage.title}</span></button>
         </li>)}</ul>}
-      </details>
+      </details>}
       <details className={s.operationPanel}>
         <summary><UIIcon name="people" size={18} /> Matricular pessoa</summary>
         <PeopleSearch token={token} label="Nome da pessoa" onSelect={setPerson} />
@@ -210,7 +212,7 @@ export function JourneyOperations({ token, trackId, initialPeople: people, initi
             await reloadPeople();
           }, "Matrícula registrada.")}>Confirmar matrícula</button></div>}
       </details>
-      <details className={s.operationPanel}>
+      {canStructure && <details className={s.operationPanel}>
         <summary><UIIcon name="family" size={18} /> Cadastro de mentores</summary>
         <PeopleSearch token={token} label="Buscar pessoa para cadastrar como mentor" onSelect={setMentorCandidate} />
         {mentorCandidate && <div className={s.requestActions}>
@@ -223,7 +225,7 @@ export function JourneyOperations({ token, trackId, initialPeople: people, initi
             setMentorCandidate(null);
           }, "Mentor cadastrado.")}>Cadastrar mentor</button>
         </div>}
-      </details>
+      </details>}
     </div>
     <h4 className={s.enrollmentHeading}>Pessoas na trilha</h4>
     <div className={s.rosterFilters}>
@@ -280,7 +282,7 @@ export function JourneyOperations({ token, trackId, initialPeople: people, initi
           await reloadPeople();
         }, "Mentor atualizado.")}>Salvar mentor</button>
       </div>
-      <form className={s.operationForm} onSubmit={event => {
+      {canStructure && <form className={s.operationForm} onSubmit={event => {
         event.preventDefault();
         const groupId = String(new FormData(event.currentTarget).get("groupId") ?? "");
         if (!groupId) return;
@@ -296,11 +298,11 @@ export function JourneyOperations({ token, trackId, initialPeople: people, initi
           </select>
         </label>
         <button type="submit" className={s.retry} disabled={busy || groups.length === 0}>Associar ao grupo</button>
-      </form>
+      </form>}
       <p>{current.groups?.length ? "Grupos: " + current.groups.map(group => group.name).join(", ") : "Nenhum grupo de amizade associado. O cadastro não tem subgrupo separado."}</p>
       {stages.length > 0 && progress && <ul className={s.operationList}>{progress.stages.map(stage => <li key={stage.id}>
         <div><strong>{stage.title}</strong><span>{stage.completed ? "Concluída" : stage.waived ? "Não se aplica à modalidade de ingresso" : stage.id === progress.currentStageId ? "Próxima etapa" : "Em aberto"}</span></div>
-        {!stage.waived && <button type="button" className={s.retry} disabled={busy || current.status !== "ACTIVE" ||
+        {canStructure && !stage.waived && <button type="button" className={s.retry} disabled={busy || current.status !== "ACTIVE" ||
           (progress.enforceOrder && !stage.completed && stage.id !== progress.currentStageId)}
           onClick={() => void operate(async () => {
             await apiPost(progressPath, token, { stageId: stage.id, kind: stage.completed ? "REOPENED" : "COMPLETED" });

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { PrismaClient } from "@prisma/client";
-import { sanitizeAuditCreateData } from "@idbrf/shared";
+import { sanitizeAuditCreateData, summarizeAddressGeocoding } from "@idbrf/shared";
 import { BirthdayNoticesService } from "../../apps/api/src/piloto/birthday-notices.service";
 import { DiscipleshipService } from "../../apps/api/src/discipleship/discipleship.service";
 import { MembershipInsightsService } from "../../apps/api/src/reports/membership-insights.service";
@@ -36,7 +36,7 @@ async function main() {
     ["Pastor Aniversariante", "pastor.qa354@example.test", birth, "Rua Sintética abcd, Riacho Fundo I, Brasília DF", "+5561999990001"],
     ["Secretaria Legítima", "sec.qa354@example.test", null, "Guará II, DF", null],
     ["Pastor Livre", "livre.qa354@example.test", null, "Rua Sem Bairro Sintetica", null],
-    ["Ana Exemplo", "ana.qa354@example.test", null, "Quadra de Exemplo, Gama, GO", "+5561999990002"],
+    ["Ana Exemplo", "ana.qa354@example.test", birth, "Quadra de Exemplo, Gama, GO", "+5561999990002"],
     ["Membro QA", "membro.qa354@example.test", null, null, null],
     ["Tesoureiro QA", "tesouraria.qa354@example.test", null, null, null],
   ].map(([displayName, email, birthDate, address, phone]) => prisma.person.create({
@@ -98,9 +98,13 @@ async function main() {
   assert.equal(first.skipped, false);
   const stored = await prisma.birthdayNotice.findMany({ where: { churchId: church.id } });
   const ids = stored.map(row => row.recipientPersonId).sort();
-  assert.equal(ids.includes(pastorPerson.id), false);
+  assert.equal(ids.includes(pastorPerson.id), true);
+  assert.equal(ids.includes(ana.id), false);
   assert.equal(ids.includes(secretaryPerson.id), true);
   assert.equal(ids.includes(freePastor.id), true);
+  const pastorNotice = stored.find(row => row.recipientPersonId === pastorPerson.id);
+  const pastorSubjects = await prisma.birthdayNoticeSubject.findMany({ where: { noticeId: pastorNotice?.id } });
+  assert.deepEqual(pastorSubjects.map(row => row.subjectPersonId), [ana.id]);
   const second = await notices.run(secretary, now);
   assert.equal(second.created, 0);
   assert.equal((await prisma.birthdayNotice.findMany({ where: { churchId: church.id } })).length, stored.length);
@@ -128,12 +132,27 @@ async function main() {
   await assert.rejects(() => notices.dispatchWhatsapp(member, {
     personId: ana.id, message: "Feliz aniversário", recipientName: "Ana Exemplo",
   }));
+  await assert.rejects(() => notices.dispatchWhatsapp(secretary, {
+    personId: "qa_birthday_invasor", message: "Mensagem de exemplo", recipientName: "Ana Exemplo (fixture sintética)",
+  }, { WHATSAPP_FIXTURE_RUNTIME: "qa" }));
+  await assert.rejects(() => notices.dispatchWhatsapp(secretary, {
+    personId: "qa_birthday_ana", message: "Mensagem de exemplo", recipientName: "Ana Exemplo (fixture sintética)",
+  }, { NODE_ENV: "production" }));
 
+  const classified = summarizeAddressGeocoding([
+    { address: "Rua do Exemplo Real, Guará II, DF", provenance: "registry" },
+    { address: "Rua da fixture, Riacho Fundo I, Brasília DF", provenance: "fixture" },
+  ], "local-synthetic", "qa");
+  assert.equal(classified.provider, "absent");
+  assert.equal(classified.realGeocoded, 0);
+  assert.equal(classified.registryHeld, 1);
+  assert.equal(classified.fixtureRecognized, 1);
   const report = await map.map(secretary);
-  assert.equal(report.geocoding.externalProvider, "blocked");
-  assert.equal(report.geocoding.syntheticLocated >= 1, true);
-  assert.equal(report.geocoding.syntheticPoints.every(point => point.latitude !== -15.89463 || point.longitude !== -48.00568), true);
-  assert.doesNotMatch(JSON.stringify(report), /Sintética|Paulista|Guará|Sem Bairro|Gama/);
+  assert.equal(report.geocoding.provider, "absent");
+  assert.equal(report.geocoding.realGeocoded, 0);
+  assert.equal(report.geocoding.fixtureRecognized, 0);
+  assert.equal(report.geocoding.registryHeld >= 1, true);
+  assert.doesNotMatch(JSON.stringify(report), /Sintética|Exemplo|Guará|latitude/);
   await assert.rejects(() => map.map(member));
   const reread = await prisma.person.findUnique({ where: { id: pastorPerson.id }, select: { address: true } });
   assert.match(reread?.address ?? "", /Sintética/);
@@ -142,11 +161,12 @@ async function main() {
     tracks: listed.tracks.length,
     people: found.people.length,
     notices: ids.length,
-    pastorExcluded: !ids.includes(pastorPerson.id),
+    pastorKeptForOther: ids.includes(pastorPerson.id),
+    pastorSubjects: pastorSubjects.map(row => row.subjectPersonId).length,
     whatsappExternal: sent.externalDelivery,
-    geocoded: report.geocoding.syntheticLocated,
-    held: report.geocoding.realAddressesHeld,
-    unlocated: report.geocoding.syntheticUnlocated,
+    realGeocoded: report.geocoding.realGeocoded,
+    registryHeld: report.geocoding.registryHeld,
+    fixtures: classified.fixtureRecognized,
   }));
 }
 

@@ -409,13 +409,14 @@ export {
   type MembershipMapResponse,
 } from "./membership-map";
 export {
-  EXTERNAL_GEOCODER_BLOCK_REASON,
-  geocodeSyntheticAddress,
-  isSyntheticAddress,
+  REAL_GEOCODER_ABSENT_REASON,
   readGeocoderAdapter,
+  readGeocoderRuntime,
   summarizeAddressGeocoding,
   type AddressGeocodingReport,
+  type AddressProvenance,
+  type AddressRecord,
   type GeocoderAdapter,
+  type GeocoderRuntime,
   type MembershipMapPayload,
-  type SyntheticGeocodePoint,
 } from "./address-geocoder";

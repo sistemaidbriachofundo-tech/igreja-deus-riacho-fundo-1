@@ -1,95 +1,72 @@
-import {
-  administrativeRegionPoint, locateAdministrativeRegion, type MembershipMapResponse,
-} from "./membership-map";
+import { locateAdministrativeRegion, type MembershipMapResponse } from "./membership-map";
 
 export const GEOCODER_ADAPTERS = ["local-synthetic", "noop"] as const;
 export type GeocoderAdapter = (typeof GEOCODER_ADAPTERS)[number];
 
-export const EXTERNAL_GEOCODER_BLOCK_REASON =
-  "Nenhum provedor externo de geocódigo está autorizado. Endereços não saem deste processo. A alternativa é o adaptador local, só para endereços sintéticos.";
+export const GEOCODER_RUNTIMES = ["off", "dev", "qa"] as const;
+export type GeocoderRuntime = (typeof GEOCODER_RUNTIMES)[number];
 
-const SYNTHETIC = /sint[eé]tic|exemplo|fict[ií]ci|qa[_ -]/i;
+export type AddressProvenance = "fixture" | "registry";
 
-export type SyntheticGeocodePoint = {
-  latitude: number;
-  longitude: number;
-  precision: "synthetic-address";
-  regionId: number;
+export const REAL_GEOCODER_ABSENT_REASON =
+  "Provedor de geocódigo real ausente. Nenhum endereço sai deste processo e nenhuma coordenada de casa é calculada.";
+
+export type AddressRecord = {
+  address?: string | null;
+  provenance?: AddressProvenance;
 };
 
 export type AddressGeocodingReport = {
-  adapter: GeocoderAdapter;
-  externalProvider: "blocked";
-  externalBlockReason: string;
-  syntheticLocated: number;
-  syntheticUnlocated: number;
-  realAddressesHeld: number;
-  errors: number;
-  syntheticPoints: SyntheticGeocodePoint[];
+  provider: "absent";
+  realGeocoded: 0;
+  realBlockReason: string;
+  runtime: GeocoderRuntime;
+  fixtureRecognized: number;
+  fixtureWithoutRegion: number;
+  registryHeld: number;
 };
 
-export function isSyntheticAddress(address: string) {
-  return SYNTHETIC.test(address);
-}
-
-function offset(address: string, latitude: number, longitude: number) {
-  let hash = 2166136261;
-  for (const char of address) {
-    hash ^= char.charCodeAt(0);
-    hash = Math.imul(hash, 16777619);
-  }
-  const latShift = ((hash % 180) - 90) / 100000;
-  const lngShift = (((hash >>> 8) % 180) - 90) / 100000;
-  let nextLat = Number((latitude + (latShift === 0 ? 0.00021 : latShift)).toFixed(6));
-  let nextLng = Number((longitude + (lngShift === 0 ? 0.00021 : lngShift)).toFixed(6));
-  if (nextLat === latitude) nextLat = Number((latitude + 0.00021).toFixed(6));
-  if (nextLng === longitude) nextLng = Number((longitude + 0.00021).toFixed(6));
-  return { latitude: nextLat, longitude: nextLng };
-}
-
-/** Coordenada só de endereço sintético já associado a uma região. Não consulta a rede. */
-export function geocodeSyntheticAddress(address: string): SyntheticGeocodePoint | null {
-  if (!isSyntheticAddress(address)) return null;
-  const region = administrativeRegionPoint(locateAdministrativeRegion(address));
-  if (!region) return null;
-  return { ...offset(address, region.latitude, region.longitude), precision: "synthetic-address", regionId: region.id };
-}
-
-export function summarizeAddressGeocoding(
-  addresses: readonly (string | null | undefined)[],
-  adapter: GeocoderAdapter,
-): AddressGeocodingReport {
-  const report: AddressGeocodingReport = {
-    adapter,
-    externalProvider: "blocked",
-    externalBlockReason: EXTERNAL_GEOCODER_BLOCK_REASON,
-    syntheticLocated: 0,
-    syntheticUnlocated: 0,
-    realAddressesHeld: 0,
-    errors: 0,
-    syntheticPoints: [],
-  };
-  for (const address of addresses) {
-    if (!address?.trim()) continue;
-    if (!isSyntheticAddress(address) || adapter === "noop") {
-      if (isSyntheticAddress(address)) report.syntheticUnlocated += 1;
-      else report.realAddressesHeld += 1;
-      continue;
-    }
-    const point = geocodeSyntheticAddress(address);
-    if (!point) {
-      report.syntheticUnlocated += 1;
-      continue;
-    }
-    report.syntheticLocated += 1;
-    report.syntheticPoints.push(point);
-  }
-  return report;
-}
-
-/** `external` e qualquer outro valor permanecem no adaptador local. Nada é buscado fora. */
 export function readGeocoderAdapter(env: { GEOCODER_ADAPTER?: string } = {}): GeocoderAdapter {
   return env.GEOCODER_ADAPTER?.trim() === "noop" ? "noop" : "local-synthetic";
+}
+
+/** Fora de dev/qa o runtime fica desligado. O texto do endereço não escolhe o ambiente. */
+export function readGeocoderRuntime(env: { GEOCODER_RUNTIME?: string } = {}): GeocoderRuntime {
+  const value = env.GEOCODER_RUNTIME?.trim();
+  return value === "dev" || value === "qa" ? value : "off";
+}
+
+/**
+ * Separa geocódigo real, fixture e cadastro.
+ * A fixture só conta com provenance explícita e runtime dev/qa.
+ * Não há coordenada: deslocar um hash do texto não é geocódigo.
+ */
+export function summarizeAddressGeocoding(
+  records: readonly AddressRecord[],
+  adapter: GeocoderAdapter,
+  runtime: GeocoderRuntime,
+): AddressGeocodingReport {
+  const report: AddressGeocodingReport = {
+    provider: "absent",
+    realGeocoded: 0,
+    realBlockReason: REAL_GEOCODER_ABSENT_REASON,
+    runtime,
+    fixtureRecognized: 0,
+    fixtureWithoutRegion: 0,
+    registryHeld: 0,
+  };
+  for (const record of records) {
+    const address = record.address?.trim();
+    if (!address) continue;
+    const fixture = record.provenance === "fixture" && runtime !== "off" && adapter !== "noop";
+    if (!fixture) {
+      report.registryHeld += 1;
+      continue;
+    }
+    report.fixtureRecognized += 1;
+    if (locateAdministrativeRegion(address) === undefined) report.fixtureWithoutRegion += 1;
+  }
+  return report;
 }
 
 export type MembershipMapPayload = MembershipMapResponse & { geocoding: AddressGeocodingReport };

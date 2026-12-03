@@ -5,7 +5,7 @@ import { PrismaService } from "../prisma/prisma.service";
 import { PilotService } from "../pilot/pilot.service";
 import { assertChurchRole, assertOperationalScope } from "./church";
 import { SystemSettingsService } from "./system-settings.service";
-import { readWhatsappAdapter, recipientConfirmed, type WhatsappAdapter } from "./whatsapp-adapter";
+import { findBirthdayFixture, readFixtureRuntime, readWhatsappAdapter, recipientConfirmed, type WhatsappAdapter } from "./whatsapp-adapter";
 
 type CareBirthday = { id: string; name: string; date: string };
 
@@ -119,7 +119,6 @@ export class BirthdayNoticesService {
     const people = await this.people(pilot, {});
     const birthdays = people.filter(person => person.birthDate?.toISOString().slice(5, 10) === today.slice(5));
     const birthdayIds = birthdays.map(person => person.id);
-    const celebrating = new Set(birthdayIds);
     const officeRoles = [ROLE_CODES.PASTOR, ROLE_CODES.SECRETARIA];
     const [office, ministries, groups] = birthdayIds.length ? await Promise.all([
       this.prisma.user.findMany({
@@ -139,21 +138,29 @@ export class BirthdayNoticesService {
         } } } },
       }),
     ]) : [[], [], []] as const;
-    const recipients = [...new Set([
-      ...office.map(row => row.personId),
-      ...ministries.flatMap(({ personId, ministry }) => caredRecipients(personId, [
-        ministry.leaderPersonId, ...ministry.ministryMemberships.map(row => row.personId),
-      ])),
-      ...groups.flatMap(({ personId, group }) => caredRecipients(personId, [
-        group.leaderPersonId, ...group.members.map(row => row.personId),
-      ])),
-      ...birthdays.flatMap(person => caredRecipients(person.id, person.enrollments
-        .filter(item => item.status === "ACTIVE").map(item => item.mentorPersonId))),
-    ].filter((id): id is string => Boolean(id) && !celebrating.has(id)))];
+    const officeIds = office.map(row => row.personId);
+    const deliveries = birthdays.flatMap(person => {
+      const leaders = ministries.filter(row => row.personId === person.id).flatMap(row => [
+        row.ministry.leaderPersonId, ...row.ministry.ministryMemberships.map(item => item.personId),
+      ]);
+      const groupLeaders = groups.filter(row => row.personId === person.id).flatMap(row => [
+        row.group.leaderPersonId, ...row.group.members.map(item => item.personId),
+      ]);
+      const mentors = person.enrollments.filter(item => item.status === "ACTIVE").map(item => item.mentorPersonId);
+      return caredRecipients(person.id, [...officeIds, ...leaders, ...groupLeaders, ...mentors])
+        .map(recipientPersonId => ({ recipientPersonId, subjectPersonId: person.id }));
+    });
+    const subjectsByRecipient = new Map<string, Set<string>>();
+    for (const delivery of deliveries) {
+      const subjects = subjectsByRecipient.get(delivery.recipientPersonId) ?? new Set<string>();
+      subjects.add(delivery.subjectPersonId);
+      subjectsByRecipient.set(delivery.recipientPersonId, subjects);
+    }
+    const recipients = [...subjectsByRecipient.keys()];
     const occasionDate = new Date(`${today}T00:00:00.000Z`);
     const existing = await this.prisma.birthdayNotice.findMany({
       where: { churchId: pilot.churchId, occasionDate, recipientPersonId: { in: recipients } },
-      select: { recipientPersonId: true },
+      select: { id: true, recipientPersonId: true },
     });
     const seen = new Set(existing.map(row => row.recipientPersonId));
     const fresh = recipients.filter(id => !seen.has(id));
@@ -166,6 +173,18 @@ export class BirthdayNoticesService {
         skipDuplicates: true,
       });
       created = result.count;
+    }
+    const stored = fresh.length ? await this.prisma.birthdayNotice.findMany({
+      where: { churchId: pilot.churchId, occasionDate, recipientPersonId: { in: recipients } },
+      select: { id: true, recipientPersonId: true },
+    }) : existing;
+    const noticeByRecipient = new Map(stored.map(row => [row.recipientPersonId, row.id]));
+    const subjectRows = [...subjectsByRecipient.entries()].flatMap(([recipientPersonId, subjects]) => {
+      const noticeId = noticeByRecipient.get(recipientPersonId);
+      return noticeId ? [...subjects].map(subjectPersonId => ({ noticeId, subjectPersonId })) : [];
+    });
+    if (subjectRows.length && this.prisma.birthdayNoticeSubject?.createMany) {
+      await this.prisma.birthdayNoticeSubject.createMany({ data: subjectRows, skipDuplicates: true });
     }
     return {
       skipped: false, reason: null, hour, date: today, created,
@@ -188,8 +207,12 @@ export class BirthdayNoticesService {
     if (/wa\.me|api\.whatsapp|web\.whatsapp|graph\.facebook/i.test(message)) {
       throw new BadRequestException("A mensagem não pode apontar para um provedor externo.");
     }
-    const recipient = personId.startsWith("qa_birthday_")
-      ? await this.syntheticRecipient(input.recipientName)
+    const fixture = findBirthdayFixture(personId);
+    if (personId.startsWith("qa_birthday_") && !fixture) {
+      throw new BadRequestException("Fixture não identificada.");
+    }
+    const recipient = fixture
+      ? this.syntheticRecipient(fixture, input.recipientName, env)
       : await this.congregationRecipient(pilot, personId, input.recipientName);
     await this.prisma.auditLog.create({
       data: {
@@ -241,10 +264,19 @@ export class BirthdayNoticesService {
     };
   }
 
-  private syntheticRecipient(recipientName: string | undefined) {
-    const name = recipientName?.trim() ?? "";
-    if (!recipientConfirmed(name, name)) throw new BadRequestException("Confirme o nome do destinatário.");
-    return { name };
+  private syntheticRecipient(
+    fixture: { name: string; blocked?: boolean },
+    recipientName: string | undefined,
+    env: NodeJS.ProcessEnv,
+  ) {
+    if (readFixtureRuntime(env) === "off") {
+      throw new BadRequestException("Fixture disponível apenas em DEV ou QA.");
+    }
+    if (fixture.blocked) throw new BadRequestException("Esta fixture não recebe mensagem.");
+    if (!recipientConfirmed(fixture.name, recipientName ?? "")) {
+      throw new BadRequestException("Confirme o nome do destinatário.");
+    }
+    return { name: fixture.name };
   }
 
   private async congregationRecipient(

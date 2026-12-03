@@ -1,4 +1,4 @@
-import { DF_MEMBERSHIP_REGIONS, EXTERNAL_GEOCODER_BLOCK_REASON, type MembershipMapPayload } from "@idbrf/shared";
+import { DF_MEMBERSHIP_REGIONS, REAL_GEOCODER_ABSENT_REASON, type MembershipMapPayload } from "@idbrf/shared";
 
 const sample = [
   { id: 17, active: 186, pending: 42, inactive: 107 },
@@ -27,16 +27,12 @@ export const demoMembershipMap: MembershipMapPayload = {
   PENDING_ADMISSION: group("pending", 3),
   INACTIVE: group("inactive", 17),
   geocoding: {
-    adapter: "local-synthetic",
-    externalProvider: "blocked",
-    externalBlockReason: EXTERNAL_GEOCODER_BLOCK_REASON,
-    syntheticLocated: 2,
-    syntheticUnlocated: 1,
-    realAddressesHeld: 0,
-    errors: 0,
-    syntheticPoints: [
-      { latitude: -15.8951, longitude: -48.0061, precision: "synthetic-address", regionId: 17 },
-      { latitude: -15.921, longitude: -48.0262, precision: "synthetic-address", regionId: 21 },
-    ],
+    provider: "absent",
+    realGeocoded: 0,
+    realBlockReason: REAL_GEOCODER_ABSENT_REASON,
+    runtime: "off",
+    fixtureRecognized: 0,
+    fixtureWithoutRegion: 0,
+    registryHeld: 0,
   },
 };

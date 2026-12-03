@@ -95,11 +95,11 @@ function MapWorkspace() {
         {group.grouped > 0 && <span><strong>{format.format(group.grouped)}</strong> em regiões com menos de 5 pessoas, sem ponto próprio</span>}
       </div>}
     </div>
-    {load.kind === "ready" && <div className={s.geocode} data-geocode-adapter={load.data.geocoding.adapter} data-geocode-external={load.data.geocoding.externalProvider}>
-      <span><strong>{format.format(load.data.geocoding.syntheticLocated)}</strong> endereços sintéticos geocodificados</span>
-      <span><strong>{format.format(load.data.geocoding.syntheticUnlocated)}</strong> sintéticos sem ponto</span>
-      <span><strong>{format.format(load.data.geocoding.errors)}</strong> erros do adaptador</span>
-      <p>{load.data.geocoding.externalBlockReason} Endereços reais não saem deste servidor e não viram casa no mapa.</p>
+    {load.kind === "ready" && <div className={s.geocode} data-geocode-provider={load.data.geocoding.provider} data-geocode-runtime={load.data.geocoding.runtime}>
+      <span><strong>{format.format(load.data.geocoding.realGeocoded)}</strong> geocódigos reais</span>
+      <span><strong>{format.format(load.data.geocoding.fixtureRecognized)}</strong> fixtures reconhecidas, sem coordenada</span>
+      <span><strong>{format.format(load.data.geocoding.registryHeld)}</strong> endereços de cadastro retidos neste servidor</span>
+      <p>{load.data.geocoding.realBlockReason} O mapa abaixo continua por região administrativa.</p>
     </div>}
     {load.kind === "loading" && <div className={s.placeholder} role="status">Carregando mapa…</div>}
     {load.kind === "denied" && <p role="alert">Seu perfil não tem acesso ao Mapa da Membresia.</p>}

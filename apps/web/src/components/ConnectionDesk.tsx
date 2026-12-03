@@ -190,13 +190,14 @@ function ConnectionContent() {
         {tracking.stages?.length === 0 && <p className={s.notice}>Nenhuma etapa cadastrada.</p>}
         {token && tracking.stages && tracking.enrollments && <JourneyOperations
           token={token} trackId={tracking.track.id} initialPeople={tracking.enrollments} initialStages={tracking.stages}
+          canStructure={canLeadGroups}
           groups={groups.status === "ready" ? groups.data : []}
           onPeopleChange={enrollments => setJourney({ status: "ready", data: { ...tracking, enrollments } })}
           onStagesChange={stages => setJourney({ status: "ready", data: { ...tracking, stages } })}
         />}
       </> : <div>
         <p className={s.notice}>A Trilha Conexão aguarda cadastro pela liderança.</p>
-        {token && journey.status === "ready" && <button type="button" className={s.retry} disabled={busy} onClick={() => void createConnection()}>Criar Trilha da Conexão</button>}
+        {token && canLeadGroups && journey.status === "ready" && <button type="button" className={s.retry} disabled={busy} onClick={() => void createConnection()}>Criar Trilha da Conexão</button>}
         {fault && <p role="alert">{fault}</p>}
       </div>}
     </section>

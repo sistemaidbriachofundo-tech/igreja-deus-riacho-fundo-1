@@ -14,7 +14,7 @@ describe("aniversariantes demonstráveis", () => {
     expect(text).toContain("Lucas");
     expect(text).not.toMatch(/wa\.me|\+55/);
     expect(BIRTHDAY_AUDIENCE).toMatch(/pastor, secretaria e líder/);
-    expect(BIRTHDAY_AUDIENCE).toMatch(/pastor aniversariante não recebe/);
+    expect(BIRTHDAY_AUDIENCE).toMatch(/não é avisado sobre si/);
     expect(BIRTHDAY_AUDIENCE).toMatch(/Nenhum WhatsApp/);
   });
 });
