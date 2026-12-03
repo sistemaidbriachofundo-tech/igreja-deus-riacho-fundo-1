@@ -1,6 +1,7 @@
 "use client";
 
 import { ConnectionJourney } from "./serving/ConnectionJourney";
+import { GroupRequests } from "./GroupRequests";
 import { PersonPortrait } from "./PersonPortrait";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { AppNavLink, AppShell, UIIcon, usePersonaAccess } from "./AppShell";
@@ -890,6 +891,7 @@ export function PersonaBoard() {
           </Panel>
         )}
       </div>}
+      {memberView && loadStoredToken() && <GroupRequests token={loadStoredToken() ?? ""} />}
       {memberView && <details className={s.memberTrail}>
         <summary>Trilha da Conexão</summary>
         <ConnectionJourney compact />

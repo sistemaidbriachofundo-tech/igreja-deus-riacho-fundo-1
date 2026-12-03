@@ -172,4 +172,13 @@ a.retry { display:inline-flex; align-items:center; text-decoration:none; }
 .mentorNames li{min-width:0;display:grid;gap:3px;padding:8px 0;border-top:1px solid #e3ede7;overflow-wrap:anywhere}
 .mentorNames li span{font-size:.82rem;color:#41655b}
 .enrollmentHeading{margin-top:18px}
+.suggest{position:relative;display:grid;gap:6px}
+.suggestList{list-style:none;margin:0;padding:0;display:grid;gap:4px;max-height:240px;overflow:auto}
+.suggestList button{width:100%;min-height:44px;text-align:left;border:1px solid #d5d5d5;border-radius:8px;background:#fff;padding:8px 10px;font:inherit;cursor:pointer}
+.suggestList button[aria-pressed="true"]{border-color:#1c4e45;background:#eaf4ef}
+.rosterFilters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:10px;margin:8px 0 4px}
+.rosterField{display:grid;gap:4px;font-size:.86rem}
+.rosterField input,.rosterField select{min-height:44px;width:100%;padding:7px 10px;border:1px solid #c7c7c7;border-radius:8px;background:#fff;font:inherit}
+.pager{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}
+.stagePeople .rosterField{margin-bottom:8px}
 @media(max-width:520px){.mentorStats{gap:6px}.mentorStats div{padding:10px 7px}.mentorStats dt{font-size:.72rem}}

@@ -2,6 +2,7 @@
 
 import { sortByName } from "@idbrf/shared";
 import { useEffect, useState } from "react";
+import { FriendshipGroupMap } from "./FriendshipGroupMap";
 import { apiGet, apiPost } from "../lib/api";
 import { dasError } from "../lib/das-operations";
 import s from "./connection-desk.module.css";
@@ -83,9 +84,11 @@ export function GroupRequests({ token, manage = false, hideEmpty = false }: { to
 
   if (hideEmpty && manage && !fault && !requests?.length) return null;
 
-  return <section className={s.section} aria-label={manage ? "Pedidos de entrada em grupos" : "Grupos de Amizade"}>
+  const places = (groups ?? []).flatMap(group => group.meetingAddress ? [{ id: group.id, name: group.name, address: group.meetingAddress }] : []);
+  return <section className={s.section} id={manage ? undefined : "grupos-de-amizade"} aria-label={manage ? "Pedidos de entrada em grupos" : "Grupos de Amizade"}>
     {confirmation}
     <h2>{manage ? "Pedidos de entrada" : "Grupos de Amizade"}</h2>
+    {!manage && groups && <FriendshipGroupMap groups={places} />}
     {message && <p role="status">{message}</p>}
     {fault && <p className={s.notice} role="alert">{fault} <button className={s.retry} onClick={() => setRevision(value => value + 1)}>Atualizar</button></p>}
     {manage && requests?.length === 0 && <p className={s.notice}>Nenhum pedido nos grupos que você lidera.</p>}

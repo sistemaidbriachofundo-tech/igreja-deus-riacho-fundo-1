@@ -34,7 +34,7 @@ export function MembershipMap({ pastoralView = false }: { pastoralView?: boolean
     secretarySection={pastoral ? undefined : "mapa"} pastoralSection={pastoral ? "mapa" : undefined}>
     <div className={s.page} data-membership-map>
       <PageHeader appearance="workspace" heading="h1" title="Mapa da Membresia"
-        description="Veja onde os membros estão cadastrados por região."
+        description="Distribuição por região administrativa. Nenhuma casa é marcada."
         actions={allowed && !pastoral ? <AppNavLink className={s.peopleLink} href="/app/secretaria/pessoas/">
           <UIIcon name="people" size={16} /> Pessoas
         </AppNavLink> : undefined} />
@@ -45,7 +45,7 @@ export function MembershipMap({ pastoralView = false }: { pastoralView?: boolean
 
 function MapWorkspace() {
   const [status, setStatus] = useState<MembershipMapStatus>("ACTIVE");
-  const [source, setSource] = useState<"demo" | "registry">(demoEnabled ? "demo" : "registry");
+  const [source, setSource] = useState<"demo" | "registry">("registry");
   const [attempt, setAttempt] = useState(0);
   const [load, setLoad] = useState<MapLoad>({ kind: "loading" });
 
@@ -87,10 +87,12 @@ function MapWorkspace() {
         <option value="demo">Dados fictícios</option>
         <option value="registry">Cadastros do DEV</option>
       </select></label>}
-      {group && <div className={s.coverage} aria-live="polite">
-        <span><strong>{format.format(plotted ?? 0)}</strong> no mapa</span>
-        <span><strong>{format.format(group.pending)}</strong> endereços a revisar</span>
-        {group.grouped > 0 && <span><strong>{format.format(group.grouped)}</strong> em regiões agrupadas</span>}
+      {source === "demo" && <p className={s.notice} role="status">Exemplo sintético. Os pontos são centros oficiais de região, não o cadastro e não são casas.</p>}
+      {group && <div className={s.coverage} aria-live="polite" data-map-precision="administrative-region">
+        <span><strong>{format.format(group.located)}</strong> endereços localizados</span>
+        <span><strong>{format.format(plotted ?? 0)}</strong> no mapa por região</span>
+        <span><strong>{format.format(group.unlocated)}</strong> endereços não localizados</span>
+        {group.grouped > 0 && <span><strong>{format.format(group.grouped)}</strong> em regiões com menos de 5 pessoas, sem ponto próprio</span>}
       </div>}
     </div>
     {load.kind === "loading" && <div className={s.placeholder} role="status">Carregando mapa…</div>}

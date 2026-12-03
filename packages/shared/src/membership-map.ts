@@ -53,6 +53,77 @@ export type MembershipMapGroup = {
   regions: MembershipMapRegion[];
   pending: number;
   grouped: number;
+  /** Pessoas cujo endereço foi associado a uma região. Não é coordenada de casa. */
+  located: number;
+  /** Endereço ausente ou não localizado. Não gera marcador. */
+  unlocated: number;
 };
+
+export type AdministrativeRegionPoint = {
+  id: number;
+  name: string;
+  latitude: number;
+  longitude: number;
+};
+
+const OTHER_UFS = /^(?:ac|al|am|ap|ba|ce|es|go|ma|mg|ms|mt|pa|pb|pe|pi|pr|rj|rn|ro|rr|rs|sc|se|sp|to)$/;
+
+const normalizeAddress = (value: string) => value.normalize("NFD").replace(/\p{Diacritic}/gu, "")
+  .toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+
+const regionByName = new Map<string, number>(DF_MEMBERSHIP_REGIONS.map(
+  ([id, name]) => [normalizeAddress(name), id],
+));
+for (const [name, id] of [
+  ["riacho fundo", 17], ["riacho fundo 1", 17], ["riacho fundo 2", 21],
+  ["guara i", 10], ["guara ii", 10], ["guara 1", 10], ["guara 2", 10],
+  ["areal", 20], ["sudoeste", 22], ["octogonal", 22],
+  ["estrutural", 25], ["cidade estrutural", 25], ["setor complementar de industria e abastecimento", 25],
+  ["sol nascente", 32], ["por do sol", 32], ["sobradinho 2", 26],
+] as const) regionByName.set(name, id);
+
+function uniqueRegion(ids: readonly number[]): number | undefined {
+  const matches = new Set(ids);
+  return matches.size === 1 ? matches.values().next().value : undefined;
+}
+
+/**
+ * Associa o texto do endereço a uma região administrativa do DF.
+ * Não devolve coordenada de casa. Endereço ambíguo, de outro estado ou só com nome de rua fica sem ponto.
+ */
+export function locateAdministrativeRegion(address: string | null | undefined): number | undefined {
+  if (!address?.trim()) return undefined;
+  const parts = address.split(/[,;/\r\n]+|\s+[–—-]\s+/).map(normalizeAddress).filter(Boolean);
+  if (parts.some(part => OTHER_UFS.test(part))) return undefined;
+
+  const fromParts = uniqueRegion(parts.flatMap(part => {
+    const label = part.replace(/^(?:bairro|regiao administrativa)\s+/, "")
+      .replace(/ (?:brasilia|df|distrito federal)(?: df)?$/, "");
+    const id = regionByName.get(label);
+    return id === undefined ? [] : [id];
+  }));
+  if (fromParts !== undefined || parts.length !== 1) return fromParts;
+
+  let tail = parts[0];
+  for (let step = 0; step < 3; step += 1) {
+    const next = tail.replace(/ (?:brasilia|distrito federal|df)$/, "");
+    if (next === tail) break;
+    tail = next;
+  }
+  const matches = [...regionByName.entries()]
+    .filter(([name]) => tail === name || tail.endsWith(` ${name}`))
+    .sort((left, right) => right[0].length - left[0].length);
+  if (matches.length === 0) return undefined;
+  const longest = matches[0][0].length;
+  return uniqueRegion(matches.filter(([name]) => name.length === longest).map(([, id]) => id));
+}
+
+/** Centro oficial da região. Nunca é o ponto de uma residência. */
+export function administrativeRegionPoint(id: number | undefined): AdministrativeRegionPoint | null {
+  const row = DF_MEMBERSHIP_REGIONS.find(region => region[0] === id);
+  if (!row) return null;
+  const [regionId, name, latitude, longitude] = row;
+  return { id: regionId, name, latitude, longitude };
+}
 
 export type MembershipMapResponse = Record<MembershipMapStatus, MembershipMapGroup>;

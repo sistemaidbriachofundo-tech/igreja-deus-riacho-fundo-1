@@ -1,0 +1,32 @@
+.map {
+  position: relative;
+  height: 320px;
+  border: 1px solid #d7e3dc;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #eef4f0;
+}
+.viewport { height: 100%; }
+.note, .missing {
+  margin: 0;
+  color: #3e564c;
+  font-size: .88rem;
+  line-height: 1.45;
+}
+.missing { margin-top: 8px; }
+.marker {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: #126449;
+  color: #fff;
+  font: 700 .8rem/1 sans-serif;
+  cursor: pointer;
+}
+.markerAnchor { background: transparent; border: 0; }
+@media (max-width: 640px) {
+  .map { height: 260px; }
+}

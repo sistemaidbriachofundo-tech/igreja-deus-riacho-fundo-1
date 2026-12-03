@@ -178,6 +178,31 @@ describe("PublicPortalService", () => {
     );
   });
 
+  it("publica só o centro da região do encontro autorizado e omite grupo sem local", async () => {
+    const findMany = jest.fn().mockResolvedValue([
+      {
+        id: "g1", name: "Grupo Centro", meetsAtHint: "terça 19h",
+        meetingAddress: "QS 7, Riacho Fundo I, Brasília/DF", photoUrl: null, contactWhatsApp: "5561999990000",
+      },
+      {
+        id: "g2", name: "Grupo Sem Ponto", meetsAtHint: "quarta",
+        meetingAddress: "Rua sem localidade", photoUrl: null, contactWhatsApp: "5561999990001",
+      },
+    ]);
+    const service = new PublicPortalService(
+      { smallGroup: { findMany } } as never,
+      { getPilotChurch: jest.fn().mockResolvedValue(pilot) } as never,
+    );
+    const list = await service.listGroups();
+    expect(findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({ churchId: "church-rf1", publicListed: true, leaderPersonId: { not: null } }),
+      select: expect.not.objectContaining({ leaderPersonId: true }),
+    }));
+    expect(list.groups[0].meetingRegion).toMatchObject({ id: 17, name: "Riacho Fundo I" });
+    expect(list.groups[1].meetingRegion).toBeNull();
+    expect(JSON.stringify(list)).not.toMatch(/personId|latitude":-15\.123|casa /i);
+  });
+
   it("lists public ministries", async () => {
     const prisma = {
       ministry: { findMany: jest.fn().mockResolvedValue([ministry]) },

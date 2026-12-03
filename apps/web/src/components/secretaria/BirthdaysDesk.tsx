@@ -10,6 +10,7 @@ import { PageHeader } from "../ui/PageHeader";
 import { Modal } from "../ui/Modal";
 import ui from "../ui/ui.module.css";
 import s from "./birthdays-desk.module.css";
+import { BIRTHDAY_AUDIENCE, birthdayFixture, birthdayMessage, filterBirthdays, isBirthdayFixture, type BirthdayContactFilter, type BirthdayRow } from "./birthday-roster";
 
 const periods = {
   today: { label: "Hoje", icon: "birthday" },
@@ -17,7 +18,7 @@ const periods = {
   month: { label: "Este mês", icon: "month" },
 } as const;
 type Period = keyof typeof periods;
-type Birthday = { id: string; name: string; date: string; phone: string | null; contactKind: "PERSON" | "GUARDIAN"; contactBlocked: boolean; daysAway?: number };
+type Birthday = BirthdayRow;
 
 const dossierHistoryKey = "idbrfBirthdayDossier";
 
@@ -28,7 +29,11 @@ function BirthdayList({ pastoral }: { pastoral: boolean }) {
   const [birthdays, setBirthdays] = useState<Birthday[]>();
   const [fault, setFault] = useState("");
   const [attempt, setAttempt] = useState(0);
-  const [greeting, setGreeting] = useState<{ name: string; phone: string; text: string; example: boolean } | null>(null);
+  const [source, setSource] = useState<"registry" | "fixture">("registry");
+  const [query, setQuery] = useState("");
+  const [contact, setContact] = useState<BirthdayContactFilter>("all");
+  const [greeting, setGreeting] = useState<{ name: string; text: string; example: boolean } | null>(null);
+  const [prepared, setPrepared] = useState("");
   const [dossierId, setDossierId] = useState<string | null>(null);
   useEffect(() => {
     const update = () => {
@@ -55,6 +60,8 @@ function BirthdayList({ pastoral }: { pastoral: boolean }) {
   if (!permitted) return null;
 
   const token = loadStoredToken();
+  const rows = source === "fixture" ? birthdayFixture : birthdays;
+  const shown = rows ? filterBirthdays(rows, query, contact) : [];
   function closeDossier() {
     setDossierId(null);
     if (window.history.state?.[dossierHistoryKey]) window.history.back();
@@ -70,12 +77,17 @@ function BirthdayList({ pastoral }: { pastoral: boolean }) {
     <PageHeader appearance="workspace" heading="h1" title="Aniversariantes"
       description="Veja quem faz aniversário e prepare uma mensagem em nome da igreja." />
     <Modal open={Boolean(greeting)} appearance="workspace" title={greeting ? "Mensagem para " + greeting.name : "Mensagem de aniversário"} onClose={() => setGreeting(null)}>
-      {greeting && <div className={s.birthdayGreeting}>
+      {greeting && <div className={s.birthdayGreeting} data-birthday-preview="local">
         <label>Mensagem de aniversário<textarea value={greeting.text} rows={5} maxLength={1200}
           onChange={event => setGreeting({ ...greeting, text: event.target.value })} /></label>
-        <p>{greeting.example ? "Teste sem destinatário definido. Escolha seu próprio contato no WhatsApp." : "Revise a mensagem no WhatsApp e envie quando estiver pronta."}</p>
-        {greeting.text.trim() && <a className={ui.workspacePrimary} href={"https://wa.me/" + greeting.phone + "?text=" + encodeURIComponent(greeting.text.trim())}
-          target="_blank" rel="noopener noreferrer"><UIIcon name="whatsapp" size={19} />Abrir WhatsApp <span aria-hidden="true">↗</span></a>}
+        <p>{BIRTHDAY_AUDIENCE}</p>
+        <p>{greeting.example ? "Fixture identificada. Nenhum telefone real entra nesta prévia." : "A mensagem fica nesta tela para cópia. O envio real não é feito daqui."}</p>
+        {prepared && <p role="status">{prepared}</p>}
+        {greeting.text.trim() && <button type="button" className={ui.workspacePrimary} onClick={() => {
+          const text = greeting.text.trim();
+          void navigator.clipboard?.writeText(text).catch(() => undefined);
+          setPrepared("Prévia guardada neste navegador. Nenhum WhatsApp, e-mail ou push foi enviado.");
+        }}><UIIcon name="whatsapp" size={19} />Preparar mensagem</button>}
       </div>}
     </Modal>
     <section className={s.directory} aria-label="Agenda de aniversários">
@@ -89,24 +101,36 @@ function BirthdayList({ pastoral }: { pastoral: boolean }) {
               setPeriod(key);
             }}><UIIcon name={periods[key].icon} size={16} />{periods[key].label}</button>)}
         </div>
-        {birthdays && birthdays.length > 0 && <span className={s.resultCount} role="status">
-          {birthdays.length} {birthdays.length === 1 ? "aniversariante" : "aniversariantes"}
+        {shown.length > 0 && <span className={s.resultCount} role="status">
+          {shown.length} {shown.length === 1 ? "aniversariante" : "aniversariantes"}
         </span>}
       </div>
-    {fault ? <p className={s.notice} role="alert">{fault} <button type="button" className={ui.workspaceQuiet} onClick={() => setAttempt(attempt + 1)}>Tentar novamente</button></p> :
-      birthdays === undefined ? <p className={s.notice} role="status">Carregando aniversariantes…</p> :
-      birthdays.length === 0 ? <div className={s.empty}><UIIcon name="calendar" size={24} /><p>Nenhum aniversário registrado nesse período.</p></div> :
-      <ul className={s.people}>{birthdays.map(person => {
+      <div className={s.directoryBar}>
+        <label>Buscar por nome<input value={query} maxLength={80} onChange={event => setQuery(event.target.value)} /></label>
+        <label>Contato<select value={contact} onChange={event => setContact(event.target.value as BirthdayContactFilter)}>
+          <option value="all">Todos</option>
+          <option value="ready">Com mensagem preparável</option>
+          <option value="missing">Sem telefone</option>
+          <option value="blocked">WhatsApp desativado</option>
+        </select></label>
+        <div role="group" aria-label="Origem dos aniversários">
+          <button type="button" aria-pressed={source === "registry"} onClick={() => setSource("registry")}>Cadastro</button>
+          <button type="button" aria-pressed={source === "fixture"} onClick={() => setSource("fixture")}>Fixture identificada</button>
+        </div>
+      </div>
+      {source === "fixture" && <p className={s.notice} role="status">Fixture qa_birthday. Estes nomes não são pessoas da congregação e nenhuma mensagem sai daqui.</p>}
+    {fault && source === "registry" ? <p className={s.notice} role="alert">{fault} <button type="button" className={ui.workspaceQuiet} onClick={() => setAttempt(attempt + 1)}>Tentar novamente</button></p> :
+      source === "registry" && birthdays === undefined ? <p className={s.notice} role="status">Carregando aniversariantes…</p> :
+      shown.length === 0 ? <div className={s.empty}><UIIcon name="calendar" size={24} /><p>Nenhum aniversário registrado nesse período.</p></div> :
+      <ul className={s.people}>{shown.map(person => {
         const names = person.name.split("(", 1)[0].trim().split(/\s+/);
         const firstName = names[0];
         const initials = [firstName, ...(names.length > 1 ? [names.at(-1)] : [])]
           .map(name => name?.[0] ?? "").join("").toLocaleUpperCase("pt-BR");
         const guardian = person.contactKind === "GUARDIAN";
-        const example = person.id.startsWith("qa_birthday_");
+        const example = isBirthdayFixture(person.id);
         const phone = person.phone && /^\+55\d{10,11}$/.test(person.phone) ? person.phone.slice(1) : "";
-        const message = guardian
-          ? `Olá! Queremos parabenizar ${firstName} pelo aniversário. Que Deus abençoe sua família e este novo ano de vida! Recebam o carinho da Igreja de Deus do Riacho Fundo I.`
-          : `Feliz aniversário, ${firstName}! Que Deus abençoe sua vida e sua família neste novo ano. Receba o carinho da Igreja de Deus do Riacho Fundo I!`;
+        const message = birthdayMessage(person);
         return <li key={person.id} className={s.person}>
           <div className={s.personIdentity}>
             <span className={s.avatar} aria-hidden="true">{initials}</span>
@@ -115,14 +139,14 @@ function BirthdayList({ pastoral }: { pastoral: boolean }) {
             </time></div>
           </div>
           <div className={s.personActions}>
-          <button type="button" className={ui.workspaceQuiet} onClick={event => {
+          {!example && <button type="button" className={ui.workspaceQuiet} onClick={event => {
             event.currentTarget.focus({ preventScroll: true });
             window.history.pushState({ ...window.history.state, [dossierHistoryKey]: person.id }, "");
             setDossierId(person.id);
-          }}><UIIcon name="badge" size={17} />Abrir ficha<span className={s.srOnly}> de {person.name}</span></button>
+          }}><UIIcon name="badge" size={17} />Abrir ficha<span className={s.srOnly}> de {person.name}</span></button>}
           {(phone || example) && !person.contactBlocked
-            ? <button type="button" className={s.whatsapp} onClick={() => setGreeting({ name: person.name, phone: example ? "" : phone, text: message, example })}>
-              <UIIcon name="whatsapp" size={20} /> {example ? "Testar WhatsApp" : guardian ? "WhatsApp do responsável" : "Mensagem no WhatsApp"}
+            ? <button type="button" className={s.whatsapp} onClick={() => { setPrepared(""); setGreeting({ name: person.name, text: message, example }); }}>
+              <UIIcon name="whatsapp" size={20} /> {example ? "Preparar mensagem de exemplo" : guardian ? "Preparar mensagem ao responsável" : "Preparar mensagem"}
             </button>
             : <span className={s.contactNote}>{person.contactBlocked ? "WhatsApp desativado no cadastro" : guardian ? "Sem telefone do responsável cadastrado" : "Sem telefone cadastrado"}</span>}
           </div>

@@ -39,6 +39,8 @@ describe("avisos de aniversário", () => {
     expect(notices.map(item => item.recipientPersonId).sort()).toEqual(["lider", "lider-grupo", "mentor", "pastor"]);
     expect(notices.filter(item => item.recipientPersonId === "pastor")).toHaveLength(1);
     expect(notices.some(item => item.recipientPersonId === "ana" || item.recipientPersonId === "mentor-de-fora")).toBe(false);
+    expect(JSON.stringify(first)).not.toMatch(/wa\.me|whatsapp|smtp|push/i);
+    await expect(service.run(mentor, new Date("2026-11-23T12:00:00.000Z"))).rejects.toBeInstanceOf(ForbiddenException);
     const second = await service.run(pastor, new Date("2026-11-23T18:00:00.000Z"));
     expect(second.created).toBe(0);
   });

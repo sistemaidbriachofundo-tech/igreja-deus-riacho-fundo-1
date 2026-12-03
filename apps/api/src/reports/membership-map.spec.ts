@@ -1,3 +1,4 @@
+import { DF_MEMBERSHIP_REGIONS } from "@idbrf/shared";
 import { buildMembershipMap, membershipRegionId } from "./membership-map";
 
 describe("Mapa da Membresia", () => {
@@ -8,6 +9,7 @@ describe("Mapa da Membresia", () => {
     ["Quadra de Exemplo, Areal, Águas Claras, Brasília", 20],
     ["Quadra de Exemplo, Sudoeste/Octogonal", 22],
     ["Rua exemplo, Água Quente DF", 35],
+    ["QN 14 conjunto 5 casa 10 Riacho Fundo I Brasília DF", 17],
     ["Rua Riacho Fundo I, Brasília", undefined],
     ["Riacho Fundo I, Riacho Fundo II, DF", undefined],
     ["Quadra de Exemplo, Gama, GO", undefined],
@@ -31,9 +33,15 @@ describe("Mapa da Membresia", () => {
       regions: [{ id: 17, name: "Riacho Fundo I", count: 6, latitude: expect.any(Number), longitude: expect.any(Number) }],
       pending: 2,
       grouped: 2,
+      located: 8,
+      unlocated: 2,
     });
-    expect(report.PENDING_ADMISSION).toEqual({ regions: [], pending: 0, grouped: 1 });
-    expect(report.INACTIVE).toEqual({ regions: [], pending: 0, grouped: 1 });
-    expect(JSON.stringify(report)).not.toMatch(/Quadra fictícia|Guará|Areal|TRANSFERRED/);
+    expect(report.PENDING_ADMISSION).toEqual({ regions: [], pending: 0, grouped: 1, located: 1, unlocated: 0 });
+    expect(report.INACTIVE).toEqual({ regions: [], pending: 0, grouped: 1, located: 1, unlocated: 0 });
+    const official = new Set(DF_MEMBERSHIP_REGIONS.map(([, , latitude, longitude]) => `${latitude},${longitude}`));
+    for (const region of report.ACTIVE.regions) {
+      expect(official.has(`${region.latitude},${region.longitude}`)).toBe(true);
+    }
+    expect(JSON.stringify(report)).not.toMatch(/Quadra fictícia|Guará|Areal|TRANSFERRED|address|personId/);
   });
 });
