@@ -1,6 +1,7 @@
 # Correção dos quatro FAIL da auditoria #354
 
 Base: `dev/fechamento-20261202` em `f90b69aeae8fba233a820a67331ffa359ff314f4`.
+SHA desta correção: `1833e39af586dcaa36a9df3e641d9af0f5cdb2bc`.
 SHA auditado: `299c1a58d62144fd111ec99b2c54c0f39e4eec7d`.
 Ambiente: testes locais e Postgres 16 descartável (`qa354`), apagado ao final. Nenhum WhatsApp, e-mail, push, pagamento ou geocódigo externo saiu da máquina. `main`, HML, produção e alias não foram alterados.
 Aceite: não declarado. A sessão do DEV publicado continua bloqueada.
