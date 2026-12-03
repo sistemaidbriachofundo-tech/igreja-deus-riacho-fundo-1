@@ -1630,7 +1630,28 @@ select.control {
 .cardTitle { letter-spacing: -.02em; }
 .kpiValue { font-variant-numeric: tabular-nums; letter-spacing: -.045em; }
 .workspaceSurface { border-color: var(--app-border, #dce0e5); border-radius: var(--app-radius, 14px); }
-.workspacePrimary, .workspaceSecondary, .workspaceQuiet, .button { min-height: 44px; font-weight: 650; }
+/* Regular fica em 44px. Compacto é mais baixo no desktop e volta a 44px no toque.
+ * Acionador de ícone não herda esse mínimo; no celular o alvo passa a 44px. */
+.workspacePrimary:not([data-size="compact"]):not([data-size="icon"]),
+.workspaceSecondary:not([data-size="compact"]):not([data-size="icon"]),
+.workspaceQuiet:not([data-size="compact"]):not([data-size="icon"]),
+.button:not([data-size="compact"]):not([data-size="icon"]) { min-height: 44px; font-weight: 650; }
+.button[data-size="compact"],
+.workspacePrimary[data-size="compact"],
+.workspaceSecondary[data-size="compact"],
+.workspaceQuiet[data-size="compact"] {
+  min-height: 32px;
+  padding: 4px 10px;
+  font-size: 0.8125rem;
+  font-weight: 650;
+}
+.button[data-size="icon"] {
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0;
+}
 .workspacePrimary { box-shadow: 0 1px 2px #1112151c; }
 .workspacePrimary:disabled { box-shadow: none; }
 .workspaceTabs > :is(button, a), .workspaceChoices > :is(button, a) { min-height: 44px; }
@@ -1639,8 +1660,18 @@ select.control {
 .workspaceSearch:focus-within { outline: 2px solid #705020; outline-offset: 2px; }
 .workspaceMark { border-radius: 12px; }
 .empty { line-height: 1.5; }
+@media (max-width: 970px) {
+  .button[data-size="compact"],
+  .workspacePrimary[data-size="compact"],
+  .workspaceSecondary[data-size="compact"],
+  .workspaceQuiet[data-size="compact"],
+  .button[data-size="icon"] { min-height: 44px; }
+  .button[data-size="icon"] { width: 44px; height: 44px; min-width: 44px; }
+}
 @media (max-width: 600px) {
   .kpiGrid { gap: 10px; }
   .tableRegion { max-width: 100%; }
-  .workspacePrimary, .workspaceSecondary, .workspaceQuiet { min-height: 44px; }
+  .workspacePrimary:not([data-size="icon"]),
+  .workspaceSecondary:not([data-size="icon"]),
+  .workspaceQuiet:not([data-size="icon"]) { min-height: 44px; }
 }
