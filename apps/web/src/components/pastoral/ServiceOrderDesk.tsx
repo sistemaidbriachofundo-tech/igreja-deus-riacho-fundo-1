@@ -10,6 +10,7 @@ import { PageHeader } from "../ui/PageHeader";
 import { ServiceOrderPlannerPanel } from "./ServiceOrderPlannerPanel";
 import { ServiceOrderTeamPanel } from "./ServiceOrderTeamPanel";
 import { cultoLinkTarget } from "./service-order-link";
+import { FLOOR_STATUS, liturgyCaption, RIACHO_LITURGY_TEMPLATE, type FloorPost } from "./service-order-liturgy";
 import ui from "../ui/ui.module.css";
 import s from "./service-order.module.css";
 
@@ -61,6 +62,27 @@ function orderDate(value: string) {
   return Number.isFinite(date.getTime()) ? displayDate.format(date) : "Data indisponível";
 }
 
+function OrderFloor({ orderId, token, preset }: { orderId: string; token: string; preset?: FloorPost[] }) {
+  const [posts, setPosts] = useState<FloorPost[] | null>(preset ?? null);
+  const [note, setNote] = useState("");
+  function load() {
+    if (posts || preset) return;
+    void apiGet<{ posts: FloorPost[] }>(`/service-orders/${encodeURIComponent(orderId)}/floor`, token, { fresh: true })
+      .then(result => setPosts(result.posts))
+      .catch(() => setNote("Não foi possível consultar a escala publicada deste horário."));
+  }
+  return <section className={s.floor} aria-label="Mapa da escala">
+    <button type="button" className={ui.workspaceQuiet} onClick={load}>Mapa da escala</button>
+    {note && <p role="alert">{note}</p>}
+    {posts && posts.length === 0 && <p>Nenhuma escala publicada com postos para este horário.</p>}
+    {posts && posts.length > 0 && <ul className={s.floorGrid}>{posts.map((post, index) => <li key={index}>
+      <strong>{post.teamLabel}</strong>
+      <span>{[post.zone, post.sector, post.position, post.location].filter(Boolean).join(" · ")}</span>
+      <span>{post.name} · {FLOOR_STATUS[post.status]}</span>
+    </li>)}</ul>}
+  </section>;
+}
+
 function editorItem(item?: OrderItem) {
   return {
     key: crypto.randomUUID(),
@@ -75,7 +97,7 @@ function editorItem(item?: OrderItem) {
 function OrderEditor({ order, token, onClose, onSaved }: {
   order: Order | null; token: string; onClose: () => void; onSaved: (order: Order) => void;
 }) {
-  const [items, setItems] = useState(() => order?.items.length ? order.items.map(editorItem) : [editorItem()]);
+  const [items, setItems] = useState(() => (order?.items.length ? order.items : RIACHO_LITURGY_TEMPLATE).map(editorItem));
   const [members, setMembers] = useState<OrderPerson[]>([]);
   const [directoryPhase, setDirectoryPhase] = useState<"loading" | "ready" | "error">("loading");
   useEffect(() => {
@@ -213,28 +235,30 @@ function OrderEditor({ order, token, onClose, onSaved }: {
   </Modal>;
 }
 
-export function ServiceOrderDesk() {
+export function ServiceOrderDesk({ fixture }: {
+  fixture?: { orders: Order[]; floors?: Record<string, FloorPost[]> };
+} = {}) {
   const access = usePersonaAccess();
   const canEdit = access.kind === "ready" && access.roles.includes("PASTOR");
   const permitted = canEdit || (access.kind === "ready" && access.roles.includes("PLATFORM_ADMIN"));
-  const [orders, setOrders] = useState<Order[] | null>(null);
-  const [screen, setScreen] = useState<"calendar" | "editor" | "team" | "rules" | "live">("calendar");
+  const [orders, setOrders] = useState<Order[] | null>(fixture?.orders ?? null);
+  const [screen, setScreen] = useState<"calendar" | "editor" | "team" | "rules" | "live">(fixture ? "editor" : "calendar");
   const [error, setError] = useState("");
   const [revision, setRevision] = useState(0);
   const [editor, setEditor] = useState<{ order: Order | null } | null>(null);
   const [decision, setDecision] = useState<{ order: Order; action: "approve" | "publish" } | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
-  const token = permitted ? loadStoredToken() : null;
+  const token = fixture ? "fixture" : (permitted ? loadStoredToken() : null);
   useEffect(() => {
-    if (!token) return;
+    if (fixture || !token) return;
     let active = true;
     void apiGet<{ orders: Order[] }>("/service-orders", token).then(
       result => { if (active) { setOrders(result.orders); setError(""); } },
       error => { if (active) { setOrders(null); setError(orderError(error)); } },
     );
     return () => { active = false; };
-  }, [token, revision]);
+  }, [token, revision, fixture]);
 
   async function downloadPdf(order: Order) {
     if (!token) return;
@@ -334,7 +358,7 @@ export function ServiceOrderDesk() {
     {permitted && token && (screen === "calendar" || screen === "rules" || screen === "live") &&
       <ServiceOrderPlannerPanel key={token} token={token}
         canEdit={canEdit} view={screen} orders={orders ?? []} preferredLiveId={linkedId}
-        onGenerated={() => setRevision(n => n + 1)} />}
+        floors={fixture?.floors} onGenerated={() => setRevision(n => n + 1)} />}
     {screen === "editor" && permitted && <>
       {notice && <p role="status">{notice}</p>}
       {error && !decision && <Alert appearance="workspace" tone="danger" title="Informe da Ordem de Culto">{error}
@@ -342,7 +366,8 @@ export function ServiceOrderDesk() {
       {!orders && !error && <p role="status">Carregando ordens de culto…</p>}
       {orders?.length === 0 && <p className={ui.workspaceSurface}>Nenhuma ordem de culto cadastrada.</p>}
       <div className={s.list}>{upcoming.map(order => <article key={order.id} id={`culto-${order.id}`} data-target={linkedId === order.id} className={`${ui.workspaceSurface} ${s.card}`}>
-        <header className={s.cardHeader}><div><h2>{order.title}</h2><time dateTime={order.serviceAt}>{orderDate(order.serviceAt)}</time></div>
+        <header className={s.cardHeader}><div><h2>{order.title}</h2><time dateTime={order.serviceAt}>{orderDate(order.serviceAt)}</time>
+          <p className={s.clockNote}>{liturgyCaption(order.serviceAt, order.items)}</p></div>
           <span className={s.status} data-status={order.status}>{statusLabel[order.status]}</span></header>
         {order.notes && <p className={s.notes}>{order.notes}</p>}
         <ol className={s.items}>{order.items.map((item, index) => <li key={index}><strong>{item.title}</strong>
@@ -353,6 +378,7 @@ export function ServiceOrderDesk() {
             item.notes ?? "",
           ].filter(Boolean).join(" · ")}</span>}
         </li>)}</ol>
+        {token && <OrderFloor orderId={order.id} token={token} preset={fixture?.floors?.[order.id]} />}
         <div className={s.actions}>
           <button type="button" className={ui.workspaceSecondary} onClick={() => void downloadPdf(order)}>Baixar PDF</button>
           <button type="button" className={ui.workspaceQuiet} onClick={() => void copyLink(order)}>Copiar link de leitura</button>

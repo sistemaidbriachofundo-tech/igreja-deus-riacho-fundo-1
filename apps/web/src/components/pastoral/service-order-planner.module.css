@@ -18,7 +18,8 @@
 .dateBlock{display:grid;place-items:center;gap:0;background:#f4f5f6;padding:10px 4px;border-radius:10px}
 .dateBlock strong{font-size:23px;letter-spacing:-.04em}.dateBlock span{font-size:10px;text-transform:uppercase;color:#59616b}
 .scheduleText{min-width:0;display:grid;gap:6px}
-.scheduleText>strong{font-size:14px}.scheduleText>span{font-size:12px;color:#59616b}
+.scheduleText>strong{font-size:14px}.scheduleText>span,.clockNote{font-size:12px;color:#59616b}
+.floor{display:grid;gap:6px;margin-top:8px}.floor ul{margin:0;padding-left:18px}.floor li{padding:3px 0}
 .scheduleText details{font-size:12px;color:#38434d}
 .scheduleText summary{cursor:pointer;font-weight:700;min-height:34px;display:flex;align-items:center}
 .scheduleText ol{padding-left:20px;margin:6px 0 10px}

@@ -169,6 +169,7 @@ describe("ServiceOrdersService", () => {
       await expect(api.approve(actor, created.id)).rejects.toBeInstanceOf(ForbiddenException);
       await expect(api.publish(actor, created.id)).rejects.toBeInstanceOf(ForbiddenException);
       await expect(api.update(actor, created.id, morning)).rejects.toBeInstanceOf(ForbiddenException);
+      await expect(api.floor(actor, created.id)).rejects.toBeInstanceOf(ForbiddenException);
     }
     expect(orders).toHaveLength(before);
     expect(orders.map(order => order.title)).not.toContain("Culto indevido");
@@ -198,6 +199,32 @@ describe("ServiceOrdersService", () => {
     await expect(api.publish(admin, created.id)).rejects.toBeInstanceOf(ForbiddenException);
     await expect(api.list(otherPastor)).rejects.toBeInstanceOf(ForbiddenException);
     await expect(api.revise(admin, created.id)).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it("lê o mapa da escala sem pedir contato e recusa papel alheio na mesma consulta", async () => {
+    const { api, prisma } = service();
+    const created = await api.create(pastor, {
+      ...morning,
+      items: [{ title: "Vídeo Prelúdio", minutes: 10, responsible: "A definir" }, ...morning.items],
+    });
+    const findMany = jest.fn(async (query: { select: Record<string, unknown> }) => {
+      expect(JSON.stringify(query.select)).not.toMatch(/phone|whatsapp|arrival/i);
+      return [{
+        locationName: "Templo QA", title: "Escala fictícia",
+        ministry: { name: "Atmosfera" }, module: { name: "Recepção" },
+        slots: [{ roleLabel: "Recepção", sector: "Entrada", zone: "Norte", side: null, assignments: [
+          { status: "CONFIRMED", person: { displayName: "Pessoa QA WhatsApp https://wa.me/5561999998888" } },
+        ] }],
+      }];
+    });
+    (prisma as unknown as { roster: { findMany: typeof findMany } }).roster = { findMany };
+    const floor = await api.floor(pastor, created.id);
+    expect(floor.posts[0]).toMatchObject({ team: "recepcao", zone: "Norte", sector: "Entrada", status: "CONFIRMED" });
+    expect(floor.posts[0].name).not.toMatch(/wa\.me|99999/);
+    expect(floor.officialAt).toBe("2027-01-03T13:00:00.000Z");
+    expect(floor.liturgyStartsAt).toBe("2027-01-03T12:50:00.000Z");
+    expect(floor.preludeBeforeOfficial).toBe(true);
+    await expect(api.floor(admin, created.id)).resolves.toMatchObject({ orderId: created.id });
   });
 
   it("devolve a ordem publicada para rascunho com revisão auditada", async () => {

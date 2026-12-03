@@ -156,6 +156,12 @@ export class ServiceOrdersController {
   }
 
   @Roles(ROLE_CODES.PASTOR, ROLE_CODES.PLATFORM_ADMIN)
+  @Get(":orderId/floor")
+  floor(@CurrentUser() user: AuthUser, @Param("orderId") orderId: string) {
+    return this.orders.floor(user, orderId);
+  }
+
+  @Roles(ROLE_CODES.PASTOR, ROLE_CODES.PLATFORM_ADMIN)
   @Get(":orderId/pdf")
   async pdf(@CurrentUser() user: AuthUser, @Param("orderId") id: string,
     @Res({ passthrough: true }) res: Response) {
