@@ -347,6 +347,7 @@ function ReadyExperience({
               shortcut={shortcut}
               volunteerPortal={isAtmosfera}
               louvor={SERVING_SURFACES.louvor.slugs.some(slug => slug === desk.ministry.slug)}
+              memberCount={count}
               onOpen={onOpenEscala}
               actions={token ? {
                 token,

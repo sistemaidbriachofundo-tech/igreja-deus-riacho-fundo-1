@@ -17,7 +17,7 @@ export function ServingFrame({
 }) {
   return (
     <div className={personal ? styles.personalPage : styles.page}>
-      <PageHeader appearance="workspace" heading="h1" title={title} description={lead} />
+      <PageHeader appearance="workspace" heading="h1" title={title} description={lead} density={personal ? "member" : undefined} />
       {children}
     </div>
   );
