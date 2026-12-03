@@ -176,9 +176,17 @@
   max-width: 52rem;
   margin-inline: auto;
   display: grid;
-  gap: 1rem;
+  gap: 16px;
   min-width: 0;
+  padding-inline: 0;
 }
+.memberShortcuts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.memberShortcuts :is(a) {
+  display: grid; place-items: center; min-height: 44px; padding: 8px; border: 1px solid var(--app-border, #dfe3e7);
+  border-radius: 12px; background: #fff; color: #222; font-size: 14px; font-weight: 700; text-align: center; text-decoration: none;
+}
+.memberShortcuts :is(a):focus-visible { outline: 3px solid #171717; outline-offset: 2px; }
+@media (max-width: 520px) { .memberShortcuts { grid-template-columns: 1fr 1fr; } }
 
 .inviteItem {
   min-width: 0;

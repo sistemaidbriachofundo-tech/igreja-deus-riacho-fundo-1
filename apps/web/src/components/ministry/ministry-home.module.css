@@ -1,12 +1,12 @@
 .board {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 23px;
   width: 100%;
   max-width: var(--app-max, 1420px);
   margin: 0 auto;
   color: var(--app-ink, #333333);
-  font: 400 14px/1.5 var(--site-font);
+  font: 400 16px/1.42 var(--site-font);
 }
 
 .ministryPicker {

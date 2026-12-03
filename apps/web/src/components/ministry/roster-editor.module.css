@@ -32,6 +32,30 @@
 .assignmentStatus[data-status="PENDING"] { background: var(--app-warning-bg); color: var(--app-warning); }
 .assignmentStatus[data-status="CONFIRMED"] { background: var(--app-success-bg); color: var(--app-success); }
 .assignmentStatus[data-status="DECLINED"] { background: var(--app-danger-bg); color: var(--app-danger); }
+.initials {
+  display: inline-grid; place-items: center; width: 28px; height: 28px; margin-right: 8px;
+  border-radius: 50%; background: #e8f3ee; color: #184f43; font-size: 11px; font-weight: 700; vertical-align: middle;
+}
+.editor[data-layout="louvor"] .position {
+  display: grid; grid-template-columns: minmax(110px, .7fr) minmax(0, 1.4fr) auto;
+  align-items: center; gap: 8px 12px; min-height: 48px; padding: 8px 10px; border-radius: 0;
+  border: 0; border-bottom: 1px solid var(--app-border, #dfe3e7);
+}
+.editor[data-layout="louvor"] .positionHeading { margin: 0; }
+.editor[data-layout="louvor"] .positionHeading h4 { font-size: 14px; }
+.editor[data-layout="louvor"] .person { border: 0; padding: 0; font-size: 14px; }
+.editor[data-layout="louvor"] .vacancy { margin: 0; font-size: 13px; }
+@media (max-width: 880px) {
+  .editor[data-layout="louvor"] .position {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    min-height: 0;
+  }
+  .editor[data-layout="louvor"] .positionHeading,
+  .editor[data-layout="louvor"] .assignmentStatus { align-self: flex-start; }
+}
 .success { color: var(--app-success); margin: 0; font-size: 13px; }
 .error { color: var(--app-danger); }
 @media (min-width: 760px) {

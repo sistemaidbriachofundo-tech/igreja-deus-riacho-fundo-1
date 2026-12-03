@@ -12,7 +12,7 @@ import { UIIcon } from "./ui/UIIcon";
 export type ConnectionPerson = { id: string; displayName: string };
 type Enrollment = {
   id: string; personId: string; personName: string | null; mentorPersonId: string | null; mentorName: string | null;
-  status: string; currentStageId?: string | null; groups: Array<{ id: string; name: string }>;
+  status: string; currentStageId?: string | null; groups: Array<{ id: string; name: string }>; updatedAt?: string;
 };
 type FriendshipGroup = { id: string; name: string };
 type Stage = { id: string; title: string; sortOrder: number; description?: string | null };
@@ -59,13 +59,15 @@ export function PeopleSearch({ token, label, onSelect }: { token: string; label:
   </div>;
 }
 
-export function JourneyOperations({ token, trackId, initialPeople: people, initialStages: stages, groups = [], canStructure = true, initialMentors, initialView = "people", onPeopleChange, onStagesChange }: {
+export function JourneyOperations({ token, trackId, initialPeople: people, initialStages: stages, groups = [], canStructure = true, initialMentors, initialView = "people", viewRequest, focusAction, onPeopleChange, onStagesChange }: {
   token: string; trackId: string; initialPeople: Enrollment[]; initialStages: Stage[];
   groups?: FriendshipGroup[];
   /** Etapa, discipulador novo, progresso e grupo ficam com a liderança. A secretaria matricula e atribui. */
   canStructure?: boolean;
   initialMentors?: ConnectionPerson[];
   initialView?: PanelView;
+  viewRequest?: PanelView;
+  focusAction?: PanelAction | null;
   onPeopleChange: (people: Enrollment[]) => void;
   onStagesChange: (stages: Stage[]) => void;
 }) {
@@ -117,6 +119,13 @@ export function JourneyOperations({ token, trackId, initialPeople: people, initi
     });
     return () => { active = false; };
   }, [mentorPath, token]);
+
+  useEffect(() => {
+    if (viewRequest) setView(viewRequest);
+  }, [viewRequest]);
+  useEffect(() => {
+    if (focusAction) setAction(focusAction);
+  }, [focusAction]);
 
   async function operate(task: () => Promise<void>, success = "") {
     setBusy(true);
@@ -236,10 +245,12 @@ export function JourneyOperations({ token, trackId, initialPeople: people, initi
         <button className={s.retry} type="button" onClick={() => setEditingStage(stage)}>Editar<span className={s.srOnly}> {stage.title}</span></button>
       </li>)}</ul>}
     </div>}
+    {!viewRequest && (
     <div className={s.viewSwitch} role="tablist" aria-label="Visões do acompanhamento">
       <button type="button" role="tab" id="conexao-pessoas" aria-selected={view === "people"} aria-controls="conexao-painel" onClick={() => setView("people")}>Pessoas</button>
       <button type="button" role="tab" id="conexao-discipuladores" aria-selected={view === "disciplers"} aria-controls="conexao-painel" onClick={() => setView("disciplers")}>Discipuladores</button>
     </div>
+    )}
     <div className={s.crmPanel} id="conexao-painel" role="tabpanel" aria-labelledby={view === "people" ? "conexao-pessoas" : "conexao-discipuladores"}>
       {view === "disciplers" ? <section aria-labelledby="discipuladores-trilha">
         <h4 id="discipuladores-trilha">Discipuladores da trilha</h4>
@@ -295,22 +306,48 @@ export function JourneyOperations({ token, trackId, initialPeople: people, initi
         </div>
         {people.length === 0 ? <p className={s.notice}>Nenhuma pessoa matriculada.</p> :
           filteredPeople.length === 0 ? <p className={s.notice}>Nenhuma pessoa com esses filtros.</p> :
-          <ul className={s.operationList}>{roster.items.map(row => <li key={row.id}>
+          <div className={s.crmSplit}>
             <div>
-              <strong>{row.personName || "Participante da trilha"}</strong>
-              <span className={s.personFacts}>
-                <span>{statusLabels[row.status] || "Situação não informada"}</span>
-                <span>{stageTitleOf(row.currentStageId)}</span>
-                <span>{row.mentorName || pendingGuide}</span>
-              </span>
+              <table className={s.peopleTable}>
+                <caption className={s.srOnly}>Pessoas da trilha</caption>
+                <thead><tr>
+                  <th>Pessoa</th><th>Etapa</th><th>Discipulador</th><th>Situação</th>
+                  {roster.items.some(row => enrollmentUpdated(row.updatedAt)) && <th>Atualização</th>}
+                  <th>Ações</th>
+                </tr></thead>
+                <tbody>{roster.items.map(row => {
+                  const updated = enrollmentUpdated(row.updatedAt);
+                  return <tr key={row.id}>
+                    <td>{row.personName || "Participante da trilha"}</td>
+                    <td>{stageTitleOf(row.currentStageId)}</td>
+                    <td>{row.mentorName || pendingGuide}</td>
+                    <td>{statusLabels[row.status] || "Situação não informada"}</td>
+                    {roster.items.some(item => enrollmentUpdated(item.updatedAt)) && <td>{updated ?? ""}</td>}
+                    <td><button type="button" className={s.retry} aria-pressed={selected === row.id} disabled={busy} onClick={() => {
+                      setSelected(row.id); setMentorId(row.mentorPersonId ?? ""); setProgress(undefined);
+                      void operate(async () => {
+                        setProgress(await apiGet<Progress>("/discipleship/enrollments/" + encodeURIComponent(row.id) + "/progress", token));
+                      });
+                    }}>Acompanhar <span className={s.srOnly}>{row.personName}</span></button></td>
+                  </tr>;
+                })}</tbody>
+              </table>
             </div>
-            <button type="button" className={s.retry} aria-pressed={selected === row.id} disabled={busy} onClick={() => {
-              setSelected(row.id); setMentorId(row.mentorPersonId ?? ""); setProgress(undefined);
-              void operate(async () => {
-                setProgress(await apiGet<Progress>("/discipleship/enrollments/" + encodeURIComponent(row.id) + "/progress", token));
-              });
-            }}>Acompanhar <span className={s.srOnly}>{row.personName}</span></button>
-          </li>)}</ul>}
+            <aside className={s.attention} aria-label="Atenção da secretaria">
+              <h3>Atenção da secretaria</h3>
+              <h4>Pendências</h4>
+              {waitingForMentor === 0 ? <p>Nenhuma matrícula ativa sem discipulador.</p> : <ul>
+                {activeEnrollments.filter(row => !row.mentorPersonId).slice(0, 6).map(row => <li key={row.id}>{row.personName || "Participante da trilha"}</li>)}
+              </ul>}
+              <h4>Discipuladores</h4>
+              {!mentors ? <p>Carregando discipuladores…</p> : mentors.length === 0 ? <p>Nenhum discipulador cadastrado para esta trilha.</p> : <ul>
+                {mentors.slice(0, 6).map(mentor => {
+                  const count = activeEnrollments.filter(row => row.mentorPersonId === mentor.id).length;
+                  return <li key={mentor.id}><strong>{mentor.displayName}</strong><span>{count} {count === 1 ? "pessoa acompanhada" : "pessoas acompanhadas"}</span></li>;
+                })}
+              </ul>}
+            </aside>
+          </div>}
         <RosterPager page={roster.page} pages={roster.pages} total={roster.total} onPage={setRosterPage} />
         {current && <div className={s.operationPanel}>
           <h4>{current.personName || "Acompanhamento individual"}</h4>
@@ -376,6 +413,13 @@ export function JourneyOperations({ token, trackId, initialPeople: people, initi
       </>}
     </div>
   </section>;
+}
+
+function enrollmentUpdated(value: string | undefined) {
+  if (!value) return null;
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return null;
+  return new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", year: "numeric" }).format(date);
 }
 
 function RosterPager({ page, pages, total, onPage }: { page: number; pages: number; total: number; onPage: (page: number) => void }) {

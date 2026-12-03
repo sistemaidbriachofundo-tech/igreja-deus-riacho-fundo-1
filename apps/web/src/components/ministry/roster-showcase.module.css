@@ -135,3 +135,49 @@
   .heroActions > *, .heroActions > .heroEditor, .heroEditor > div > button { width: 100%; min-width: 0; }
   .heroActions :is(.secondary,.lime) { white-space: normal; text-align: center; }
 }
+
+.showcase[data-louvor="true"] { gap: 23px; }
+.louvorMetrics {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0;
+}
+.louvorMetrics div {
+  min-width: 0; padding: 10px 12px; border: 1px solid var(--app-border, #dfe3e7);
+  border-radius: 12px; background: var(--app-surface, #fff);
+}
+.louvorMetrics dt { margin: 0; font-size: 12px; font-weight: 700; color: var(--app-muted, #535353); }
+.louvorMetrics dd { margin: 2px 0 0; font-size: 18px; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.louvorStage { display: grid; grid-template-columns: 245px minmax(0, 1fr) 258px; gap: 13px; align-items: start; min-width: 0; }
+.cultRail {
+  display: grid; align-content: start; gap: 6px; height: 354px; margin: 0; padding: 8px;
+  overflow: auto; list-style: none; border: 1px solid var(--app-border, #dfe3e7);
+  border-radius: 12px; background: var(--app-surface, #fff);
+}
+.cultItem {
+  display: grid; gap: 2px; width: 100%; min-height: 44px; padding: 8px 10px; border: 0; border-radius: 9px;
+  background: transparent; color: var(--app-ink, #222); text-align: left; cursor: pointer; font: inherit;
+}
+.cultItem time { font-size: 13px; font-weight: 700; }
+.cultItem strong { font-size: 14px; font-variant-numeric: tabular-nums; }
+.cultItem[aria-current="true"] { background: #e8f3ee; color: #184f43; }
+.louvorMain, .review {
+  min-width: 0; border: 1px solid var(--app-border, #dfe3e7); border-radius: 12px;
+  background: var(--app-surface, #fff); padding: 12px;
+}
+.review h3 { margin: 0 0 8px; font-size: 18px; line-height: 1.25; }
+.review p, .reviewCount { margin: 0 0 8px; font-size: 14px; line-height: 1.42; }
+.coverageTrack { height: 8px; margin: 0 0 10px; border-radius: 99px; background: #f0f2f4; overflow: hidden; }
+.coverageTrack > span { display: block; height: 100%; background: #184f43; }
+.stickyBar {
+  position: sticky; bottom: 0; z-index: 5; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px;
+  padding: 10px 12px; border: 1px solid var(--app-border, #dfe3e7); border-radius: 12px;
+  background: var(--app-surface, #fff);
+}
+.stickyBar :is(button) { min-height: 44px; }
+@media (max-width: 880px) {
+  .louvorMetrics { grid-template-columns: 1fr 1fr; }
+  .louvorStage { grid-template-columns: minmax(0, 1fr); }
+  .cultRail { display: flex; height: auto; max-height: none; overflow-x: auto; }
+  .cultRail > li { flex: 0 0 168px; }
+  .stickyBar { justify-content: stretch; }
+  .stickyBar > button { flex: 1 1 140px; }
+}
