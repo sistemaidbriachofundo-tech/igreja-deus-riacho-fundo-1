@@ -38,6 +38,8 @@ export type AppNavKey =
   | "meu-espaco"
   | "eventos-gestao"
   | "eventos-membro"
+  | "grupos-amizade"
+  | "grupos-convidado"
   | "convidado"
   | "demo";
 
@@ -281,6 +283,18 @@ export const PERSONA_AREAS: readonly PersonaArea[] = [
     surface: "guest",
   },
   {
+    key: "grupos-convidado",
+    href: "/app/convidado/#grupos-de-amizade",
+    label: "Grupos de Amizade",
+    short: "Grupos",
+    icon: "people",
+    hint: "Encontrar um grupo e pedir participação",
+    ribbon: { code: "Grupos", title: "Grupos de Amizade", detail: "Mapa aproximado, horário e pedido de participação." },
+    roles: ["CONVIDADO"],
+    probe: null,
+    surface: "guest",
+  },
+  {
     key: "eventos-membro",
     href: "/app/eventos/",
     label: "Eventos",
@@ -290,6 +304,18 @@ export const PERSONA_AREAS: readonly PersonaArea[] = [
     ribbon: { code: "Eventos", title: "Eventos", detail: "Agenda e minhas inscrições" },
     roles: ["MEMBRO", "CONVIDADO"],
     probe: { method: "GET", path: "/member-events/registrations", source: "apps/api/src/events/member-events.controller.ts", marker: '@Get("registrations")' },
+    surface: "member",
+  },
+  {
+    key: "grupos-amizade",
+    href: "/app/#grupos-de-amizade",
+    label: "Grupos de Amizade",
+    short: "Grupos",
+    icon: "people",
+    hint: "Encontrar um grupo e pedir participação",
+    ribbon: { code: "Grupos", title: "Grupos de Amizade", detail: "Mapa aproximado, horário e pedido de participação." },
+    roles: ["MEMBRO"],
+    probe: null,
     surface: "member",
   },
   {
@@ -503,7 +529,7 @@ const ADMIN_SHELL_ROLES = [
   "PUBLICADOR_SITE",
 ] as const satisfies readonly BuiltinRole[];
 
-const MEMBER_SHELL_KEYS = ["visao", "carteirinha", "meu-espaco", "eventos-membro"] as const;
+const MEMBER_SHELL_KEYS = ["visao", "carteirinha", "meu-espaco", "eventos-membro", "grupos-amizade"] as const;
 
 /** Membro sem papel administrativo usa outra navegação. A rota de escala continua existindo. */
 export function isGuestOnly(roles: readonly string[]): boolean {

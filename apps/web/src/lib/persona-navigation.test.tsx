@@ -44,8 +44,8 @@ const MENU: Record<(typeof BUILTIN_ROLES)[number], string[]> = {
   PASTOR: ["visao", "pastoral", "membros", "secretaria", "conexao", "operacao", "ministerios", "escalas", "atmosfera", "meu-espaco", "eventos-gestao", "tesouraria", "relatorios", "site"],
   TESOURARIA: ["visao", "operacao", "eventos-gestao", "tesouraria", "relatorios"],
   LIDER_MINISTERIO: ["visao", "conexao", "operacao", "ministerios", "escalas", "atmosfera", "meu-espaco", "relatorios"],
-  MEMBRO: ["visao", "carteirinha", "meu-espaco", "eventos-membro"],
-  CONVIDADO: ["convidado", "eventos-membro"],
+  MEMBRO: ["visao", "carteirinha", "meu-espaco", "eventos-membro", "grupos-amizade"],
+  CONVIDADO: ["convidado", "grupos-convidado", "eventos-membro"],
   EDITOR_SITE: ["visao", "site"],
   PUBLICADOR_SITE: ["visao", "site"],
 };
@@ -69,7 +69,7 @@ describe("menu por persona", () => {
     expect(keys).toContain("tesouraria");
     expect(keys).toContain("secretaria");
     expect(areasForRoles(["MEMBRO", "EDITOR_SITE"]).map(area => area.key)).toEqual(
-      ["visao", "carteirinha", "meu-espaco", "eventos-membro", "site"],
+      ["visao", "carteirinha", "meu-espaco", "eventos-membro", "grupos-amizade", "site"],
     );
   });
 
@@ -78,7 +78,7 @@ describe("menu por persona", () => {
     expect(isMemberOnly(["MEMBRO", "SECRETARIA"])).toBe(false);
     expect(shellAreasForRoles(["SECRETARIA"]).map(area => area.key)).not.toContain("operacao");
     expect(shellAreasForRoles(["SECRETARIA"]).map(area => area.key)).not.toContain("meu-espaco");
-    expect(shellAreasForRoles(["MEMBRO"]).map(area => area.key)).toEqual(["visao", "carteirinha", "meu-espaco", "eventos-membro"]);
+    expect(shellAreasForRoles(["MEMBRO"]).map(area => area.key)).toEqual(["visao", "carteirinha", "meu-espaco", "eventos-membro", "grupos-amizade"]);
     expect(areaAllowed(["SECRETARIA"], "operacao")).toBe(true);
     expect(areaAllowed(["MEMBRO"], "meu-espaco")).toBe(true);
     expect(shellAreasForRoles([], true).map(area => area.key)).not.toContain("operacao");
@@ -103,7 +103,7 @@ describe("menu por persona", () => {
     expect(guestShellRedirect([], "visao")).toBe(true);
     expect(guestShellRedirect([], "secretaria")).toBe(true);
     expect(guestShellRedirect([], "convidado")).toBe(false);
-    expect(shellAreasForRoles(["CONVIDADO"]).map(area => area.key)).toEqual(["convidado", "eventos-membro"]);
+    expect(shellAreasForRoles(["CONVIDADO"]).map(area => area.key)).toEqual(["convidado", "grupos-convidado", "eventos-membro"]);
     expect(shellAreasForRoles([]).map(area => area.key)).not.toContain("secretaria");
     expect(shellAreasForRoles([]).map(area => area.key)).not.toContain("tesouraria");
     expect(landingForRoles(["PLATFORM_ADMIN"])).toBe("/app/");

@@ -1,4 +1,5 @@
 import { NotFoundException } from "@nestjs/common";
+import { LEGACY_QA_FRIENDSHIP_SNAPSHOT } from "@idbrf/shared";
 import { PublicPortalService } from "./public-portal.service";
 
 describe("PublicPortalService", () => {
@@ -181,11 +182,11 @@ describe("PublicPortalService", () => {
   it("publica só o centro da região do encontro autorizado e omite grupo sem local", async () => {
     const findMany = jest.fn().mockResolvedValue([
       {
-        id: "g1", name: "Grupo Centro", meetsAtHint: "terça 19h",
+        id: "g1", name: "Grupo Centro", meetsAtHint: "terça 19h", publicListed: true,
         meetingAddress: "QS 7, Riacho Fundo I, Brasília/DF", photoUrl: null, contactWhatsApp: "5561999990000",
       },
       {
-        id: "g2", name: "Grupo Sem Ponto", meetsAtHint: "quarta",
+        id: "g2", name: "Grupo Sem Ponto", meetsAtHint: "quarta", publicListed: true,
         meetingAddress: "Rua sem localidade", photoUrl: null, contactWhatsApp: "5561999990001",
       },
     ]);
@@ -195,12 +196,37 @@ describe("PublicPortalService", () => {
     );
     const list = await service.listGroups();
     expect(findMany).toHaveBeenCalledWith(expect.objectContaining({
-      where: expect.objectContaining({ churchId: "church-rf1", publicListed: true, leaderPersonId: { not: null } }),
+      where: expect.objectContaining({ churchId: "church-rf1", publicListed: true }),
       select: expect.not.objectContaining({ leaderPersonId: true }),
     }));
     expect(list.groups[0].meetingRegion).toMatchObject({ id: 17, name: "Riacho Fundo I" });
+    expect(list.groups[0].approximateLabel).toBe("Ponto aproximado · Riacho Fundo I");
+    expect(list.groups[0].contactWhatsApp).toBe("5561999990000");
     expect(list.groups[1].meetingRegion).toBeNull();
-    expect(JSON.stringify(list)).not.toMatch(/personId|latitude":-15\.123|casa /i);
+    expect(JSON.stringify(list)).not.toMatch(/personId|latitude":-15\.123|casa |QS 7|Rua sem localidade|meetingAddress/i);
+  });
+
+  it("reproduz a massa legada: publicado sem regex aparece, privado não vaza nem por id", async () => {
+    const findMany = jest.fn().mockResolvedValue(LEGACY_QA_FRIENDSHIP_SNAPSHOT.map(group => ({ ...group, photoUrl: null })));
+    const findFirst = jest.fn().mockResolvedValue(null);
+    const service = new PublicPortalService(
+      { smallGroup: { findMany, findFirst } } as never,
+      { getPilotChurch: jest.fn().mockResolvedValue(pilot) } as never,
+    );
+    const list = await service.listGroups();
+    expect(list.groups.map(group => group.name)).toEqual(["Grupo Centro"]);
+    expect(list.groups[0].contactWhatsApp).toBe("5561999990000");
+    expect(JSON.stringify(list)).not.toMatch(/casa 10|casa 4|Grupo Norte|não informado|meetingAddress/);
+    const withoutPhone = {
+      ...LEGACY_QA_FRIENDSHIP_SNAPSHOT[5], photoUrl: null, contactWhatsApp: null,
+    };
+    findMany.mockResolvedValueOnce([withoutPhone]);
+    const open = await service.listGroups();
+    expect(open.groups[0]).toMatchObject({ name: "Grupo Centro", contactWhatsApp: null, meetsAtHint: "terça, 19h30" });
+    await expect(service.getGroup("qa-legado-1")).rejects.toBeInstanceOf(NotFoundException);
+    expect(findFirst).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({ id: "qa-legado-1", publicListed: true }),
+    }));
   });
 
   it("lists public ministries", async () => {

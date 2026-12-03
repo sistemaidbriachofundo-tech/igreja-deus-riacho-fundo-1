@@ -7,6 +7,7 @@ export const PUBLIC_SECTIONS = [
   { id: "inicio", label: "Início" },
   { id: "quem-somos", label: "Quem somos" },
   { id: "agenda", label: "Agenda" },
+  { id: "grupos-de-amizade", label: "Grupos de Amizade" },
 ] as const;
 
 export type PublicSectionId = (typeof PUBLIC_SECTIONS)[number]["id"];
@@ -15,6 +16,7 @@ const FOCUS_TARGET: Record<PublicSectionId, string> = {
   inicio: "hero-title",
   "quem-somos": "identity-title",
   agenda: "agenda-title",
+  "grupos-de-amizade": "friendship-groups",
 };
 
 export function isPublicSectionId(value: string): value is PublicSectionId {

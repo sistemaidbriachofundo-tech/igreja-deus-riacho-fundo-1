@@ -87,6 +87,7 @@ const TASK_LABEL: Partial<Record<AppNavKey, string>> = {
   atmosfera: "Atmosfera",
   "meu-espaco": "Minha escala",
   "eventos-membro": "Ver eventos",
+  "grupos-amizade": "Grupos de Amizade",
   tesouraria: "Abrir tesouraria",
   site: "Editar o portal",
 };
@@ -99,7 +100,7 @@ const PRIMARY_TASKS: Record<DeskKey, readonly AppNavKey[]> = {
   LIDER_MINISTERIO: ["ministerios"],
   EDITOR_SITE: ["site"],
   PUBLICADOR_SITE: ["site"],
-  MEMBRO: ["meu-espaco", "carteirinha", "eventos-membro"],
+  MEMBRO: ["meu-espaco", "carteirinha", "eventos-membro", "grupos-amizade"],
 };
 
 const STATUS_LABEL: Record<string, string> = {
@@ -891,7 +892,7 @@ export function PersonaBoard() {
           </Panel>
         )}
       </div>}
-      {memberView && loadStoredToken() && <GroupRequests token={loadStoredToken() ?? ""} />}
+      {loadStoredToken() && <GroupRequests token={loadStoredToken() ?? ""} />}
       {memberView && <details className={s.memberTrail}>
         <summary>Trilha da Conexão</summary>
         <ConnectionJourney compact />

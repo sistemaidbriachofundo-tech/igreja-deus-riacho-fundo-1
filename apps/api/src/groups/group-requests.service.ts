@@ -1,5 +1,5 @@
 import { ConflictException, ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
-import { hasAccess, ROLE_CODES } from "@idbrf/shared";
+import { authorizedWhatsAppContact, hasAccess, projectPublicFriendshipGroup, ROLE_CODES } from "@idbrf/shared";
 import type { AuthUser } from "../auth/types/auth-user";
 import { PilotService } from "../pilot/pilot.service";
 import { PrismaService } from "../prisma/prisma.service";
@@ -20,21 +20,32 @@ export class GroupRequestsService {
   async catalog(actor: AuthUser) {
     const scope = await this.scope(actor);
     const groups = await this.db.smallGroup.findMany({
-      where: { ...scope, leaderPersonId: { not: null } }, orderBy: { name: "asc" },
+      where: { ...scope, OR: [
+        { publicListed: true },
+        { leaderPersonId: actor.personId },
+        { members: { some: { personId: actor.personId } } },
+      ] }, orderBy: { name: "asc" },
       select: { id: true, name: true, meetsAtHint: true, leaderPersonId: true,
-        photoUrl: true, publicListed: true, meetingAddress: true, leader: { select: { displayName: true } },
+        photoUrl: true, publicListed: true, meetingAddress: true, contactWhatsApp: true,
+        leader: { select: { displayName: true } },
         members: { where: { personId: actor.personId }, select: { id: true } },
         joinRequests: { where: { personId: actor.personId }, select: { status: true } } },
     });
-    return { groups: groups.map(group => {
+    return { groups: groups.flatMap(group => {
       const leads = group.leaderPersonId === actor.personId;
       const belongs = leads || group.members.length > 0;
-      return {
-        id: group.id, name: group.name, meetsAtHint: group.meetsAtHint, photoUrl: group.photoUrl,
+      if (!group.publicListed && !belongs) return [];
+      const projected = projectPublicFriendshipGroup({ ...group, publicListed: true });
+      const photo = typeof group.photoUrl === "string" && /^https:\/\//i.test(group.photoUrl) ? group.photoUrl : null;
+      return [{
+        id: group.id, name: group.name, meetsAtHint: group.meetsAtHint, photoUrl: photo,
         leaderName: group.leader?.displayName ?? null, leads,
-        meetingAddress: belongs || group.publicListed ? group.meetingAddress : null,
+        meetingRegion: projected?.meetingRegion ?? null,
+        approximateLabel: projected?.approximateLabel ?? null,
+        meetingAddress: belongs ? group.meetingAddress : null,
+        contactWhatsApp: belongs || group.publicListed ? authorizedWhatsAppContact(group.contactWhatsApp) : null,
         status: belongs ? "MEMBER" : group.joinRequests[0]?.status ?? null,
-      };
+      }];
     }) };
   }
 
@@ -46,11 +57,13 @@ export class GroupRequestsService {
     });
     if (!person) throw new ForbiddenException("O cadastro precisa estar ativo na congregação.");
     const group = await this.db.smallGroup.findFirst({
-      where: { ...scope, id: groupId, leaderPersonId: { not: null } },
-      select: { leaderPersonId: true, members: { where: { personId: person.id }, select: { id: true } } },
+      where: { ...scope, id: groupId },
+      select: { publicListed: true, leaderPersonId: true, members: { where: { personId: person.id }, select: { id: true } } },
     });
     if (!group) throw new NotFoundException("Grupo indisponível.");
     if (group.leaderPersonId === person.id || group.members.length) return { status: "MEMBER" };
+    if (!group.publicListed) throw new NotFoundException("Grupo indisponível.");
+    if (!group.leaderPersonId) throw new ConflictException("Este grupo ainda não recebe pedidos.");
     await this.db.smallGroupJoinRequest.createMany({ data: [{ groupId, personId: person.id }], skipDuplicates: true });
     const row = await this.db.smallGroupJoinRequest.findUnique({
       where: { groupId_personId: { groupId, personId: person.id } }, select: { status: true },

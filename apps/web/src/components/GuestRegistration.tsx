@@ -7,7 +7,7 @@ import {
   ApiRequestError, apiPostPublic, loginFailureMessage, rememberValidatedSession, storeToken, type LoginResult,
 } from "../lib/api";
 import { openAuthenticatedArea } from "../lib/app-navigation";
-import { authenticatedLanding } from "../lib/auth-destination";
+import { authenticatedLandingFromSearch } from "../lib/auth-destination";
 import { eventAuthHref } from "../lib/public-event-registration";
 import { Alert } from "./ui/Alert";
 import styles from "./login-screen.module.css";
@@ -41,7 +41,7 @@ export function GuestRegistration() {
       });
       rememberValidatedSession(session.accessToken, session.user);
       storeToken(session.accessToken);
-      openAuthenticatedArea(authenticatedLanding(session.user, new URLSearchParams(window.location.search).get("evento")));
+      openAuthenticatedArea(authenticatedLandingFromSearch(session.user, window.location.search));
     } catch (problem) {
       if (problem instanceof ApiRequestError && problem.status === 409) {
         setError("Se já tem acesso, entre pelo login. Se precisar de ajuda, procure a Secretaria.");
