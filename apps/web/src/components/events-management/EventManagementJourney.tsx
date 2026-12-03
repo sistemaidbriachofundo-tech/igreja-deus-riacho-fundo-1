@@ -632,13 +632,22 @@ export function EventManagementView(props: {
           <button type="submit" disabled={props.busy}>Inscrever rótulo TESTE</button>
         </form>}
         {props.issuedCode && <p className={s.notice}>Código de check-in desta inscrição adulta: <strong>{props.issuedCode}</strong></p>}
-        <div className={s.cards}>
-          {sortByName(props.registrations, row => row.displayName).map((row) => <article className={s.card} key={row.id}>
-            <strong>{registrationLabel(row)}</strong>
-            <small>{eventStatusLabel(row.status)} · {row.partySize} {row.partySize === 1 ? "pessoa" : "pessoas"}</small>
-            {canRecordPresence(row) && <label>Código de presença<input value={props.checkCode} onChange={(event) => props.onCheckCode(event.target.value)} autoComplete="off"/></label>}
-            {canRecordPresence(row) && <button type="button" disabled={props.busy} onClick={() => props.onPresence(row)}>Registrar presença</button>}
-          </article>)}
+        <div className={s.tableWrap}>
+          <table className={s.opsTable}>
+            <caption>Inscrições e credenciamento</caption>
+            <thead><tr><th>Inscrição</th><th>Situação</th><th>Pessoas</th><th>Ação</th></tr></thead>
+            <tbody>
+              {sortByName(props.registrations, row => row.displayName).map((row) => <tr key={row.id}>
+                <th scope="row">{registrationLabel(row)}</th>
+                <td><span className={s.agendaTag} data-status={row.status}>{eventStatusLabel(row.status)}</span></td>
+                <td>{row.partySize} {row.partySize === 1 ? "pessoa" : "pessoas"}</td>
+                <td>
+                  {canRecordPresence(row) && <label>Código de presença<input value={props.checkCode} onChange={(event) => props.onCheckCode(event.target.value)} autoComplete="off"/></label>}
+                  {canRecordPresence(row) && <button type="button" disabled={props.busy} onClick={() => props.onPresence(row)}>Registrar presença</button>}
+                </td>
+              </tr>)}
+            </tbody>
+          </table>
         </div>
       </section>}
       {!props.treasuryOnly && props.selected && <form className={s.panel} id="relatorio-do-evento" onSubmit={props.onReport}>
@@ -665,11 +674,18 @@ export function EventManagementView(props: {
           <div><strong>{props.report.counts.participants}</strong><span>Participantes</span></div>
           <div><strong>{props.report.counts.minorsOmitted}</strong><span>Menores omitidos</span></div>
         </div>}
-        {props.report && <div className={s.cards}>
-          {props.report.rows.map((row) => <article className={s.card} key={row.registrationId}>
-            <strong>{row.labelRedacted ? "Rótulo omitido" : row.syntheticLabel || "Sem rótulo"}</strong>
-            <small>{eventStatusLabel(row.status)} · {row.partySize}</small>
-          </article>)}
+        {props.report && <div className={s.tableWrap}>
+          <table className={s.opsTable}>
+            <caption>Participação filtrada</caption>
+            <thead><tr><th>Inscrição</th><th>Situação</th><th>Pessoas</th></tr></thead>
+            <tbody>
+              {props.report.rows.map((row) => <tr key={row.registrationId}>
+                <th scope="row">{row.labelRedacted ? "Rótulo omitido" : row.syntheticLabel || "Sem rótulo"}</th>
+                <td><span className={s.agendaTag} data-status={row.status}>{eventStatusLabel(row.status)}</span></td>
+                <td>{row.partySize}</td>
+              </tr>)}
+            </tbody>
+          </table>
           {props.report.counts.minorsOmitted > 0 && <p>Há {props.report.counts.minorsOmitted} inscrição(ões) de menor fora desta lista.</p>}
         </div>}
       </form>}

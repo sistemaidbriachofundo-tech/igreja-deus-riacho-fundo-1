@@ -57,7 +57,13 @@
 .dateTile strong { font-size: 1.45rem; margin-top: 2px; }
 .cultHeader { display: flex; justify-content: space-between; align-items: center; min-height: 30px; padding-bottom: 5px; gap: 8px; }
 .cultHeader time { font-size: .83rem; font-weight: 700; color: var(--app-muted, #535353); white-space: nowrap; }
-.teamLine { display: grid; grid-template-columns: minmax(102px, 1fr) auto minmax(120px, 1.15fr) auto; align-items: center; gap: 7px; font-size: .86rem; border-top: 1px solid var(--app-border, #dfe3e7); padding: 6px 0; }
+.teamTable { width: 100%; border-collapse: collapse; min-width: 0; }
+.teamTable caption { caption-side: top; padding: 0 0 8px; text-align: left; color: var(--app-muted, #535353); font-size: .78rem; font-weight: 650; }
+.teamTable :is(th, td) { text-align: left; vertical-align: top; padding: 8px; font-size: .86rem; font-weight: 650; border-top: 1px solid var(--app-border, #dfe3e7); }
+.teamTable thead th { border-top: 0; padding-bottom: 4px; color: #6b645b; font-size: .72rem; font-weight: 750; letter-spacing: .04em; text-transform: uppercase; }
+.teamLine { font-size: .86rem; }
+.memberList { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-weight: 450; }
+.memberList li { overflow-wrap: anywhere; }
 .teamLine p { margin: 0; font-size: .8rem; color: var(--app-muted, #535353); }
 .teamLine p b { color: var(--app-warning, #8a651f); }
 .teamActions { justify-content: flex-end; }
@@ -80,7 +86,6 @@
 @media (max-width: 800px) {
   .monthlyHero { grid-template-columns: minmax(0, 1fr); }
   .heroActions { justify-content: flex-start; }
-  .teamLine { grid-template-columns: minmax(0, 1fr) auto; }
   .teamActions { gap: 2px; }
 }
 @media (max-width: 390px) {
@@ -93,8 +98,10 @@
   .monthlyFilters { grid-template-columns: minmax(0, 1fr); margin-inline: 0; }
   .monthlyFilters > div { grid-column: auto; }
   .cultGroup { grid-template-columns: 39px minmax(0, 1fr); gap: 7px; }
-  .teamLine { align-items: start; }
-  .teamLine p, .teamActions { grid-column: 1 / -1; }
+  .teamTable thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .teamTable, .teamTable tbody, .teamTable tr, .teamTable :is(th, td) { display: block; width: 100%; }
+  .teamTable :is(th, td) { border-top: 0; padding: 4px 0; }
+  .teamLine { padding-top: 8px; border-top: 1px solid var(--app-border, #dfe3e7); }
   .teamActions { justify-content: start; }
 }
 
@@ -135,3 +142,11 @@
   .heroActions > *, .heroActions > .heroEditor, .heroEditor > div > button { width: 100%; min-width: 0; }
   .heroActions :is(.secondary,.lime) { white-space: normal; text-align: center; }
 }
+
+/* Mesa de equipes: carvão, branco e dourado discreto, sem cartão por culto. */
+.monthlyHero { border-top: 3px solid #b8956a; background: #fff; }
+.heroHeading h2 { color: #171717; }
+.scopeBoard dd { color: #171717; }
+.cultGroup { border-color: #e6e4df; background: #fff; }
+.status[data-status="DRAFT"] { background: #f7f1e4; color: #6b4e22; }
+.lime { background: #171717; border-color: #171717; color: #f7f4ee; }

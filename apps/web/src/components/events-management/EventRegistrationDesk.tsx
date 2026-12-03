@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { apiGet, apiPost } from "../../lib/api";
 import { dasError } from "../../lib/das-operations";
 import { generateEventCode, type EventPaymentAccount, type ManagedEvent } from "../../lib/event-management";
+import { eventStatusLabel } from "./calendar";
 import { withBasePath } from "../../lib/paths";
 import { EventQrScanner } from "./EventQrScanner";
 import { Alert } from "../ui";
@@ -58,6 +59,7 @@ export function EventRegistrationDesk({ event, token, accounts, canReconcile, ca
   const [pending, setPending] = useState<Payment | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ text: string; error?: boolean } | null>(null);
+  const [lotFilter, setLotFilter] = useState("");
   const [revision, reload] = useState(0);
   const code = useRef<HTMLInputElement>(null);
   const gateRequest = useRef(false);
@@ -185,11 +187,39 @@ export function EventRegistrationDesk({ event, token, accounts, canReconcile, ca
   }
 
   if (event.status !== "DRAFT" && !published) return null;
+  const visibleLots = lots.filter(lot => {
+    if (lotFilter === "free") return lot.priceCents === 0;
+    if (lotFilter === "paid") return lot.priceCents > 0;
+    if (lotFilter === "OPEN" || lotFilter === "CLOSED") return lot.status === lotFilter;
+    return true;
+  });
   return <section className={s.panel} aria-label="Inscrições do evento">
-    <h2>Inscrições do evento</h2>
+    <header className={s.opsHeader}>
+      <div>
+        <p className={s.kicker}>Credenciamento</p>
+        <h2>Inscrições do evento</h2>
+      </div>
+      <span className={s.agendaTag} data-status={event.status}>{eventStatusLabel(event.status)}</span>
+    </header>
+    <dl className={s.opsMetrics} aria-label="Resumo das inscrições">
+      <div><dt>Lotes</dt><dd>{lots.length}</dd></div>
+      <div><dt>Autorizações</dt><dd>{authorizations.length}</dd></div>
+      <div><dt>Pix pendentes</dt><dd>{payments.length}</dd></div>
+    </dl>
+    {lots.length > 0 && <div className={s.toolbar}>
+      <label>Filtrar lotes
+        <select value={lotFilter} aria-label="Filtrar lotes" onChange={change => setLotFilter(change.target.value)}>
+          <option value="">Todos os lotes</option>
+          <option value="OPEN">Abertos</option>
+          <option value="CLOSED">Fechados</option>
+          <option value="free">Gratuitos</option>
+          <option value="paid">Pagos</option>
+        </select>
+      </label>
+    </div>}
     {notice && <Alert appearance="workspace" tone={notice.error ? "danger" : "success"} title={notice.text} />}
     {published && <a className={s.link} href={withBasePath("/eventos/inscricao/?evento=" + encodeURIComponent(event.slug))}>Abrir inscrição pública</a>}
-    {lots.length > 0 && <ul className={s.lotList}>{lots.map(lot => <li key={lot.id}>
+    {visibleLots.length > 0 && <ul className={s.lotList}>{visibleLots.map(lot => <li key={lot.id}>
       <strong>{lot.name}</strong><span>{lot.priceCents > 0 ? formatEventPrice(lot.priceCents) : "Gratuito"} · {lot.status === "OPEN" ? "Aberto" : "Fechado"}</span>
     </li>)}</ul>}
     {canManage && <details className={s.registrationStep} open={modalities.length === 0}><summary>Adicionar tipo de inscrição</summary>
@@ -249,7 +279,7 @@ export function EventRegistrationDesk({ event, token, accounts, canReconcile, ca
       </form>}
     </section>}
     {published && canScan && <form id="check-in" className={`${s.grid} ${s.checkInPanel}`} onSubmit={checkIn}>
-      <h3 className={s.wide}>Check-in</h3>
+      <h3 className={s.wide}>Credenciamento</h3>
       <p className={s.wide}>Leia o QR do ingresso ou digite o código abaixo para registrar a chegada.</p>
       <label>Código do ingresso<input ref={code} name="checkInCode" autoComplete="off" minLength={8} maxLength={128} required /></label>
       <div className={s.actions}><button type="submit" disabled={busy}>Registrar presença</button>

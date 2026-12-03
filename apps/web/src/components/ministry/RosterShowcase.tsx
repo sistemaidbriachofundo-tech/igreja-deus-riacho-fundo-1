@@ -3,7 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import { apiGetBlob, apiPost, ApiRequestError } from "../../lib/api";
 import { dasError } from "../../lib/das-operations";
+import { cultServiceLabel, displayRosterTitle } from "@idbrf/shared";
 import { rosterModuleContains, rosterPositionSummary, type EscalaModuleRules, type EscalaPanel, type MinistryEscala } from "../../lib/ministry-presentation";
+import { publicRosterName } from "../../lib/roster-person-name";
 import { escalaStatusLabel, meuEspacoHref, ministryHref } from "../../lib/ministry-view";
 import { withBasePath } from "../../lib/paths";
 import { churchDayKey } from "../../lib/serving-rosters";
@@ -31,6 +33,20 @@ function teamCoverage(roster: MinistryEscala) {
 function shiftMonth(month: string, step: number) {
   const [year, value] = month.split("-").map(Number);
   return new Date(Date.UTC(year, value - 1 + step, 1)).toISOString().slice(0, 7);
+}
+
+function rosterMembers(roster: MinistryEscala) {
+  const positions = roster.positions ?? [];
+  if (!positions.length) {
+    const functions = roster.functions.map(label => cultServiceLabel(label)).filter(Boolean);
+    return functions.length ? functions.map(label => `${label}: vaga em aberto`) : ["Sem função cadastrada"];
+  }
+  return positions.map(position => {
+    const people = position.assignments
+      .filter(item => item.status === "PENDING" || item.status === "CONFIRMED")
+      .flatMap(item => [publicRosterName(item.personName), publicRosterName(item.partnerName)].filter((name): name is string => Boolean(name)));
+    return `${cultServiceLabel(position.label)}: ${people.length ? people.join(", ") : "vaga em aberto"}`;
+  });
 }
 
 function cultTitle(when: Date) {
@@ -347,28 +363,44 @@ export function RosterShowcase({ ministryId, ministryName, panel, escalaId, shor
     <div className={s.monthlyList}>
       {[...grouped].map(([stamp, rosters]) => {
         const date = new Date(stamp);
-        const title = rosters.every(roster => roster.title === rosters[0].title) ? rosters[0].title : cultTitle(date);
+        const title = rosters.every(roster => roster.title === rosters[0].title) ? displayRosterTitle(rosters[0].title) : cultTitle(date);
         return <section className={s.cultGroup} key={stamp} aria-label={fullDate.format(date) + " às " + hourLabel.format(date)}>
           <time className={s.dateTile} dateTime={stamp}><span>{weekday.format(date).replace(".", "")}</span><strong>{dayNumber.format(date)}</strong></time>
           <div>
             <header className={s.cultHeader}><h4>{title}</h4><time dateTime={stamp}>{hourLabel.format(date)}</time></header>
+            <table className={s.teamTable}>
+              <caption>Função e integrantes</caption>
+              <thead>
+                <tr>
+                  <th>Equipe</th>
+                  <th>Situação</th>
+                  <th>Função e integrantes</th>
+                  <th>Ações</th>
+                </tr>
+              </thead>
+              <tbody>
             {rosters.map(roster => {
               const coverage = teamCoverage(roster);
               const summary = roster.status === "DRAFT"
                 ? (coverage.confirmed + coverage.pending) + " designadas"
                 : coverage.confirmed + " confirmadas" + (coverage.pending ? " · " + coverage.pending + " a confirmar" : "");
-              return <div key={roster.id} className={s.teamLine}>
-                <strong>{moduleNames.get(roster.moduleId ?? "") ?? roster.title}</strong>
-                <span className={s.status} data-status={roster.status}>{escalaStatusLabel(roster.status)}</span>
-                <p>{coverage.open > 0 && <b>{coverage.open} {coverage.open === 1 ? "vaga aberta" : "vagas abertas"}</b>} {coverage.open > 0 && "· "}{summary}</p>
-                <div className={s.teamActions}>
+              return <tr key={roster.id} className={s.teamLine}>
+                <th scope="row">{moduleNames.get(roster.moduleId ?? "") ?? displayRosterTitle(roster.title)}</th>
+                <td><span className={s.status} data-status={roster.status}>{escalaStatusLabel(roster.status)}</span></td>
+                <td>
+                  <ul className={s.memberList}>{rosterMembers(roster).map((line, index) => <li key={`${index}-${line}`}>{line}</li>)}</ul>
+                  <p>{coverage.open > 0 && <b>{coverage.open} {coverage.open === 1 ? "vaga aberta" : "vagas abertas"}</b>} {coverage.open > 0 && "· "}{summary}</p>
+                </td>
+                <td><div className={s.teamActions}>
                   {access && canPublishRoster && roster.status === "DRAFT" && Boolean(roster.positions?.length) &&
                     <button type="button" className={s.secondary} disabled={Boolean(publishing)} onClick={() => void publish(roster)}>Publicar</button>}
                   {openLink(roster, false, undefined, "Abrir")}
                   {access && roster.status === "PUBLISHED" && <details className={s.rowMenu}><summary aria-label={"Compartilhar " + roster.title}>Compartilhar</summary><div>{whatsAppLink(roster)}</div></details>}
-                </div>
-              </div>;
+                </div></td>
+              </tr>;
             })}
+              </tbody>
+            </table>
           </div>
         </section>;
       })}

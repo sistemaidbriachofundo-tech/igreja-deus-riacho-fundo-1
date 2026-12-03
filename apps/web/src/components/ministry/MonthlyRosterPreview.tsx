@@ -9,6 +9,7 @@ import {
   MONTHLY_CAPACITY_MAX, rosterEditable, saveRosterMonth, simulateRosterMonth,
   type MonthlyDraftChoice, type MonthlyPosition, type MonthlyPreview, type MonthlyRoster,
 } from "../../lib/monthly-roster-simulation";
+import { cultServiceLabel, displayRosterTitle } from "@idbrf/shared";
 import { publicRosterName, rosterPersonLabel } from "../../lib/roster-person-name";
 import { churchDayKey } from "../../lib/serving-rosters";
 import { Select } from "../ui/Input";
@@ -222,6 +223,10 @@ export function MonthlyRosterPreview({ token, ministryId, modules, louvor, initi
           <div data-tone={open ? "pending" : "ready"}><dt>Vagas abertas</dt><dd>{open}</dd></div>
           {revision && <div><dt>Fixadas</dt><dd>{locked}</dd></div>}
         </dl>
+        {positions.length > 0 && <div className={s.progress} aria-label="Progresso das vagas">
+          <span className={s.progressTrack}><span style={{ width: `${Math.round(((positions.length - open) / positions.length) * 100)}%` }} /></span>
+          <small>{positions.length - open} de {positions.length} vagas preenchidas</small>
+        </div>}
         {preview.responses !== undefined && preview.members !== undefined &&
           <p>{preview.responses} de {preview.members} integrantes responderam à pesquisa.</p>}
         {waitingForAvailability && <p role="status" className={s.availability}>
@@ -233,6 +238,9 @@ export function MonthlyRosterPreview({ token, ministryId, modules, louvor, initi
         <input type="checkbox" checked={onlyOpen} onChange={event => setOnlyOpen(event.target.checked)} /> Mostrar só escalas com vagas abertas
       </label>}
       {days.size === 0 && <p className={s.empty}>{onlyOpen ? "Nenhuma escala com vaga aberta." : "Nenhuma escala encontrada para este mês."}</p>}
+      {revision && rosters.some(rosterEditable) && <SimulationActions
+        busy={busy} stale={stale} invalidQuantity={invalidQuantity} hasQuantityChanges={hasQuantityChanges}
+        onRecalculate={() => void recalculate(stale)} onSave={() => void save()} />}
       <div className={s.days}>
         {[...days].map(([day, records]) => <section className={s.day} key={day}>
           <h3><time dateTime={day}>{dateLabel.format(new Date(day + "T12:00:00Z"))}</time></h3>
@@ -242,16 +250,15 @@ export function MonthlyRosterPreview({ token, ministryId, modules, louvor, initi
               <header className={s.rosterHeader}>
                 <div>
                   <p><time dateTime={roster.serviceAt}>{clock.format(new Date(roster.serviceAt)).replace(":00", "h").replace(":", "h")}</time>{roster.moduleName && ` · ${roster.moduleName}`}</p>
-                  <h4>{roster.title}</h4>
+                  <h4>{displayRosterTitle(roster.title)}</h4>
                 </div>
-                {!editable && <span className={s.badge}>{roster.status === "PUBLISHED" ? "Publicada" :
-                  roster.status === "CANCELLED" || roster.status === "CANCELED" ? "Cancelada" : "Somente leitura"}</span>}
+                {!editable && <span className={s.badge}>{rosterStatusLabel(roster.status)}</span>}
               </header>
               {revision && editable && Boolean(roster.capacity?.length) && <details className={s.capacity}>
                 <summary>{louvor ? "Ajustar quantidade por função" : "Ajustar quantidade neste culto"}</summary>
                 <div>{roster.capacity?.map(group => {
                   const key = capacityKey(roster.id, group.id);
-                  return <label key={key}>{group.label}
+                  return <label key={key}>{cultServiceLabel(group.label)}
                     <input type="number" min={group.minimumCount} max={MONTHLY_CAPACITY_MAX} step={1}
                       value={quantities[key] ?? group.count} disabled={Boolean(busy)}
                       onChange={event => {
@@ -285,15 +292,6 @@ export function MonthlyRosterPreview({ token, ministryId, modules, louvor, initi
           })}</div>
         </section>)}
       </div>
-      {revision && rosters.some(rosterEditable) && <div className={s.actions} aria-label="Ações da simulação">
-        {hasQuantityChanges && <p>{invalidQuantity ? "Confira as quantidades de vagas antes de recalcular."
-          : "Recalcule para aplicar as novas quantidades antes de salvar."}</p>}
-        <button type="button" className={s.secondary} disabled={Boolean(busy) || (invalidQuantity && !stale)} onClick={() => void recalculate(stale)}>
-          {busy === "recalculating" ? "Recalculando…" : stale ? "Atualizar simulação" : "Recalcular vagas abertas"}
-        </button>
-        <button type="button" className={s.primary} disabled={Boolean(busy) || stale || hasQuantityChanges}
-          onClick={() => void save()}>{busy === "saving" ? "Salvando…" : "Salvar mês como rascunho"}</button>
-      </div>}
     </>}
   </section>;
 }
@@ -315,18 +313,53 @@ export function groupPositions(positions: readonly MonthlyPosition[], edits: Rec
   });
 }
 
+function rosterStatusLabel(status: string) {
+  if (status === "PUBLISHED") return "Publicada";
+  if (status === "CANCELLED" || status === "CANCELED") return "Cancelada";
+  if (status === "CLOSED") return "Encerrada";
+  if (status === "DRAFT") return "Rascunho";
+  return "Somente leitura";
+}
+
+function SimulationActions({ busy, stale, invalidQuantity, hasQuantityChanges, onRecalculate, onSave }: {
+  busy: "generating" | "recalculating" | "saving" | "legacy" | null;
+  stale: boolean;
+  invalidQuantity: boolean;
+  hasQuantityChanges: boolean;
+  onRecalculate: () => void;
+  onSave: () => void;
+}) {
+  return <div className={s.actions} aria-label="Ações da simulação">
+    {hasQuantityChanges && <p>{invalidQuantity ? "Confira as quantidades de vagas antes de recalcular."
+      : "Recalcule para aplicar as novas quantidades antes de salvar."}</p>}
+    <button type="button" className={s.secondary} disabled={Boolean(busy) || (invalidQuantity && !stale)} onClick={onRecalculate}>
+      {busy === "recalculating" ? "Recalculando…" : stale ? "Atualizar simulação" : "Recalcular vagas abertas"}
+    </button>
+    <button type="button" className={s.primary} disabled={Boolean(busy) || stale || hasQuantityChanges}
+      onClick={onSave}>{busy === "saving" ? "Salvando…" : "Salvar mês como rascunho"}</button>
+  </div>;
+}
+
 export function LouvorFunctionColumns({ groups }: {
   groups: { label: string; open: number; total: number; nodes: ReactNode }[];
 }) {
   return <div className={s.functionBoard} data-louvor-board="functions">
-    {groups.map(group => <section key={group.label} className={s.functionGroup} aria-label={group.label}>
-      <header>
-        <h5>{group.label}</h5>
-        <span>{group.total - group.open} de {group.total}</span>
-        {group.open > 0 && <span data-open-count="">{group.open === 1 ? "1 vaga em aberto" : `${group.open} vagas em aberto`}</span>}
-      </header>
-      <ul className={s.positions}>{group.nodes}</ul>
-    </section>)}
+    <table className={s.functionTable}>
+      <caption>Funções e integrantes deste culto</caption>
+      <thead>
+        <tr><th>Função</th><th>Progresso</th><th>Integrantes</th></tr>
+      </thead>
+      <tbody>
+        {groups.map(group => <tr key={group.label}>
+          <th scope="row">{cultServiceLabel(group.label)}</th>
+          <td>
+            <span>{group.total - group.open} de {group.total}</span>
+            {group.open > 0 && <span data-open-count="">{group.open === 1 ? "1 vaga em aberto" : `${group.open} vagas em aberto`}</span>}
+          </td>
+          <td><ul className={s.positions}>{group.nodes}</ul></td>
+        </tr>)}
+      </tbody>
+    </table>
   </div>;
 }
 
@@ -350,12 +383,12 @@ function PositionRow({ position, value, editable, busy, onChange, legacyApply, c
     : "";
   return <li className={s.position} data-open={!choice || undefined}>
     <div>
-      {!compact && <strong>{position.roleLabel}</strong>}{position.requiresCouple && <span className={s.couple}>Casal</span>}
+      {!compact && <strong>{cultServiceLabel(position.roleLabel)}</strong>}{position.requiresCouple && <span className={s.couple}>Casal</span>}
       <p>{choice ? [rosterPersonLabel(choice.personName), rosterPersonLabel(choice.partnerName, "")].filter(Boolean).join(" e ") : monthlyVacancyMessage(position)}</p>
       {legacyReview && <p data-legacy-review="">{legacyReview}</p>}
     </div>
     {editable && <div className={s.positionActions}>
-      {options.size > 0 && <Select label={`Integrante para ${position.roleLabel}`} value={selected}
+      {options.size > 0 && <Select label={`Integrante para ${cultServiceLabel(position.roleLabel)}`} value={selected}
         disabled={busy} onChange={event => {
           const next = options.get(event.target.value) ?? null;
           onChange({ choice: next, locked: Boolean(next) });
