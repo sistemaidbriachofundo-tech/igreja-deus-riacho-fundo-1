@@ -59,14 +59,13 @@ export function PeopleSearch({ token, label, onSelect }: { token: string; label:
   </div>;
 }
 
-export function JourneyOperations({ token, trackId, initialPeople: people, initialStages: stages, groups = [], canStructure = true, initialMentors, initialView = "people", viewRequest, focusAction, onPeopleChange, onStagesChange }: {
+export function JourneyOperations({ token, trackId, initialPeople: people, initialStages: stages, groups = [], canStructure = true, initialMentors, initialView = "people", focusAction, onPeopleChange, onStagesChange }: {
   token: string; trackId: string; initialPeople: Enrollment[]; initialStages: Stage[];
   groups?: FriendshipGroup[];
   /** Etapa, discipulador novo, progresso e grupo ficam com a liderança. A secretaria matricula e atribui. */
   canStructure?: boolean;
   initialMentors?: ConnectionPerson[];
   initialView?: PanelView;
-  viewRequest?: PanelView;
   focusAction?: PanelAction | null;
   onPeopleChange: (people: Enrollment[]) => void;
   onStagesChange: (stages: Stage[]) => void;
@@ -120,9 +119,6 @@ export function JourneyOperations({ token, trackId, initialPeople: people, initi
     return () => { active = false; };
   }, [mentorPath, token]);
 
-  useEffect(() => {
-    if (viewRequest) setView(viewRequest);
-  }, [viewRequest]);
   useEffect(() => {
     if (focusAction) setAction(focusAction);
   }, [focusAction]);
@@ -245,12 +241,10 @@ export function JourneyOperations({ token, trackId, initialPeople: people, initi
         <button className={s.retry} type="button" onClick={() => setEditingStage(stage)}>Editar<span className={s.srOnly}> {stage.title}</span></button>
       </li>)}</ul>}
     </div>}
-    {!viewRequest && (
     <div className={s.viewSwitch} role="tablist" aria-label="Visões do acompanhamento">
       <button type="button" role="tab" id="conexao-pessoas" aria-selected={view === "people"} aria-controls="conexao-painel" onClick={() => setView("people")}>Pessoas</button>
       <button type="button" role="tab" id="conexao-discipuladores" aria-selected={view === "disciplers"} aria-controls="conexao-painel" onClick={() => setView("disciplers")}>Discipuladores</button>
     </div>
-    )}
     <div className={s.crmPanel} id="conexao-painel" role="tabpanel" aria-labelledby={view === "people" ? "conexao-pessoas" : "conexao-discipuladores"}>
       {view === "disciplers" ? <section aria-labelledby="discipuladores-trilha">
         <h4 id="discipuladores-trilha">Discipuladores da trilha</h4>
@@ -333,8 +327,8 @@ export function JourneyOperations({ token, trackId, initialPeople: people, initi
                 })}</tbody>
               </table>
             </div>
-            <aside className={s.attention} aria-label="Atenção da secretaria">
-              <h3>Atenção da secretaria</h3>
+            <aside className={s.attention} aria-label="Pendências da caminhada">
+              <h3>Pendências da caminhada</h3>
               <h4>Pendências</h4>
               {waitingForMentor === 0 ? <p>Nenhuma matrícula ativa sem discipulador.</p> : <ul>
                 {activeEnrollments.filter(row => !row.mentorPersonId).slice(0, 6).map(row => <li key={row.id}>{row.personName || "Participante da trilha"}</li>)}

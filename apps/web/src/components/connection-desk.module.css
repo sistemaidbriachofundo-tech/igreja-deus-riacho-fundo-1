@@ -29,7 +29,6 @@
 @media(max-width:630px){.steps{grid-template-columns:1fr}.progressRow>div{padding:14px 9px}.progressRow strong{font-size:1.2rem}}
 @media(prefers-reduced-motion:reduce){.load span{animation:none}}
 
-.deskTabs { margin-top: -8px; }
 .crmSplit { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; align-items: start; min-width: 0; }
 .peopleTable { width: 100%; border-collapse: collapse; font-size: 14px; }
 .peopleTable th, .peopleTable td { padding: 10px 8px; min-height: 44px; border-bottom: 1px solid var(--app-border, #dfe3e7); text-align: left; vertical-align: middle; }
@@ -39,9 +38,6 @@
 .attention h4 { margin: 12px 0 6px; font-size: 14px; }
 .attention ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
 .attention li span { display: block; color: #535353; font-size: 12px; }
-.stageList { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
-.stageList li { padding: 12px; border: 1px solid var(--app-border, #dfe3e7); border-radius: 12px; background: #fff; }
-.stageList p { margin: 4px 0 0; color: #535353; font-size: 14px; }
 @media (max-width: 880px) {
   .crmSplit { grid-template-columns: minmax(0, 1fr); }
   .peopleTable { display: block; overflow-x: auto; }

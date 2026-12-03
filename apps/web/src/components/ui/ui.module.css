@@ -1280,11 +1280,9 @@ select.control {
 .workspaceChoices > :is(button, a):hover { background: #edf0f2; color: #171717; }
 .workspaceTabs > :is(button, a)[aria-current="page"],
 .workspaceTabs > button[aria-selected="true"] {
-  background: transparent;
-  color: #171717;
+  background: #171717;
+  color: #ffffff;
   font-weight: 700;
-  border-radius: 0;
-  box-shadow: inset 0 -2px 0 #171717;
 }
 .workspaceTabs > :is(button, a):focus-visible,
 .workspaceChoices > :is(button, a):focus-visible { outline: 3px solid #171717; outline-offset: 2px; }
@@ -1606,11 +1604,9 @@ select.control {
 
 /* RF1 Design System 2.0: controles compartilhados com semântica de cor, não por ministério. */
 .workspacePrimary, .workspaceSecondary, .workspaceQuiet { border-radius: 9px; transition: background-color .16s ease, border-color .16s ease; }
-.workspaceTabs > :is(button, a), .workspaceChoices > :is(button, a) { border-radius: 0; color: #3b4149; }
+.workspaceTabs > :is(button, a), .workspaceChoices > :is(button, a) { border-radius: 9px; color: #3b4149; }
 .workspaceTabs > :is(button, a):hover, .workspaceChoices > :is(button, a):hover { background: #edf0f2; color: #171717; }
-.workspaceTabs > :is(button, a)[aria-current="page"], .workspaceTabs > button[aria-selected="true"] {
-  background: transparent; color: #171717; box-shadow: inset 0 -2px 0 #171717;
-}
+.workspaceTabs > :is(button, a)[aria-current="page"], .workspaceTabs > button[aria-selected="true"] { background: #171717; color: #ffffff; }
 .workspaceTabs > :is(button, a):focus-visible, .workspaceChoices > :is(button, a):focus-visible { outline: 3px solid #171717; outline-offset: 2px; }
 .statSuccess { background: color-mix(in srgb, #286b52 7%, #ffffff); }
 .statWarning { background: color-mix(in srgb, #8a651f 8%, #ffffff); }
