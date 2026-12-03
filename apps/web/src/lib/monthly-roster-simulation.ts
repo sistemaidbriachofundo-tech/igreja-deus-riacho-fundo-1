@@ -109,6 +109,14 @@ export function saveRosterMonth(ministryId: string, token: string, input: Monthl
   return apiPost<{ savedRosters: number }>(endpoint(ministryId) + "/monthly-simulation/save", token, input, { timeoutMs: MONTHLY_ROSTER_TIMEOUT_MS });
 }
 
+/** Grava a simulação que o líder já revisou. Não sorteia de novo, não publica e não inventa a contagem. */
+export async function persistRosterDraft(ministryId: string, token: string, input: MonthlyRequest & { revision: string }) {
+  if (!input.revision) throw new Error("A simulação revisada não tem revisão. O rascunho não foi gravado.");
+  const saved = await saveRosterMonth(ministryId, token, input);
+  if (typeof saved?.savedRosters !== "number") throw new Error("A API não confirmou a gravação do rascunho.");
+  return saved;
+}
+
 const explanations: Record<string, string> = {
   EMPTY_TEAM: "Equipe sem integrantes ativos",
   MONTHLY_UNANSWERED: "Disponibilidade do mês ainda não informada",

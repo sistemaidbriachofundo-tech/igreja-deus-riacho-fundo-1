@@ -6,7 +6,7 @@ import { dasError } from "../../lib/das-operations";
 import { type EscalaModule } from "../../lib/ministry-presentation";
 import {
   monthlyChoiceKey, monthlyDecisions, monthlySlotChoice, monthlyVacancyMessage, nextRosterMonth,
-  MONTHLY_CAPACITY_MAX, rosterEditable, saveRosterMonth, simulateRosterMonth,
+  MONTHLY_CAPACITY_MAX, persistRosterDraft, rosterEditable, simulateRosterMonth,
   type MonthlyDraftChoice, type MonthlyPosition, type MonthlyPreview, type MonthlyRoster,
 } from "../../lib/monthly-roster-simulation";
 import { publicRosterName, rosterPersonLabel } from "../../lib/roster-person-name";
@@ -146,7 +146,7 @@ export function MonthlyRosterPreview({ token, ministryId, modules, louvor, initi
     }))) return;
     start("saving");
     try {
-      const result = await saveRosterMonth(ministryId, token, {
+      const result = await persistRosterDraft(ministryId, token, {
         month: session.preview.month, moduleId: session.moduleId, revision,
         decisions: monthlyDecisions({ ...session.preview, rosters }, edits), capacities,
       });

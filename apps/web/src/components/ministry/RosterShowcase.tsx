@@ -440,7 +440,7 @@ export function RosterShowcase({ ministryId, ministryName, panel, escalaId, shor
       })}
     </div>}
     {louvor && <div className={s.stickyBar}>
-      {access && canGenerateMonth && <button type="button" className={s.secondary} onClick={() => setTool("draw")}>Salvar rascunho</button>}
+      {access && canPublishMonth && <button type="button" className={s.secondary} onClick={() => setTool("draw")}>Salvar rascunho</button>}
       {access && canPublishMonth && <button type="button" className={s.lime} disabled={Boolean(publishing) || !monthDrafts.length}
         title={!monthDrafts.length ? "Este mês não tem rascunhos com vagas para publicar" : undefined}
         onClick={() => void publishMonth()}>
