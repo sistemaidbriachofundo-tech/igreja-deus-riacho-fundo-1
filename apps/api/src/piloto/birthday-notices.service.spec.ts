@@ -106,12 +106,20 @@ describe("avisos de aniversário", () => {
     await expect(service.careToday({ ...mentor, churchId: "outra" })).rejects.toBeInstanceOf(ForbiddenException);
   });
 
-  it("registra o WhatsApp no sandbox depois da confirmação e não chama a rede", async () => {
-    const audits: Array<{ action: string; metadata: { externalDelivery: boolean; recipientName: string } }> = [];
+  it("grava o aviso no aplicativo, sem rede e sem telefone", async () => {
+    const audits: Array<{ action: string; metadata: { externalDelivery: boolean; recipientName: string; channel: string } }> = [];
+    const stored: Array<{ id: string; recipientPersonId: string; body: string }> = [];
     const prisma = {
-      person: { findFirst: async () => ({ displayName: "Ana Exemplo", phone: "+5561999990000", isMinor: false, communicationConsents: [] }) },
+      person: { findFirst: async () => ({ displayName: "Ana Exemplo", isMinor: false, legalGuardianPersonId: null, communicationConsents: [] }) },
+      user: { findFirst: async () => ({ personId: "ana" }) },
+      appNotice: {
+        createMany: async ({ data }: { data: Array<{ id: string; recipientPersonId: string; body: string }> }) => {
+          stored.push(...data);
+          return { count: data.length };
+        },
+      },
       auditLog: {
-        create: async ({ data }: { data: { action: string; metadata: { externalDelivery: boolean; recipientName: string } } }) => {
+        create: async ({ data }: { data: { action: string; metadata: { externalDelivery: boolean; recipientName: string; channel: string } } }) => {
           audits.push(data);
           return data;
         },
@@ -122,41 +130,100 @@ describe("avisos de aniversário", () => {
     };
     const service = new BirthdayNoticesService(prisma as never, { getPilotChurch: async () => pilot } as never, settings as never);
     const secretary = { ...pastor, userId: "u-sec", personId: "sec", grants: [{ roleCode: "SECRETARIA", organizationId: "org", churchId: "riacho" }] };
-    const sent = await service.dispatchWhatsapp(secretary, {
+    const sent = await service.dispatchAppNotice(secretary, {
       personId: "ana", message: "Feliz aniversário, Ana!", recipientName: "ana exemplo",
     });
     expect(sent.externalDelivery).toBe(false);
+    expect(sent.channel).toBe("app");
     expect(sent.recorded).toBe(true);
-    expect(sent.adapter).toBe("sandbox");
-    expect(sent.notice).toMatch(/Nenhum WhatsApp externo/);
-    expect(JSON.stringify(sent)).not.toMatch(/wa\.me|api\.whatsapp|\+55/);
+    expect(sent.delivered).toBe(0);
+    expect(sent.notice).toMatch(/aplicativo/);
+    expect(JSON.stringify(sent)).not.toMatch(/wa\.me|whatsapp|sandbox|\+55/i);
+    expect(stored[0]?.recipientPersonId).toBe("ana");
     expect(audits[0]?.metadata.externalDelivery).toBe(false);
-    const again = await service.latestWhatsappReceipt(secretary, "ana");
+    expect(audits[0]?.metadata.channel).toBe("app");
+    const again = await service.latestAppReceipt(secretary, "ana");
     expect(again.receipt?.recipient.name).toBe("Ana Exemplo");
     expect(again.receipt?.externalDelivery).toBe(false);
 
-    const noop = await service.dispatchWhatsapp(secretary, {
+    const held = await service.dispatchAppNotice(secretary, {
       personId: "qa_birthday_ana", message: "Mensagem de exemplo", recipientName: "Ana Exemplo (fixture sintética)",
-    }, { WHATSAPP_ADAPTER: "noop" });
-    expect(noop.adapter).toBe("noop");
-    expect(noop.recorded).toBe(false);
-    expect(noop.externalDelivery).toBe(false);
+    }, { APP_NOTICE_DELIVERY: "noop" });
+    expect(held.recorded).toBe(false);
+    expect(held.externalDelivery).toBe(false);
+    expect(held.notice).toMatch(/não gravou|não ficou gravado|Exemplo conferido/);
 
-    await expect(service.dispatchWhatsapp(secretary, {
+    await expect(service.dispatchAppNotice(secretary, {
       personId: "ana", message: "Feliz aniversário", recipientName: "Outra pessoa",
     })).rejects.toBeInstanceOf(BadRequestException);
-    await expect(service.dispatchWhatsapp(mentor, {
+    await expect(service.dispatchAppNotice(mentor, {
       personId: "ana", message: "Feliz aniversário", recipientName: "Ana Exemplo",
     })).rejects.toBeInstanceOf(ForbiddenException);
-    await expect(service.dispatchWhatsapp({ ...secretary, churchId: "outra" }, {
+    await expect(service.dispatchAppNotice({ ...secretary, churchId: "outra" }, {
       personId: "ana", message: "Feliz aniversário", recipientName: "Ana Exemplo",
     })).rejects.toBeInstanceOf(ForbiddenException);
-    await expect(service.dispatchWhatsapp(secretary, {
+    await expect(service.dispatchAppNotice(secretary, {
       personId: "qa_birthday_invasor", message: "Mensagem de exemplo", recipientName: "Ana Exemplo (fixture sintética)",
     })).rejects.toBeInstanceOf(BadRequestException);
-    await expect(service.dispatchWhatsapp(secretary, {
+    await expect(service.dispatchAppNotice(secretary, {
       personId: "qa_birthday_ana", message: "Mensagem de exemplo", recipientName: "Ana Exemplo (fixture sintética)",
     }, { WHATSAPP_FIXTURE_RUNTIME: "off", NODE_ENV: "production" })).rejects.toBeInstanceOf(BadRequestException);
     expect(audits).toHaveLength(2);
+    expect(JSON.stringify(audits)).not.toMatch(/whatsapp|wa\.me|\+55/i);
+  });
+
+  it("entrega cuidado e cumprimento por papel, com idempotência e sem nome no cuidado", async () => {
+    const notices: Array<{ id: string; recipientPersonId: string }> = [];
+    const official: Array<{ id: string; kind: string; recipientPersonId: string; body: string; path: string }> = [];
+    const prisma = {
+      person: { findMany: async () => [{
+        id: "ana", displayName: "Ana Exemplo", birthDate: new Date("1990-11-23T00:00:00.000Z"), isMinor: false,
+        discipleshipEnrollments: [],
+      }] },
+      user: {
+        findMany: async ({ where }: { where: { personId?: { in: string[] }; grants?: { some?: { role?: { code?: { in?: string[] } } } } } }) => {
+          if (where.grants?.some?.role?.code?.in) return [{ personId: "pastor" }, { personId: "sec" }];
+          return (where.personId?.in ?? []).filter(id => id === "ana" || id === "pastor" || id === "sec").map(personId => ({
+            personId,
+            grants: [{ role: { code: personId === "pastor" ? "PASTOR" : personId === "sec" ? "SECRETARIA" : "MEMBRO" } }],
+          }));
+        },
+      },
+      ministryMembership: { findMany: async () => [{ personId: "ana", ministry: { leaderPersonId: "lider", ministryMemberships: [] } }] },
+      smallGroupMember: { findMany: async () => [] },
+      birthdayNotice: {
+        findMany: async () => notices,
+        createMany: async ({ data }: { data: Array<{ recipientPersonId: string }> }) => {
+          notices.push(...data.map(item => ({ id: `n-${item.recipientPersonId}`, ...item })));
+          return { count: data.length };
+        },
+      },
+      birthdayNoticeSubject: { createMany: async () => ({ count: 1 }) },
+      appNotice: {
+        createMany: async ({ data, skipDuplicates }: { data: typeof official; skipDuplicates?: boolean }) => {
+          let count = 0;
+          for (const row of data) {
+            if (skipDuplicates && official.some(item => item.id === row.id)) continue;
+            official.push(row);
+            count += 1;
+          }
+          return { count };
+        },
+      },
+    };
+    const service = new BirthdayNoticesService(prisma as never, { getPilotChurch: async () => pilot } as never, settings as never);
+    const first = await service.run(pastor, new Date("2026-11-23T12:00:00.000Z"));
+    expect(first.deviceDeliveries).toBe(0);
+    expect(JSON.stringify(first)).not.toMatch(/wa\.me|whatsapp|smtp|push/i);
+    expect(notices.some(item => item.recipientPersonId === "ana")).toBe(false);
+    expect(official.filter(item => item.kind === "birthday").map(item => item.recipientPersonId)).toEqual(["ana"]);
+    expect(official.filter(item => item.kind === "birthday-care").map(item => item.recipientPersonId).sort()).toEqual(["pastor", "sec"]);
+    expect(notices.map(item => item.recipientPersonId)).toContain("lider");
+    expect(official.find(item => item.recipientPersonId === "pastor")?.path).toBe("/app/pastoral/aniversariantes/");
+    expect(official.find(item => item.recipientPersonId === "sec")?.path).toBe("/app/secretaria/aniversariantes/");
+    expect(official.filter(item => item.kind === "birthday-care").every(item => !item.body.includes("Ana"))).toBe(true);
+    const second = await service.run(pastor, new Date("2026-11-23T18:00:00.000Z"));
+    expect(second.created).toBe(0);
+    expect(official.filter(item => item.kind === "birthday")).toHaveLength(1);
   });
 });

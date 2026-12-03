@@ -109,19 +109,20 @@ async function main() {
   assert.equal(second.created, 0);
   assert.equal((await prisma.birthdayNotice.findMany({ where: { churchId: church.id } })).length, stored.length);
 
-  const sent = await notices.dispatchWhatsapp(secretary, {
+  const sent = await notices.dispatchAppNotice(secretary, {
     personId: ana.id, message: "Feliz aniversário, Ana!", recipientName: "Ana Exemplo",
   });
   assert.equal(sent.externalDelivery, false);
+  assert.equal(sent.channel, "app");
   assert.equal(sent.recorded, true);
-  const receipt = await notices.latestWhatsappReceipt(secretary, ana.id);
+  const receipt = await notices.latestAppReceipt(secretary, ana.id);
   assert.equal(receipt.receipt?.recipient.name, "Ana Exemplo");
   assert.equal(receipt.receipt?.externalDelivery, false);
-  const audit = await prisma.auditLog.findFirst({ where: { churchId: church.id, action: "birthday.whatsapp.sandbox" } });
+  const audit = await prisma.auditLog.findFirst({ where: { churchId: church.id, action: "birthday.app.notice" } });
   const sanitized = sanitizeAuditCreateData({
-    actorUserId: secretary.userId, action: "birthday.whatsapp.sandbox", resourceType: "person",
+    actorUserId: secretary.userId, action: "birthday.app.notice", resourceType: "person",
     resourceId: ana.id, organizationId: org.id, churchId: church.id, outcome: "SUCCESS",
-    metadata: { adapter: "sandbox", externalDelivery: false, recipientConfirmed: true, recipientName: "Ana Exemplo", messageLength: 24 },
+    metadata: { channel: "app", externalDelivery: false, recipientConfirmed: true, recipientName: "Ana Exemplo", messageLength: 24 },
   });
   assert.equal(sanitized.metadata?.externalDelivery, false);
   assert.equal(sanitized.metadata?.recipientName, "Ana Exemplo");
@@ -129,13 +130,13 @@ async function main() {
   assert.equal(metadata.externalDelivery, false);
   assert.equal(metadata.recipientName, "Ana Exemplo");
   assert.equal(typeof metadata.messageLength, "number");
-  await assert.rejects(() => notices.dispatchWhatsapp(member, {
+  await assert.rejects(() => notices.dispatchAppNotice(member, {
     personId: ana.id, message: "Feliz aniversário", recipientName: "Ana Exemplo",
   }));
-  await assert.rejects(() => notices.dispatchWhatsapp(secretary, {
+  await assert.rejects(() => notices.dispatchAppNotice(secretary, {
     personId: "qa_birthday_invasor", message: "Mensagem de exemplo", recipientName: "Ana Exemplo (fixture sintética)",
   }, { WHATSAPP_FIXTURE_RUNTIME: "qa" }));
-  await assert.rejects(() => notices.dispatchWhatsapp(secretary, {
+  await assert.rejects(() => notices.dispatchAppNotice(secretary, {
     personId: "qa_birthday_ana", message: "Mensagem de exemplo", recipientName: "Ana Exemplo (fixture sintética)",
   }, { NODE_ENV: "production" }));
 
@@ -163,7 +164,7 @@ async function main() {
     notices: ids.length,
     pastorKeptForOther: ids.includes(pastorPerson.id),
     pastorSubjects: pastorSubjects.map(row => row.subjectPersonId).length,
-    whatsappExternal: sent.externalDelivery,
+    appExternal: sent.externalDelivery,
     realGeocoded: report.geocoding.realGeocoded,
     registryHeld: report.geocoding.registryHeld,
     fixtures: classified.fixtureRecognized,

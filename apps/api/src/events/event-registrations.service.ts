@@ -16,6 +16,7 @@ import {
   filterRowsForMinistryLeader,
 } from "../common/ministry-access";
 import { queueEventCheckInNotice, queueParticipantTicketNotices } from "../mail/check-in-notice";
+import { saveOfficialNotices } from "../notifications/official-notice";
 import { issueConfirmedParticipantTickets } from "./issue-participant-tickets";
 import { MailService } from "../mail/mail.service";
 import { smtpSendEnabled } from "../mail/smtp-config";
@@ -1641,6 +1642,18 @@ export class EventRegistrationsService {
         checkInCode: created.checkInCode,
         tickets: created.tickets,
       });
+    }
+    if (created.status === "CONFIRMED" && params.registrantPersonId) {
+      await saveOfficialNotices(this.prisma as never, [{
+        id: `event:${params.pilot.churchId}:${created.id}:${params.registrantPersonId}`,
+        organizationId: params.pilot.organizationId,
+        churchId: params.pilot.churchId,
+        recipientPersonId: params.registrantPersonId,
+        kind: "event",
+        title: "Inscrição confirmada",
+        body: "Sua inscrição foi confirmada. O e-mail com o QR continua quando ele já estava previsto.",
+        path: "/app/eventos/",
+      }]).catch(() => undefined);
     }
     return created;
   }

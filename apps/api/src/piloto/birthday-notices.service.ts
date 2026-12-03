@@ -5,7 +5,8 @@ import { PrismaService } from "../prisma/prisma.service";
 import { PilotService } from "../pilot/pilot.service";
 import { assertChurchRole, assertOperationalScope } from "./church";
 import { SystemSettingsService } from "./system-settings.service";
-import { findBirthdayFixture, readFixtureRuntime, readWhatsappAdapter, recipientConfirmed, type WhatsappAdapter } from "./whatsapp-adapter";
+import { deliverOfficialNotices, saveOfficialNotices, type OfficialNotice } from "../notifications/official-notice";
+import { findBirthdayFixture, readFixtureRuntime, recipientConfirmed } from "./whatsapp-adapter";
 
 type CareBirthday = { id: string; name: string; date: string };
 
@@ -186,82 +187,155 @@ export class BirthdayNoticesService {
     if (subjectRows.length && this.prisma.birthdayNoticeSubject?.createMany) {
       await this.prisma.birthdayNoticeSubject.createMany({ data: subjectRows, skipDuplicates: true });
     }
+    const official = await this.queueOfficial(pilot, today, birthdays, [...subjectsByRecipient.keys()]);
     return {
       skipped: false, reason: null, hour, date: today, created,
       title: "Há aniversariantes hoje na congregação.",
+      deviceDeliveries: official.delivered,
     };
   }
 
-  async dispatchWhatsapp(
+  /** Cuidado sem nomes para a equipe, e a mensagem do dia para quem tem acesso. */
+  private async queueOfficial(
+    pilot: { organizationId: string; churchId: string },
+    today: string,
+    birthdays: Array<{ id: string; displayName: string; isMinor?: boolean; legalGuardianPersonId?: string | null }>,
+    careIds: string[],
+  ) {
+    if (!this.prisma.appNotice?.createMany) return { delivered: 0 };
+    const greetingIds = birthdays.map(person => person.isMinor ? person.legalGuardianPersonId : person.id).filter((id): id is string => Boolean(id));
+    const wanted = [...new Set([...careIds, ...greetingIds])];
+    const accounts = wanted.length ? await this.prisma.user.findMany({
+      where: {
+        status: "ACTIVE", personId: { in: wanted },
+        grants: { some: { organizationId: pilot.organizationId, churchId: pilot.churchId } },
+      },
+      select: { personId: true, grants: { where: { churchId: pilot.churchId }, select: { role: { select: { code: true } } } } },
+    }) : [];
+    const byPerson = new Map(accounts.map(row => [row.personId, (row.grants ?? []).map(grant => grant.role.code)]));
+    const notices: OfficialNotice[] = careIds.filter(id => byPerson.has(id)).map(recipientPersonId => ({
+      id: `birthday-care:${pilot.churchId}:${today}:${recipientPersonId}`,
+      organizationId: pilot.organizationId, churchId: pilot.churchId, recipientPersonId,
+      kind: "birthday-care" as const,
+      title: "Há aniversariantes hoje",
+      body: "Abra o aplicativo para ver quem está no seu cuidado.",
+      path: carePath(byPerson.get(recipientPersonId) ?? []),
+    }));
+    for (const person of birthdays) {
+      const recipientPersonId = person.isMinor ? person.legalGuardianPersonId : person.id;
+      if (!recipientPersonId || person.isMinor && recipientPersonId === person.id || !byPerson.has(recipientPersonId)) continue;
+      const firstName = person.displayName.split("(", 1)[0].trim().split(/\s+/)[0] || "você";
+      notices.push({
+        id: `birthday-greeting:${pilot.churchId}:${today}:${recipientPersonId}:${person.id}`,
+        organizationId: pilot.organizationId, churchId: pilot.churchId, recipientPersonId,
+        kind: "birthday",
+        title: person.isMinor ? "Aniversário na família" : "A igreja lembrou do seu dia",
+        body: person.isMinor
+          ? `Hoje é aniversário de ${firstName}. A mensagem completa fica neste aplicativo.`
+          : `Feliz aniversário, ${firstName}. A mensagem da igreja está neste aplicativo.`,
+        path: "/app/servir/meu-espaco/",
+      });
+    }
+    await saveOfficialNotices(this.prisma as never, notices);
+    return deliverOfficialNotices(this.prisma as never, pilot.churchId);
+  }
+
+  async dispatchAppNotice(
     actor: AuthUser,
     input: { personId?: string; message?: string; recipientName?: string },
     env: NodeJS.ProcessEnv = process.env,
   ) {
     const pilot = await this.staff(actor);
-    const adapter = readWhatsappAdapter(env);
     const message = input.message?.trim() ?? "";
     const personId = input.personId?.trim() ?? "";
     if (message.length < 2 || message.length > 1200) {
       throw new BadRequestException("Escreva a mensagem antes de confirmar o destinatário.");
     }
-    if (/wa\.me|api\.whatsapp|web\.whatsapp|graph\.facebook/i.test(message)) {
+    if (/wa\.me|api\.whatsapp|web\.whatsapp|graph\.facebook|whatsapp/i.test(message)) {
       throw new BadRequestException("A mensagem não pode apontar para um provedor externo.");
     }
     const fixture = findBirthdayFixture(personId);
     if (personId.startsWith("qa_birthday_") && !fixture) {
       throw new BadRequestException("Fixture não identificada.");
     }
+    const hold = env.APP_NOTICE_DELIVERY?.trim() === "noop";
     const recipient = fixture
       ? this.syntheticRecipient(fixture, input.recipientName, env)
       : await this.congregationRecipient(pilot, personId, input.recipientName);
+    let delivered = 0;
+    let recorded = !hold;
+    if (!fixture && !hold) {
+      const saved = await this.persistGreeting(pilot, recipient, message);
+      recorded = saved.recorded;
+      delivered = saved.delivered;
+    }
     await this.prisma.auditLog.create({
       data: {
         actorUserId: actor.userId,
-        action: adapter === "sandbox" ? "birthday.whatsapp.sandbox" : "birthday.whatsapp.noop",
+        action: hold ? "birthday.app.noop" : "birthday.app.notice",
         resourceType: "person",
         resourceId: personId,
         organizationId: pilot.organizationId,
         churchId: pilot.churchId,
         outcome: "SUCCESS",
         metadata: {
-          adapter,
+          channel: "app",
           externalDelivery: false,
           recipientConfirmed: true,
           recipientName: recipient.name,
           messageLength: message.length,
+          delivered,
         },
       },
     });
-    return this.whatsappReceipt(adapter, personId, recipient.name);
+    return this.appReceipt(personId, recipient.name, recorded, delivered, fixture ? "exemplo" : recipient.access);
   }
 
-  async latestWhatsappReceipt(actor: AuthUser, personId: string) {
+  async latestAppReceipt(actor: AuthUser, personId: string) {
     const pilot = await this.staff(actor);
     const row = await this.prisma.auditLog.findFirst({
       where: {
         churchId: pilot.churchId,
         resourceType: "person",
         resourceId: personId,
-        action: { in: ["birthday.whatsapp.sandbox", "birthday.whatsapp.noop"] },
+        action: { in: ["birthday.app.notice", "birthday.app.noop"] },
       },
       orderBy: { createdAt: "desc" },
       select: { id: true, action: true, metadata: true, createdAt: true },
     });
     if (!row) return { receipt: null };
     const metadata = row.metadata && typeof row.metadata === "object" && !Array.isArray(row.metadata)
-      ? row.metadata as { adapter?: WhatsappAdapter; recipientName?: string }
+      ? row.metadata as { recipientName?: string; delivered?: number }
       : {};
-    const adapter = metadata.adapter === "noop" ? "noop" : "sandbox";
+    const recorded = row.action === "birthday.app.notice";
     return {
       receipt: {
         id: row.id,
-        adapter,
+        channel: "app" as const,
         externalDelivery: false,
+        recorded,
+        delivered: metadata.delivered ?? 0,
         recipient: { id: personId, name: metadata.recipientName ?? "", confirmed: true },
         createdAt: row.createdAt.toISOString(),
-        notice: this.whatsappReceipt(adapter, personId, metadata.recipientName ?? "").notice,
+        notice: this.appReceipt(personId, metadata.recipientName ?? "", recorded, metadata.delivered ?? 0).notice,
       },
     };
+  }
+
+  private async persistGreeting(
+    pilot: { organizationId: string; churchId: string },
+    recipient: { id: string; name: string; accountId: string | null },
+    message: string,
+  ) {
+    if (!recipient.accountId) return { recorded: false, delivered: 0 };
+    const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+    await saveOfficialNotices(this.prisma as never, [{
+      id: `birthday-greeting:${pilot.churchId}:${today}:${recipient.accountId}:${recipient.id}`,
+      organizationId: pilot.organizationId, churchId: pilot.churchId, recipientPersonId: recipient.accountId,
+      kind: "birthday", title: "Mensagem da igreja", body: message, path: "/app/servir/meu-espaco/",
+    }]);
+    const delivery = await deliverOfficialNotices(this.prisma as never, pilot.churchId);
+    return { recorded: true, delivered: delivery.delivered };
   }
 
   private syntheticRecipient(
@@ -276,7 +350,7 @@ export class BirthdayNoticesService {
     if (!recipientConfirmed(fixture.name, recipientName ?? "")) {
       throw new BadRequestException("Confirme o nome do destinatário.");
     }
-    return { name: fixture.name };
+    return { id: "", name: fixture.name, accountId: null, access: "exemplo" as const };
   }
 
   private async congregationRecipient(
@@ -295,7 +369,7 @@ export class BirthdayNoticesService {
         ],
       },
       select: {
-        displayName: true, phone: true, isMinor: true,
+        displayName: true, isMinor: true, legalGuardianPersonId: true,
         communicationConsents: {
           where: { churchId: pilot.churchId },
           select: { whatsappOptIn: true, revokedAt: true },
@@ -307,23 +381,48 @@ export class BirthdayNoticesService {
       throw new BadRequestException("Confirme o nome do destinatário antes de registrar.");
     }
     const preference = person.communicationConsents[0];
-    const blocked = Boolean(preference && (!preference.whatsappOptIn || preference.revokedAt));
-    if (person.isMinor || blocked || !person.phone) {
-      throw new BadRequestException("Este destinatário não pode receber a mensagem de exemplo.");
+    if (preference && (!preference.whatsappOptIn || preference.revokedAt)) {
+      throw new BadRequestException("Este destinatário pausou os avisos da congregação.");
     }
-    return { name: person.displayName };
+    const accountPersonId = person.isMinor ? person.legalGuardianPersonId : personId;
+    const account = accountPersonId && this.prisma.user?.findFirst
+      ? await this.prisma.user.findFirst({
+        where: {
+          personId: accountPersonId, status: "ACTIVE",
+          grants: { some: { organizationId: pilot.organizationId, churchId: pilot.churchId } },
+        },
+        select: { personId: true },
+      })
+      : null;
+    return {
+      id: personId, name: person.displayName, accountId: account?.personId ?? null,
+      access: account ? "conta" as const : "sem-acesso" as const,
+    };
   }
 
-  private whatsappReceipt(adapter: WhatsappAdapter, personId: string, name: string) {
-    const recorded = adapter === "sandbox";
+  private appReceipt(
+    personId: string,
+    name: string,
+    recorded: boolean,
+    delivered: number,
+    access: "conta" | "sem-acesso" | "exemplo" = "conta",
+  ) {
+    const notice = access === "exemplo"
+      ? "Exemplo conferido nesta congregação. Nenhum aviso foi gravado e nenhum serviço externo foi chamado."
+      : access === "sem-acesso"
+        ? "A pessoa ainda não tem acesso ao aplicativo nesta congregação. Nenhum serviço externo foi chamado."
+        : !recorded
+          ? "Nenhum serviço externo foi chamado. A conferência não gravou aviso."
+          : delivered > 0
+            ? "O aviso ficou no aplicativo. O dispositivo ativo recebeu só o texto genérico."
+            : "O aviso ficou no aplicativo. A notificação no dispositivo espera a pessoa ativar o aparelho. Nenhum serviço externo foi chamado.";
     return {
-      adapter,
+      channel: "app" as const,
       externalDelivery: false as const,
-      recorded,
+      recorded: access === "exemplo" ? recorded : access === "conta" && recorded,
+      delivered,
       recipient: { id: personId, name, confirmed: true as const },
-      notice: recorded
-        ? "Nenhum WhatsApp externo foi enviado. O envio real não é feito. O adaptador sandbox registrou o destinatário nesta congregação."
-        : "Nenhum WhatsApp externo foi enviado. O envio real não é feito. O adaptador noop confirmou o destinatário e não entregou a mensagem.",
+      notice,
     };
   }
 
@@ -355,8 +454,8 @@ export class BirthdayNoticesService {
         ...(query.ministryId ? { ministryMemberships: { some: { ministryId: query.ministryId, churchId: pilot.churchId, status: "ATIVO", endedAt: null } } } : {}),
         ...(query.groupId ? { smallGroupMemberships: { some: { groupId: query.groupId, group: { churchId: pilot.churchId } } } } : {}),
       },
-      select: {
-        id: true, displayName: true, birthDate: true,
+        select: {
+        id: true, displayName: true, birthDate: true, isMinor: true, legalGuardianPersonId: true,
         discipleshipEnrollments: { select: { status: true, trackId: true, mentorPersonId: true, track: { select: { churchId: true } } } },
       },
     }).then(rows => rows.map(row => ({
@@ -364,4 +463,10 @@ export class BirthdayNoticesService {
       enrollments: row.discipleshipEnrollments.filter(item => item.track.churchId === pilot.churchId),
     })));
   }
+}
+
+function carePath(codes: string[]) {
+  if (codes.includes(ROLE_CODES.PASTOR)) return "/app/pastoral/aniversariantes/";
+  if (codes.includes(ROLE_CODES.SECRETARIA) || codes.includes(ROLE_CODES.PLATFORM_ADMIN)) return "/app/secretaria/aniversariantes/";
+  return "/app/servir/aniversariantes/";
 }

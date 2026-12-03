@@ -6,7 +6,7 @@ import { Roles } from "../auth/decorators/roles.decorator";
 import type { AuthUser } from "../auth/types/auth-user";
 import { BirthdayNoticesService } from "./birthday-notices.service";
 
-class BirthdayWhatsappBody {
+class BirthdayAppNoticeBody {
   @IsString()
   @MinLength(1)
   @MaxLength(120)
@@ -48,16 +48,16 @@ export class BirthdayNoticesController {
     return this.notices.run(actor);
   }
 
-  @Post("birthday-whatsapp")
+  @Post("birthday-app-notice")
   @Header("Cache-Control", "private, no-store")
-  dispatch(@CurrentUser() actor: AuthUser, @Body() body: BirthdayWhatsappBody) {
-    return this.notices.dispatchWhatsapp(actor, body);
+  dispatch(@CurrentUser() actor: AuthUser, @Body() body: BirthdayAppNoticeBody) {
+    return this.notices.dispatchAppNotice(actor, body);
   }
 
-  @Get("birthday-whatsapp/receipts")
+  @Get("birthday-app-notice/receipts")
   @Header("Cache-Control", "private, no-store")
   receipt(@CurrentUser() actor: AuthUser, @Query("personId") personId = "") {
-    return this.notices.latestWhatsappReceipt(actor, personId);
+    return this.notices.latestAppReceipt(actor, personId);
   }
 
   @Get("birthday-care")

@@ -96,7 +96,11 @@ it("envia push de teste somente à inscrição do próprio voluntário", async (
     db.rosterPushSubscription.findFirst.mockResolvedValue({ churchId, personId: "p1", endpoint, p256dh: "key", auth: "auth" });
     await expect(service.testDevice(actor, endpoint)).resolves.toEqual({ accepted: true });
     expect(db.rosterPushSubscription.findFirst).toHaveBeenLastCalledWith({ where: { churchId, personId: "p1", endpoint } });
-    expect(send).toHaveBeenCalledWith(expect.objectContaining({ endpoint }), expect.stringContaining("Teste de notificação"), expect.objectContaining({ TTL: 120 }));
+    const payload = JSON.parse(String(send.mock.calls[0][1]));
+    expect(payload.lockBody).toBe("Você tem um aviso no aplicativo.");
+    expect(payload.lockTitle).toBe("ID Riacho 1");
+    expect(JSON.stringify(payload)).not.toMatch(/Teste de notificação|escala|Ana|telefone/i);
+    expect(send).toHaveBeenCalledWith(expect.objectContaining({ endpoint }), expect.any(String), expect.objectContaining({ TTL: 120 }));
   } finally {
     process.env = saved;
   }

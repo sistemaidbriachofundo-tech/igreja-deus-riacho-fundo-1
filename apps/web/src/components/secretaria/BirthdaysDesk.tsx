@@ -34,8 +34,8 @@ function BirthdayList({ pastoral }: { pastoral: boolean }) {
   const [contact, setContact] = useState<BirthdayContactFilter>("all");
   const [greeting, setGreeting] = useState<{ personId: string; name: string; text: string; example: boolean } | null>(null);
   const [confirmRecipient, setConfirmRecipient] = useState(false);
-  const [sandboxNote, setSandboxNote] = useState("");
-  const [sandboxFault, setSandboxFault] = useState("");
+  const [appNote, setAppNote] = useState("");
+  const [appFault, setAppFault] = useState("");
   const [sending, setSending] = useState(false);
   const [dossierId, setDossierId] = useState<string | null>(null);
   useEffect(() => {
@@ -80,25 +80,25 @@ function BirthdayList({ pastoral }: { pastoral: boolean }) {
     <PageHeader appearance="workspace" heading="h1" title="Aniversariantes"
       description="Veja quem faz aniversário e prepare uma mensagem em nome da igreja." />
     <Modal open={Boolean(greeting)} appearance="workspace" title={greeting ? "Mensagem para " + greeting.name : "Mensagem de aniversário"} onClose={() => setGreeting(null)}>
-      {greeting && <div className={s.birthdayGreeting} data-birthday-preview="local" data-whatsapp-adapter="sandbox">
+      {greeting && <div className={s.birthdayGreeting} data-birthday-preview="local" data-app-notice="official">
         <label>Mensagem de aniversário<textarea value={greeting.text} rows={5} maxLength={1200}
           onChange={event => setGreeting({ ...greeting, text: event.target.value })} /></label>
         <p>{BIRTHDAY_AUDIENCE}</p>
-        <p>Destinatário: {greeting.name}. {greeting.example ? "Fixture identificada. Nenhum telefone real entra neste fluxo." : "O telefone permanece no cadastro e não sai desta congregação."}</p>
+        <p>Destinatário: {greeting.name}. {greeting.example ? "Fixture identificada. Nenhum dado real entra neste fluxo." : "A mensagem fica no aplicativo da congregação."}</p>
         <label><input type="checkbox" checked={confirmRecipient} onChange={event => setConfirmRecipient(event.target.checked)} /> Confirmo o destinatário {greeting.name}</label>
-        <p>Nenhum WhatsApp externo é aberto. O envio real não é feito.</p>
-        {sandboxFault && <p role="alert">{sandboxFault}</p>}
-        {sandboxNote && <p role="status">{sandboxNote}</p>}
+        <p>Nenhum serviço externo é aberto. A tela bloqueada mostra só que existe um aviso.</p>
+        {appFault && <p role="alert">{appFault}</p>}
+        {appNote && <p role="status">{appNote}</p>}
         {greeting.text.trim() && <button type="button" className={ui.workspacePrimary} disabled={!confirmRecipient || sending} onClick={() => {
           if (!token) return;
           setSending(true);
-          setSandboxFault("");
-          void apiPost<{ notice: string }>("/reports/birthday-whatsapp", token, {
+          setAppFault("");
+          void apiPost<{ notice: string }>("/reports/birthday-app-notice", token, {
             personId: greeting.personId, message: greeting.text.trim(), recipientName: greeting.name,
-          }).then(result => setSandboxNote(result.notice))
-            .catch(error => setSandboxFault(dasError(error)))
+          }).then(result => setAppNote(result.notice))
+            .catch(error => setAppFault(dasError(error)))
             .finally(() => setSending(false));
-        }}><UIIcon name="whatsapp" size={19} />Registrar no sandbox</button>}
+        }}><UIIcon name="bell" size={19} />Registrar no aplicativo</button>}
       </div>}
     </Modal>
     <section className={s.directory} aria-label="Agenda de aniversários">
@@ -120,9 +120,8 @@ function BirthdayList({ pastoral }: { pastoral: boolean }) {
         <label>Buscar por nome<input value={query} maxLength={80} onChange={event => setQuery(event.target.value)} /></label>
         <label>Contato<select value={contact} onChange={event => setContact(event.target.value as BirthdayContactFilter)}>
           <option value="all">Todos</option>
-          <option value="ready">Com mensagem preparável</option>
-          <option value="missing">Sem telefone</option>
-          <option value="blocked">WhatsApp desativado</option>
+          <option value="ready">Pode avisar no aplicativo</option>
+          <option value="blocked">Aviso pausado</option>
         </select></label>
         <div role="group" aria-label="Origem dos aniversários">
           <button type="button" aria-pressed={source === "registry"} onClick={() => setSource("registry")}>Cadastro</button>
@@ -138,9 +137,7 @@ function BirthdayList({ pastoral }: { pastoral: boolean }) {
         const firstName = names[0];
         const initials = [firstName, ...(names.length > 1 ? [names.at(-1)] : [])]
           .map(name => name?.[0] ?? "").join("").toLocaleUpperCase("pt-BR");
-        const guardian = person.contactKind === "GUARDIAN";
         const example = isBirthdayFixture(person.id);
-        const phone = person.phone && /^\+55\d{10,11}$/.test(person.phone) ? person.phone.slice(1) : "";
         const message = birthdayMessage(person);
         return <li key={person.id} className={s.person}>
           <div className={s.personIdentity}>
@@ -155,14 +152,14 @@ function BirthdayList({ pastoral }: { pastoral: boolean }) {
             window.history.pushState({ ...window.history.state, [dossierHistoryKey]: person.id }, "");
             setDossierId(person.id);
           }}><UIIcon name="badge" size={17} />Abrir ficha<span className={s.srOnly}> de {person.name}</span></button>}
-          {(phone || example) && !person.contactBlocked
-            ? <button type="button" className={s.whatsapp} onClick={() => {
-              setSandboxNote(""); setSandboxFault(""); setConfirmRecipient(false);
+          {!person.contactBlocked
+            ? <button type="button" className={s.appNotice} onClick={() => {
+              setAppNote(""); setAppFault(""); setConfirmRecipient(false);
               setGreeting({ personId: person.id, name: person.name, text: message, example });
             }}>
-              <UIIcon name="whatsapp" size={20} /> {example ? "Preparar mensagem de exemplo" : guardian ? "Preparar mensagem ao responsável" : "Preparar mensagem"}
+              <UIIcon name="bell" size={20} /> {example ? "Preparar aviso de exemplo" : "Avisar no aplicativo"}
             </button>
-            : <span className={s.contactNote}>{person.contactBlocked ? "WhatsApp desativado no cadastro" : guardian ? "Sem telefone do responsável cadastrado" : "Sem telefone cadastrado"}</span>}
+            : <span className={s.contactNote}>Aviso pausado no cadastro</span>}
           </div>
         </li>;
       })}</ul>}

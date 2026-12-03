@@ -184,6 +184,7 @@ model Church {
   rosterAvailabilityResponses RosterAvailabilityResponse[]
   rosterNotices RosterNotice[]
   rosterPushSubscriptions RosterPushSubscription[]
+  appNotices AppNotice[]
   workspaceNotificationReads WorkspaceNotificationRead[]
 
   @@unique([organizationId, slug])
@@ -289,6 +290,7 @@ model Person {
   rosterAvailabilityResponses RosterAvailabilityResponse[]
   rosterNotices RosterNotice[]
   rosterPushSubscriptions RosterPushSubscription[]
+  appNotices AppNotice[]
   rosterModuleLeaders MinistryRosterModuleLeader[]
   rosterModuleMemberships MinistryRosterModuleMembership[]
   rosterMemberInvitations MinistryRosterMemberInvitation[]
@@ -3198,6 +3200,28 @@ model BirthdayNoticeSubject {
   @@id([noticeId, subjectPersonId])
   @@index([subjectPersonId])
   @@map("birthday_notice_subjects")
+}
+
+/// Canal oficial do aplicativo. O texto completo fica aqui; o push leva só o aviso genérico.
+model AppNotice {
+  id                String   @id
+  organizationId    String   @map("organization_id")
+  churchId          String   @map("church_id")
+  recipientPersonId String   @map("recipient_person_id")
+  kind              String
+  title             String
+  body              String
+  path              String
+  sentAt            DateTime? @map("sent_at")
+  claimedAt         DateTime? @map("claimed_at")
+  pushReceipts      String[] @default([]) @map("push_receipts")
+  createdAt         DateTime @default(now()) @map("created_at")
+
+  church    Church @relation(fields: [churchId], references: [id], onDelete: Cascade)
+  recipient Person @relation(fields: [recipientPersonId], references: [id], onDelete: Cascade)
+
+  @@index([churchId, recipientPersonId, createdAt])
+  @@map("app_notices")
 }
 
 enum VocalClassification {

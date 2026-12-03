@@ -50,7 +50,7 @@
   font: 750 .79rem/1 var(--site-font);
 }
 .personActions { flex-wrap: wrap; gap: 5px; }
-.whatsapp {
+.appNotice {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -65,9 +65,9 @@
   text-align: center;
   cursor: pointer;
 }
-.whatsapp:hover { background: #dfdfdf; }
-.whatsapp svg { flex: none; }
-.whatsapp:focus-visible { outline: 2px solid #666666; outline-offset: 2px; }
+.appNotice:hover { background: #dfdfdf; }
+.appNotice svg { flex: none; }
+.appNotice:focus-visible { outline: 2px solid #666666; outline-offset: 2px; }
 .empty, .notice { color: #5d5d5d; margin: 0; padding: 20px 0; font-size: .92rem; }
 .empty { display: flex; gap: 10px; align-items: center; }
 .empty p { margin: 0; }
