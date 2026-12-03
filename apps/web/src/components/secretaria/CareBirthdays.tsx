@@ -14,7 +14,7 @@ export type CareBirthday = { id: string; name: string; date: string };
 export function CareBirthdayList({ birthdays }: { birthdays: CareBirthday[] }) {
   const people = sortByName(birthdays, person => person.name);
   if (people.length === 0) {
-    return <div className={s.empty}><p>Nenhum aniversário hoje no seu ministério, grupo ou mentoria.</p></div>;
+    return <div className={s.empty}><p>Nenhum aniversário hoje no seu ministério, grupo ou discipulado.</p></div>;
   }
   return <ul className={s.people}>{people.map(person => {
     const day = person.date.slice(8, 10);
@@ -48,7 +48,7 @@ function CareBirthdayDesk() {
   if (access.kind !== "ready") return null;
   return <div className={s.page}>
     <PageHeader appearance="workspace" heading="h1" title="Aniversariantes do seu cuidado"
-      description="Somente pessoas do seu ministério, grupo de amizade ou mentoria. Sem telefone e sem a lista da congregação." />
+      description="Somente pessoas do seu ministério, grupo de amizade ou discipulado. Sem telefone e sem a lista da congregação." />
     {fault ? <p className={s.notice} role="alert">{fault} <button type="button" className={ui.workspaceQuiet} onClick={() => setAttempt(value => value + 1)}>Tentar novamente</button></p> :
       birthdays === undefined ? <p className={s.notice} role="status">Carregando aniversariantes…</p> :
       <CareBirthdayList birthdays={birthdays} />}

@@ -145,7 +145,7 @@ describe("DiscipleshipService", () => {
       discipleshipEnrollment: { findFirst: jest.fn().mockResolvedValue({ ...enrollmentRow, track: trackRow }) },
       person: { findFirst },
     } as never, { getPilotChurch: async () => pilot } as never);
-    await expect(service.updateMentor(lider, "e1", enrollmentRow.personId)).rejects.toBeInstanceOf(BadRequestException);
+    await expect(service.updateMentor(lider, "e1", enrollmentRow.personId)).rejects.toThrow("Selecione um discipulador diferente do participante.");
     expect(findFirst).not.toHaveBeenCalled();
     await expect(service.updateMentor(lider, "e1", "new-mentor")).resolves.toMatchObject({ mentorPersonId: "new-mentor" });
     expect(findFirst).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ organizationId: pilot.organizationId, isMinor: false }) }));
@@ -310,7 +310,7 @@ describe("DiscipleshipService", () => {
         personId: "p1",
         mentorPersonId: "p-missing",
       }),
-    ).rejects.toBeInstanceOf(BadRequestException);
+    ).rejects.toThrow("Discipulador não encontrado neste escopo");
   });
 
   it("enrolls without mentor", async () => {

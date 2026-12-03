@@ -717,12 +717,12 @@ export class DiscipleshipService {
   }
 
   private async requireMentor(id: string, participantId: string, pilot: { organizationId: string; churchId: string }) {
-    if (!id?.trim() || id === participantId) throw new BadRequestException("Selecione um mentor diferente do participante.");
+    if (!id?.trim() || id === participantId) throw new BadRequestException("Selecione um discipulador diferente do participante.");
     const mentor = await this.prisma.person.findFirst({
       where: { id, ...congregationPeople(pilot.organizationId, pilot.churchId), status: "ACTIVE", isMinor: false },
       select: { id: true },
     });
-    if (!mentor) throw new BadRequestException("Mentor não encontrado neste escopo");
+    if (!mentor) throw new BadRequestException("Discipulador não encontrado neste escopo");
   }
 
 

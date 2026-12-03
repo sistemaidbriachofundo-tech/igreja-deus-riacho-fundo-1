@@ -610,13 +610,13 @@ async function main() {
 
   await prisma.discipleshipTrack.upsert({
     where: { id: "demoTrackConexao" },
-    update: { name: "Trilha da Conexão" },
+    update: { name: "Trilha da Conexão", description: "Trilha sintética da Conexão para o discipulador fictício de QA." },
     create: {
       id: "demoTrackConexao",
       organizationId: org.id,
       churchId: church.id,
       name: "Trilha da Conexão",
-      description: "Trilha sintética usada pelo mentor fictício de QA.",
+      description: "Trilha sintética da Conexão para o discipulador fictício de QA.",
     },
   });
 
