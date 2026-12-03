@@ -147,9 +147,12 @@ function ConnectionContent() {
   return <div className={s.page}>
     <PageHeader appearance="workspace" heading="h1" title="Conexão e caminhada"
       description="Acompanhe a integração e organize os Grupos de Amizade."
-      actions={canRetry ? <Button variant="secondary" onClick={() => setAttempt(value => value + 1)}>
-        Tentar novamente
-      </Button> : undefined} />
+      actions={<div className={s.actionBar}>
+        {token && canLeadGroups && <button className={s.primaryAction} type="button" onClick={() => editGroup("new")}>
+          <UIIcon name="plus" size={17} /> Novo grupo
+        </button>}
+        {canRetry && <Button variant="secondary" onClick={() => setAttempt(value => value + 1)}>Tentar novamente</Button>}
+      </div>} />
 
     <section id="trilha" className={s.section} aria-labelledby="trilha-conexao">
       <div className={s.sectionTitle}>
@@ -183,9 +186,6 @@ function ConnectionContent() {
     <section id="grupos" className={s.section} aria-labelledby="grupos-amizade">
       <div className={s.sectionTitle}>
         <h2 id="grupos-amizade"><span className={s.sectionIcon}><UIIcon name="people" size={22} /></span>Grupos de Amizade</h2>
-        {token && canLeadGroups && <button className={s.primaryAction} type="button" onClick={() => editGroup("new")}>
-          <UIIcon name="plus" size={17} /> Novo grupo
-        </button>}
       </div>
       {!canLeadGroups && <p className={s.notice}>O cadastro e a edição dos grupos continuam com a liderança da Conexão. A secretaria acompanha as trilhas desta congregação.</p>}
       {canLeadGroups && groups.status === "ready" && <FriendshipGroupMap groups={groups.data.flatMap(group => group.meetingAddress ? [{ id: group.id, name: group.name, address: group.meetingAddress }] : [])} />}

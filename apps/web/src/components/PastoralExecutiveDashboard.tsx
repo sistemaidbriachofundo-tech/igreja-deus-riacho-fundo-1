@@ -52,6 +52,9 @@ export function pastoralIndicatorNote(key: keyof Data, value: number | null, loa
   return `${pt.format(value)} ${many}`;
 }
 
+const pastorPrimary = ["admissions", "expenses", "cases", "birthdaysToday"] as const;
+const adminPrimary = ["admissions", "expenses", "members", "pendingMembers"] as const;
+
 const metrics: Array<{ key: keyof Data; title: string; icon: "layers" | "wallet" | "mail" | "birthday" | "calendar" | "family" | "people"; href: string; tone: string }> = [
   { key: "admissions", title: "Admissões pendentes", icon: "layers", href: "/app/pastoral/admissoes/", tone: "blue" },
   { key: "expenses", title: "Despesas pendentes", icon: "wallet", href: "/app/pastoral/despesas/", tone: "amber" },
@@ -191,7 +194,7 @@ export function PastoralExecutiveDashboard({ roles }: { roles: readonly string[]
       </header>
       {error && <p className={s.warning} role="alert">{error}</p>}
       <section aria-label="Indicadores da Mesa Pastoral" className={s.kpis} aria-busy={phase === "loading"}>
-        {metrics.filter(item => isPastor || !["openPrayers", "cases", "birthdaysToday"].includes(item.key)).map(item => (
+        {metrics.filter(item => (isPastor ? pastorPrimary : adminPrimary).some(key => key === item.key)).map(item => (
           <AppNavLink className={s.kpi} data-tone={item.tone} href={item.href} key={item.key}>
             <span className={s.kpiIcon}><UIIcon name={item.icon} size={22} /></span>
             <span className={s.kpiContent}><span>{item.title}</span>
@@ -218,7 +221,6 @@ export function PastoralExecutiveDashboard({ roles }: { roles: readonly string[]
               </li>
             ))}
           </ul>
-          <WorkspacePriorities showService={false} showDecisions revision={revision} />
         </section>
 
         <section className={s.panel} aria-labelledby="pastoral-care">
@@ -253,6 +255,7 @@ export function PastoralExecutiveDashboard({ roles }: { roles: readonly string[]
           <AppNavLink className={s.agendaButton} href="/app/pastoral/ordem-de-culto/">Ver ordem de culto <UIIcon name="arrow" size={16}/></AppNavLink>
         </section>
       </div>
+      <WorkspacePriorities showService={false} showDecisions revision={revision} />
 
       <div className={s.lowerGrid}>
         <section className={s.panel} aria-labelledby="pastoral-congregation">
