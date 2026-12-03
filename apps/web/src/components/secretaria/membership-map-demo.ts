@@ -1,4 +1,4 @@
-import { DF_MEMBERSHIP_REGIONS, type MembershipMapResponse } from "@idbrf/shared";
+import { DF_MEMBERSHIP_REGIONS, EXTERNAL_GEOCODER_BLOCK_REASON, type MembershipMapPayload } from "@idbrf/shared";
 
 const sample = [
   { id: 17, active: 186, pending: 42, inactive: 107 },
@@ -22,8 +22,21 @@ function group(field: "active" | "pending" | "inactive", pending: number) {
 }
 
 /** Números fictícios sobre centros oficiais de região. Não representa o cadastro. */
-export const demoMembershipMap: MembershipMapResponse = {
+export const demoMembershipMap: MembershipMapPayload = {
   ACTIVE: group("active", 18),
   PENDING_ADMISSION: group("pending", 3),
   INACTIVE: group("inactive", 17),
+  geocoding: {
+    adapter: "local-synthetic",
+    externalProvider: "blocked",
+    externalBlockReason: EXTERNAL_GEOCODER_BLOCK_REASON,
+    syntheticLocated: 2,
+    syntheticUnlocated: 1,
+    realAddressesHeld: 0,
+    errors: 0,
+    syntheticPoints: [
+      { latitude: -15.8951, longitude: -48.0061, precision: "synthetic-address", regionId: 17 },
+      { latitude: -15.921, longitude: -48.0262, precision: "synthetic-address", regionId: 21 },
+    ],
+  },
 };

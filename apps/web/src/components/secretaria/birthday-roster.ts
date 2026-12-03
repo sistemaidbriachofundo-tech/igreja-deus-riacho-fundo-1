@@ -43,4 +43,4 @@ export function birthdayMessage(person: Pick<BirthdayRow, "name" | "contactKind"
     : `Feliz aniversário, ${firstName}! Que Deus abençoe sua vida e sua família neste novo ano. Receba o carinho da Igreja de Deus do Riacho Fundo I!`;
 }
 
-export const BIRTHDAY_AUDIENCE = "O aviso interno vai para pastor, secretaria e líder do ministério da pessoa. Líder e mentor não recebem o próprio aniversário. Nenhum WhatsApp, e-mail ou push é enviado por esta tela.";
+export const BIRTHDAY_AUDIENCE = "O aviso interno vai para pastor, secretaria e líder do ministério da pessoa. O pastor aniversariante não recebe o próprio aviso. Nenhum WhatsApp, e-mail ou push é enviado por esta tela.";

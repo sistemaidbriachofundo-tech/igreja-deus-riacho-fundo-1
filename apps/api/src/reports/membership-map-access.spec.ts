@@ -51,6 +51,13 @@ describe("mapa da membresia no serviço", () => {
     expect(report.PENDING_ADMISSION.grouped).toBe(1);
     expect(report.INACTIVE.pending).toBe(1);
     expect(JSON.stringify(report)).not.toMatch(/Quadra fictícia|Guará|Gama|Recanto/);
+    expect(report.geocoding.externalProvider).toBe("blocked");
+    expect(report.geocoding.adapter).toBe("local-synthetic");
+    expect(report.geocoding.syntheticLocated).toBe(200);
+    expect(report.geocoding.realAddressesHeld).toBe(5);
+    expect(report.geocoding.syntheticUnlocated).toBe(1);
+    expect(report.geocoding.syntheticPoints.every(point => point.precision === "synthetic-address" && point.regionId === 17)).toBe(true);
+    expect(report.geocoding.syntheticPoints.some(point => point.latitude === report.ACTIVE.regions[0]?.latitude)).toBe(false);
 
     const blocked = new MembershipInsightsService(
       { churchMembership: { findMany } } as never,

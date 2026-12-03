@@ -155,10 +155,13 @@ export const PERSONA_AREAS: readonly PersonaArea[] = [
     short: "Conexão",
     icon: "family",
     hint: "Acolhimento, acompanhamento e Grupos de Amizade",
-    ribbon: { code: "Conexão", title: "Caminhos de pertencimento.", detail: "Trilhas e grupos são acessados apenas por líderes autorizados." },
-    roles: ["PLATFORM_ADMIN", "PASTOR", "LIDER_MINISTERIO"],
+    ribbon: { code: "Conexão", title: "Caminhos de pertencimento.", detail: "A secretaria opera as trilhas da própria congregação. O cadastro de grupos continua com a liderança." },
+    roles: ["PLATFORM_ADMIN", "PASTOR", "LIDER_MINISTERIO", "SECRETARIA"],
     probe: { method: "GET", path: "/discipleship/tracks", source: "apps/api/src/discipleship/discipleship.controller.ts", marker: '@Get("tracks")' },
-    additionalProbes: [{ method: "GET", path: "/small-groups", source: "apps/api/src/groups/groups.controller.ts", marker: '@Get()' }],
+    additionalProbes: [{
+      method: "GET", path: "/small-groups", source: "apps/api/src/groups/groups.controller.ts", marker: '@Get()',
+      roles: ["PLATFORM_ADMIN", "PASTOR", "LIDER_MINISTERIO"],
+    }],
     surface: "admin",
   },
   {

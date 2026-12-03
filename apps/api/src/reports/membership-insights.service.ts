@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable } from "@nestjs/common";
-import { MEMBERSHIP_MAP_STATUSES } from "@idbrf/shared";
+import { MEMBERSHIP_MAP_STATUSES, readGeocoderAdapter, summarizeAddressGeocoding } from "@idbrf/shared";
 import type { AuthUser } from "../auth/types/auth-user";
 import { PrismaService } from "../prisma/prisma.service";
 import { PilotService } from "../pilot/pilot.service";
@@ -95,7 +95,13 @@ export class MembershipInsightsService {
       },
       select: { status: true, person: { select: { address: true } } },
     });
-    return buildMembershipMap(memberships);
+    return {
+      ...buildMembershipMap(memberships),
+      geocoding: summarizeAddressGeocoding(
+        memberships.map(row => row.person.address),
+        readGeocoderAdapter(process.env),
+      ),
+    };
   }
 
   async overview(actor: AuthUser, query: { from?: string; to?: string } = {}) {

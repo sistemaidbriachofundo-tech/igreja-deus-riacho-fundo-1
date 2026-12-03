@@ -408,3 +408,14 @@ export {
   type MembershipMapGroup,
   type MembershipMapResponse,
 } from "./membership-map";
+export {
+  EXTERNAL_GEOCODER_BLOCK_REASON,
+  geocodeSyntheticAddress,
+  isSyntheticAddress,
+  readGeocoderAdapter,
+  summarizeAddressGeocoding,
+  type AddressGeocodingReport,
+  type GeocoderAdapter,
+  type MembershipMapPayload,
+  type SyntheticGeocodePoint,
+} from "./address-geocoder";

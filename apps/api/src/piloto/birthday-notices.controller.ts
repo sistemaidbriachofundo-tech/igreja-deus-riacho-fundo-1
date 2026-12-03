@@ -1,9 +1,27 @@
-import { Controller, Get, Header, Post, Query } from "@nestjs/common";
+import { Body, Controller, Get, Header, Post, Query } from "@nestjs/common";
 import { ROLE_CODES } from "@idbrf/shared";
+import { IsString, MaxLength, MinLength } from "class-validator";
 import { CurrentUser } from "../auth/decorators/current-user.decorator";
 import { Roles } from "../auth/decorators/roles.decorator";
 import type { AuthUser } from "../auth/types/auth-user";
 import { BirthdayNoticesService } from "./birthday-notices.service";
+
+class BirthdayWhatsappBody {
+  @IsString()
+  @MinLength(1)
+  @MaxLength(120)
+  personId!: string;
+
+  @IsString()
+  @MinLength(2)
+  @MaxLength(1200)
+  message!: string;
+
+  @IsString()
+  @MinLength(2)
+  @MaxLength(160)
+  recipientName!: string;
+}
 
 @Controller("reports")
 @Roles(ROLE_CODES.SECRETARIA, ROLE_CODES.PASTOR, ROLE_CODES.PLATFORM_ADMIN)
@@ -28,6 +46,18 @@ export class BirthdayNoticesController {
   @Post("birthday-notices/run")
   run(@CurrentUser() actor: AuthUser) {
     return this.notices.run(actor);
+  }
+
+  @Post("birthday-whatsapp")
+  @Header("Cache-Control", "private, no-store")
+  dispatch(@CurrentUser() actor: AuthUser, @Body() body: BirthdayWhatsappBody) {
+    return this.notices.dispatchWhatsapp(actor, body);
+  }
+
+  @Get("birthday-whatsapp/receipts")
+  @Header("Cache-Control", "private, no-store")
+  receipt(@CurrentUser() actor: AuthUser, @Query("personId") personId = "") {
+    return this.notices.latestWhatsappReceipt(actor, personId);
   }
 
   @Get("birthday-care")

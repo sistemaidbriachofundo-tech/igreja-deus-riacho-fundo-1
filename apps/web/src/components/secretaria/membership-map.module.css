@@ -52,6 +52,16 @@
 }
 .coverage span + span { border-left: 1px solid var(--map-line); padding-left: 8px; }
 .coverage strong { color: var(--map-ink); }
+.geocode {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  margin: 0 0 12px;
+  color: var(--map-muted);
+  font-size: .86rem;
+}
+.geocode strong { color: var(--map-ink); }
+.geocode p { margin: 0; max-width: 68ch; }
 
 .map {
   position: relative;

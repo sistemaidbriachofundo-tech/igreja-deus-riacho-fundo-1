@@ -16,6 +16,9 @@ describe("Conexão logada, liderança e grupos", () => {
     expect(shellAreasForRoles(["MEMBRO"]).some(area => area.key === "conexao")).toBe(false);
     expect(shellAreasForRoles(["PLATFORM_ADMIN"]).some(area => area.key === "conexao")).toBe(true);
     expect(shellAreasForRoles(["LIDER_MINISTERIO"]).some(area => area.key === "conexao")).toBe(true);
+    expect(shellAreasForRoles(["SECRETARIA"]).some(area => area.key === "conexao")).toBe(true);
+    expect(shellAreasForRoles(["TESOURARIA"]).some(area => area.key === "conexao")).toBe(false);
+    expect(shellAreasForRoles(["CONVIDADO"]).some(area => area.key === "conexao")).toBe(false);
   });
   it("lê apenas registros reais da API, sem criar mentor ou grupo fictício", () => {
     expect(parseTracks({ tracks: [] })).toEqual([]);

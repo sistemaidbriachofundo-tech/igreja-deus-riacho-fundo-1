@@ -35,6 +35,7 @@ function ConnectionContent() {
   const access = usePersonaAccess();
   const roles = access.kind === "ready" ? access.roles : [];
   const permitted = access.canManageConnection === true;
+  const canLeadGroups = roles.some(role => role === "PASTOR" || role === "PLATFORM_ADMIN" || role === "LIDER_MINISTERIO");
   const [token, setToken] = useState("");
   const [journey, setJourney] = useState<Read<Journey | null>>({ status: "loading" });
   const [groups, setGroups] = useState<Read<Group[]>>({ status: "loading" });
@@ -59,9 +60,11 @@ function ConnectionContent() {
     const read = (path: string) => readPanel(token, path, () => apiGet<unknown>(path, token), { fresh: attempt > 0 });
     setJourney({ status: "loading" });
     setGroups({ status: "loading" });
-    void read("/small-groups").then(payload => {
-      if (active) setGroups({ status: "ready", data: parseGroups(payload) });
-    }).catch(() => { if (active) setGroups({ status: "error" }); });
+    if (canLeadGroups) {
+      void read("/small-groups").then(payload => {
+        if (active) setGroups({ status: "ready", data: parseGroups(payload) });
+      }).catch(() => { if (active) setGroups({ status: "error" }); });
+    } else if (active) setGroups({ status: "ready", data: [] });
     void read("/discipleship/tracks").then(async payload => {
       if (!active) return;
       const tracks = parseTracks(payload);
@@ -83,7 +86,7 @@ function ConnectionContent() {
       } });
     }).catch(() => { if (active) setJourney({ status: "error" }); });
     return () => { active = false; };
-  }, [access.kind, permitted, roleKey, attempt]);
+  }, [access.kind, permitted, canLeadGroups, roleKey, attempt]);
 
   useEffect(() => {
     if (access.kind !== "ready" || !permitted) return;
@@ -201,11 +204,12 @@ function ConnectionContent() {
     <section id="grupos" className={s.section} aria-labelledby="grupos-amizade">
       <div className={s.sectionTitle}>
         <h2 id="grupos-amizade"><span className={s.sectionIcon}><UIIcon name="people" size={22} /></span>Grupos de Amizade</h2>
-        {token && <button className={s.primaryAction} type="button" onClick={() => editGroup("new")}>
+        {token && canLeadGroups && <button className={s.primaryAction} type="button" onClick={() => editGroup("new")}>
           <UIIcon name="plus" size={17} /> Novo grupo
         </button>}
       </div>
-      {groups.status === "ready" && <FriendshipGroupMap groups={groups.data.flatMap(group => group.meetingAddress ? [{ id: group.id, name: group.name, address: group.meetingAddress }] : [])} />}
+      {!canLeadGroups && <p className={s.notice}>O cadastro e a edição dos grupos continuam com a liderança da Conexão. A secretaria acompanha as trilhas desta congregação.</p>}
+      {canLeadGroups && groups.status === "ready" && <FriendshipGroupMap groups={groups.data.flatMap(group => group.meetingAddress ? [{ id: group.id, name: group.name, address: group.meetingAddress }] : [])} />}
       {groupFeedback && <p className={s.notice} role="status">{groupFeedback}</p>}
       {groupError && <p className={s.notice} role="alert">{groupError}</p>}
       {groupEditor && <div className={s.groupEdit} key={groupEditor === "new" ? "new" : groupEditor.id}>
@@ -228,7 +232,7 @@ function ConnectionContent() {
           <button type="button" className={s.retry} disabled={busy} onClick={() => { setGroupEditor(null); setGroupError(""); }}>Cancelar</button>
         </div>
       </div>}
-      {groups.status === "loading" ? <div className={s.load} role="status" aria-label="Carregando grupos"><span/></div> :
+      {canLeadGroups && (groups.status === "loading" ? <div className={s.load} role="status" aria-label="Carregando grupos"><span/></div> :
       groups.status === "error" ? <p className={s.notice} role="alert">Não foi possível consultar os grupos agora.</p> :
       groups.data.length ? <div className={s.groups}>{groups.data.map(group => <article key={group.id} className={s.group}>
         {group.photoUrl && (
@@ -245,7 +249,7 @@ function ConnectionContent() {
         </div>
         {token && <button className={s.retry} type="button" onClick={() => editGroup(group)}>Editar grupo <UIIcon name="arrow" size={15} /><span className={s.srOnly}> {group.name}</span></button>}
       </article>)}</div> :
-      <p className={s.notice}>Nenhum Grupo de Amizade cadastrado nesta congregação.</p>}
+      <p className={s.notice}>Nenhum Grupo de Amizade cadastrado nesta congregação.</p>)}
     </section>
     {token && <div id="pedidos"><GroupRequests manage token={token} /></div>}
     <AppNavLink href="/app/ministerios/" className={s.back}><UIIcon name="arrow" size={16}/> Voltar aos ministérios</AppNavLink>

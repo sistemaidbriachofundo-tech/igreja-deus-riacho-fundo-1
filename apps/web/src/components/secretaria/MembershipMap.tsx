@@ -1,6 +1,6 @@
 "use client";
 
-import type { MembershipMapResponse, MembershipMapStatus } from "@idbrf/shared";
+import type { MembershipMapPayload, MembershipMapStatus } from "@idbrf/shared";
 import dynamic from "next/dynamic";
 import { useContext, useEffect, useState } from "react";
 import { apiGet, isForbidden, loadStoredToken } from "../../lib/api";
@@ -20,7 +20,7 @@ const MapCanvas = dynamic(() => import("./MembershipMapCanvas").then(mod => mod.
 
 type MapLoad =
   | { kind: "loading" }
-  | { kind: "ready"; data: MembershipMapResponse }
+  | { kind: "ready"; data: MembershipMapPayload }
   | { kind: "denied" }
   | { kind: "error" };
 
@@ -59,7 +59,7 @@ function MapWorkspace() {
     // Both modes are inside the authenticated app. The example has no identifiable data.
     const request = source === "demo"
       ? import("./membership-map-demo").then(fixture => fixture.demoMembershipMap)
-      : apiGet<MembershipMapResponse>("/reports/membership-map", token);
+      : apiGet<MembershipMapPayload>("/reports/membership-map", token);
     void request.then(data => {
       if (current) setLoad({ kind: "ready", data });
     }).catch((error: unknown) => {
@@ -95,6 +95,12 @@ function MapWorkspace() {
         {group.grouped > 0 && <span><strong>{format.format(group.grouped)}</strong> em regiões com menos de 5 pessoas, sem ponto próprio</span>}
       </div>}
     </div>
+    {load.kind === "ready" && <div className={s.geocode} data-geocode-adapter={load.data.geocoding.adapter} data-geocode-external={load.data.geocoding.externalProvider}>
+      <span><strong>{format.format(load.data.geocoding.syntheticLocated)}</strong> endereços sintéticos geocodificados</span>
+      <span><strong>{format.format(load.data.geocoding.syntheticUnlocated)}</strong> sintéticos sem ponto</span>
+      <span><strong>{format.format(load.data.geocoding.errors)}</strong> erros do adaptador</span>
+      <p>{load.data.geocoding.externalBlockReason} Endereços reais não saem deste servidor e não viram casa no mapa.</p>
+    </div>}
     {load.kind === "loading" && <div className={s.placeholder} role="status">Carregando mapa…</div>}
     {load.kind === "denied" && <p role="alert">Seu perfil não tem acesso ao Mapa da Membresia.</p>}
     {load.kind === "error" && <div role="alert" className={s.notice}>
