@@ -9,6 +9,7 @@ export function PageHeader({
   breadcrumb,
   heading = "h2",
   appearance = "default",
+  density,
 }: {
   eyebrow?: string;
   title: string;
@@ -17,6 +18,7 @@ export function PageHeader({
   breadcrumb?: ReactNode;
   heading?: "h1" | "h2";
   appearance?: "default" | "workspace";
+  density?: "member";
 }) {
   const Title = heading;
 
@@ -27,6 +29,7 @@ export function PageHeader({
           ? `${styles.pageHeaderBlock} ${styles.workspaceHeader}`
           : styles.pageHeaderBlock
       }
+      data-density={density}
     >
       {breadcrumb}
       <div className={styles.pageHeader}>

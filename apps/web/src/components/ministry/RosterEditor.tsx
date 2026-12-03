@@ -172,7 +172,7 @@ export function RosterActions(props: RosterActionsProps & { roster: MinistryEsca
     return label ? [[member.personId, label] as const] : [];
   }));
   return (
-    <div className={s.editor}>
+    <div className={s.editor} data-layout={props.louvor ? "louvor" : undefined}>
       {confirmation}
       {notice && <p className={s.success} role="status">{notice}</p>}
       {open && new Date(roster.serviceAt).getTime() > Date.now() && <RosterEditor {...props} />}
@@ -222,7 +222,7 @@ export function RosterActions(props: RosterActionsProps & { roster: MinistryEsca
           </form></details>}
           {listed.map(assignment => (
             <div key={assignment.id} className={s.person}>
-              <div><strong>{names.get(assignment.personId) ?? publicRosterName(assignment.personName) ?? "Integrante escalado"}</strong>
+              <div><strong>{props.louvor && <span className={s.initials} aria-hidden="true">{nameInitials(names.get(assignment.personId) ?? publicRosterName(assignment.personName) ?? "")}</span>}{names.get(assignment.personId) ?? publicRosterName(assignment.personName) ?? "Integrante escalado"}</strong>
                 {assignment.personResponseStatus && <small>{assignmentStatusLabel[assignment.personResponseStatus]}</small>}
                 {assignment.partnerPersonId && <span className={s.partner}>
                   <strong>{names.get(assignment.partnerPersonId) ?? publicRosterName(assignment.partnerName) ?? "Parceiro escalado"}</strong>
@@ -271,6 +271,12 @@ export function RosterActions(props: RosterActionsProps & { roster: MinistryEsca
       {error && <p className={s.error} role="alert">{error}</p>}
     </div>
   );
+}
+
+function nameInitials(name: string) {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  const letters = (parts[0]?.[0] ?? "") + (parts.length > 1 ? parts.at(-1)?.[0] ?? "" : "");
+  return letters.toLocaleUpperCase("pt-BR") || "•";
 }
 
 function LegacyFunctionReview({ busy, onSave }: { busy: boolean; onSave: (qualification: string) => void }) {

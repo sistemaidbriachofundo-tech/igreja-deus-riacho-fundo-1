@@ -7,6 +7,7 @@ import { rosterModuleContains, rosterPositionSummary, type EscalaModuleRules, ty
 import { escalaStatusLabel, meuEspacoHref, ministryHref } from "../../lib/ministry-view";
 import { withBasePath } from "../../lib/paths";
 import { churchDayKey } from "../../lib/serving-rosters";
+import { persistRosterDraft } from "../../lib/monthly-roster-simulation";
 import { UIIcon } from "../AppShell";
 import { useActionConfirmation } from "../ui/ActionConfirmation";
 import { MonthlyRosterPreview } from "./MonthlyRosterPreview";
@@ -14,6 +15,7 @@ import { RosterActions, RosterEditor, type RosterActionsProps } from "./RosterEd
 import { RosterModuleCatalog } from "./RosterModuleCatalog";
 import { RosterCapacitySettings } from "./RosterCapacitySettings";
 import { RepertoireDesk } from "../serving/RepertoireDesk";
+import { RosterPreviewPanel } from "../serving/RosterPreviewPanel";
 import { RosterRecurringAvailability } from "./RosterRecurringAvailability";
 import s from "./roster-showcase.module.css";
 
@@ -49,11 +51,12 @@ type Props = {
   shortcut: { href: string; label: string } | null;
   volunteerPortal: boolean;
   louvor?: boolean;
+  memberCount?: number | null;
   onOpen: (escalaId?: string) => void;
   actions?: RosterActionsProps;
 };
 
-export function RosterShowcase({ ministryId, ministryName, panel, escalaId, shortcut, volunteerPortal, louvor, onOpen, actions }: Props) {
+export function RosterShowcase({ ministryId, ministryName, panel, escalaId, shortcut, volunteerPortal, louvor, memberCount = null, onOpen, actions }: Props) {
   const { confirm, confirmation } = useActionConfirmation();
   const [publishing, setPublishing] = useState("");
   const [notice, setNotice] = useState("");
@@ -64,6 +67,7 @@ export function RosterShowcase({ ministryId, ministryName, panel, escalaId, shor
   const [updatedRules, setUpdatedRules] = useState<Record<string, EscalaModuleRules>>({});
   const [download, setDownload] = useState("");
   const [downloadError, setDownloadError] = useState("");
+  const [recalculate, setRecalculate] = useState(false);
   const details = useRef<HTMLElement>(null);
   const returnFocus = useRef<HTMLElement | null>(null);
   const ready = panel.kind === "ready";
@@ -140,6 +144,34 @@ export function RosterShowcase({ ministryId, ministryName, panel, escalaId, shor
         description: "A escala ficará disponível para as pessoas escaladas consultarem.", action: "Publicar escala" }))) return;
       await apiPost("/rosters/" + encodeURIComponent(roster.id) + "/publish", actions.token);
       setNotice("Escala publicada.");
+      actions.onRefresh();
+    } catch (error) {
+      setDownloadError(dasError(error));
+    } finally {
+      setPublishing("");
+    }
+  }
+
+  async function saveDraft() {
+    if (!actions || !canPublishMonth || publishing) return;
+    setPublishing("draft");
+    setNotice("");
+    setDownloadError("");
+    const label = monthLabel.format(new Date(monthFilter + "-15T12:00:00Z"));
+    try {
+      if (!(await confirm({
+        title: "Salvar a escala do mês como rascunho?",
+        subject: label,
+        description: "A gravação usa o sorteio deste mês e permanece em rascunho. A publicação e os avisos continuam separados.",
+        action: "Salvar rascunho",
+      }))) return;
+      const moduleId = selectedModule?.id ?? (moduleOnly ? modules[0]?.id : undefined);
+      const result = await persistRosterDraft(ministryId, actions.token, { month: monthFilter, moduleId });
+      setNotice(result.savedRosters === 0
+        ? "Nenhuma escala foi gravada neste mês."
+        : result.savedRosters === 1
+          ? "Rascunho salvo. 1 escala gravada."
+          : `Rascunho salvo. ${result.savedRosters} escalas gravadas.`);
       actions.onRefresh();
     } catch (error) {
       setDownloadError(dasError(error));
@@ -254,31 +286,56 @@ export function RosterShowcase({ ministryId, ministryName, panel, escalaId, shor
     modules={modules} louvor={louvor} initialModuleId={selectedModule?.id} initialMonth={monthFilter}
     onRefresh={access.onRefresh} onClose={() => setTool(null)} />;
 
-  return <div className={s.showcase}>
+  const functionLabels = new Set<string>();
+  for (const roster of items) for (const position of roster.positions ?? []) if (position.label) functionLabels.add(position.label);
+  const functionCount = functionLabels.size || (louvor ? null : modules.length);
+  const situation = selected
+    ? escalaStatusLabel(selected.status)
+    : items.length === 0
+      ? "Sem culto neste mês"
+      : totals.open > 0
+        ? (totals.open === 1 ? "1 vaga aberta" : `${totals.open} vagas abertas`)
+        : escalaStatusLabel(items[0].status);
+  const period = monthLabel.format(new Date(monthFilter + "-15T12:00:00Z"));
+  const reviewCoverage = selected ? teamCoverage(selected) : null;
+  const reviewSlots = reviewCoverage ? reviewCoverage.open + reviewCoverage.pending + reviewCoverage.confirmed : 0;
+  const reviewRatio = reviewSlots && reviewCoverage ? Math.round((100 * reviewCoverage.confirmed) / reviewSlots) : 0;
+  const openPosition = selected?.positions?.find(position => !position.assignments.some(item => item.status === "PENDING" || item.status === "CONFIRMED"));
+  const selectedRules = modules.find(module => module.id === selected?.moduleId)?.rules;
+
+  return <div className={s.showcase} data-louvor={louvor ? "true" : undefined}>
     {confirmation}
     <header className={s.monthlyHero}>
       <div className={s.heroHeading}>
-        <div><h2>Escalas</h2><p>Planejamento, distribuição e publicação dos cultos do mês.</p></div>
+        <div><h2>{louvor ? "Louvor" : "Escalas"}</h2><p>{louvor ? "Cultos, funções e publicação do mês." : "Planejamento, distribuição e publicação dos cultos do mês."}</p></div>
         {shortcut && <a className={s.heroShortcut} href={withBasePath(shortcut.href)}>{shortcut.label}</a>}
       </div>
       <div className={s.heroActions} data-roster-toolbar>
         {access && <div className={s.heroEditor}><RosterEditor key={access.moduleId ?? "general"} {...access} buttonClass={s.secondary} /></div>}
+        {louvor && access && <button type="button" className={s.secondary} disabled={!items.length || Boolean(download)} onClick={() => void exportFile("xlsx")}>
+          <UIIcon name="download" size={16} /> {download === "list-xlsx" ? "Gerando…" : "Exportar"}
+        </button>}
         {access && canGenerateMonth && <button type="button" className={s.lime} disabled={Boolean(publishing)}
           onClick={() => setTool(louvor || modules.length ? "draw" : "modules")}>
-          <UIIcon name="spark" size={17} /> {louvor ? "Sortear escala do mês" : modules.length ? "Gerar escala do mês" : "Configurar e gerar escala"}
+          <UIIcon name="spark" size={17} /> {louvor ? "Sortear mês" : modules.length ? "Gerar escala do mês" : "Configurar e gerar escala"}
         </button>}
-        {access && canPublishMonth && <button type="button" className={s.secondary} disabled={Boolean(publishing) || !monthDrafts.length}
+        {!louvor && access && canPublishMonth && <button type="button" className={s.secondary} disabled={Boolean(publishing) || !monthDrafts.length}
           title={!monthDrafts.length ? "Este mês não tem rascunhos com vagas para publicar" : undefined}
           onClick={() => void publishMonth()}>
           <UIIcon name="check" size={17} /> {publishing === "month" ? "Publicando mês…" : "Publicar escala do mês"}
         </button>}
       </div>
     </header>
-    <dl className={s.scopeBoard} aria-label={moduleOnly ? "Painel deste módulo" : "Painel deste ministério"}>
+    {louvor ? <dl className={s.louvorMetrics} aria-label="Indicadores do Louvor">
+      <div><dt>Integrantes</dt><dd>{memberCount === null ? "Indisponível" : String(memberCount)}</dd></div>
+      <div><dt>Funções</dt><dd>{functionCount === null || functionCount === 0 ? "—" : String(functionCount)}</dd></div>
+      <div><dt>Período</dt><dd>{period}</dd></div>
+      <div><dt>Situação</dt><dd>{situation}</dd></div>
+    </dl> : <dl className={s.scopeBoard} aria-label={moduleOnly ? "Painel deste módulo" : "Painel deste ministério"}>
       <div><dt>Escalas neste recorte</dt><dd>{items.length}</dd></div>
       <div><dt>Confirmações pendentes</dt><dd>{totals.pending}</dd></div>
       <div><dt>Vagas abertas</dt><dd>{totals.open}</dd></div>
-    </dl>
+    </dl>}
     {louvor && !modules.length && canEditModules && <div className={s.empty} role="status">
       <strong>Sorteio automático de todo o mês</strong>
       <p>O primeiro sorteio prepara uma equipe genérica com os integrantes ativos do Louvor e monta todos os cultos de quinta-feira e domingo. Depois você pode configurar instrumentos, vozes e habilitações em “Módulos e regras” para sortear por função.</p>
@@ -315,9 +372,9 @@ export function RosterShowcase({ ministryId, ministryName, panel, escalaId, shor
           <button type="button" className={s.secondary} aria-expanded={tool === "availability"}
             onClick={() => setTool(tool === "availability" ? null : "availability")}>Disponibilidade semanal</button>
         </div></details>
-        <button type="button" className={s.secondary} disabled={!items.length || Boolean(download)} onClick={() => void exportFile("xlsx")}>
+        {!louvor && <button type="button" className={s.secondary} disabled={!items.length || Boolean(download)} onClick={() => void exportFile("xlsx")}>
           <UIIcon name="download" size={16} /> {download === "list-xlsx" ? "Gerando…" : "Exportar Excel"}
-        </button>
+        </button>}
       </div>}
     </div>
     {access && tool && <section className={s.toolbox} aria-label="Configuração da escala">
@@ -329,7 +386,7 @@ export function RosterShowcase({ ministryId, ministryName, panel, escalaId, shor
       {tool === "availability" && <RosterRecurringAvailability actions={access} />}
     </section>}
     {downloadError && <p role="alert" className={s.error}>{downloadError}</p>}
-    {selected && <section ref={details} tabIndex={-1} id="roster-selected" className={s.detail} aria-label="Detalhes da escala">
+    {!louvor && selected && <section ref={details} tabIndex={-1} id="roster-selected" className={s.detail} aria-label="Detalhes da escala">
       <header><div><p>{moduleNames.get(selected.moduleId ?? "") ?? "Geral"}</p><h3>{selected.title}</h3></div>
         <div>{exportsFor(selected)}<button type="button" className={s.secondary} onClick={() => onOpen(undefined)}><UIIcon name="close" size={15} /> Fechar</button></div>
       </header>
@@ -343,8 +400,46 @@ export function RosterShowcase({ ministryId, ministryName, panel, escalaId, shor
       {!access && <p>{selected.functions.join(" · ") || "Sem posições cadastradas."}</p>}
     </section>}
     {notice && <p role="status" className={s.empty}>{notice}</p>}
-    {grouped.size === 0 && <p role="status" className={s.empty}>Nenhum culto para os filtros selecionados.</p>}
-    <div className={s.monthlyList}>
+    {louvor && <div className={s.louvorStage}>
+      <ul className={s.cultRail} aria-label="Cultos do mês">
+        {grouped.size === 0 && <li className={s.empty} role="status">Nenhum culto para os filtros selecionados.</li>}
+        {[...grouped].map(([stamp, rosters]) => rosters.map(roster => {
+          const date = new Date(stamp);
+          const current = escalaId === roster.id;
+          return <li key={roster.id}>
+            <button type="button" className={s.cultItem} aria-current={current ? "true" : undefined}
+              onClick={() => onOpen(current ? undefined : roster.id)}>
+              <time dateTime={roster.serviceAt}>{fullDate.format(date)}</time>
+              <strong>{hourLabel.format(date)}</strong>
+              <span className={s.status} data-status={roster.status}>{escalaStatusLabel(roster.status)}</span>
+            </button>
+          </li>;
+        }))}
+      </ul>
+      <div className={s.louvorMain} ref={node => { details.current = node; }} tabIndex={-1} id={selected ? "roster-selected" : undefined}>
+        {selected && access ? <RosterActions key={selected.id} {...access} louvor roster={selected} members={access.members.filter(member => {
+          const rosterModule = modules.find(item => item.id === selected.moduleId);
+          if (!selected.moduleId) return !moduleOnly;
+          return Boolean(rosterModule && rosterModuleContains(rosterModule, member.personId)) ||
+            (!access.requireModuleMembership && !rosterModule?.rules?.volunteerIds);
+        })} /> : <p className={s.empty} role="status">Selecione um culto para ver as funções e os integrantes.</p>}
+        {louvor && actions && selected && <RepertoireDesk key={selected.id} rosterId={selected.id} />}
+      </div>
+      <aside className={s.review} aria-label="Revisão do culto">
+        <h3>Revisão do culto</h3>
+        {selected && reviewCoverage ? <>
+          <p className={s.reviewCount}>{reviewCoverage.confirmed} de {reviewSlots} confirmadas</p>
+          <div className={s.coverageTrack} aria-hidden="true"><span style={{ width: reviewRatio + "%" }} /></div>
+          <p>{reviewCoverage.open > 0 ? (reviewCoverage.open === 1 ? "1 vaga pendente" : `${reviewCoverage.open} vagas pendentes`) : "Nenhuma vaga pendente neste culto."}</p>
+          {openPosition && <a className={s.heroShortcut} href={"#posto-" + openPosition.id}>Ver candidatos da vaga</a>}
+          <p>{selectedRules ? "As regras cadastradas deste módulo continuam valendo neste culto." : "Este culto usa as regras já cadastradas do Louvor."}</p>
+          {access && selected.status === "DRAFT" && <button type="button" className={s.secondary} aria-expanded={recalculate} onClick={() => setRecalculate(value => !value)}>Recalcular</button>}
+          {recalculate && access && selected.status === "DRAFT" && <RosterPreviewPanel key={selected.id} token={access.token} rosterId={selected.id} onApplied={access.onRefresh} />}
+        </> : <p>Nenhum culto selecionado.</p>}
+      </aside>
+    </div>}
+    {!louvor && grouped.size === 0 && <p role="status" className={s.empty}>Nenhum culto para os filtros selecionados.</p>}
+    {!louvor && <div className={s.monthlyList}>
       {[...grouped].map(([stamp, rosters]) => {
         const date = new Date(stamp);
         const title = rosters.every(roster => roster.title === rosters[0].title) ? rosters[0].title : cultTitle(date);
@@ -372,6 +467,16 @@ export function RosterShowcase({ ministryId, ministryName, panel, escalaId, shor
           </div>
         </section>;
       })}
-    </div>
+    </div>}
+    {louvor && <div className={s.stickyBar}>
+      {access && canPublishMonth && <button type="button" className={s.secondary} disabled={Boolean(publishing)} onClick={() => void saveDraft()}>
+        {publishing === "draft" ? "Salvando rascunho…" : "Salvar rascunho"}
+      </button>}
+      {access && canPublishMonth && <button type="button" className={s.lime} disabled={Boolean(publishing) || !monthDrafts.length}
+        title={!monthDrafts.length ? "Este mês não tem rascunhos com vagas para publicar" : undefined}
+        onClick={() => void publishMonth()}>
+        <UIIcon name="check" size={17} /> {publishing === "month" ? "Publicando mês…" : "Publicar mês"}
+      </button>}
+    </div>}
   </div>;
 }

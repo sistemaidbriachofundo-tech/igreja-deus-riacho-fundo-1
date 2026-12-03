@@ -4,6 +4,7 @@ import { sortByName } from "@idbrf/shared";
 import { useEffect, useState, type FormEvent } from "react";
 import { AppShell, AppNavLink, usePersonaAccess, UIIcon } from "./AppShell";
 import { Button, PageHeader } from "./ui";
+import ui from "./ui/ui.module.css";
 import { FriendshipGroupMap } from "./FriendshipGroupMap";
 import { GroupRequests } from "./GroupRequests";
 import { apiGet, apiPatch, apiPost, loadStoredToken } from "../lib/api";
@@ -18,7 +19,7 @@ type Group = {
   leader?: ConnectionPerson; meetingAddress?: string; photoUrl?: string; contactWhatsApp?: string; publicListed?: boolean;
 };
 type Stage = { id: string; title: string; sortOrder: number; description?: string | null };
-type Walk = { id: string; personId: string; personName: string | null; mentorPersonId: string | null; mentorName: string | null; status: string; currentStageId?: string | null; groups: Array<{ id: string; name: string }> };
+type Walk = { id: string; personId: string; personName: string | null; mentorPersonId: string | null; mentorName: string | null; status: string; currentStageId?: string | null; updatedAt?: string; groups: Array<{ id: string; name: string }> };
 type Read<T> = { status: "loading" } | { status: "error" } | { status: "ready"; data: T };
 type Journey = { track: Track; stages: Stage[] | null; enrollments: Walk[] | null };
 
@@ -45,6 +46,7 @@ function ConnectionContent() {
   const [groupFeedback, setGroupFeedback] = useState("");
   const [groupError, setGroupError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [request, setRequest] = useState<"enroll" | "stages" | null>(null);
   const roleKey = roles.join("|");
 
   useEffect(() => {
@@ -147,9 +149,11 @@ function ConnectionContent() {
   return <div className={s.page}>
     <PageHeader appearance="workspace" heading="h1" title="Conexão e caminhada"
       description="Acompanhe a integração e organize os Grupos de Amizade."
-      actions={canRetry ? <Button variant="secondary" onClick={() => setAttempt(value => value + 1)}>
-        Tentar novamente
-      </Button> : undefined} />
+      actions={<>
+        {canLeadGroups && token && tracking?.stages && tracking.enrollments && <button type="button" className={ui.workspaceSecondary} onClick={() => { setRequest("stages"); document.getElementById("trilha")?.scrollIntoView({ block: "start" }); }}>Gerenciar trilhas</button>}
+        {token && tracking?.stages && tracking.enrollments && <button type="button" className={ui.workspacePrimary} onClick={() => { setRequest("enroll"); document.getElementById("trilha")?.scrollIntoView({ block: "start" }); }}>Matricular</button>}
+        {canRetry ? <Button variant="secondary" onClick={() => setAttempt(value => value + 1)}>Tentar novamente</Button> : null}
+      </>} />
 
     <section id="trilha" className={s.section} aria-labelledby="trilha-conexao">
       <div className={s.sectionTitle}>
@@ -169,6 +173,7 @@ function ConnectionContent() {
         {token && tracking.stages && tracking.enrollments && <JourneyOperations
           token={token} trackId={tracking.track.id} initialPeople={tracking.enrollments} initialStages={tracking.stages}
           canStructure={canLeadGroups}
+          focusAction={request}
           groups={groups.status === "ready" ? groups.data : []}
           onPeopleChange={enrollments => setJourney({ status: "ready", data: { ...tracking, enrollments } })}
           onStagesChange={stages => setJourney({ status: "ready", data: { ...tracking, stages } })}
@@ -282,6 +287,7 @@ export function parseWalks(value: unknown): Walk[] {
       mentorPersonId: valueText(d?.mentorPersonId) || null, mentorName: valueText(d?.mentorName) || null,
       currentStageId: valueText(d?.currentStageId) || null,
       status: valueText(d?.status),
+      ...(typeof d?.updatedAt === "string" && d.updatedAt ? { updatedAt: d.updatedAt } : {}),
       groups: Array.isArray(d?.groups) ? d.groups.flatMap(item => {
         const group = record(item);
         const groupId = valueText(group?.id);

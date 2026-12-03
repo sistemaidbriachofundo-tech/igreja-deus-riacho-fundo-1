@@ -226,6 +226,12 @@ export function ServingWorkspace({ surface }: { surface: Surface }) {
       )}
       {phase === "ready" && user && surface === "membro" && (
         <>
+          <nav className={styles.memberShortcuts} aria-label="Atalhos do membro">
+            <AppNavLink href="/app/membros/carteirinha/">Carteirinha</AppNavLink>
+            <a href="#member-next-roster">Escalas</a>
+            <AppNavLink href="/app/#grupos-de-amizade">Grupos</AppNavLink>
+            <AppNavLink href="/app/pedir-oracao/">Oração</AppNavLink>
+          </nav>
           <MemberSpace
             assignments={agenda}
             busy={busy}

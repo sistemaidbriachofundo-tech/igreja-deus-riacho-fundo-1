@@ -7,12 +7,15 @@ import s from "./treasury-overview.module.css";
 
 type Summary = ReturnType<typeof summarizeTreasury>;
 
-export function TreasuryOverview({ position, summary, onBank, onDeposits, onReconciliation }: {
+export function TreasuryOverview({ position, summary, movements = [], pendingApprovals = 0, onBank, onDeposits, onReconciliation, onApprovals }: {
   position: TreasuryPosition;
   summary: Summary;
+  movements?: Array<{ id: string; description: string; entryDate: string; amountLabel: string; status: string }>;
+  pendingApprovals?: number;
   onBank: (id: string) => void;
   onDeposits: () => void;
   onReconciliation: () => void;
+  onApprovals?: () => void;
 }) {
   const series = [...treasuryChannels, { id: "outras", name: "Outras entradas" } as const]
     .filter(item => item.id !== "outras" || summary.recognized.outras !== 0);
@@ -20,15 +23,21 @@ export function TreasuryOverview({ position, summary, onBank, onDeposits, onReco
   const periodGross = series.reduce((sum, item) => sum + summary.recognized[item.id], 0);
   const dayMax = Math.max(1, ...summary.byDay.map(([, value]) => Math.abs(value)));
   const bankTotal = summary.banks.reduce((sum, bank) => sum + bank.balance, 0);
+  const expense = summary.banks.reduce((sum, bank) => sum + bank.outgoing, 0);
   const [bankId, setBankId] = useState("");
   const bank = summary.banks.find(account => account.id === bankId);
 
   return (
     <div className={s.overview}>
+      <div className={s.heroBand}>
       <section className={s.position} aria-label="Consolidação financeira atual">
         <div className={s.available}>
           <span className={s.positionLabel}><UIIcon name="wallet" size={19} /> Disponível após compromissos</span>
           <strong>{formatBRL(position.availableCents)}</strong>
+          <dl className={s.heroFlow}>
+            <div><dt>Receitas</dt><dd>{formatBRL(periodGross)}</dd></div>
+            <div><dt>Despesas</dt><dd>{formatBRL(expense)}</dd></div>
+          </dl>
         </div>
         <dl>
           <div><dt>Caixa liquidado</dt><dd>{formatBRL(position.settledCashCents)}</dd></div>
@@ -69,6 +78,29 @@ export function TreasuryOverview({ position, summary, onBank, onDeposits, onReco
           ))}
         </div> : <p>Nenhuma conta de caixa com movimento no centro selecionado.</p>}
       </section>
+      </div>
+
+      <div className={s.lowerBand}>
+        <section className={s.surface} aria-label="Movimentos do período">
+          <header className={s.sectionHeading}><div><h2>Movimentos</h2><p>Lançamentos já carregados neste período</p></div></header>
+          {movements.length === 0 ? <p className={s.empty}>Nenhum movimento neste período.</p> : <table className={s.movementTable}>
+            <thead><tr><th>Descrição</th><th>Data</th><th>Situação</th><th>Valor</th></tr></thead>
+            <tbody>{movements.slice(0, 8).map(item => <tr key={item.id}>
+              <td>{item.description}</td><td>{item.entryDate.split("-").reverse().join("/")}</td><td>{item.status}</td><td>{item.amountLabel}</td>
+            </tr>)}</tbody>
+          </table>}
+        </section>
+        <aside className={s.sideDesk} aria-label="Aprovações, conciliação e comprovantes">
+          <h2>Aprovações</h2>
+          <p>{pendingApprovals === 1 ? "1 despesa aguardando aprovação nesta seleção." : `${pendingApprovals} despesas aguardando aprovação nesta seleção.`}</p>
+          {onApprovals && <button type="button" className={s.textAction} onClick={onApprovals}>Abrir aprovações <UIIcon name="arrow" size={16} /></button>}
+          <h2>Conciliação</h2>
+          <button type="button" className={s.textAction} onClick={onReconciliation}>Abrir conciliações <UIIcon name="arrow" size={16} /></button>
+          <h2>Comprovantes</h2>
+          <p>Os comprovantes ficam anexados em cada despesa. Nenhum arquivo é criado nesta visão.</p>
+          <button type="button" className={s.textAction} onClick={onDeposits}>Ver entradas e depósitos <UIIcon name="arrow" size={16} /></button>
+        </aside>
+      </div>
 
       <div className={s.analyticGrid}>
         <section className={s.surface} aria-labelledby="channel-title">

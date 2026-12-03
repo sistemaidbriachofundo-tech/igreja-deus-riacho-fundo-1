@@ -37,10 +37,10 @@
   --color-line: var(--app-border);
   --color-on-dark: var(--shell-text);
   --app-radius: 12px;
-  --app-control-radius: 8px;
+  --app-control-radius: 9px;
   --app-gutter: clamp(12px, 2vw, 24px);
   --app-title-size: clamp(1.5rem, 2.45vw, 2.05rem);
-  --app-max: 1420px;
+  --app-max: 1480px;
   --os-ink: var(--app-ink);
   --os-muted: #626262;
   --os-rule: #e4e4e4;
@@ -491,8 +491,10 @@
   flex: 1;
   padding: var(--app-gutter) var(--app-gutter) 32px;
 }
-.workspace { width: 100%; min-width: 0; max-width: var(--app-max); margin-inline: auto; }
+.workspace { width: 100%; min-width: 0; max-width: var(--app-max); margin-inline: auto; font: 400 16px/1.42 var(--site-font); }
 .workspace h1 { text-wrap: balance; }
+.workspace h2 { font-size: 23px; line-height: 1.2; font-weight: 700; }
+.workspace h3 { font-size: 18px; line-height: 1.25; font-weight: 700; }
 .menuCaption { text-transform: uppercase; }
 .mobileNav {
   display: none;
@@ -1035,7 +1037,11 @@
 .brandEmblem, .smallLogo { filter: invert(1); }
 
 /* RF1 2.0: coerência de navegação, contraste e alvos de toque (somente área interna). */
-.frame { --app-control-radius: 10px; --app-radius: 14px; --app-gutter: clamp(14px,2.2vw,28px); }
+.frame { --app-control-radius: 9px; --app-radius: 12px; --app-gutter: clamp(14px,2.2vw,28px); --app-max: 1480px; }
+@media (min-width: 1280px) {
+  .frame { --app-title-size: 35px; }
+  .content { padding: 18px 28px 32px; }
+}
 .frame :is(button, input, select, textarea, a):focus-visible { outline: 3px solid #c9a76b; outline-offset: 2px; }
 .frame :is(button, input, select, textarea):disabled { opacity: .65; cursor: not-allowed; }
 @media (prefers-reduced-motion: reduce) { .frame *, .frame *::before, .frame *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; } }

@@ -3,6 +3,7 @@
 .leaderNote svg{color:#616161;flex:none}
 .leaderNote strong{font-size:1rem;color:#3f3f3f}.leaderNote p{font-size:.89rem;line-height:1.6;color:#5f5f5f;margin:7px 0 0}
 .section{display:grid;gap:18px;border-top:1px solid #d6d6d6;padding-block:clamp(16px,3vw,28px) 0}
+.section[hidden]{display:none}
 .sectionTitle{display:grid;gap:7px}
 .sectionTitle h2{margin:0;font:800 clamp(1.35rem,2.3vw,2rem) var(--site-font);letter-spacing:-.04em;color:#444444}
 .sectionTitle p,.note{font:400 .92rem/1.6 var(--site-font);color:#767676;margin:0}
@@ -27,6 +28,20 @@
 @media(max-width:850px){.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:630px){.steps{grid-template-columns:1fr}.progressRow>div{padding:14px 9px}.progressRow strong{font-size:1.2rem}}
 @media(prefers-reduced-motion:reduce){.load span{animation:none}}
+
+.crmSplit { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; align-items: start; min-width: 0; }
+.peopleTable { width: 100%; border-collapse: collapse; font-size: 14px; }
+.peopleTable th, .peopleTable td { padding: 10px 8px; min-height: 44px; border-bottom: 1px solid var(--app-border, #dfe3e7); text-align: left; vertical-align: middle; }
+.peopleTable th { font-size: 12px; font-weight: 700; color: var(--app-muted, #535353); }
+.attention { min-width: 0; padding: 14px; border: 1px solid var(--app-border, #dfe3e7); border-radius: 12px; background: #fff; }
+.attention h3 { margin: 0 0 10px; font-size: 18px; }
+.attention h4 { margin: 12px 0 6px; font-size: 14px; }
+.attention ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
+.attention li span { display: block; color: #535353; font-size: 12px; }
+@media (max-width: 880px) {
+  .crmSplit { grid-template-columns: minmax(0, 1fr); }
+  .peopleTable { display: block; overflow-x: auto; }
+}
 
 .requestActions { display: flex; gap: 8px; flex-wrap: wrap; }
 .retry[aria-pressed="true"] { background:#555555; color:white; }

@@ -1181,8 +1181,12 @@ select.control {
 
 .workspaceHeader .pageTitle {
   color: var(--app-ink, #171717);
-  font: 700 var(--app-title-size, clamp(1.5rem, 2.45vw, 2.05rem))/1.15 var(--site-font);
-  letter-spacing: -.04em;
+  font: 700 var(--app-title-size, clamp(1.5rem, 2.45vw, 2.05rem))/1.12 var(--site-font);
+  letter-spacing: -.035em;
+}
+.workspaceHeader[data-density="member"] .pageTitle {
+  font-size: 30px;
+  line-height: 1.12;
 }
 
 .workspaceHeader .sectionIntro {
@@ -1208,7 +1212,7 @@ select.control {
   min-height: 44px;
   padding: 10px 14px;
   border: 1px solid var(--app-border, #dfe3e7);
-  border-radius: 10px;
+  border-radius: 9px;
   background: var(--app-surface, #fff);
   color: var(--app-ink, #171717);
   font: 600 14px/1.25 var(--site-font);
@@ -1599,7 +1603,7 @@ select.control {
 }
 
 /* RF1 Design System 2.0: controles compartilhados com semântica de cor, não por ministério. */
-.workspacePrimary, .workspaceSecondary, .workspaceQuiet { border-radius: 10px; transition: background-color .16s ease, border-color .16s ease; }
+.workspacePrimary, .workspaceSecondary, .workspaceQuiet { border-radius: 9px; transition: background-color .16s ease, border-color .16s ease; }
 .workspaceTabs > :is(button, a), .workspaceChoices > :is(button, a) { border-radius: 9px; color: #3b4149; }
 .workspaceTabs > :is(button, a):hover, .workspaceChoices > :is(button, a):hover { background: #edf0f2; color: #171717; }
 .workspaceTabs > :is(button, a)[aria-current="page"], .workspaceTabs > button[aria-selected="true"] { background: #171717; color: #ffffff; }
