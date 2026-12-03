@@ -1,6 +1,7 @@
 # Caixa ministerial e escala de evento
 
 Base: `dev/fechamento-20261202` em `bd40f0d95d4f26c1fe536198a6fa7119aa98029d`.
+Entrega: `669cad84aa15a971b68976a8896cea7ce03db5a3`.
 O corte `d4514e79` continua: o menu recolhido e o atalho que saiu de `/app/eventos-gestao/` não foram refeitos.
 AppShell não foi alterado. HML, produção e `main` não foram alterados.
 Isto não é aceite.
