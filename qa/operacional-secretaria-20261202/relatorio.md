@@ -1,6 +1,7 @@
 # DEV operacional — Secretaria, Trilhas, Grupos e mapas
 
 Base: `dev/fechamento-20261202` em `bd40f0d95d4f26c1fe536198a6fa7119aa98029d`.
+SHA desta frente: `87ef71211013c5e16890c65f0ab4789b7c8f6301`.
 O corte `d4514e79` recolheu o menu e separou a escala de evento. Esta frente não reedita isso.
 Ambiente: testes locais com massa sintética. Nenhum WhatsApp, e-mail, push ou pagamento foi enviado. HML, produção e `main` não foram alterados.
 Aceite: não declarado.
