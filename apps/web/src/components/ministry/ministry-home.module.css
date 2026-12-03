@@ -403,3 +403,12 @@
 .directoryList .directoryActions { margin-top:0; padding:7px 0 0; gap:5px; }
 .directoryActions a { justify-content:flex-start; }
 @media(max-width:480px) { .directoryTotals { grid-template-columns:repeat(2,minmax(0,1fr)); } .directoryTotals > div:last-child { grid-column:1/-1; } .directoryTotals > div { min-height:74px; } .directoryTotals dt { min-height:0; flex-direction:row; } .directoryList .directoryRow { padding:12px; } }
+
+/* Ministérios: carvão e dourado discreto, sem alterar a mesa compartilhada. */
+.board { color: #242424; }
+.stats { background: #fff; border: 1px solid #e6e4df; }
+.stats strong { color: #171717; }
+.stats li:first-child { box-shadow: inset 3px 0 0 #b8956a; }
+.escala { padding: 16px; border: 1px solid #e6e4df; border-radius: 16px; background: #fff; }
+.escala h2, .split h2 { color: #171717; }
+.secondary { min-height: 44px; }

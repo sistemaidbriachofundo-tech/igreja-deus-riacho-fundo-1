@@ -81,3 +81,13 @@
 .previewContent iframe{width:min(100%,980px);height:min(72vh,790px);background:#fff;border:1px solid #e0e3e7;border-radius:9px}
 .previewContent img{display:block;max-width:100%;max-height:75vh;object-fit:contain;border:1px solid #e0e3e7;border-radius:9px}
 @media(max-width:640px){.receiptRow{align-items:stretch}.receiptFile{width:100%}.receiptButtons{width:100%}.receiptButtons button{flex:1}.previewContent iframe{height:68vh}}
+
+/* Aprovações e comprovantes em painéis claros, com dourado só no destaque. */
+.root { gap: 16px; color: #171717; }
+.actions { padding: 8px 16px; background: #f7f6f3; border: 1px solid #e6e4df; }
+.item, .empty, .panel { border-color: #e6e4df; border-radius: 16px; background: #fff; }
+.item { box-shadow: inset 3px 0 0 #b8956a; }
+.itemTitle span { color: #171717; }
+.receiptDisclosure { background: #fbfaf7; color: #171717; border-left: 3px solid #b8956a; }
+.receiptRow { border-color: #e6e4df; background: #fff; }
+.receiptButtons button { min-height: 44px; }

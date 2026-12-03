@@ -249,3 +249,26 @@
   .agenda .calendarDayButton { flex-direction: column; gap: 0; min-height: 44px; padding: 2px 0; }
   .agenda .calendarDayButton .eventCount { min-width: 17px; height: 17px; }
 }
+
+/* Operação do evento: cabeçalho, status, filtros e credenciamento na mesma mesa. */
+.kicker { margin: 0 0 4px; color: #8a6a3b; font-size: .72rem; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; }
+.opsHeader { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; }
+.opsHeader h2 { color: #171717; }
+.opsMetrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; }
+.opsMetrics div { padding: 8px 16px; border: 1px solid #e6e4df; border-radius: 12px; background: #fff; box-shadow: inset 0 2px 0 #b8956a; }
+.opsMetrics dt { color: #6b645b; font-size: .75rem; }
+.opsMetrics dd { margin: 4px 0 0; color: #171717; font-size: 1.35rem; font-weight: 750; font-variant-numeric: tabular-nums; }
+.tableWrap { min-width: 0; overflow-x: auto; }
+.opsTable { width: 100%; border-collapse: collapse; }
+.opsTable caption { caption-side: top; padding: 0 0 8px; text-align: left; color: #171717; font-weight: 750; }
+.opsTable :is(th, td) { text-align: left; vertical-align: top; padding: 8px; border-top: 1px solid #e6e4df; }
+.opsTable thead th { border-top: 0; color: #6b645b; font-size: .72rem; letter-spacing: .04em; text-transform: uppercase; }
+.opsTable button, .opsTable input, .opsTable select { min-height: 44px; }
+.checkInPanel h3, .paymentPanel h3 { color: #171717; }
+.eventDetail { background: #fff; border-color: #e6e4df; box-shadow: inset 0 3px 0 #b8956a; }
+.eventDetail h2 { color: #171717; }
+@media (max-width: 640px) {
+  .opsMetrics { grid-template-columns: minmax(0, 1fr); }
+  .opsTable, .opsTable tbody, .opsTable tr, .opsTable :is(th, td) { display: block; width: 100%; }
+  .opsTable thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}

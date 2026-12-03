@@ -463,3 +463,48 @@
 /* Tesouraria: base neutra, ouro apenas para destaque financeiro; estados com semântica. */
 .panel :is(button,input,select,textarea,a):focus-visible { outline: 3px solid #171717; outline-offset: 2px; }
 .metric, .card { border-color: #e0e4e7; border-radius: 14px; }
+
+/* Visual premium: carvão, branco e dourado discreto. Grade de 8px e alvos de 44px. */
+.panel {
+  --color-dourado: #b8956a;
+  --color-bronze: #8a6a3b;
+  --color-marrom: #171717;
+  --color-ink: #242424;
+  --color-ink-muted: #5c574e;
+  --color-line: #e6e4df;
+  --color-surface: #fff;
+  --color-creme: #f7f6f3;
+  gap: 16px;
+}
+.header {
+  background: #171717;
+  color: #f7f4ee;
+  border: 0;
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: inset 0 3px 0 #b8956a;
+}
+.header h1, .kicker { color: #f7f4ee; }
+.kicker { color: #b8956a; }
+.lede, .scopeCaption, .header .note { color: #d8d2c8; }
+.qaLabel { background: #2a2a2a; color: #f7f4ee; }
+.metric, .card, .financialSurface, .statementDay, .bankStatements {
+  background: #fff;
+  border-color: #e6e4df;
+  box-shadow: none;
+}
+.metric { min-height: 0; padding: 16px; gap: 8px; }
+.metric::before, .metric:nth-child(n)::before { height: 2px; background: #b8956a; }
+.metric span { color: #6b645b; }
+.metric strong, .card h2, .amount { color: #171717; }
+.statementHeader[data-statement] { background: #171717; color: #f7f4ee; box-shadow: inset 0 3px 0 #b8956a; }
+.statementFilters, .filterFields { background: #f7f6f3; gap: 8px; padding: 16px; }
+.statementDay h3 { background: #171717; color: #f7f4ee; }
+.statementDay { border-color: #e6e4df; }
+.movementDetails dl { background: #f7f6f3; color: #242424; }
+.expenseQueue { background: #fbf8f2; border-left: 4px solid #b8956a; }
+.approvalInfo { background: #f7f6f3; border-color: #e6e4df; color: #171717; }
+.entryForm { background: #fbfaf7; border-color: #e6e4df; }
+.markPaid { min-height: 44px; }
+.bankStatements { background: #fff; }
+.importedMovement, .receiptUpload { background: #fff; }
