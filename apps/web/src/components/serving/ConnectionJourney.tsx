@@ -13,6 +13,10 @@ type Journey = { name: string; status: string; mentorName: string | null; stages
 type JourneyResponse = { journey: Journey | null; canSelfEnroll?: boolean; previewStages?: Pick<Stage, "id" | "title" | "description">[] };
 const path = "/discipleship/me/connection";
 
+export function ConnectionGuide({ name }: { name: string | null }) {
+  return <p className={styles.guide}><UIIcon name="people" size={17} /><span><strong>Discipulador</strong><br />{name ?? "Discipulador a definir"}</span></p>;
+}
+
 export function ConnectionJourney({ compact = false }: { compact?: boolean }) {
   const [data, setData] = useState<JourneyResponse>();
   const [failure, setFailure] = useState(false);
@@ -87,7 +91,7 @@ export function ConnectionJourney({ compact = false }: { compact?: boolean }) {
           {stage.description && <p>{stage.description}</p>}
         </div>}
         {journey.status === "ACTIVE" && !stage && <p>A equipe da Conexão vai orientar o próximo passo.</p>}
-        <p className={styles.mentor}><UIIcon name="people" size={17} /><span><strong>Acompanhamento</strong><br />{journey.mentorName ?? "Responsável a definir"}</span></p>
+        <ConnectionGuide name={journey.mentorName} />
         {!compact && journey.stages.length > 0 && <details className={styles.steps}><summary>Ver etapas da trilha</summary><ol>{journey.stages.map(item => <li key={item.id} aria-current={stage?.id === item.id ? "step" : undefined}>
           <strong>{item.title}</strong><span>{item.completed ? "Concluída" : item.waived ? "Não se aplica ao seu percurso" : stage?.id === item.id ? "Etapa atual" : "A iniciar"}</span>
         </li>)}</ol></details>}

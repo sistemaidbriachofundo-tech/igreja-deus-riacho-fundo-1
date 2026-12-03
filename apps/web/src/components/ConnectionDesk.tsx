@@ -9,7 +9,6 @@ import { GroupRequests } from "./GroupRequests";
 import { apiGet, apiPatch, apiPost, loadStoredToken } from "../lib/api";
 import { dasError } from "../lib/das-operations";
 import { readPanel } from "../lib/panel-read";
-import { pageOf } from "../lib/journey-roster";
 import { JourneyOperations, PeopleSearch, type ConnectionPerson } from "./JourneyOperations";
 import s from "./connection-desk.module.css";
 
@@ -46,9 +45,6 @@ function ConnectionContent() {
   const [groupFeedback, setGroupFeedback] = useState("");
   const [groupError, setGroupError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [selectedStageId, setSelectedStageId] = useState("");
-  const [stageQuery, setStageQuery] = useState("");
-  const [stagePage, setStagePage] = useState(1);
   const roleKey = roles.join("|");
 
   useEffect(() => {
@@ -165,27 +161,9 @@ function ConnectionContent() {
         {tracking.track.description && <p className={s.note}>{tracking.track.description}</p>}
         {tracking.enrollments ? <div className={s.progressRow}>
           <div><strong>{tracking.enrollments.length}</strong><span>Pessoas acompanhadas</span></div>
-          <div><strong>{tracking.enrollments.filter(w => w.mentorPersonId).length}</strong><span>Com mentor registrado</span></div>
+          <div><strong>{tracking.enrollments.filter(w => w.mentorPersonId).length}</strong><span>Com discipulador</span></div>
           <div><strong>{tracking.enrollments.filter(w => w.status === "COMPLETED").length}</strong><span>Trilhas concluídas</span></div>
         </div> : <p className={s.notice} role="alert">A lista de acompanhamentos está indisponível.</p>}
-        {tracking.stages && tracking.enrollments && <section className={s.stageBoard} aria-labelledby="conexao-por-etapa">
-          <h3 id="conexao-por-etapa">Pessoas por etapa</h3>
-          <div className={s.stageChoices} role="group" aria-label="Etapas em acompanhamento">
-            {tracking.stages.map(stage => {
-              const total = tracking.enrollments?.filter(walk => walk.currentStageId === stage.id).length ?? 0;
-              return <button className={s.stageChoice} key={stage.id} type="button" aria-pressed={selectedStageId === stage.id}
-                onClick={() => { setSelectedStageId(stage.id); setStageQuery(""); setStagePage(1); }}>
-                <span>{stage.title}</span><strong>{total}</strong>
-              </button>;
-            })}
-          </div>
-          {selectedStageId && <StagePeople
-            title={tracking.stages.find(stage => stage.id === selectedStageId)?.title ?? "Etapa"}
-            people={sortByName(tracking.enrollments.filter(walk => walk.currentStageId === selectedStageId), walk => walk.personName)}
-            query={stageQuery} page={stagePage}
-            onQuery={value => { setStageQuery(value); setStagePage(1); }}
-            onPage={setStagePage} />}
-        </section>}
         {tracking.stages === null && <p className={s.notice} role="alert">As etapas da trilha estão indisponíveis.</p>}
         {tracking.stages?.length === 0 && <p className={s.notice}>Nenhuma etapa cadastrada.</p>}
         {token && tracking.stages && tracking.enrollments && <JourneyOperations
@@ -254,34 +232,6 @@ function ConnectionContent() {
     </section>
     {token && <div id="pedidos"><GroupRequests manage token={token} /></div>}
     <AppNavLink href="/app/ministerios/" className={s.back}><UIIcon name="arrow" size={16}/> Voltar aos ministérios</AppNavLink>
-  </div>;
-}
-
-function StagePeople({ title, people, query, page, onQuery, onPage }: {
-  title: string;
-  people: Array<{ id: string; personName: string | null; mentorName: string | null }>;
-  query: string;
-  page: number;
-  onQuery: (value: string) => void;
-  onPage: (page: number) => void;
-}) {
-  const text = query.trim().toLocaleLowerCase("pt-BR");
-  const filtered = people.filter(person => (person.personName ?? "").toLocaleLowerCase("pt-BR").includes(text));
-  const view = pageOf(filtered, page);
-  return <div className={s.stagePeople} aria-live="polite">
-    <h4>{title}</h4>
-    <label className={s.rosterField}>Buscar nesta etapa
-      <input value={query} maxLength={80} onChange={event => onQuery(event.target.value)} />
-    </label>
-    {filtered.length === 0 ? <p>Nenhuma pessoa nesta etapa.</p> :
-      <ul className={s.operationList}>{view.items.map(walk =>
-        <li key={walk.id}><strong>{walk.personName ?? "Pessoa matriculada"}</strong>
-          <span>{walk.mentorName ?? "Mentor a definir"}</span></li>)}</ul>}
-    {view.total > 8 && <div className={s.pager}>
-      <button type="button" className={s.retry} disabled={view.page <= 1} onClick={() => onPage(view.page - 1)}>Anterior</button>
-      <span>Página {view.page} de {view.pages}</span>
-      <button type="button" className={s.retry} disabled={view.page >= view.pages} onClick={() => onPage(view.page + 1)}>Próxima</button>
-    </div>}
   </div>;
 }
 
