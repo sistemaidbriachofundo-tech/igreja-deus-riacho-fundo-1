@@ -39,8 +39,8 @@
   --app-radius: 12px;
   --app-control-radius: 8px;
   --app-gutter: clamp(12px, 2vw, 24px);
-  --app-title-size: clamp(1.5rem, 2.45vw, 2.05rem);
-  --app-max: 1420px;
+  --app-title-size: clamp(1.75rem, 1.05rem + 1.15vw, 35px);
+  --app-max: 1480px;
   --os-ink: var(--app-ink);
   --os-muted: #626262;
   --os-rule: #e4e4e4;
