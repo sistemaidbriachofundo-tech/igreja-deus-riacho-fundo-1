@@ -256,7 +256,9 @@ export function JourneyOperations({ token, trackId, initialPeople: people, initi
               })}</ul>}
             <RosterPager page={mentorRoster.page} pages={mentorRoster.pages} total={mentorRoster.total} onPage={setMentorPage} />
           </>}
-      </section> : <>
+      </section> : (
+        <div className={s.rosterLayout}>
+        <div className={s.rosterMain}>
         <div className={s.stageChoices} role="group" aria-label="Etapas em acompanhamento">
           <button className={s.stageChoice} type="button" aria-pressed={rosterStage === ""} onClick={() => { setRosterStage(""); setRosterPage(1); }}>
             <span>Todas as etapas</span><strong>{orderedPeople.length}</strong>
@@ -312,7 +314,8 @@ export function JourneyOperations({ token, trackId, initialPeople: people, initi
             }}>Acompanhar <span className={s.srOnly}>{row.personName}</span></button>
           </li>)}</ul>}
         <RosterPager page={roster.page} pages={roster.pages} total={roster.total} onPage={setRosterPage} />
-        {current && <div className={s.operationPanel}>
+        </div>
+        {current ? <aside className={`${s.detail} ${s.operationPanel}`} aria-label="Acompanhamento individual">
           <h4>{current.personName || "Acompanhamento individual"}</h4>
           <p>{statusLabels[current.status] || "Situação não informada"} · {stageTitleOf(current.currentStageId)}</p>
           <div className={s.operationForm}>
@@ -372,8 +375,8 @@ export function JourneyOperations({ token, trackId, initialPeople: people, initi
             </select></label>
             <button type="submit" className={s.retry} disabled={busy}>Salvar situação</button>
           </form>
-        </div>}
-      </>}
+        </aside> : <p className={s.detailEmpty}>Escolha uma pessoa na lista para ver a etapa, o discipulador e a situação.</p>}
+      </div>)}
     </div>
   </section>;
 }

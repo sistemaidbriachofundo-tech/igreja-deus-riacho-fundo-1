@@ -181,9 +181,36 @@ a.retry { display:inline-flex; align-items:center; text-decoration:none; }
 .crmHead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
 .actionBar, .viewSwitch { display: flex; flex-wrap: wrap; gap: 8px; }
 .actionBar > button { display: inline-flex; align-items: center; gap: 8px; }
-.viewSwitch button[aria-selected="true"] { background: #1c4e45; color: #fff; border-color: #1c4e45; }
+.viewSwitch button[aria-selected="true"] { background: #171717; color: #fff; border-color: #171717; }
 .personFacts { display: flex; flex-wrap: wrap; gap: 4px 10px; }
 .crmPanel { display: grid; gap: 12px; min-width: 0; }
 @media (max-width: 390px) {
   .actionBar > button, .viewSwitch > button { flex: 1 1 calc(50% - 8px); justify-content: center; }
+}
+
+.page { gap: 16px; overflow-x: clip; }
+.section { border: 0; border-top: 1px solid #e6e2d8; border-radius: 0; background: transparent; padding: 16px 0 0; }
+.progressRow > div, .trackStats div { background: transparent; border: 0; border-top: 2px solid #171717; border-radius: 0; color: #171717; }
+.trackStats div:last-child { background: transparent; border-color: #8a651f; color: #171717; }
+.trackStats dd { color: #171717; }
+.group, .groupEdit, .operationPanel, .stageBoard { border: 0; border-top: 1px solid #eeeae3; border-radius: 0; background: transparent; box-shadow: none; }
+.stageChoice { min-height: 44px; border: 0; border-bottom: 1px solid #eeeae3; border-radius: 0; background: transparent; }
+.stageChoice[aria-pressed="true"] { border-color: #8a651f; background: #f8f1e3; color: #171717; }
+.rosterField select, .operationForm select {
+  appearance: none;
+  background-color: #fff;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%23171717' stroke-width='1.6'/></svg>");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  padding-right: 32px;
+}
+.rosterLayout { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(240px, .8fr); gap: 16px; align-items: start; min-width: 0; }
+.rosterMain, .detail { min-width: 0; }
+.detail { padding: 8px 0 8px 16px; border-left: 1px solid #e6e2d8; }
+.detailEmpty { margin: 0; padding: 16px; color: #5c564c; background: #faf8f4; font-size: .9rem; line-height: 1.5; }
+.operationList li { min-height: 44px; }
+.viewSwitch button { min-height: 44px; }
+@media (max-width: 800px) {
+  .rosterLayout { grid-template-columns: minmax(0, 1fr); }
+  .detail { padding: 16px 0 0; border-left: 0; border-top: 1px solid #e6e2d8; }
 }

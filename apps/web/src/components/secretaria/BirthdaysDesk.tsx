@@ -78,7 +78,7 @@ function BirthdayList({ pastoral }: { pastoral: boolean }) {
         window.location.reload();
       }} />}
     <PageHeader appearance="workspace" heading="h1" title="Aniversariantes"
-      description="Veja quem faz aniversário e prepare uma mensagem em nome da igreja." />
+      description="Veja quem faz aniversário. O cuidado oficial fica no aviso do aplicativo; esta mesa não abre WhatsApp." />
     <Modal open={Boolean(greeting)} appearance="workspace" title={greeting ? "Mensagem para " + greeting.name : "Mensagem de aniversário"} onClose={() => setGreeting(null)}>
       {greeting && <div className={s.birthdayGreeting} data-birthday-preview="local" data-whatsapp-adapter="sandbox">
         <label>Mensagem de aniversário<textarea value={greeting.text} rows={5} maxLength={1200}

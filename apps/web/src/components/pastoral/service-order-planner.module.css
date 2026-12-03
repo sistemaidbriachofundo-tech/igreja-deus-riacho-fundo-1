@@ -54,8 +54,14 @@
 .loading{padding:24px;border-radius:12px;border:1px dashed #c8cdd2;background:#fff;font-size:13px;color:#59616b}
 .clock{font-size:30px;letter-spacing:-.04em;font-variant-numeric:tabular-nums;font-weight:800}
 .liveSequence{display:grid;gap:10px}
-.liveRow{display:grid;grid-template-columns:58px minmax(0,1fr) auto;gap:14px;align-items:center;background:#fff;border:1px solid #e2e5e8;border-left:5px solid #c4c8cb;border-radius:12px;padding:15px}
-.liveRow[data-phase=current]{border-left-color:#286b52;background:#f0f8f3}
+.liveRow{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:12px;align-items:center;background:transparent;border:0;border-bottom:1px solid #eeeae3;border-left:3px solid #d9d3c7;border-radius:0;padding:12px 0 12px 12px}
+.liveRow[data-phase=current]{border-left-color:#8a651f;background:#faf8f4}
+.liveRow[data-phase=done]{opacity:.72}
+.kpi{border:0;border-top:2px solid #171717;border-radius:0;background:transparent;padding:12px 8px}
+.kpi strong{color:#171717}
+.monthPick select,.selector select,.ruleCard select{appearance:none;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%23171717' stroke-width='1.6'/></svg>");background-repeat:no-repeat;background-position:right 12px center;padding-right:32px}
+.ruleCard,.schedule,.generate,.personnel{border:0;border-top:1px solid #e6e2d8;border-radius:0;box-shadow:none}
+.panel{overflow-x:clip}
 .liveRow[data-phase=done]{opacity:.68}
 .liveRow time{font-size:14px;font-weight:800}
 .liveRow>div{display:grid;gap:4px}.liveRow strong{font-size:14px}.liveRow div span{font-size:12px;color:#59616b}

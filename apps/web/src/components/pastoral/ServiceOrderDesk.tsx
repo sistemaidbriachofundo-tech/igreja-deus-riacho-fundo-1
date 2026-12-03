@@ -320,6 +320,7 @@ export function ServiceOrderDesk({ fixture }: {
     }
   }
 
+  const [openId, setOpenId] = useState<string | null>(fixture?.orders[0]?.id ?? null);
   const [linkedId, setLinkedId] = useState<string | null>(null);
   const [linkMiss, setLinkMiss] = useState(false);
   const appliedLink = useRef(false);
@@ -333,12 +334,14 @@ export function ServiceOrderDesk({ fixture }: {
       return;
     }
     setLinkMiss(false);
+    setOpenId(match.id);
     setScreen(match.status === "PUBLISHED" ? "live" : "editor");
     if (match.status !== "PUBLISHED") {
       requestAnimationFrame(() => document.getElementById("culto-" + match.id)?.scrollIntoView({ block: "center" }));
     }
   }, [linkedId, orders]);
   const upcoming = [...(orders ?? [])].sort((a, b) => b.serviceAt.localeCompare(a.serviceAt));
+  const open = upcoming.find(order => order.id === openId) ?? upcoming[0] ?? null;
   return <div className={s.page}>
     <PageHeader appearance="workspace" heading="h1" title="Ordem de Culto"
       description="Organize a sequência dos cultos e acompanhe os roteiros aprovados e publicados."
@@ -364,33 +367,44 @@ export function ServiceOrderDesk({ fixture }: {
       {error && !decision && <Alert appearance="workspace" tone="danger" title="Informe da Ordem de Culto">{error}
         <div><button type="button" className={ui.workspaceSecondary} onClick={() => setRevision(current => current + 1)}>Tentar novamente</button></div></Alert>}
       {!orders && !error && <p role="status">Carregando ordens de culto…</p>}
-      {orders?.length === 0 && <p className={ui.workspaceSurface}>Nenhuma ordem de culto cadastrada.</p>}
-      <div className={s.list}>{upcoming.map(order => <article key={order.id} id={`culto-${order.id}`} data-target={linkedId === order.id} className={`${ui.workspaceSurface} ${s.card}`}>
-        <header className={s.cardHeader}><div><h2>{order.title}</h2><time dateTime={order.serviceAt}>{orderDate(order.serviceAt)}</time>
-          <p className={s.clockNote}>{liturgyCaption(order.serviceAt, order.items)}</p></div>
-          <span className={s.status} data-status={order.status}>{statusLabel[order.status]}</span></header>
-        {order.notes && <p className={s.notes}>{order.notes}</p>}
-        <ol className={s.items}>{order.items.map((item, index) => <li key={index}><strong>{item.title}</strong>
-          {(item.responsible || item.minutes) && <span>{[item.responsible, item.minutes ? `${item.minutes} min` : ""].filter(Boolean).join(" · ")}</span>}
-          {(item.microphone || item.equipment || item.notes) && <span>{[
-            item.microphone ? `Microfone: ${item.microphone}` : "",
-            item.equipment ? `Equipamento: ${item.equipment}` : "",
-            item.notes ?? "",
-          ].filter(Boolean).join(" · ")}</span>}
-        </li>)}</ol>
-        {token && <OrderFloor orderId={order.id} token={token} preset={fixture?.floors?.[order.id]} />}
-        <div className={s.actions}>
-          <button type="button" className={ui.workspaceSecondary} onClick={() => void downloadPdf(order)}>Baixar PDF</button>
-          <button type="button" className={ui.workspaceQuiet} onClick={() => void copyLink(order)}>Copiar link de leitura</button>
-          {canEdit && order.status === "PUBLISHED" && <button type="button" className={ui.workspaceSecondary} disabled={busy} onClick={() => void revise(order)}>Revisar publicação</button>}
-        </div>
-        {canEdit && <div className={s.actions}>
-          {order.status !== "PUBLISHED" && <button type="button" className={ui.workspaceSecondary} onClick={() => setEditor({ order })}>Editar</button>}
-          {order.status === "DRAFT" && <button type="button" className={ui.workspacePrimary} onClick={() => { setError(""); setDecision({ order, action: "approve" }); }}>Aprovar roteiro</button>}
-          {order.status === "APPROVED" && <button type="button" className={ui.workspacePrimary}
-            onClick={() => { setError(""); setDecision({ order, action: "publish" }); }}>Publicar roteiro</button>}
-        </div>}
-      </article>)}</div>
+      {orders?.length === 0 && <p className={s.empty}>Nenhuma ordem de culto cadastrada.</p>}
+      {upcoming.length > 0 && open && <div className={s.roster}>
+        <ul className={s.index} aria-label="Ordens de culto">
+          {upcoming.map(order => <li key={order.id}>
+            <button type="button" id={`culto-${order.id}`} data-target={linkedId === order.id ? "true" : undefined}
+              aria-pressed={open.id === order.id} onClick={() => setOpenId(order.id)}>
+              <strong>{order.title}</strong>
+              <time dateTime={order.serviceAt}>{orderDate(order.serviceAt)}</time>
+              <span className={s.status} data-status={order.status}>{statusLabel[order.status]}</span>
+            </button>
+          </li>)}
+        </ul>
+        <article className={s.sheet} aria-labelledby={`roteiro-${open.id}`}>
+          <header className={s.cardHeader}><div><h2 id={`roteiro-${open.id}`}>{open.title}</h2>
+            <time dateTime={open.serviceAt}>{orderDate(open.serviceAt)}</time>
+            <p className={s.clockNote}>{liturgyCaption(open.serviceAt, open.items)}</p></div>
+            <span className={s.status} data-status={open.status}>{statusLabel[open.status]}</span></header>
+          {open.notes && <p className={s.notes}>{open.notes}</p>}
+          <ol className={s.items}>{open.items.map((item, index) => <li key={index}><strong>{item.title}</strong>
+            {(item.responsible || item.minutes) && <span>{[item.responsible, item.minutes ? `${item.minutes} min` : ""].filter(Boolean).join(" · ")}</span>}
+            {(item.microphone || item.equipment || item.notes) && <span>{[
+              item.microphone ? `Microfone: ${item.microphone}` : "",
+              item.equipment ? `Equipamento: ${item.equipment}` : "",
+              item.notes ?? "",
+            ].filter(Boolean).join(" · ")}</span>}
+          </li>)}</ol>
+          {token && <OrderFloor orderId={open.id} token={token} preset={fixture?.floors?.[open.id]} />}
+          <div className={s.actions}>
+            <button type="button" className={ui.workspaceSecondary} onClick={() => void downloadPdf(open)}>Baixar PDF</button>
+            <button type="button" className={ui.workspaceQuiet} onClick={() => void copyLink(open)}>Copiar link de leitura</button>
+            {canEdit && open.status === "PUBLISHED" && <button type="button" className={ui.workspaceSecondary} disabled={busy} onClick={() => void revise(open)}>Revisar publicação</button>}
+            {canEdit && open.status !== "PUBLISHED" && <button type="button" className={ui.workspaceSecondary} onClick={() => setEditor({ order: open })}>Editar</button>}
+            {canEdit && open.status === "DRAFT" && <button type="button" className={ui.workspacePrimary} onClick={() => { setError(""); setDecision({ order: open, action: "approve" }); }}>Aprovar roteiro</button>}
+            {canEdit && open.status === "APPROVED" && <button type="button" className={ui.workspacePrimary}
+              onClick={() => { setError(""); setDecision({ order: open, action: "publish" }); }}>Publicar roteiro</button>}
+          </div>
+        </article>
+      </div>}
     </>}
     {access.kind === "ready" && !permitted && <p role="status">Área reservada à Pastoral e à Administração.</p>}
     {editor && token && <OrderEditor key={editor.order?.id ?? "new"} order={editor.order} token={token} onClose={() => setEditor(null)}
