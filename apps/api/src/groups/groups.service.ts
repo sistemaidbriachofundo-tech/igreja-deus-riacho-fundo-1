@@ -4,6 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
+import { authorizedWhatsAppContact } from "@idbrf/shared";
 import { requireConnectionManagement } from "../discipleship/connection-access";
 import type { AuthUser } from "../auth/types/auth-user";
 import { PrismaService } from "../prisma/prisma.service";
@@ -31,20 +32,24 @@ type GroupDirectory = {
 };
 
 function groupDirectory(input: GroupInput, current?: GroupDirectory): GroupDirectory {
-  const contact = input.contactWhatsApp?.trim().replace(/^\+/, "");
-  const directory = {
+  let contactWhatsApp = current?.contactWhatsApp ?? null;
+  if (input.contactWhatsApp !== undefined) {
+    const raw = input.contactWhatsApp.trim();
+    if (!raw) contactWhatsApp = null;
+    else {
+      const normalized = authorizedWhatsAppContact(raw);
+      if (!normalized) throw new BadRequestException("Informe o WhatsApp com DDD, usando só números.");
+      contactWhatsApp = normalized;
+    }
+  }
+  return {
     leaderPersonId: input.leaderPersonId === undefined ? current?.leaderPersonId ?? null : input.leaderPersonId,
     meetsAtHint: input.meetsAtHint === undefined ? current?.meetsAtHint ?? null : input.meetsAtHint?.trim() || null,
     meetingAddress: input.meetingAddress === undefined ? current?.meetingAddress ?? null : input.meetingAddress?.trim() || null,
     photoUrl: input.photoUrl === undefined ? current?.photoUrl ?? null : input.photoUrl?.trim() || null,
-    contactWhatsApp: input.contactWhatsApp === undefined ? current?.contactWhatsApp ?? null
-      : contact ? (contact.length <= 11 ? "55" + contact : contact) : null,
+    contactWhatsApp,
     publicListed: input.publicListed ?? current?.publicListed ?? false,
   };
-  if (directory.publicListed && (!directory.leaderPersonId || !directory.meetsAtHint || !directory.meetingAddress || !directory.contactWhatsApp)) {
-    throw new BadRequestException("Informe responsável, horário, endereço e WhatsApp autorizado para publicar o grupo.");
-  }
-  return directory;
 }
 
 @Injectable()

@@ -398,6 +398,15 @@ export {
 } from "./louvor-functions";
 
 export {
+  LEGACY_QA_FRIENDSHIP_SNAPSHOT,
+  authorizedWhatsAppContact,
+  projectPublicFriendshipGroup,
+  safeGroupId,
+  type LegacyFriendshipGroup,
+  type PublicFriendshipGroup,
+} from "./friendship-groups";
+
+export {
   DF_MEMBERSHIP_REGIONS,
   MEMBERSHIP_MAP_STATUSES,
   administrativeRegionPoint,

@@ -1,6 +1,13 @@
 import { administrativeRegionPoint, locateAdministrativeRegion } from "@idbrf/shared";
 
-export type FriendshipPlace = { id: string; name: string; address: string };
+export type FriendshipRegion = { id: number; name: string; latitude: number; longitude: number };
+
+export type FriendshipPlace = {
+  id: string;
+  name: string;
+  address?: string | null;
+  region?: FriendshipRegion | null;
+};
 
 export type FriendshipPin = {
   id: number;
@@ -15,7 +22,7 @@ export function friendshipPins(groups: readonly FriendshipPlace[]) {
   const byRegion = new Map<number, FriendshipPin>();
   const unlocated: string[] = [];
   for (const group of groups) {
-    const point = administrativeRegionPoint(locateAdministrativeRegion(group.address));
+    const point = group.region ?? administrativeRegionPoint(locateAdministrativeRegion(group.address));
     if (!point) {
       unlocated.push(group.name);
       continue;

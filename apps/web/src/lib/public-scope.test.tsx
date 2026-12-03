@@ -21,6 +21,10 @@ describe("separação entre site institucional e operação autenticada",()=>{
     expect(nav).toContain("Início");
     expect(nav).toContain('href="/#quem-somos"');
     expect(nav).toContain('href="/#agenda"');
+    expect(nav).toContain('href="/#grupos-de-amizade"');
+    expect(nav).toContain("Grupos de Amizade");
+    expect(nav).not.toContain("/app/conexao");
+    expect(header).not.toContain("/app/conexao");
     expect(header).toContain('href="/#inicio"');
     expect(header).not.toContain('href="/a-igreja');
     expect(header).not.toContain('href="/eventos');

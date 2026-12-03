@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
-import { PILOT_CHURCH_NAME, administrativeRegionPoint, locateAdministrativeRegion } from "@idbrf/shared";
+import { PILOT_CHURCH_NAME, projectPublicFriendshipGroup } from "@idbrf/shared";
 import { PrismaService } from "../prisma/prisma.service";
 import { PilotService } from "../pilot/pilot.service";
 import { RESERVED_SITE_SLUGS } from "../cms/site-layout.service";
@@ -18,17 +18,34 @@ export class PublicPortalService {
   async listGroups() {
     const { organizationId, churchId } = await this.pilot.getPilotChurch();
     const groups = await this.prisma.smallGroup.findMany({
-      where: { organizationId, churchId, publicListed: true, leaderPersonId: { not: null } },
+      where: { organizationId, churchId, publicListed: true },
       orderBy: [{ name: "asc" }, { id: "asc" }],
       take: 50,
-      select: { id: true, name: true, meetsAtHint: true, meetingAddress: true, photoUrl: true, contactWhatsApp: true },
+      select: {
+        id: true, name: true, meetsAtHint: true, meetingAddress: true,
+        photoUrl: true, contactWhatsApp: true, publicListed: true,
+      },
     });
     return {
-      groups: groups.map(group => ({
-        ...group,
-        meetingRegion: administrativeRegionPoint(locateAdministrativeRegion(group.meetingAddress)),
-      })),
+      groups: groups.flatMap(group => {
+        const projected = projectPublicFriendshipGroup(group);
+        return projected ? [projected] : [];
+      }),
     };
+  }
+
+  async getGroup(id: string) {
+    const { organizationId, churchId } = await this.pilot.getPilotChurch();
+    const group = await this.prisma.smallGroup.findFirst({
+      where: { id, organizationId, churchId, publicListed: true },
+      select: {
+        id: true, name: true, meetsAtHint: true, meetingAddress: true,
+        photoUrl: true, contactWhatsApp: true, publicListed: true,
+      },
+    });
+    const projected = group ? projectPublicFriendshipGroup(group) : null;
+    if (!projected) throw new NotFoundException("Grupo não encontrado");
+    return projected;
   }
 
   async home() {
