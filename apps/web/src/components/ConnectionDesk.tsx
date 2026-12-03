@@ -146,16 +146,37 @@ function ConnectionContent() {
     setGroupError("");
   }
 
+  const [pane, setPane] = useState<"trilha" | "grupos" | "pedidos">("trilha");
+  useEffect(() => {
+    const sync = () => {
+      const id = window.location.hash.replace(/^#/, "");
+      if (id === "trilha" || id === "grupos" || id === "pedidos") setPane(id);
+    };
+    sync();
+    window.addEventListener("hashchange", sync);
+    return () => window.removeEventListener("hashchange", sync);
+  }, []);
+  function openPane(id: "trilha" | "grupos" | "pedidos") {
+    setPane(id);
+    const url = new URL(window.location.href);
+    url.hash = id;
+    window.history.replaceState(null, "", url);
+  }
   return <div className={s.page}>
+    <nav className={s.sectionNav} aria-label="Partes da Conexão">
+      <button type="button" aria-current={pane === "trilha" ? "page" : undefined} onClick={() => openPane("trilha")}>Trilha da Conexão</button>
+      <button type="button" aria-current={pane === "grupos" ? "page" : undefined} onClick={() => openPane("grupos")}>Grupos de Amizade</button>
+      <button type="button" aria-current={pane === "pedidos" ? "page" : undefined} onClick={() => openPane("pedidos")}>Pedidos de entrada</button>
+    </nav>
     <PageHeader appearance="workspace" heading="h1" title="Conexão e caminhada"
       description="Acompanhe a integração e organize os Grupos de Amizade."
       actions={<>
-        {canLeadGroups && token && tracking?.stages && tracking.enrollments && <button type="button" className={ui.workspaceSecondary} onClick={() => { setRequest("stages"); document.getElementById("trilha")?.scrollIntoView({ block: "start" }); }}>Gerenciar trilhas</button>}
-        {token && tracking?.stages && tracking.enrollments && <button type="button" className={ui.workspacePrimary} onClick={() => { setRequest("enroll"); document.getElementById("trilha")?.scrollIntoView({ block: "start" }); }}>Matricular</button>}
+        {canLeadGroups && token && tracking?.stages && tracking.enrollments && <button type="button" className={ui.workspaceSecondary} onClick={() => { setRequest("stages"); openPane("trilha"); }}>Gerenciar trilhas</button>}
+        {token && tracking?.stages && tracking.enrollments && <button type="button" className={ui.workspacePrimary} onClick={() => { setRequest("enroll"); openPane("trilha"); }}>Matricular</button>}
         {canRetry ? <Button variant="secondary" onClick={() => setAttempt(value => value + 1)}>Tentar novamente</Button> : null}
       </>} />
 
-    <section id="trilha" className={s.section} aria-labelledby="trilha-conexao">
+    <section id="trilha" hidden={pane !== "trilha"} className={s.section} aria-labelledby="trilha-conexao">
       <div className={s.sectionTitle}>
         <h2 id="trilha-conexao"><span className={s.sectionIcon}><UIIcon name="layers" size={22} /></span>Trilha da Conexão</h2>
       </div>
@@ -185,7 +206,7 @@ function ConnectionContent() {
       </div>}
     </section>
 
-    <section id="grupos" className={s.section} aria-labelledby="grupos-amizade">
+    <section id="grupos" hidden={pane !== "grupos"} className={s.section} aria-labelledby="grupos-amizade">
       <div className={s.sectionTitle}>
         <h2 id="grupos-amizade"><span className={s.sectionIcon}><UIIcon name="people" size={22} /></span>Grupos de Amizade</h2>
         {token && canLeadGroups && <button className={s.primaryAction} type="button" onClick={() => editGroup("new")}>
@@ -235,7 +256,7 @@ function ConnectionContent() {
       </article>)}</div> :
       <p className={s.notice}>Nenhum Grupo de Amizade cadastrado nesta congregação.</p>)}
     </section>
-    {token && <div id="pedidos"><GroupRequests manage token={token} /></div>}
+    {token && <div id="pedidos" hidden={pane !== "pedidos"}><GroupRequests manage token={token} /></div>}
     <AppNavLink href="/app/ministerios/" className={s.back}><UIIcon name="arrow" size={16}/> Voltar aos ministérios</AppNavLink>
   </div>;
 }

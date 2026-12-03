@@ -28,6 +28,7 @@ export function MonthlyRosterPreview({ token, ministryId, modules, louvor, initi
   const [quantities, setQuantities] = useState<Record<string, string>>({});
   const [recalculatedEdits, setRecalculatedEdits] = useState(false);
   const [onlyOpen, setOnlyOpen] = useState(false);
+  const [pickedId, setPickedId] = useState("");
   const [busy, setBusy] = useState<"generating" | "recalculating" | "saving" | "legacy" | null>(null);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
@@ -178,14 +179,9 @@ export function MonthlyRosterPreview({ token, ministryId, modules, louvor, initi
     finally { setBusy(null); }
   }
 
-  const days = new Map<string, MonthlyRoster[]>();
-  for (const roster of rosters) {
-    if (onlyOpen && !roster.positions.some(position => rosterEditable(roster) && !position.readOnly && !monthlySlotChoice(position, edits).choice)) continue;
-    const day = churchDayKey(roster.serviceAt);
-    const records = days.get(day) ?? [];
-    records.push(roster);
-    days.set(day, records);
-  }
+  const visible = rosters.filter(roster => !onlyOpen || roster.positions.some(position =>
+    rosterEditable(roster) && !position.readOnly && !monthlySlotChoice(position, edits).choice));
+  const selectedRoster = visible.find(roster => roster.id === pickedId) ?? visible[0];
 
   return <section aria-label="Simulação mensal" className={s.workspace}>
     {confirmation}
@@ -232,13 +228,23 @@ export function MonthlyRosterPreview({ token, ministryId, modules, louvor, initi
       {(rosters.length > 0 || onlyOpen) && <label className={s.checkbox}>
         <input type="checkbox" checked={onlyOpen} onChange={event => setOnlyOpen(event.target.checked)} /> Mostrar só escalas com vagas abertas
       </label>}
-      {days.size === 0 && <p className={s.empty}>{onlyOpen ? "Nenhuma escala com vaga aberta." : "Nenhuma escala encontrada para este mês."}</p>}
-      <div className={s.days}>
-        {[...days].map(([day, records]) => <section className={s.day} key={day}>
-          <h3><time dateTime={day}>{dateLabel.format(new Date(day + "T12:00:00Z"))}</time></h3>
-          <div className={s.rosters}>{records.map(roster => {
+      {visible.length === 0 && <p className={s.empty}>{onlyOpen ? "Nenhuma escala com vaga aberta." : "Nenhuma escala encontrada para este mês."}</p>}
+      {visible.length > 0 && <div className={s.reviewSplit}>
+        <ul className={s.cultPicker} aria-label="Cultos do mês">
+          {visible.map(roster => {
+            const filled = roster.positions.filter(position => monthlySlotChoice(position, edits).choice).length;
+            return <li key={roster.id}>
+              <button type="button" aria-current={roster.id === selectedRoster?.id ? "true" : undefined} onClick={() => setPickedId(roster.id)}>
+                <time dateTime={roster.serviceAt}>{dateLabel.format(new Date(churchDayKey(roster.serviceAt) + "T12:00:00Z"))} · {clock.format(new Date(roster.serviceAt)).replace(":00", "h").replace(":", "h")}</time>
+                <strong>{roster.moduleName ? `${roster.moduleName} · ` : ""}{roster.title}</strong>
+                <span>{filled} de {roster.positions.length}</span>
+              </button>
+            </li>;
+          })}
+        </ul>
+        <div className={s.rosters}>{selectedRoster ? [selectedRoster].map(roster => {
             const editable = rosterEditable(roster);
-            return <article key={roster.id} className={s.roster}>
+            return <article key={roster.id} className={`${s.roster} ${s.slotTable}`}>
               <header className={s.rosterHeader}>
                 <div>
                   <p><time dateTime={roster.serviceAt}>{clock.format(new Date(roster.serviceAt)).replace(":00", "h").replace(":", "h")}</time>{roster.moduleName && ` · ${roster.moduleName}`}</p>
@@ -282,9 +288,8 @@ export function MonthlyRosterPreview({ token, ministryId, modules, louvor, initi
                   legacyApply={!revision && editable && !position.readOnly ? () => void applyLegacy(position) : undefined} />,
               )}</ul>) : <p className={s.noPositions}>{editable ? "Nenhuma vaga para preencher neste culto." : "Este culto foi preservado."}</p>}
             </article>;
-          })}</div>
-        </section>)}
-      </div>
+          }) : null}</div>
+      </div>}
       {revision && rosters.some(rosterEditable) && <div className={s.actions} aria-label="Ações da simulação">
         {hasQuantityChanges && <p>{invalidQuantity ? "Confira as quantidades de vagas antes de recalcular."
           : "Recalcule para aplicar as novas quantidades antes de salvar."}</p>}

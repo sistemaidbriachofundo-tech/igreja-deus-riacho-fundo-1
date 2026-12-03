@@ -418,6 +418,17 @@ export function RosterShowcase({ ministryId, ministryName, panel, escalaId, shor
           <time className={s.dateTile} dateTime={stamp}><span>{weekday.format(date).replace(".", "")}</span><strong>{dayNumber.format(date)}</strong></time>
           <div>
             <header className={s.cultHeader}><h4>{title}</h4><time dateTime={stamp}>{hourLabel.format(date)}</time></header>
+            <details className={s.cultModules} {...(rosters.some(roster => roster.id === escalaId) ? { open: true } : {})}>
+              <summary>{rosters.length === 1 ? "1 escala" : `${rosters.length} escalas`} neste culto</summary>
+            {(() => {
+              const moduleCounts = new Map<string, number>();
+              for (const roster of rosters) {
+                const key = roster.moduleId ?? roster.title;
+                moduleCounts.set(key, (moduleCounts.get(key) ?? 0) + 1);
+              }
+              const repeated = [...moduleCounts.values()].some(count => count > 1);
+              return <>
+            {repeated && <p>Este horário tem o mesmo módulo mais de uma vez, em registros distintos. Nenhum histórico foi ocultado nem apagado.</p>}
             {rosters.map(roster => {
               const coverage = teamCoverage(roster);
               const summary = roster.status === "DRAFT"
@@ -435,6 +446,9 @@ export function RosterShowcase({ ministryId, ministryName, panel, escalaId, shor
                 </div>
               </div>;
             })}
+              </>;
+            })()}
+            </details>
           </div>
         </section>;
       })}

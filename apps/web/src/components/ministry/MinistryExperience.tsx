@@ -491,6 +491,12 @@ function MinistryCash({ finance }: { finance: FinancePanel }) {
           </li>
         </ul>
       ) : null}
+      {finance.kind === "ready" && finance.balanceCents !== finance.incomeCents - finance.expenseCents && (
+        <p>
+          O saldo em caixa soma só as contas 1.1 aprovadas neste centro de custo e neste período.
+          Entradas e despesas vêm das contas de receita e despesa. A diferença não foi transformada em saldo.
+        </p>
+      )}
       {finance.kind === "ready" ? (
         <div className={styles.statement}>
           <h3>Extrato</h3>

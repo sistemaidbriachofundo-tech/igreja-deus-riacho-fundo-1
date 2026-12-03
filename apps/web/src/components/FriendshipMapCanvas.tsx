@@ -1,7 +1,7 @@
 "use client";
 
 import L from "leaflet";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { FriendshipPin } from "../lib/friendship-map";
 import "leaflet/dist/leaflet.css";
 import s from "./friendship-map.module.css";
@@ -10,15 +10,22 @@ const temple: L.LatLngTuple = [-15.889280625, -48.016895451];
 
 export function FriendshipMapCanvas({ pins }: { pins: FriendshipPin[] }) {
   const viewport = useRef<HTMLDivElement>(null);
+  const [tilesFailed, setTilesFailed] = useState(false);
 
   useEffect(() => {
     if (!viewport.current || pins.length === 0) return;
     const map = L.map(viewport.current, { zoomControl: true, scrollWheelZoom: true, attributionControl: true });
     map.attributionControl.setPrefix(false);
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    const tiles = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 16,
       attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>',
     }).addTo(map);
+    let reported = false;
+    tiles.on("tileerror", () => {
+      if (reported) return;
+      reported = true;
+      setTilesFailed(true);
+    });
     const bounds = L.latLngBounds([temple, ...pins.map((pin): L.LatLngTuple => [pin.latitude, pin.longitude])]);
     map.fitBounds(bounds, { padding: [28, 28], maxZoom: 13, animate: false });
     const layer = L.layerGroup().addTo(map);
@@ -36,5 +43,8 @@ export function FriendshipMapCanvas({ pins }: { pins: FriendshipPin[] }) {
     return () => { map.remove(); };
   }, [pins]);
 
-  return <div className={s.map} data-friendship-map="administrative-region"><div className={s.viewport} ref={viewport} /></div>;
+  return <div className={s.map} data-friendship-map="administrative-region">
+    {tilesFailed && <p className={s.note} role="status">Os mapas externos não carregaram. As regiões continuam na lista.</p>}
+    <div className={s.viewport} ref={viewport} />
+  </div>;
 }

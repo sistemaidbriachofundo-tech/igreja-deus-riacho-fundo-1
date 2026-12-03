@@ -92,6 +92,7 @@ function MapWorkspace() {
         <span><strong>{format.format(group.located)}</strong> endereços localizados</span>
         <span><strong>{format.format(plotted ?? 0)}</strong> no mapa por região</span>
         <span><strong>{format.format(group.unlocated)}</strong> endereços não localizados</span>
+        {group.regions.length === 0 && group.unlocated > 0 && <p>Nenhuma região administrativa foi reconhecida no texto do endereço. O mapa não geocodifica casa nem inventa coordenada. Região e geocódigo são contagens diferentes.</p>}
         {group.grouped > 0 && <span><strong>{format.format(group.grouped)}</strong> em regiões com menos de 5 pessoas, sem ponto próprio</span>}
       </div>}
     </div>

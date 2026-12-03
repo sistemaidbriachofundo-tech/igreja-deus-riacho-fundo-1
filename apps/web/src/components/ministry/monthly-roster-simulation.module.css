@@ -164,3 +164,18 @@
 .header p { color: #d1e9d6; }
 .filters > .primary { color: #183525; background: #d7fa75; border-color: #afd651; }
 .filters > .primary:hover:not(:disabled) { color: #183525; background: #c9f062; }
+
+.reviewSplit { display: grid; grid-template-columns: minmax(220px, 280px) minmax(0, 1fr); gap: 14px; align-items: start; min-width: 0; }
+.cultPicker { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 70vh; overflow: auto; }
+.cultPicker button { width: 100%; min-height: 44px; display: grid; gap: 2px; text-align: left; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: inherit; font: inherit; cursor: pointer; }
+.cultPicker button[aria-current="true"] { border-color: var(--accent); background: #e8f3ee; }
+.cultPicker time, .cultPicker span { color: var(--muted); font-size: 12px; }
+.cultPicker strong { font-size: 14px; }
+.slotTable .positions { display: grid; gap: 0; }
+.slotTable .position { display: grid; grid-template-columns: minmax(110px, .8fr) minmax(140px, 1.2fr) auto; gap: 8px 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+@media (max-width: 880px) {
+  .reviewSplit { grid-template-columns: minmax(0, 1fr); }
+  .cultPicker { display: flex; max-height: none; overflow: auto; }
+  .cultPicker li { flex: 0 0 min(220px, 78vw); }
+  .slotTable .position { grid-template-columns: minmax(0, 1fr); }
+}

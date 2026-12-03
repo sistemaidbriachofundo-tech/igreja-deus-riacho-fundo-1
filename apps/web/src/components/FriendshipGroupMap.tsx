@@ -14,6 +14,9 @@ export function FriendshipGroupMap({ groups }: { groups: FriendshipPlace[] }) {
   return <div data-friendship-coverage="region">
     <p className={s.note}>O ponto é a região do encontro autorizado. Nenhuma casa de membro é marcada.</p>
     {pins.length > 0 ? <Canvas pins={pins} /> : <p className={s.missing} role="status">Nenhum encontro autorizado pôde ser localizado no mapa.</p>}
+    {pins.length > 0 && <ul className={s.regionList}>
+      {pins.map(pin => <li key={pin.name}><strong>{pin.name}</strong> · {pin.groups.join(", ")}</li>)}
+    </ul>}
     {unlocated.length > 0 && <p className={s.missing}>Endereço não localizado, só na lista: {unlocated.join(", ")}.</p>}
   </div>;
 }
