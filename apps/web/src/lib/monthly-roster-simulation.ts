@@ -128,6 +128,7 @@ const explanations: Record<string, string> = {
   FIRST_SUNDAY_ONLY: "Disponível somente no primeiro domingo",
   LOUVOR_WEEK: "Bloqueio semanal do Louvor",
   LOUVOR_FUNCTION_REQUIRED: "A vaga precisa de uma função específica",
+  LOUVOR_LEGACY_REVIEW: "Vaga antiga ocupada, sem função. A pessoa permanece até a liderança definir a função.",
 };
 
 export function monthlyVacancyMessage(position: MonthlyPosition) {

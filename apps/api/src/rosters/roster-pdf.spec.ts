@@ -37,4 +37,25 @@ describe("PDF da escala", () => {
     expect(text).not.toContain("rf1iso_p_par_01");
     expect(text).not.toContain("Integrante");
   });
+
+  it("escreve o culto de Louvor em português e a função, sem a chave técnica", async () => {
+    const buffer = await renderRosterPdf({
+      title: "Louvor · thursday_evening",
+      serviceAt: new Date("2026-12-03T23:00:00.000Z"),
+      status: "DRAFT",
+      ministry: { name: "Louvor" },
+      module: { name: "Louvor" },
+      slots: [{
+        roleLabel: "Bateria",
+        sector: null,
+        zone: null,
+        side: null,
+        assignments: [],
+      }],
+    });
+    const text = pdfText(buffer);
+    expect(text).toContain("quinta-feira à noite");
+    expect(text).toContain("Bateria");
+    expect(text).not.toContain("thursday_evening");
+  });
 });

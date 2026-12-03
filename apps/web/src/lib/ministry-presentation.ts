@@ -4,6 +4,7 @@
  * Interesse de voluntariado continua no adaptador formal e não vira integrante.
  */
 
+import { CULT_SERVICE_LABELS, displayRosterTitle } from "@idbrf/shared";
 import { loadMinistryDesk, readMinistryActivities, type DeskResult, type MinistryActivity } from "./ministry-desk";
 import type { AssignmentStatus } from "./serving-rosters";
 
@@ -16,8 +17,10 @@ export type EscalaAssignment = {
 };
 export type EscalaPosition = RosterLocation & { id: string; label: string; requiresCouple: boolean; requiredQualification?: string; assignments: EscalaAssignment[] };
 export const ROSTER_SERVICE_TYPES = {
-  thursday_evening: "Quinta à noite", sunday_morning: "Domingo de manhã",
-  sunday_evening: "Domingo à noite", special_event: "Evento especial",
+  thursday_evening: CULT_SERVICE_LABELS.thursday_evening,
+  sunday_morning: CULT_SERVICE_LABELS.sunday_morning,
+  sunday_evening: CULT_SERVICE_LABELS.sunday_evening,
+  special_event: CULT_SERVICE_LABELS.special_event,
 } as const;
 export type RosterServiceType = keyof typeof ROSTER_SERVICE_TYPES;
 export type ModulePosition = RosterLocation & { label: string; count: number; couple: boolean; qualification?: string };
@@ -152,7 +155,7 @@ export function readScopedEscalas(body: unknown, ministryId: string): MinistryEs
     items.push({
       id,
       ...(textOf(row.moduleId) ? { moduleId: textOf(row.moduleId) } : {}),
-      title,
+      title: displayRosterTitle(title),
       serviceAt,
       status: textOf(row.status) || "DRAFT",
       functions,

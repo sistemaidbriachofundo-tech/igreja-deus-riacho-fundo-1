@@ -10,6 +10,7 @@ import {
 import {
   canAdministerMinistries,
   canManageSpecificMinistry,
+  displayRosterTitle,
   louvorMinistrySlug,
   louvorPositionRules,
   type RosterPreviewDto,
@@ -39,6 +40,7 @@ import {
   capacityView,
   describePermissions,
   loadRosterAccess,
+  reconciledLouvorRules,
   responseHistory,
   rulesWithTeam,
   volunteerIdsByModule,
@@ -516,6 +518,11 @@ export class PersonalRosterService {
         }
         if (service.status !== "DRAFT" || !service.rosterId) continue;
         const existing = fresh.rosters.find(roster => roster.id === service.rosterId);
+        const nextTitle = displayRosterTitle(existing?.title ?? "");
+        if (existing && nextTitle !== existing.title.trim()) {
+          await tx.roster.updateMany({ where: { id: service.rosterId, status: "DRAFT" }, data: { title: nextTitle } });
+          touched.add(service.rosterId);
+        }
         const changes = capacitySlotChanges(service, existing?.slots.map(slot => slot.id) ?? []);
         if (changes.removeIds.length) {
           await tx.rosterSlot.deleteMany({ where: { id: { in: changes.removeIds }, rosterId: service.rosterId, assignments: { none: { status: { in: ["PENDING", "CONFIRMED"] } } } } });
@@ -538,6 +545,15 @@ export class PersonalRosterService {
         if (existing) throw new ConflictException({ code: "ROSTER_PREVIEW_STALE", message: "A vaga foi preenchida por outra gravação. Atualize o mês e tente de novo." });
         await tx.rosterAssignment.create({ data: { slotId, personId: item.slot.personId, partnerPersonId: item.slot.partnerPersonId ?? null, status: "PENDING" } });
         touched.add(rosterId);
+      }
+      if (louvorMinistrySlug(ministry.slug)) {
+        const modules = await tx.ministryRosterModule.findMany({ where: { ministryId }, select: { id: true, rules: true } });
+        for (const row of modules) {
+          const next = reconciledLouvorRules(row.rules);
+          if (!next.changed) continue;
+          await tx.ministryRosterModule.update({ where: { id: row.id }, data: { rules: next.rules as never } });
+          touched.add(row.id);
+        }
       }
       return { savedRosters: touched.size };
     });
@@ -612,7 +628,7 @@ export class PersonalRosterService {
         id: row.id,
         ministryId: row.ministryId,
         moduleId: row.moduleId,
-        title: row.title,
+        title: displayRosterTitle(row.title),
         serviceAt: row.serviceAt.toISOString(),
         status: row.status,
         ...(capacity ? { capacity } : {}),

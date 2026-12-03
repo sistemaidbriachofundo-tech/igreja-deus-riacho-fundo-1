@@ -83,6 +83,7 @@ export function Select({ label, hint, error, id, required, options, className, .
       {({ fieldId, describedBy }) => (
         <select
           id={fieldId}
+          data-control="select"
           className={[styles.control, className].filter(Boolean).join(" ")}
           required={required}
           aria-invalid={error ? true : undefined}

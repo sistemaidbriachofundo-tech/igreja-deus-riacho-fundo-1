@@ -212,6 +212,11 @@ class EditRosterSlotBody extends RosterSlotLocationBody {
   @MinLength(1)
   @MaxLength(100)
   roleLabel!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  qualification?: string;
 }
 
 class CreateSlotBody extends RosterSlotLocationBody {

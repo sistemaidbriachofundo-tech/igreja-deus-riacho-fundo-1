@@ -13,6 +13,8 @@ import {
   canAdministerMinistries,
   canLeadMinistry,
   canManageSpecificMinistry,
+  displayRosterTitle,
+  LOUVOR_QUALIFICATION_LABELS,
   louvorMinistrySlug,
   ROLE_CODES,
   hasAccess,
@@ -581,8 +583,10 @@ export class MinistriesService {
       throw new BadRequestException("serviceAt inválido");
     }
 
+    let louvor = false;
     if (input.ministryId) {
       const ministry = await this.requireMinistry(input.ministryId, pilot);
+      louvor = louvorMinistrySlug(ministry.slug);
       this.assertManageMinistry(actor, ministry);
       await assertRosterModuleAllowed(this.prisma as never, actor, ministry, input.moduleId, pilot);
     } else {
@@ -594,7 +598,7 @@ export class MinistriesService {
       const module = await this.assertRosterModule(tx, input.ministryId, input.moduleId);
       const type = input.serviceType ?? cultTypeAt(serviceAt);
       if (!CULT_TYPES.includes(type)) throw new BadRequestException("Tipo de culto inválido.");
-      const slots = positionsForModule(module?.name, type, module?.rules).flatMap(position => Array.from({ length: position.count }, () => ({
+      const slots = positionsForModule(module?.name, type, module?.rules, { louvor }).flatMap(position => Array.from({ length: position.count }, () => ({
         ...readPositionLocation(position), roleLabel: position.label, requiresCouple: position.couple, requiredQualification: position.qualification,
       })));
       const roster = await tx.roster.create({
@@ -604,7 +608,7 @@ export class MinistriesService {
           ministryId: input.ministryId ?? null,
           ...(input.moduleId ? { moduleId: input.moduleId } : {}),
           ...(slots.length ? { slots: { create: slots.map((slot, sortOrder) => ({ ...slot, sortOrder })) } } : {}),
-          title,
+          title: displayRosterTitle(title),
           serviceAt,
           serviceType: type,
         },
@@ -705,18 +709,25 @@ export class MinistriesService {
     return module;
   }
 
-  async editRosterSlot(actor: AuthUser, rosterId: string, slotId: string, label: string, location: PositionLocation = {}) {
+  async editRosterSlot(actor: AuthUser, rosterId: string, slotId: string, label: string, location: PositionLocation & { qualification?: string | null } = {}) {
     const pilot = await this.pilot.getPilotChurch();
     const roster = await this.requireRoster(rosterId, pilot);
     await this.assertRosterScope(actor, roster, pilot);
     this.assertRosterDraft(roster);
     const roleLabel = label.trim();
     if (!roleLabel) throw new BadRequestException("Informe o nome da posição.");
+    const qualification = typeof location.qualification === "string" ? location.qualification.trim().toLowerCase() : undefined;
+    if (qualification && !/^[a-z0-9_-]{1,40}$/.test(qualification)) throw new BadRequestException("Habilitação inválida.");
+    const functionLabel = qualification ? LOUVOR_QUALIFICATION_LABELS[qualification] : undefined;
 
     return this.prisma.$transaction(async tx => {
       const result = await tx.rosterSlot.updateMany({
         where: { id: slotId, rosterId, roster: { status: "DRAFT" } },
-        data: { roleLabel, ...readPositionLocation(location) },
+        data: {
+          roleLabel: functionLabel ?? roleLabel,
+          ...readPositionLocation(location),
+          ...(qualification !== undefined ? { requiredQualification: qualification || null } : {}),
+        },
       });
       if (result.count !== 1) throw new NotFoundException("Posição não encontrada em uma escala editável.");
       await tx.auditLog.create({ data: {
@@ -2477,6 +2488,7 @@ export class MinistriesService {
     roleLabel: string;
     requiresCouple: boolean;
     sortOrder: number;
+    requiredQualification?: string | null;
   }) {
     return {
       id: slot.id,
@@ -2486,6 +2498,7 @@ export class MinistriesService {
       zone: slot.zone ?? null,
       side: slot.side ?? null,
       requiresCouple: slot.requiresCouple,
+      requiredQualification: slot.requiredQualification ?? null,
       sortOrder: slot.sortOrder,
     };
   }

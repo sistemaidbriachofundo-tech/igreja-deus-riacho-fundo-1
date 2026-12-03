@@ -1,9 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  cultServiceLabel,
+  displayRosterTitle,
   louvorMinistrySlug,
   louvorPositionRules,
   replaceGenericLouvorPositions,
+  rosterDraftTitle,
 } from "./louvor-functions";
 
 describe("funções de Louvor", () => {
@@ -32,5 +35,21 @@ describe("funções de Louvor", () => {
     assert.equal(next.filter(item => item.qualification === "bateria").length, 1);
     assert.equal(next.some(item => item.qualification === "guitarra"), true);
     assert.equal(JSON.stringify(next).includes("personId"), false);
+  });
+
+  it("inclui outra função já habilitada e escreve o culto em português", () => {
+    const next = replaceGenericLouvorPositions<{ label: string; count: number; couple: boolean; qualification?: string }>(
+      [{ label: "Equipe de Louvor", count: 7, couple: false }],
+      { enabledQualifications: ["ministro_soprano", "bateria"] },
+    );
+    assert.equal(next.some(item => item.qualification === "ministro_soprano" && item.label === "Ministro · Soprano" && item.count === 1), true);
+    assert.equal(next.filter(item => item.qualification === "bateria").length, 1);
+    assert.equal(cultServiceLabel("thursday_evening"), "quinta-feira à noite");
+    assert.equal(cultServiceLabel("sunday_morning"), "domingo de manhã");
+    assert.equal(cultServiceLabel("sunday_evening"), "domingo à noite");
+    assert.equal(displayRosterTitle("Louvor · thursday_evening"), "Louvor · quinta-feira à noite");
+    assert.equal(displayRosterTitle("Louvor · quinta-feira à noite"), "Louvor · quinta-feira à noite");
+    assert.equal(rosterDraftTitle("Louvor", "sunday_morning"), "Louvor · domingo de manhã");
+    assert.equal(displayRosterTitle("Rascunho").includes("thursday"), false);
   });
 });
