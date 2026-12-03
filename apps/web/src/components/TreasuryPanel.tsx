@@ -657,6 +657,9 @@ export function TreasuryPanel() {
           {canWrite && <button type="button" className={`${ui.workspaceQuiet} ${styles.headerShortcut}`} aria-label="Novo lançamento" onClick={() => openMovement("pix")}>
             <UIIcon name="wallet" size={17} /> <span className={styles.actionFull}>Novo lançamento</span><span className={styles.actionShort}>Lançamento</span>
           </button>}
+          {canImportStatement && <button type="button" className={`${ui.workspaceSecondary} ${styles.headerShortcut}`} onClick={() => openView("extrato")}>
+            <UIIcon name="book" size={17} /> Importar extrato
+          </button>}
           {canWrite && <AppNavLink className={`${ui.workspaceQuiet} ${styles.headerShortcut}`} aria-label="Pix de eventos" href="/app/eventos-gestao/">
             <UIIcon name="calendar" size={17} /> <span className={styles.actionFull}>Pix de eventos</span><span className={styles.actionShort}>Pix</span>
           </AppNavLink>}
@@ -679,6 +682,15 @@ export function TreasuryPanel() {
         {view === "visao" && <FilterDisclosure count={[activeCenter, from || to].filter(Boolean).length}>{scopeFilters}</FilterDisclosure>}
         {view === "visao" && (summary && cards.kind === "ready" && validPeriod ? (
           <TreasuryOverview position={cards.position} summary={summary}
+            movements={(data?.entries ?? []).slice(0, 8).map(entry => ({
+              id: entry.id,
+              description: entry.description,
+              entryDate: entry.entryDate,
+              amountLabel: entry.amountCents === null ? "—" : formatBRL(entry.amountCents),
+              status: statusLabel(entry.status),
+            }))}
+            pendingApprovals={(data?.entries ?? []).filter(entry => entry.status === "PENDING_APPROVAL").length}
+            onApprovals={() => openView(canReviewApprovals ? "aprovacoes" : "despesas")}
             onBank={id => { clearStatementFilters(); setBankFilter(id); openView("extrato"); }}
             onDeposits={() => { clearStatementFilters(); setChannelFilter("dinheiro"); openView("extrato"); }}
             onReconciliation={() => openView("conciliacao")} />
