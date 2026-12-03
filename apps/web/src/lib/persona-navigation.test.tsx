@@ -43,7 +43,7 @@ const MENU: Record<(typeof BUILTIN_ROLES)[number], string[]> = {
   SECRETARIA: ["visao", "membros", "secretaria", "carteirinha", "operacao", "ministerios", "escalas", "atmosfera", "meu-espaco", "eventos-gestao", "relatorios", "site"],
   PASTOR: ["visao", "pastoral", "membros", "secretaria", "conexao", "operacao", "ministerios", "escalas", "atmosfera", "meu-espaco", "eventos-gestao", "tesouraria", "relatorios", "site"],
   TESOURARIA: ["visao", "operacao", "eventos-gestao", "tesouraria", "relatorios"],
-  LIDER_MINISTERIO: ["visao", "conexao", "operacao", "ministerios", "escalas", "atmosfera", "meu-espaco", "eventos-gestao", "relatorios"],
+  LIDER_MINISTERIO: ["visao", "conexao", "operacao", "ministerios", "escalas", "atmosfera", "meu-espaco", "relatorios"],
   MEMBRO: ["visao", "carteirinha", "meu-espaco", "eventos-membro"],
   CONVIDADO: ["convidado", "eventos-membro"],
   EDITOR_SITE: ["visao", "site"],

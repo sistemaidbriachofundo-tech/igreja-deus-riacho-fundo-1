@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type KeyboardEvent } from "react";
+import { MinistryEventScale } from "./MinistryEventScale";
 import { RosterShowcase } from "./RosterShowcase";
 import { withBasePath } from "../../lib/paths";
 import { SERVING_SURFACES } from "../../lib/serving-rosters";
@@ -46,6 +47,7 @@ type Props = {
   activities: ActivityPanel;
   tab: MinistryTabId;
   escalaId?: string;
+  eventId?: string;
   conversion: ConversionResult | null;
   convertingId: string | null;
   change: MembershipChange | null;
@@ -118,6 +120,7 @@ function ReadyExperience({
   activities,
   tab: requestedTab,
   escalaId,
+  eventId,
   conversion,
   convertingId,
   change,
@@ -324,6 +327,17 @@ function ReadyExperience({
           ) : null}
 
           {tab === "escalas" ? (
+            <>
+            {token && eventId ? (
+              <MinistryEventScale
+                token={token}
+                ministryId={desk.ministry.id}
+                ministryName={desk.ministry.name}
+                eventId={eventId}
+                roles={roles ?? []}
+                actorPersonId=""
+              />
+            ) : null}
             <RosterShowcase
               key={desk.ministry.id}
               ministryId={desk.ministry.id}
@@ -342,6 +356,7 @@ function ReadyExperience({
                 onOpen: onOpenEscala,
               } : undefined}
             />
+            </>
           ) : null}
 
           {tab === "atividades" ? (
@@ -429,7 +444,7 @@ function ActivityList({ panel, schedule, ministryId }: { panel: ActivityPanel; s
               </header>
               <p>{formatChurchWhen(activity.startsAt)}</p>
               {activity.locationText ? <p>{activity.locationText}</p> : null}
-              <a className={ui.workspaceSecondary} href={withBasePath(ministryHref(ministryId, "escalas") + "&evento=" + encodeURIComponent(activity.id))}>
+              <a className={ui.workspaceSecondary} href={withBasePath(ministryHref(ministryId, "escalas", undefined, activity.id))}>
                 Escala deste ministério no evento
               </a>
             </article>
@@ -442,6 +457,13 @@ function ActivityList({ panel, schedule, ministryId }: { panel: ActivityPanel; s
       )}
     </div>
   );
+}
+
+function kindLabel(kind: "entrada" | "despesa" | "transferencia" | "estorno") {
+  if (kind === "entrada") return "Entrada";
+  if (kind === "despesa") return "Despesa";
+  if (kind === "estorno") return "Estorno";
+  return "Transferência";
 }
 
 function MinistryCash({ finance }: { finance: FinancePanel }) {
@@ -467,6 +489,25 @@ function MinistryCash({ finance }: { finance: FinancePanel }) {
             <strong>{currency.format(finance.expenseCents / 100)}</strong>
           </li>
         </ul>
+      ) : null}
+      {finance.kind === "ready" ? (
+        <div className={styles.statement}>
+          <h3>Extrato</h3>
+          {finance.entries.length === 0 ? (
+            <p>Nenhum lançamento aprovado neste período.</p>
+          ) : (
+            <ul>
+              {finance.entries.map((entry) => (
+                <li key={entry.id}>
+                  <span>{entry.entryDate.split("-").reverse().join("/")}</span>
+                  <span>{entry.description}</span>
+                  <span>{kindLabel(entry.kind)}</span>
+                  <strong>{currency.format(entry.amountCents / 100)}</strong>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       ) : (
         <p>
           {finance.kind === "denied"

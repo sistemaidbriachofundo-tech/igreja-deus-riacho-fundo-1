@@ -1,0 +1,119 @@
+import { cashPeriodError, ministryCashStatement, type MinistryCashEntryInput } from "./ministry-cash";
+
+const ministry = { id: "min-homens", slug: "homens" };
+const centers = [
+  { id: "cc-homens", code: "MIN:min-homens" },
+  { id: "cc-mulheres", code: "MIN:min-mulheres" },
+];
+
+function entry(partial: Partial<MinistryCashEntryInput> & Pick<MinistryCashEntryInput, "id" | "lines">): MinistryCashEntryInput {
+  return {
+    status: "APPROVED",
+    entryDate: new Date("2026-11-02T00:00:00.000Z"),
+    description: "Movimento sintético",
+    competenceYear: null,
+    competenceMonth: null,
+    reversalOfEntryId: null,
+    costCenterId: "cc-homens",
+    ...partial,
+  };
+}
+
+describe("caixa do ministério", () => {
+  it("falha fechado sem centro e ignora rascunho, estorno original e outro ministério", () => {
+    expect(ministryCashStatement({ ministry, centers: [], entries: [] })).toMatchObject({
+      configured: false, balanceCents: null, incomeCents: null, expenseCents: null, entries: [],
+    });
+    const statement = ministryCashStatement({
+      ministry,
+      centers,
+      entries: [
+        entry({
+          id: "oferta",
+          lines: [
+            { side: "DEBIT", amountCents: 8000, accountType: "ASSET", accountCode: "1.1.01" },
+            { side: "CREDIT", amountCents: 8000, accountType: "REVENUE", accountCode: "4.1" },
+          ],
+        }),
+        entry({
+          id: "despesa",
+          lines: [
+            { side: "DEBIT", amountCents: 2000, accountType: "EXPENSE", accountCode: "5.1" },
+            { side: "CREDIT", amountCents: 2000, accountType: "ASSET", accountCode: "1.1.01" },
+          ],
+        }),
+        entry({
+          id: "rascunho",
+          status: "DRAFT",
+          lines: [
+            { side: "DEBIT", amountCents: 90000, accountType: "ASSET", accountCode: "1.1.01" },
+            { side: "CREDIT", amountCents: 90000, accountType: "REVENUE", accountCode: "4.1" },
+          ],
+        }),
+        entry({
+          id: "revertido",
+          status: "REVERSED",
+          lines: [
+            { side: "DEBIT", amountCents: 1000, accountType: "ASSET", accountCode: "1.1.01" },
+            { side: "CREDIT", amountCents: 1000, accountType: "REVENUE", accountCode: "4.1" },
+          ],
+        }),
+        entry({
+          id: "outro",
+          costCenterId: "cc-mulheres",
+          lines: [
+            { side: "DEBIT", amountCents: 5000, accountType: "ASSET", accountCode: "1.1.01" },
+            { side: "CREDIT", amountCents: 5000, accountType: "REVENUE", accountCode: "4.1" },
+          ],
+        }),
+      ],
+    });
+    expect(statement).toMatchObject({ configured: true, balanceCents: 6000, incomeCents: 8000, expenseCents: 2000, entryCount: 2 });
+    expect(statement.entries.map((item) => item.id)).toEqual(["oferta", "despesa"]);
+    expect(statement.entries.map((item) => item.kind)).toEqual(["entrada", "despesa"]);
+  });
+
+  it("aplica estorno aprovado, transferência e competência", () => {
+    const statement = ministryCashStatement({
+      ministry,
+      centers,
+      from: "2026-11-01",
+      to: "2026-11-30",
+      entries: [
+        entry({
+          id: "oferta",
+          competenceYear: 2026,
+          competenceMonth: 10,
+          lines: [
+            { side: "DEBIT", amountCents: 4000, accountType: "ASSET", accountCode: "1.1.01" },
+            { side: "CREDIT", amountCents: 4000, accountType: "REVENUE", accountCode: "4.1" },
+          ],
+        }),
+        entry({
+          id: "estorno",
+          reversalOfEntryId: "oferta-original",
+          lines: [
+            { side: "CREDIT", amountCents: 1000, accountType: "ASSET", accountCode: "1.1.01" },
+            { side: "DEBIT", amountCents: 1000, accountType: "REVENUE", accountCode: "4.1" },
+          ],
+        }),
+        entry({
+          id: "transferencia",
+          lines: [
+            { side: "CREDIT", amountCents: 500, accountType: "ASSET", accountCode: "1.1.01" },
+            { side: "DEBIT", amountCents: 500, accountType: "ASSET", accountCode: "1.2.01" },
+          ],
+        }),
+      ],
+    });
+    expect(statement.entries.map((item) => item.id)).toEqual(["estorno", "transferencia"]);
+    expect(statement.entries.map((item) => item.kind)).toEqual(["estorno", "transferencia"]);
+    expect(statement).toMatchObject({ balanceCents: -1500, incomeCents: -1000, expenseCents: 0 });
+    expect(cashPeriodError("2026-12-01", "2026-11-01")).toMatch(/posterior/);
+    expect(() => ministryCashStatement({
+      ministry,
+      centers,
+      entries: [entry({ id: "ruim", lines: [{ side: "DEBIT", amountCents: 1.5, accountType: "EXPENSE", accountCode: "5.1" }] })],
+    })).toThrow("MINISTRY_CASH_LINE_INVALID");
+  });
+});

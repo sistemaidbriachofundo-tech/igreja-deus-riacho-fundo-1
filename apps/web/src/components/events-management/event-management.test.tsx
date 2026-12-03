@@ -107,6 +107,27 @@ describe("telas de eventos e relatórios", () => {
     expect(revoked).not.toContain(second);
   });
 
+  it("url direta do líder não abre inscrição nem pagamento", () => {
+    const html = renderToStaticMarkup(<EventManagementView
+      phase="ministry-scale" notice="" events={[]} selected={null}
+      creating={{ name: "", slug: "", description: "", locationText: "", startsAt: "" }}
+      editing={{ name: "", slug: "", description: "", locationText: "", startsAt: "" }}
+      registrations={[{ id: "r1", status: "CONFIRMED", partySize: 1, isMinor: false, displayName: "Pessoa oculta", checkInCode: "ABCDEFGH12345678", paymentStatus: "PENDING" }]}
+      report={null} statusFilter="" from="" to="" participant="" partySize={1}
+      checkCode="" issuedCode="" busy={false} blockReason={null}
+      onCreating={noop} onEditing={noop} onCreate={noop} onSave={noop} onPublish={noop} onChoose={noop}
+      onParticipant={noop} onPartySize={noop} onRegister={noop} onCheckCode={noop}
+      onPresence={noop} onStatus={noop} onFrom={noop} onTo={noop} onReport={noop} onDownload={noop}
+    />);
+    expect(html).toContain('data-event-admin="denied"');
+    expect(html).toContain("Abrir escalas do ministério");
+    expect(html).toContain("/app/ministerios/?aba=escalas");
+    expect(html).not.toContain("Pessoa oculta");
+    expect(html).not.toContain("ABCDEFGH12345678");
+    expect(html).not.toContain("Cadastrar evento");
+    expect(html).not.toContain("Confirmar pagamento");
+  });
+
   it("estado sem homologação não finge contagem", () => {
     const html = renderToStaticMarkup(<EventManagementView
       phase="disabled" notice="" events={[]} selected={null}

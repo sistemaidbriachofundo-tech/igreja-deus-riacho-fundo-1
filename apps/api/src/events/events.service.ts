@@ -1,14 +1,13 @@
 import {
   BadRequestException,
   ConflictException,
-  ForbiddenException,
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
-import { canAdministerMinistries, containsEmailAddress } from "@idbrf/shared";
+import { containsEmailAddress } from "@idbrf/shared";
 import type { AuthUser } from "../auth/types/auth-user";
 import {
-  assertMinistryScopedWrite,
+  assertEventAdministration,
   filterRowsForMinistryLeader,
   requireMinistryInPilot,
 } from "../common/ministry-access";
@@ -38,7 +37,7 @@ export class EventsService {
 
   async create(actor: AuthUser, input: EventInput) {
     const pilot = await this.pilot.getPilotChurch();
-    this.assertEventWrite(actor, pilot, input.ministryId ?? null);
+    assertEventAdministration(actor, pilot);
 
     const name = input.name?.trim();
     const slug = input.slug?.trim().toLowerCase();
@@ -94,12 +93,7 @@ export class EventsService {
 
   async list(actor: AuthUser) {
     const pilot = await this.pilot.getPilotChurch();
-    if (
-      !canAdministerMinistries(actor.grants, pilot) &&
-      !actor.grants.some((g) => g.roleCode === "LIDER_MINISTERIO")
-    ) {
-      throw new ForbiddenException("Sem permissão para listar eventos");
-    }
+    assertEventAdministration(actor, pilot);
 
     const rows = await this.prisma.portalEvent.findMany({
       where: {
@@ -120,16 +114,16 @@ export class EventsService {
 
   async get(actor: AuthUser, eventId: string) {
     const pilot = await this.pilot.getPilotChurch();
+    assertEventAdministration(actor, pilot);
     const event = await this.requireEvent(eventId, pilot);
-    this.assertEventWrite(actor, pilot, event.ministryId);
     const granted = await this.scannerIds(actor.userId, [event.id]);
     return this.toDto({ ...event, canScan: this.canScan(actor, event, granted.has(event.id)) });
   }
 
   async patch(actor: AuthUser, eventId: string, input: EventInput) {
     const pilot = await this.pilot.getPilotChurch();
+    assertEventAdministration(actor, pilot);
     const existing = await this.requireEvent(eventId, pilot);
-    this.assertEventWrite(actor, pilot, existing.ministryId);
 
     const data: Record<string, unknown> = {};
     if (input.name !== undefined) {
@@ -167,7 +161,6 @@ export class EventsService {
     if (input.ministryId !== undefined) {
       if (input.ministryId) {
         await requireMinistryInPilot(this.prisma, input.ministryId, pilot);
-        this.assertEventWrite(actor, pilot, input.ministryId);
       }
       data.ministryId = input.ministryId;
     }
@@ -177,7 +170,7 @@ export class EventsService {
 
     return this.prisma.$transaction(async (tx) => {
       if (input.ministryId !== undefined && input.ministryId !== existing.ministryId &&
-          await tx.roster.findUnique({ where: { portalEventId: eventId }, select: { id: true } })) {
+          await tx.roster.findFirst({ where: { portalEventId: eventId }, select: { id: true } })) {
         throw new ConflictException("O ministério deste evento já tem uma escala vinculada.");
       }
       const event = await tx.portalEvent.update({
@@ -270,17 +263,6 @@ export class EventsService {
     if (next === "ARCHIVED") {
       data.featuredOnHome = false;
     }
-  }
-
-  private assertEventWrite(
-    actor: AuthUser,
-    pilot: { organizationId: string; churchId: string },
-    ministryId: string | null,
-  ): void {
-    assertMinistryScopedWrite(actor, pilot, ministryId, {
-      missingMinistry: "Líder precisa vincular ministryId para operar eventos",
-      forbidden: "Sem permissão neste ministério/evento",
-    });
   }
 
   private async scannerIds(userId: string, eventIds: string[]) {

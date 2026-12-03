@@ -11,6 +11,7 @@ import { apiGet, apiPatch, apiPost, getApiBaseUrl, loadStoredToken, type LoginRe
 import { dasError, churchLocalToISO, readDasRows } from "../../lib/das-operations";
 import { isSyntheticLabel } from "../../lib/event-registrations";
 import {
+  canOpenEventAdministration,
   canRecordPresence,
   generateEventCode,
   participationQuery,
@@ -34,7 +35,7 @@ import { EventRosterDesk } from "./EventRosterDesk";
 import { EventAgenda } from "./EventAgenda";
 import s from "./event-management.module.css";
 
-type Phase = "disabled" | "signed-out" | "loading" | "forbidden" | "error" | "ready";
+type Phase = "disabled" | "signed-out" | "loading" | "forbidden" | "error" | "ready" | "ministry-scale";
 type Draft = { name: string; slug: string; description: string; locationText: string; startsAt: string; ministryId?: string; ticketPolicy?: ManagedEvent["ticketPolicy"] };
 const EMPTY: Draft = { name: "", slug: "", description: "", locationText: "", startsAt: "" };
 
@@ -124,13 +125,17 @@ export function EventManagementJourney() {
         if (cancelled) return;
         setToken(stored);
         setViewer(user);
-        const treasury = user.grants.some(grant => grant.roleCode === "TESOURARIA");
-        const churchStaff = user.grants.some(grant => ["PLATFORM_ADMIN", "SECRETARIA", "PASTOR"].includes(grant.roleCode));
-        const leader = user.grants.some(grant => grant.roleCode === "LIDER_MINISTERIO");
-        const staff = churchStaff || leader;
+        const roleCodes = user.grants.map(grant => grant.roleCode);
+        const treasury = roleCodes.includes("TESOURARIA");
+        const churchStaff = roleCodes.some(role => ["PLATFORM_ADMIN", "SECRETARIA", "PASTOR"].includes(role));
+        if (!canOpenEventAdministration(roleCodes)) {
+          setPhase("ministry-scale");
+          return;
+        }
+        const staff = churchStaff;
         setCanReconcile(treasury);
         setTreasuryOnly(treasury && !staff);
-        setMinistryRequired(leader && !churchStaff);
+        setMinistryRequired(false);
         const [body, ministries] = await Promise.all([
           apiGet<unknown>(treasury && !staff ? "/events/conciliacao" : "/events", stored),
           staff ? apiGet<unknown>("/ministries", stored).catch(() => null) : Promise.resolve(null),
@@ -139,7 +144,6 @@ export function EventManagementJourney() {
         if (ministries !== null) {
           const options = parseMinistryNav(ministries);
           setMinistryOptions(options);
-          if (leader && !churchStaff && options.length === 1) setCreating(draft => ({ ...draft, ministryId: options[0].id }));
         }
         const available = readDasRows(body, "events").flatMap((row) => {
           const event = toManagedEvent(row);
@@ -515,16 +519,21 @@ export function EventManagementView(props: {
   onDownload: (format: "csv" | "pdf") => void;
 }) {
   const published = props.selected?.status === "PUBLISHED";
+  const scaleOnly = props.phase === "ministry-scale";
   return <div className={s.page}>
-    <PageHeader appearance="workspace" heading="h1" title="Gestão de eventos"
-      description={props.selected ? undefined : "Veja a agenda, cadastre eventos e acompanhe as inscrições."}
-      actions={<>
+    <PageHeader appearance="workspace" heading="h1" title={scaleOnly ? "Escala do ministério" : "Gestão de eventos"}
+      description={scaleOnly || props.selected ? undefined : "Veja a agenda, cadastre eventos e acompanhe as inscrições."}
+      actions={scaleOnly ? undefined : <>
         {props.phase === "ready" && !props.treasuryOnly && !props.selected && <a id="acao-novo-evento" className={ui.workspacePrimary} href="#novo-evento" onClick={revealEventCreation}><UIIcon name="plus" size={18} /> Novo evento</a>}
         <a className={ui.workspaceSecondary} href={withBasePath("/app/relatorios/")}><UIIcon name="activity" size={18} /> Relatórios de gestão</a>
       </>} />
     {props.phase === "disabled" && <p className={s.blocked} role="status">O acesso à gestão de eventos está indisponível neste endereço.</p>}
     {props.phase === "signed-out" && <p className={s.notice} role="status">Entre com sua conta para organizar eventos.</p>}
     {props.phase === "loading" && <p className={s.notice} role="status">Consultando eventos autorizados…</p>}
+    {props.phase === "ministry-scale" && <section className={s.blocked} role="alert" data-event-admin="denied">
+      <p>Esta conta não abre inscrições, pagamentos nem a administração do evento. A escala fica no próprio ministério.</p>
+      <a className={ui.workspacePrimary} href={withBasePath("/app/ministerios/?aba=escalas")}>Abrir escalas do ministério</a>
+    </section>}
     {props.phase === "forbidden" && <p className={s.blocked} role="alert">{props.notice || "Seu perfil não tem autorização para eventos."}</p>}
     {props.phase === "error" && <p className={s.blocked} role="alert">{props.notice || "Não foi possível consultar os eventos. Tente novamente."}</p>}
     {props.notice && props.phase === "ready" && <p className={s.notice} role="status">{props.notice}</p>}

@@ -121,6 +121,13 @@ export function toManagedRegistration(row: DasRecord): ManagedRegistration | nul
   };
 }
 
+const EVENT_ADMIN_ROLES = ["PLATFORM_ADMIN", "SECRETARIA", "PASTOR", "TESOURARIA"] as const;
+
+/** Gestão, inscrições e pagamentos. Líder de ministério fica na escala do próprio ministério. */
+export function canOpenEventAdministration(roles: readonly string[]): boolean {
+  return roles.some((role) => (EVENT_ADMIN_ROLES as readonly string[]).includes(role));
+}
+
 export function canRecordPresence(row: ManagedRegistration): boolean {
   return !row.isMinor
     && row.status === "CONFIRMED"
