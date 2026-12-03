@@ -36,13 +36,20 @@ describe("contrato visual RF1 sobre o produto atual", () => {
     expect(view).not.toContain("189");
   });
 
-  it("não cria permissão de secretaria e não chama discipulador de mentor", () => {
+  it("mantém Conexão na própria rota, com as âncoras já renderizadas", () => {
     const desk = source("ConnectionDesk.tsx");
     const journey = source("JourneyOperations.tsx");
+    expect(desk).toContain('id="trilha"');
+    expect(desk).toContain('id="grupos"');
+    expect(desk).toContain('id="pedidos"');
+    expect(desk).not.toContain("deskTab");
+    expect(desk).not.toContain('aria-label="Conexão"');
     expect(desk).toContain("Gerenciar trilhas");
     expect(desk).toContain("Matricular");
     expect(desk).toContain("canLeadGroups &&");
-    expect(journey).toContain("Atenção da secretaria");
+    expect(journey).toContain("Pendências da caminhada");
+    expect(journey).not.toContain("Atenção da secretaria");
+    expect(journey).toContain('aria-label="Visões do acompanhamento"');
     expect(journey).toContain("enrollmentUpdated");
     expect(journey).not.toMatch(/>\s*Mentor\s*</);
     expect(desk).not.toContain("WhatsApp como notificação");
