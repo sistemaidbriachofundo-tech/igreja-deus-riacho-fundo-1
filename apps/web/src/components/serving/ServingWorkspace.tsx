@@ -248,6 +248,7 @@ export function ServingWorkspace({ surface }: { surface: Surface }) {
               )
             }
           />
+          <GroupRequests token={token} />
           <details className={styles.card}>
             <summary>Outros pedidos (oração, trilha e grupos)</summary>
             <section className={styles.secondaryBlock}>
@@ -255,7 +256,6 @@ export function ServingWorkspace({ surface }: { surface: Surface }) {
               <AppNavLink href="/app/pedir-oracao/">Pedir oração</AppNavLink>
             </section>
             <ConnectionJourney />
-            <GroupRequests token={token} />
             {user.canManageConnection !== true && roles.some(role => ["MEMBRO", "LIDER_MINISTERIO", "SECRETARIA"].includes(role)) &&
               <GroupRequests manage hideEmpty token={token} />}
           </details>

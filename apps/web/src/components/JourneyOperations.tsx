@@ -4,12 +4,16 @@ import { sortByName } from "@idbrf/shared";
 import { useEffect, useState, type FormEvent } from "react";
 import { ApiRequestError, apiGet, apiPatch, apiPost } from "../lib/api";
 import { dasError } from "../lib/das-operations";
+import { filterRoster, pageOf } from "../lib/journey-roster";
 import { clearPanelReads } from "../lib/panel-read";
 import s from "./connection-desk.module.css";
 import { UIIcon } from "./ui/UIIcon";
 
 export type ConnectionPerson = { id: string; displayName: string };
-type Enrollment = { id: string; personId: string; personName: string | null; mentorPersonId: string | null; mentorName: string | null; status: string; groups: Array<{ id: string; name: string }> };
+type Enrollment = {
+  id: string; personId: string; personName: string | null; mentorPersonId: string | null; mentorName: string | null;
+  status: string; currentStageId?: string | null; groups: Array<{ id: string; name: string }>;
+};
 type FriendshipGroup = { id: string; name: string };
 type Stage = { id: string; title: string; sortOrder: number; description?: string | null };
 type Progress = { stages: Array<Stage & { completed: boolean; waived?: boolean }>; currentStageId?: string | null; canComplete?: boolean; enforceOrder?: boolean };
@@ -20,26 +24,34 @@ export function PeopleSearch({ token, label, onSelect }: { token: string; label:
   const [people, setPeople] = useState<ConnectionPerson[]>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  async function search(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setBusy(true);
-    setError("");
-    setPeople(undefined);
-    try {
-      const result = await apiGet<{ people: ConnectionPerson[] }>("/discipleship/people?q=" + encodeURIComponent(query.trim()), token);
-      setPeople(sortByName(result.people, person => person.displayName));
-    } catch (problem) { setError(dasError(problem)); }
-    finally { setBusy(false); }
-  }
-  return <div>
-    <form className={s.operationForm} onSubmit={search}>
-      <label>{label}<input value={query} onChange={event => { setQuery(event.target.value); setPeople(undefined); }} disabled={busy} maxLength={100} /></label>
-      <button type="submit" className={s.retry} disabled={busy || query.trim().length < 2}>Buscar</button>
-    </form>
+  useEffect(() => {
+    const text = query.trim();
+    if (text.length < 2) {
+      setPeople(undefined);
+      setError("");
+      return;
+    }
+    let active = true;
+    const timer = window.setTimeout(() => {
+      setBusy(true);
+      void apiGet<{ people: ConnectionPerson[] }>("/discipleship/people?q=" + encodeURIComponent(text), token)
+        .then(result => { if (active) setPeople(sortByName(result.people, person => person.displayName).slice(0, 8)); })
+        .catch(problem => { if (active) { setPeople(undefined); setError(dasError(problem)); } })
+        .finally(() => { if (active) setBusy(false); });
+    }, 250);
+    return () => { active = false; window.clearTimeout(timer); };
+  }, [query, token]);
+  const open = Boolean(people && people.length > 0);
+  return <div className={s.suggest}>
+    <label>{label}
+      <input role="combobox" aria-autocomplete="list" aria-expanded={open} value={query} maxLength={100}
+        onChange={event => { setQuery(event.target.value); setError(""); }} />
+    </label>
+    {busy && <p role="status">Buscando…</p>}
     {error && <p role="alert">{error}</p>}
-    {people?.length === 0 && <p>Nenhuma pessoa encontrada.</p>}
-    {people && people.length > 0 && <ul className={s.operationList}>{people.map(person => <li key={person.id}>
-      <strong>{person.displayName}</strong><button type="button" className={s.retry} onClick={() => { onSelect(person); setPeople(undefined); setQuery(""); }}>Selecionar <span className={s.srOnly}>{person.displayName}</span></button>
+    {people?.length === 0 && <p>Nenhuma pessoa encontrada. Continue digitando.</p>}
+    {open && <ul className={s.suggestList} role="listbox">{people?.map(person => <li key={person.id} role="option">
+      <button type="button" onClick={() => { onSelect(person); setPeople(undefined); setQuery(""); }}>{person.displayName}</button>
     </li>)}</ul>}
   </div>;
 }
@@ -63,13 +75,25 @@ export function JourneyOperations({ token, trackId, initialPeople: people, initi
   const [busy, setBusy] = useState(false);
   const [fault, setFault] = useState("");
   const [message, setMessage] = useState("");
+  const [rosterQuery, setRosterQuery] = useState("");
+  const [rosterStatus, setRosterStatus] = useState("");
+  const [rosterMentor, setRosterMentor] = useState<"all" | "with" | "without">("all");
+  const [rosterStage, setRosterStage] = useState("");
+  const [rosterPage, setRosterPage] = useState(1);
+  const [mentorQuery, setMentorQuery] = useState("");
+  const [mentorPage, setMentorPage] = useState(1);
+  const [assignMentorQuery, setAssignMentorQuery] = useState("");
   const track = encodeURIComponent(trackId);
   const stagePath = "/discipleship/tracks/" + track + "/stages";
   const mentorPath = "/discipleship/tracks/" + track + "/mentors";
   const enrollmentPath = "/discipleship/enrollments/" + encodeURIComponent(selected);
   const current = people.find(item => item.id === selected);
   const orderedPeople = sortByName(people, row => row.personName);
+  const filteredPeople = filterRoster(orderedPeople, { query: rosterQuery, status: rosterStatus, mentor: rosterMentor, stageId: rosterStage });
+  const roster = pageOf(filteredPeople, rosterPage);
   const activeEnrollments = orderedPeople.filter(row => row.status === "ACTIVE");
+  const mentorMatches = (mentors ?? []).filter(mentor => mentor.displayName.toLocaleLowerCase("pt-BR").includes(mentorQuery.trim().toLocaleLowerCase("pt-BR")));
+  const mentorRoster = pageOf(mentorMatches, mentorPage);
   const waitingForMentor = activeEnrollments.filter(row => !row.mentorPersonId).length;
   const progressPath = enrollmentPath + "/progress";
 
@@ -121,10 +145,16 @@ export function JourneyOperations({ token, trackId, initialPeople: people, initi
       <h4 id="mentor-directory">Mentores da trilha</h4>
       {mentorError ? <p role="alert">{mentorError}</p> : !mentors ? <p>Carregando mentores…</p>
         : mentors.length === 0 ? <p>Nenhum mentor cadastrado para esta trilha.</p>
-        : <ul className={s.mentorNames}>{mentors.map(mentor => {
+        : <>
+          {mentors.length > 8 && <label className={s.rosterField}>Buscar mentor
+            <input value={mentorQuery} maxLength={80} onChange={event => { setMentorQuery(event.target.value); setMentorPage(1); }} />
+          </label>}
+          <ul className={s.mentorNames}>{mentorRoster.items.map(mentor => {
           const count = activeEnrollments.filter(row => row.mentorPersonId === mentor.id).length;
           return <li key={mentor.id}><strong>{mentor.displayName}</strong><span>{count} {count === 1 ? "pessoa acompanhada" : "pessoas acompanhadas"}</span></li>;
-        })}</ul>}
+        })}</ul>
+          <RosterPager page={mentorRoster.page} pages={mentorRoster.pages} total={mentorRoster.total} onPage={setMentorPage} />
+        </>}
     </section>
     <div className={s.operationGrid}>
       <details className={s.operationPanel}>
@@ -196,8 +226,33 @@ export function JourneyOperations({ token, trackId, initialPeople: people, initi
       </details>
     </div>
     <h4 className={s.enrollmentHeading}>Pessoas na trilha</h4>
+    <div className={s.rosterFilters}>
+      <label className={s.rosterField}>Buscar pessoa ou mentor
+        <input value={rosterQuery} maxLength={80} onChange={event => { setRosterQuery(event.target.value); setRosterPage(1); }} />
+      </label>
+      <label className={s.rosterField}>Situação
+        <select value={rosterStatus} onChange={event => { setRosterStatus(event.target.value); setRosterPage(1); }}>
+          <option value="">Todas</option>
+          {Object.entries(statusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+        </select>
+      </label>
+      <label className={s.rosterField}>Mentor
+        <select value={rosterMentor} onChange={event => { setRosterMentor(event.target.value as typeof rosterMentor); setRosterPage(1); }}>
+          <option value="all">Todos</option>
+          <option value="with">Com mentor</option>
+          <option value="without">Sem mentor</option>
+        </select>
+      </label>
+      <label className={s.rosterField}>Etapa
+        <select value={rosterStage} onChange={event => { setRosterStage(event.target.value); setRosterPage(1); }}>
+          <option value="">Todas</option>
+          {stages.map(stage => <option key={stage.id} value={stage.id}>{stage.title}</option>)}
+        </select>
+      </label>
+    </div>
     {people.length === 0 ? <p className={s.notice}>Nenhuma pessoa matriculada.</p> :
-      <ul className={s.operationList}>{orderedPeople.map(row => <li key={row.id}>
+      filteredPeople.length === 0 ? <p className={s.notice}>Nenhuma pessoa com esses filtros.</p> :
+      <ul className={s.operationList}>{roster.items.map(row => <li key={row.id}>
         <div><strong>{row.personName || "Participante da trilha"}</strong><span>{statusLabels[row.status] || "Situação não informada"} · {row.mentorName || "Mentor a definir"}</span></div>
         <button type="button" className={s.retry} aria-pressed={selected === row.id} disabled={busy} onClick={() => {
           setSelected(row.id); setMentorId(row.mentorPersonId ?? ""); setProgress(undefined);
@@ -206,15 +261,20 @@ export function JourneyOperations({ token, trackId, initialPeople: people, initi
           });
         }}>Acompanhar <span className={s.srOnly}>{row.personName}</span></button>
       </li>)}</ul>}
+    <RosterPager page={roster.page} pages={roster.pages} total={roster.total} onPage={setRosterPage} />
     {current && <div className={s.operationPanel}>
       <h4>{current.personName || "Acompanhamento individual"}</h4>
       <div className={s.operationForm}>
-        <label>Mentor da matrícula
-          <select value={mentorId} onChange={event => setMentorId(event.target.value)} disabled={!mentors || busy}>
-            <option value="">Mentor a definir</option>
-            {mentors?.filter(person => person.id !== current.personId).map(person => <option key={person.id} value={person.id}>{person.displayName}</option>)}
-          </select>
+        <label className={s.rosterField}>Mentor da matrícula
+          <input value={assignMentorQuery} maxLength={80} placeholder="Buscar mentor cadastrado" disabled={!mentors || busy}
+            onChange={event => setAssignMentorQuery(event.target.value)} />
         </label>
+        <p>Selecionado: {mentors?.find(person => person.id === mentorId)?.displayName ?? "Mentor a definir"}</p>
+        <ul className={s.suggestList}>
+          <li><button type="button" onClick={() => setMentorId("")}>Mentor a definir</button></li>
+          {(mentors ?? []).filter(person => person.id !== current.personId && person.displayName.toLocaleLowerCase("pt-BR").includes(assignMentorQuery.trim().toLocaleLowerCase("pt-BR"))).slice(0, 8).map(person =>
+            <li key={person.id}><button type="button" aria-pressed={mentorId === person.id} onClick={() => setMentorId(person.id)}>{person.displayName}</button></li>)}
+        </ul>
         <button type="button" className={s.retry} disabled={!mentors || busy || mentorId === (current.mentorPersonId ?? "")} onClick={() => void operate(async () => {
           await apiPatch(enrollmentPath + "/mentor", token, { mentorPersonId: mentorId || null });
           await reloadPeople();
@@ -263,4 +323,13 @@ export function JourneyOperations({ token, trackId, initialPeople: people, initi
       </form>
     </div>}
   </section>;
+}
+
+function RosterPager({ page, pages, total, onPage }: { page: number; pages: number; total: number; onPage: (page: number) => void }) {
+  if (total <= 8) return null;
+  return <div className={s.pager}>
+    <button type="button" className={s.retry} disabled={page <= 1} onClick={() => onPage(page - 1)}>Anterior</button>
+    <span>Página {page} de {pages}</span>
+    <button type="button" className={s.retry} disabled={page >= pages} onClick={() => onPage(page + 1)}>Próxima</button>
+  </div>;
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { FriendshipGroupMap } from "./FriendshipGroupMap";
 import { usePublishedResource } from "../lib/use-published-resource";
 import s from "../app/home-institutional.module.css";
 
@@ -25,6 +26,7 @@ export function PublishedFriendshipGroups() {
   return <section className={s.friendship} aria-labelledby="friendship-groups">
     <div className={s.purposesWrap}>
       <h2 id="friendship-groups">Grupos de Amizade</h2>
+      <FriendshipGroupMap groups={data.map(group => ({ id: group.id, name: group.name, address: group.address }))} />
       <ul>
         {data.map(group => <li key={group.id}>
           {group.photo && (

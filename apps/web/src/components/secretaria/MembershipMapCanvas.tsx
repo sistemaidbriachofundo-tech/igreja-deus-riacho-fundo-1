@@ -165,14 +165,14 @@ export function MembershipMapCanvas({ regions, statusLabel }: { regions: Members
       </div>
       {selected && <div className={s.detail} aria-live="polite">
         <span className={s.detailIcon}><UIIcon name="pin" size={18} /></span>
-        <div><strong>{selected.name}</strong><span>{format.format(selected.count)} {statusLabel}</span></div>
+        <div><strong>{selected.name}</strong><span>{format.format(selected.count)} {statusLabel}</span><span>Centro da região administrativa. Nenhuma casa é marcada.</span></div>
         <button type="button" aria-label="Fechar detalhes da região"
           onClick={() => setSelectedId(null)}><UIIcon name="close" size={16} /></button>
       </div>}
       {tileIssue && <p role="status" className={s.tileIssue}>Exibindo os limites do DF enquanto a base carrega.</p>}
     </section>
     <div hidden ref={templeSymbol}><span><UIIcon name="church" size={18} /></span></div>
-    <div className={s.legend}><span><i aria-hidden="true" /> Membros por região</span><span><UIIcon name="church" size={16} /> Templo ID Riacho 1</span></div>
+    <div className={s.legend}><span><i aria-hidden="true" /> Volume por região, sem casa</span><span><UIIcon name="church" size={16} /> Templo ID Riacho 1</span></div>
     {regions.length === 0 && <p className={s.empty} role="status">Nenhuma região pode ser exibida para esta situação.</p>}
   </>;
 }

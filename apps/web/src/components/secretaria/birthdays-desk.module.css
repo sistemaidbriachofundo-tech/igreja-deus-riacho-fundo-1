@@ -14,6 +14,15 @@
   padding-bottom: 12px;
   border-bottom: 1px solid #dedede;
 }
+.directoryBar label { display: grid; gap: 4px; font-size: .84rem; min-width: min(100%, 180px); }
+.directoryBar input, .directoryBar select, .directoryBar button {
+  min-height: 44px;
+  border: 1px solid #d0d0d0;
+  border-radius: 8px;
+  background: #fff;
+  padding: 6px 10px;
+  font: inherit;
+}
 .resultCount, .contactNote { color: #5d5d5d; font-size: .79rem; }
 .people { display: grid; list-style: none; margin: 0; padding: 0; }
 .person {

@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
-import { PILOT_CHURCH_NAME } from "@idbrf/shared";
+import { PILOT_CHURCH_NAME, administrativeRegionPoint, locateAdministrativeRegion } from "@idbrf/shared";
 import { PrismaService } from "../prisma/prisma.service";
 import { PilotService } from "../pilot/pilot.service";
 import { RESERVED_SITE_SLUGS } from "../cms/site-layout.service";
@@ -23,7 +23,12 @@ export class PublicPortalService {
       take: 50,
       select: { id: true, name: true, meetsAtHint: true, meetingAddress: true, photoUrl: true, contactWhatsApp: true },
     });
-    return { groups };
+    return {
+      groups: groups.map(group => ({
+        ...group,
+        meetingRegion: administrativeRegionPoint(locateAdministrativeRegion(group.meetingAddress)),
+      })),
+    };
   }
 
   async home() {

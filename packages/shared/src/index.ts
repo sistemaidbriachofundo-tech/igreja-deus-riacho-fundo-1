@@ -400,6 +400,9 @@ export {
 export {
   DF_MEMBERSHIP_REGIONS,
   MEMBERSHIP_MAP_STATUSES,
+  administrativeRegionPoint,
+  locateAdministrativeRegion,
+  type AdministrativeRegionPoint,
   type MembershipMapStatus,
   type MembershipMapRegion,
   type MembershipMapGroup,
