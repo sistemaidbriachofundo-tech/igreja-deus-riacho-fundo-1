@@ -27,6 +27,9 @@ describe("contrato visual RF1 sobre o produto atual", () => {
     expect(view).toContain('data-louvor={louvor ? "true" : undefined}');
     expect(view).toContain("Sortear mês");
     expect(view).toContain("Salvar rascunho");
+    expect(view).toContain("void saveDraft()");
+    expect(view).toContain("persistRosterDraft");
+    expect(view).not.toContain('setTool("draw")}>Salvar rascunho');
     expect(view).toContain("Publicar mês");
     expect(view).toContain("Revisão do culto");
     expect(view).toContain("Recalcular");

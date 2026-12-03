@@ -7,6 +7,7 @@ import { rosterModuleContains, rosterPositionSummary, type EscalaModuleRules, ty
 import { escalaStatusLabel, meuEspacoHref, ministryHref } from "../../lib/ministry-view";
 import { withBasePath } from "../../lib/paths";
 import { churchDayKey } from "../../lib/serving-rosters";
+import { persistRosterDraft } from "../../lib/monthly-roster-simulation";
 import { UIIcon } from "../AppShell";
 import { useActionConfirmation } from "../ui/ActionConfirmation";
 import { MonthlyRosterPreview } from "./MonthlyRosterPreview";
@@ -143,6 +144,34 @@ export function RosterShowcase({ ministryId, ministryName, panel, escalaId, shor
         description: "A escala ficará disponível para as pessoas escaladas consultarem.", action: "Publicar escala" }))) return;
       await apiPost("/rosters/" + encodeURIComponent(roster.id) + "/publish", actions.token);
       setNotice("Escala publicada.");
+      actions.onRefresh();
+    } catch (error) {
+      setDownloadError(dasError(error));
+    } finally {
+      setPublishing("");
+    }
+  }
+
+  async function saveDraft() {
+    if (!actions || !canPublishMonth || publishing) return;
+    setPublishing("draft");
+    setNotice("");
+    setDownloadError("");
+    const label = monthLabel.format(new Date(monthFilter + "-15T12:00:00Z"));
+    try {
+      if (!(await confirm({
+        title: "Salvar a escala do mês como rascunho?",
+        subject: label,
+        description: "A gravação usa o sorteio deste mês e permanece em rascunho. A publicação e os avisos continuam separados.",
+        action: "Salvar rascunho",
+      }))) return;
+      const moduleId = selectedModule?.id ?? (moduleOnly ? modules[0]?.id : undefined);
+      const result = await persistRosterDraft(ministryId, actions.token, { month: monthFilter, moduleId });
+      setNotice(result.savedRosters === 0
+        ? "Nenhuma escala foi gravada neste mês."
+        : result.savedRosters === 1
+          ? "Rascunho salvo. 1 escala gravada."
+          : `Rascunho salvo. ${result.savedRosters} escalas gravadas.`);
       actions.onRefresh();
     } catch (error) {
       setDownloadError(dasError(error));
@@ -440,7 +469,9 @@ export function RosterShowcase({ ministryId, ministryName, panel, escalaId, shor
       })}
     </div>}
     {louvor && <div className={s.stickyBar}>
-      {access && canGenerateMonth && <button type="button" className={s.secondary} onClick={() => setTool("draw")}>Salvar rascunho</button>}
+      {access && canPublishMonth && <button type="button" className={s.secondary} disabled={Boolean(publishing)} onClick={() => void saveDraft()}>
+        {publishing === "draft" ? "Salvando rascunho…" : "Salvar rascunho"}
+      </button>}
       {access && canPublishMonth && <button type="button" className={s.lime} disabled={Boolean(publishing) || !monthDrafts.length}
         title={!monthDrafts.length ? "Este mês não tem rascunhos com vagas para publicar" : undefined}
         onClick={() => void publishMonth()}>
