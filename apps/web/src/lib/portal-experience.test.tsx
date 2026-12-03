@@ -67,14 +67,14 @@ describe("portal v3+ — camadas de experiência", () => {
     const header = renderToStaticMarkup(<PortalHeader />);
     const mobile = renderToStaticMarkup(<MobilePortalMenu links={[]} />);
     const footer = renderToStaticMarkup(<PortalFooter />);
-    const loginPos = header.indexOf(">Login</a>");
+    const loginPos = header.indexOf(">Login</span>");
     const ctaPos = header.indexOf("Participe conosco");
     expect(loginPos).toBeGreaterThan(-1);
     expect(ctaPos).toBe(-1);
     expect(header).not.toContain("/ministerios");
     expect(header).not.toContain("Primeira visita");
     expect(header).toContain('href="/login');
-    expect(header.match(/>Login<\/a>/g)).toHaveLength(1);
+    expect(header.match(/>Login<\/span>/g)).toHaveLength(1);
     expect(mobile).not.toContain("Login");
     expect(mobile).not.toContain("Ministérios");
     expect(footer).toContain(">Login</a>");

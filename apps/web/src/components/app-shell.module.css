@@ -1041,6 +1041,9 @@
 @media (prefers-reduced-motion: reduce) { .frame *, .frame *::before, .frame *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; } }
 
 /* Pre-HML: no mobile de 320px o menu e os avisos continuam acessíveis. */
+@media (max-width: 420px) {
+  .toolbar .smallLogo { display: none; }
+}
 @media (max-width: 350px) {
   .toolbar .hamburger { display: grid; }
   .toolbarAlerts { min-height: 44px; }
