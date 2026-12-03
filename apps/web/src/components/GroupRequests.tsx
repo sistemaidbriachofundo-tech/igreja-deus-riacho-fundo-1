@@ -21,6 +21,25 @@ const statusLabel: Record<RequestStatus, string> = {
   PENDING: "Aguardando resposta", APPROVED: "Pedido aceito", DECLINED: "Pedido recusado", MEMBER: "Você participa",
 };
 
+/** A API manda o texto no JSON. O status 403 não pode esconder a explicação do cadastro inativo. */
+export function groupRequestFault(error: unknown): string {
+  const raw = error instanceof Error ? error.message : "";
+  let message = raw;
+  if (raw.trim().startsWith("{")) {
+    try {
+      const parsed = JSON.parse(raw) as { message?: unknown };
+      if (typeof parsed.message === "string") message = parsed.message;
+    } catch { /* o texto bruto segue para o fallback */ }
+  }
+  if (message.includes("cadastro precisa estar ativo")) {
+    return "O cadastro precisa estar ativo na congregação. A secretaria reativa o cadastro sem transformar o convidado em membro e sem abrir a área restrita.";
+  }
+  if (message.includes("cadastro desta pessoa está inativo")) {
+    return "O cadastro desta pessoa está inativo. A secretaria reativa sem ampliar o papel.";
+  }
+  return dasError(error);
+}
+
 export function GroupRequests({ token, manage = false, hideEmpty = false }: { token: string; manage?: boolean; hideEmpty?: boolean }) {
   const { confirm, confirmation } = useActionConfirmation();
   const [groups, setGroups] = useState<Group[]>();
@@ -66,7 +85,7 @@ export function GroupRequests({ token, manage = false, hideEmpty = false }: { to
       setGroups(current => current?.map(item => item.id === group.id ? { ...item, status: result.status } : item));
       setMessage(result.status === "PENDING" ? "Pedido enviado ao responsável pelo grupo." : statusLabel[result.status]);
     } catch (error) {
-      setFault(dasError(error));
+      setFault(groupRequestFault(error));
     } finally {
       setBusy("");
     }
@@ -87,7 +106,7 @@ export function GroupRequests({ token, manage = false, hideEmpty = false }: { to
       setRequests(current => current?.map(row => row.id === item.id ? { ...row, status: result.status } : row));
       setMessage(statusLabel[result.status]);
     } catch (error) {
-      setFault(dasError(error));
+      setFault(groupRequestFault(error));
     } finally {
       setBusy("");
     }

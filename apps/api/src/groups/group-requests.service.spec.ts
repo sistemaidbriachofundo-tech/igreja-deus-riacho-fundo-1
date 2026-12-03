@@ -61,13 +61,16 @@ describe("GroupRequestsService", () => {
       grants: [{ roleCode: "CONVIDADO", organizationId: "org1", churchId: "church-rf1" }],
     };
     const createMany = jest.fn().mockResolvedValue({ count: 1 });
+    const personUpdate = jest.fn();
+    const grantCreate = jest.fn();
     const memberCreate = jest.fn(() => { throw new Error("convidado não vira integrante"); });
     const findUnique = jest.fn().mockResolvedValue({ status: "PENDING" });
     const findFirst = jest.fn()
       .mockResolvedValueOnce({ id: convidado.personId })
       .mockResolvedValueOnce({ publicListed: true, leaderPersonId: "ldr-6", members: [] });
     const service = serviceFor({
-      person: { findFirst },
+      person: { findFirst, update: personUpdate },
+      userRoleGrant: { create: grantCreate },
       smallGroup: { findFirst, findMany: jest.fn().mockResolvedValue([{
         id: "qa-legado-6", name: "Grupo Centro", meetsAtHint: "terça, 19h30", leaderPersonId: "ldr-6",
         photoUrl: null, publicListed: true, meetingAddress: "QS 7 conjunto 8 casa 4", contactWhatsApp: "(61) 99999-0000",
@@ -78,14 +81,33 @@ describe("GroupRequestsService", () => {
     });
     await expect(service.request(convidado, "qa-legado-6")).resolves.toEqual({ status: "PENDING" });
     expect(memberCreate).not.toHaveBeenCalled();
+    expect(personUpdate).not.toHaveBeenCalled();
+    expect(grantCreate).not.toHaveBeenCalled();
+    await expect(service.inbox(convidado)).resolves.toEqual([]);
     const catalog = await service.catalog(convidado);
     expect(catalog.groups[0]).toMatchObject({ status: null, meetingAddress: null, contactWhatsApp: "5561999990000" });
     expect(JSON.stringify(catalog)).not.toContain("casa 4");
 
+    findFirst.mockResolvedValueOnce({ id: convidado.personId }).mockResolvedValueOnce({
+      publicListed: false, leaderPersonId: "ldr-1", members: [],
+    });
+    await expect(service.request(convidado, "qa-legado-1")).rejects.toThrow("Grupo indisponível.");
+
     findFirst.mockReset();
     findFirst.mockResolvedValueOnce(null);
-    await expect(service.request(convidado, "qa-legado-6")).rejects.toThrow("O cadastro precisa estar ativo na congregação.");
+    await expect(service.request(convidado, "qa-legado-6")).rejects.toThrow(/cadastro precisa estar ativo na congregação.*secretaria reativa.*sem transformar o convidado em membro/s);
     expect(createMany).toHaveBeenCalledTimes(1);
+  });
+
+  it("grupo publicado sem telefone autorizado continua visível e não inventa WhatsApp", async () => {
+    const published = LEGACY_QA_FRIENDSHIP_SNAPSHOT.find(group => group.publicListed);
+    const rows = [{
+      ...published, contactWhatsApp: "não informado", photoUrl: null,
+      leader: { displayName: "Responsável" }, members: [], joinRequests: [],
+    }];
+    const catalog = await serviceFor({ smallGroup: { findMany: jest.fn().mockResolvedValue(rows) } }).catalog(membro);
+    expect(catalog.groups).toHaveLength(1);
+    expect(catalog.groups[0]).toMatchObject({ name: "Grupo Centro", contactWhatsApp: null });
   });
 
   it("não abre pedido em grupo publicado sem responsável", async () => {

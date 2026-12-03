@@ -403,7 +403,7 @@ export function positionsForModule(name: string | null | undefined, cult: CultTy
   const rules = readModuleRules(raw);
   const configured = rules.positions[cult] ?? [];
   const louvor = options?.louvor === true || /louvor/i.test(name ?? "");
-  const base = configured.length
+  const base: PositionRule[] = configured.length
     ? configured
     : louvor && cult !== "special_event"
       ? louvorPositionRules()

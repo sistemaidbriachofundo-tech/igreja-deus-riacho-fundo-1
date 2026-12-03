@@ -55,7 +55,7 @@ export class GroupRequestsService {
       where: { id: actor.personId, organizationId: scope.organizationId, status: "ACTIVE",
         OR: [{ homeChurchId: scope.churchId }, { memberships: { some: { ...scope, status: "ACTIVE" } } }] }, select: { id: true },
     });
-    if (!person) throw new ForbiddenException("O cadastro precisa estar ativo na congregação.");
+    if (!person) throw new ForbiddenException("O cadastro precisa estar ativo na congregação. A secretaria reativa o cadastro sem transformar o convidado em membro e sem abrir a área restrita.");
     const group = await this.db.smallGroup.findFirst({
       where: { ...scope, id: groupId },
       select: { publicListed: true, leaderPersonId: true, members: { where: { personId: person.id }, select: { id: true } } },
@@ -95,7 +95,7 @@ export class GroupRequestsService {
         select: { groupId: true, personId: true, person: { select: { status: true } } },
       });
       if (!row) throw new NotFoundException("Pedido indisponível.");
-      if (approved && row.person.status !== "ACTIVE") throw new ConflictException("O cadastro desta pessoa está inativo.");
+      if (approved && row.person.status !== "ACTIVE") throw new ConflictException("O cadastro desta pessoa está inativo. A secretaria reativa sem ampliar o papel.");
       const status = approved ? "APPROVED" : "DECLINED";
       const result = await tx.smallGroupJoinRequest.updateMany({
         where: { id, status: "PENDING", group: { ...scope, leaderPersonId: actor.personId } }, data: { status },
