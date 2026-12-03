@@ -141,7 +141,7 @@ a.retry { display:inline-flex; align-items:center; text-decoration:none; }
 @media (max-width: 390px) {
   .stageChoices { grid-template-columns: minmax(0, 1fr); }
   .stageChoice { font-size: .9rem; }
-  .mentorStats { grid-template-columns: minmax(0, 1fr); }
+  .trackStats { grid-template-columns: minmax(0, 1fr); }
 }
 
 .groupPhoto {
@@ -160,18 +160,12 @@ a.retry { display:inline-flex; align-items:center; text-decoration:none; }
 }
 .groupPublish input[type="checkbox"] { width: 19px; height: 19px; min-height: 0; flex: none; }
 
-.mentorStats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
-.mentorStats div{display:flex;flex-direction:column-reverse;gap:5px;background:#eaf4ef;border:1px solid #d7e8e0;border-radius:12px;padding:12px 15px;color:#21564b}
-.mentorStats div:last-child{background:#fff5df;border-color:#f2e5c6;color:#755218}
-.mentorStats dt{font-size:.82rem;line-height:1.28}
-.mentorStats dd{font-size:1.55rem;font-weight:800;margin:0;line-height:1.1}
-.mentorDirectory{border:1px solid #dbe8e3;border-radius:12px;padding:14px 16px;margin:0 0 16px;background:#fbfdfc}
-.mentorDirectory h4,.enrollmentHeading{color:#1c4e45;margin:0 0 9px;font-size:1rem}
-.mentorDirectory p{margin:0}
-.mentorNames{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:10px}
-.mentorNames li{min-width:0;display:grid;gap:3px;padding:8px 0;border-top:1px solid #e3ede7;overflow-wrap:anywhere}
-.mentorNames li span{font-size:.82rem;color:#41655b}
-.enrollmentHeading{margin-top:18px}
+.trackStats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
+.trackStats div{display:flex;flex-direction:column-reverse;gap:5px;background:#eaf4ef;border:1px solid #d7e8e0;border-radius:12px;padding:12px 15px;color:#21564b}
+.trackStats div:last-child{background:#fff5df;border-color:#f2e5c6;color:#755218}
+.trackStats dt{font-size:.82rem;line-height:1.28}
+.trackStats dd{font-size:1.55rem;font-weight:800;margin:0;line-height:1.1}
+.enrollmentHeading{color:#1c4e45;margin:18px 0 9px;font-size:1rem}
 .suggest{position:relative;display:grid;gap:6px}
 .suggestList{list-style:none;margin:0;padding:0;display:grid;gap:4px;max-height:240px;overflow:auto}
 .suggestList button{width:100%;min-height:44px;text-align:left;border:1px solid #d5d5d5;border-radius:8px;background:#fff;padding:8px 10px;font:inherit;cursor:pointer}
@@ -181,4 +175,15 @@ a.retry { display:inline-flex; align-items:center; text-decoration:none; }
 .rosterField input,.rosterField select{min-height:44px;width:100%;padding:7px 10px;border:1px solid #c7c7c7;border-radius:8px;background:#fff;font:inherit}
 .pager{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}
 .stagePeople .rosterField{margin-bottom:8px}
-@media(max-width:520px){.mentorStats{gap:6px}.mentorStats div{padding:10px 7px}.mentorStats dt{font-size:.72rem}}
+@media(max-width:630px){.trackStats{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){.trackStats{gap:6px}.trackStats div{padding:10px 7px}.trackStats dt{font-size:.72rem}}
+
+.crmHead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.actionBar, .viewSwitch { display: flex; flex-wrap: wrap; gap: 8px; }
+.actionBar > button { display: inline-flex; align-items: center; gap: 8px; }
+.viewSwitch button[aria-selected="true"] { background: #1c4e45; color: #fff; border-color: #1c4e45; }
+.personFacts { display: flex; flex-wrap: wrap; gap: 4px 10px; }
+.crmPanel { display: grid; gap: 12px; min-width: 0; }
+@media (max-width: 390px) {
+  .actionBar > button, .viewSwitch > button { flex: 1 1 calc(50% - 8px); justify-content: center; }
+}

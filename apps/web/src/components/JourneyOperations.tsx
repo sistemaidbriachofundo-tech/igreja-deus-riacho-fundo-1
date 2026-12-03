@@ -1,7 +1,7 @@
 "use client";
 
 import { sortByName } from "@idbrf/shared";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState } from "react";
 import { ApiRequestError, apiGet, apiPatch, apiPost } from "../lib/api";
 import { dasError } from "../lib/das-operations";
 import { filterRoster, pageOf } from "../lib/journey-roster";
@@ -17,7 +17,10 @@ type Enrollment = {
 type FriendshipGroup = { id: string; name: string };
 type Stage = { id: string; title: string; sortOrder: number; description?: string | null };
 type Progress = { stages: Array<Stage & { completed: boolean; waived?: boolean }>; currentStageId?: string | null; canComplete?: boolean; enforceOrder?: boolean };
+type PanelView = "people" | "disciplers";
+type PanelAction = "enroll" | "discipler" | "stages";
 const statusLabels: Record<string, string> = { ACTIVE: "Em andamento", PAUSED: "Pausada", COMPLETED: "Concluída", CANCELLED: "Cancelada" };
+const pendingGuide = "Discipulador a definir";
 
 export function PeopleSearch({ token, label, onSelect }: { token: string; label: string; onSelect: (person: ConnectionPerson) => void }) {
   const [query, setQuery] = useState("");
@@ -56,11 +59,13 @@ export function PeopleSearch({ token, label, onSelect }: { token: string; label:
   </div>;
 }
 
-export function JourneyOperations({ token, trackId, initialPeople: people, initialStages: stages, groups = [], canStructure = true, onPeopleChange, onStagesChange }: {
+export function JourneyOperations({ token, trackId, initialPeople: people, initialStages: stages, groups = [], canStructure = true, initialMentors, initialView = "people", onPeopleChange, onStagesChange }: {
   token: string; trackId: string; initialPeople: Enrollment[]; initialStages: Stage[];
   groups?: FriendshipGroup[];
-  /** Etapa, mentor novo, progresso e grupo ficam com a liderança. A secretaria matricula e acompanha. */
+  /** Etapa, discipulador novo, progresso e grupo ficam com a liderança. A secretaria matricula e atribui. */
   canStructure?: boolean;
+  initialMentors?: ConnectionPerson[];
+  initialView?: PanelView;
   onPeopleChange: (people: Enrollment[]) => void;
   onStagesChange: (stages: Stage[]) => void;
 }) {
@@ -70,7 +75,7 @@ export function JourneyOperations({ token, trackId, initialPeople: people, initi
   const [person, setPerson] = useState<ConnectionPerson | null>(null);
   const [mentorId, setMentorId] = useState("");
   const [mentorCandidate, setMentorCandidate] = useState<ConnectionPerson | null>(null);
-  const [mentors, setMentors] = useState<ConnectionPerson[]>();
+  const [mentors, setMentors] = useState<ConnectionPerson[] | undefined>(initialMentors);
   const [mentorError, setMentorError] = useState("");
   const [selected, setSelected] = useState("");
   const [progress, setProgress] = useState<Progress>();
@@ -85,6 +90,8 @@ export function JourneyOperations({ token, trackId, initialPeople: people, initi
   const [mentorQuery, setMentorQuery] = useState("");
   const [mentorPage, setMentorPage] = useState(1);
   const [assignMentorQuery, setAssignMentorQuery] = useState("");
+  const [view, setView] = useState<PanelView>(initialView);
+  const [action, setAction] = useState<PanelAction | null>(null);
   const track = encodeURIComponent(trackId);
   const stagePath = "/discipleship/tracks/" + track + "/stages";
   const mentorPath = "/discipleship/tracks/" + track + "/mentors";
@@ -97,7 +104,9 @@ export function JourneyOperations({ token, trackId, initialPeople: people, initi
   const mentorMatches = (mentors ?? []).filter(mentor => mentor.displayName.toLocaleLowerCase("pt-BR").includes(mentorQuery.trim().toLocaleLowerCase("pt-BR")));
   const mentorRoster = pageOf(mentorMatches, mentorPage);
   const waitingForMentor = activeEnrollments.filter(row => !row.mentorPersonId).length;
+  const accompanied = activeEnrollments.length - waitingForMentor;
   const progressPath = enrollmentPath + "/progress";
+  const stageTitleOf = (stageId?: string | null) => stages.find(stage => stage.id === stageId)?.title ?? "Etapa a definir";
 
   useEffect(() => {
     let active = true;
@@ -109,22 +118,22 @@ export function JourneyOperations({ token, trackId, initialPeople: people, initi
     return () => { active = false; };
   }, [mentorPath, token]);
 
-  async function operate(action: () => Promise<void>, success = "") {
+  async function operate(task: () => Promise<void>, success = "") {
     setBusy(true);
     setFault("");
     setMessage("");
     try {
-      await action();
+      await task();
       if (success) { clearPanelReads(); setMessage(success); }
     } catch (error) {
-      let message = dasError(error);
+      let text = dasError(error);
       if (error instanceof ApiRequestError && error.status === 409) {
         try {
           const details = JSON.parse(error.message);
-          if (typeof details.code === "string" && details.code.startsWith("CONNECTION_") && typeof details.message === "string") message = details.message;
+          if (typeof details.code === "string" && details.code.startsWith("CONNECTION_") && typeof details.message === "string") text = details.message;
         } catch { /* Keep the general conflict message. */ }
       }
-      setFault(message);
+      setFault(text);
     }
     finally { setBusy(false); }
   }
@@ -134,196 +143,238 @@ export function JourneyOperations({ token, trackId, initialPeople: people, initi
     onPeopleChange(result.enrollments.map(row => ({ ...row, groups: row.groups ?? [] })));
   }
 
+  function toggle(next: PanelAction) {
+    setAction(currentAction => currentAction === next ? null : next);
+    setFault("");
+  }
+
   return <section className={s.journeyTools} aria-labelledby="journey-operations">
-    <h3 id="journey-operations">Acompanhamento da trilha</h3>
+    <div className={s.crmHead}>
+      <h3 id="journey-operations">Acompanhamento da trilha</h3>
+      <div className={s.actionBar} role="toolbar" aria-label="Ações da trilha">
+        <button type="button" className={s.retry} aria-pressed={action === "enroll"} onClick={() => toggle("enroll")}>
+          <UIIcon name="people" size={18} /> Matricular
+        </button>
+        {canStructure && <button type="button" className={s.retry} aria-pressed={action === "discipler"} onClick={() => toggle("discipler")}>
+          <UIIcon name="family" size={18} /> Cadastrar discipulador
+        </button>}
+        {canStructure && <button type="button" className={s.retry} aria-pressed={action === "stages"} onClick={() => toggle("stages")}>
+          <UIIcon name="layers" size={18} /> Configurar etapas
+        </button>}
+      </div>
+    </div>
     {fault && <p className={s.notice} role="alert">{fault}</p>}
     {message && <p role="status">{message}</p>}
-    <dl className={s.mentorStats}>
-      <div><dt>Mentores cadastrados</dt><dd>{mentors?.length ?? "—"}</dd></div>
-      <div><dt>Pessoas em acompanhamento</dt><dd>{activeEnrollments.length - waitingForMentor}</dd></div>
-      <div><dt>Em andamento, sem mentor</dt><dd>{waitingForMentor}</dd></div>
+    <dl className={s.trackStats}>
+      <div><dt>Discipuladores cadastrados</dt><dd>{mentors?.length ?? "—"}</dd></div>
+      <div><dt>Pessoas em acompanhamento</dt><dd>{accompanied}</dd></div>
+      <div><dt>Em andamento, sem discipulador</dt><dd>{waitingForMentor}</dd></div>
     </dl>
-    <section className={s.mentorDirectory} aria-labelledby="mentor-directory">
-      <h4 id="mentor-directory">Mentores da trilha</h4>
-      {mentorError ? <p role="alert">{mentorError}</p> : !mentors ? <p>Carregando mentores…</p>
-        : mentors.length === 0 ? <p>Nenhum mentor cadastrado para esta trilha.</p>
-        : <>
-          {mentors.length > 8 && <label className={s.rosterField}>Buscar mentor
-            <input value={mentorQuery} maxLength={80} onChange={event => { setMentorQuery(event.target.value); setMentorPage(1); }} />
-          </label>}
-          <ul className={s.mentorNames}>{mentorRoster.items.map(mentor => {
-          const count = activeEnrollments.filter(row => row.mentorPersonId === mentor.id).length;
-          return <li key={mentor.id}><strong>{mentor.displayName}</strong><span>{count} {count === 1 ? "pessoa acompanhada" : "pessoas acompanhadas"}</span></li>;
-        })}</ul>
-          <RosterPager page={mentorRoster.page} pages={mentorRoster.pages} total={mentorRoster.total} onPage={setMentorPage} />
-        </>}
-    </section>
-    <div className={s.operationGrid}>
-      {canStructure && <details className={s.operationPanel}>
-        <summary><UIIcon name="plus" size={18} /> Cadastrar etapa</summary>
-        <form className={s.operationForm} onSubmit={event => {
-          event.preventDefault();
-          void operate(async () => {
-            await apiPost(stagePath, token, { title: stageTitle.trim(), description: stageDescription.trim() });
-            setStageTitle(""); setStageDescription("");
-            const updated = await apiGet<{ stages: Stage[] }>(stagePath, token);
-            onStagesChange(updated.stages);
-            if (selected) setProgress(await apiGet<Progress>(progressPath, token));
-          }, "Etapa cadastrada.");
-        }}>
-          <label>Nome da etapa<input required maxLength={100} value={stageTitle} onChange={event => setStageTitle(event.target.value)} /></label>
-          <label>Orientação para o participante<input maxLength={240} value={stageDescription} onChange={event => setStageDescription(event.target.value)} /></label>
-          <button className={s.retry} type="submit" disabled={busy || !stageTitle.trim()}>Salvar etapa</button>
-        </form>
-      </details>}
-      {canStructure && <details className={s.operationPanel}>
-        <summary><UIIcon name="layers" size={18} /> Editar etapas da trilha</summary>
-        {editingStage ? <form className={s.operationForm} key={editingStage.id} onSubmit={event => {
-          event.preventDefault();
-          const form = new FormData(event.currentTarget);
-          const title = String(form.get("title")).trim();
-          const description = String(form.get("description")).trim();
-          if (!title) return;
-          void operate(async () => {
-            const updated = await apiPatch<Stage>(stagePath + "/" + encodeURIComponent(editingStage.id), token, { title, description });
-            onStagesChange(stages.map(stage => stage.id === updated.id ? updated : stage));
-            setEditingStage(null);
-            if (selected) setProgress(await apiGet<Progress>(progressPath, token));
-          }, "Etapa atualizada.");
-        }}>
-          <label>Nome da etapa<input name="title" required maxLength={100} defaultValue={editingStage.title} autoFocus /></label>
-          <label>Orientação para o participante<textarea name="description" maxLength={280} defaultValue={editingStage.description ?? ""} rows={3} /></label>
-          <div className={s.requestActions}>
-            <button type="submit" className={s.primaryAction} disabled={busy}>Salvar alterações</button>
-            <button className={s.retry} type="button" disabled={busy} onClick={() => setEditingStage(null)}>Cancelar</button>
-          </div>
-        </form> : <ul className={s.operationList}>{stages.map(stage => <li key={stage.id}>
-          <strong>{stage.title}</strong>
-          <button className={s.retry} type="button" onClick={() => setEditingStage(stage)}>Editar<span className={s.srOnly}> {stage.title}</span></button>
-        </li>)}</ul>}
-      </details>}
-      <details className={s.operationPanel}>
-        <summary><UIIcon name="people" size={18} /> Matricular pessoa</summary>
-        <PeopleSearch token={token} label="Nome da pessoa" onSelect={setPerson} />
-        {person && <div className={s.requestActions}><strong>{person.displayName}</strong><button className={s.retry} type="button" disabled={busy}
-          onClick={() => void operate(async () => {
-            await apiPost("/discipleship/enrollments", token, { trackId, personId: person.id });
-            setPerson(null);
-            await reloadPeople();
-          }, "Matrícula registrada.")}>Confirmar matrícula</button></div>}
-      </details>
-      {canStructure && <details className={s.operationPanel}>
-        <summary><UIIcon name="family" size={18} /> Cadastro de mentores</summary>
-        <PeopleSearch token={token} label="Buscar pessoa para cadastrar como mentor" onSelect={setMentorCandidate} />
-        {mentorCandidate && <div className={s.requestActions}>
-          <strong>{mentorCandidate.displayName}</strong>
-          <button type="button" className={s.primaryAction} disabled={busy} onClick={() => void operate(async () => {
-            await apiPost(mentorPath, token, { personId: mentorCandidate.id });
-            const result = await apiGet<{ mentors: ConnectionPerson[] }>(mentorPath, token);
-            setMentors(sortByName(result.mentors, mentor => mentor.displayName));
-            setMentorError("");
-            setMentorCandidate(null);
-          }, "Mentor cadastrado.")}>Cadastrar mentor</button>
-        </div>}
-      </details>}
-    </div>
-    <h4 className={s.enrollmentHeading}>Pessoas na trilha</h4>
-    <div className={s.rosterFilters}>
-      <label className={s.rosterField}>Buscar pessoa ou mentor
-        <input value={rosterQuery} maxLength={80} onChange={event => { setRosterQuery(event.target.value); setRosterPage(1); }} />
-      </label>
-      <label className={s.rosterField}>Situação
-        <select value={rosterStatus} onChange={event => { setRosterStatus(event.target.value); setRosterPage(1); }}>
-          <option value="">Todas</option>
-          {Object.entries(statusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-        </select>
-      </label>
-      <label className={s.rosterField}>Mentor
-        <select value={rosterMentor} onChange={event => { setRosterMentor(event.target.value as typeof rosterMentor); setRosterPage(1); }}>
-          <option value="all">Todos</option>
-          <option value="with">Com mentor</option>
-          <option value="without">Sem mentor</option>
-        </select>
-      </label>
-      <label className={s.rosterField}>Etapa
-        <select value={rosterStage} onChange={event => { setRosterStage(event.target.value); setRosterPage(1); }}>
-          <option value="">Todas</option>
-          {stages.map(stage => <option key={stage.id} value={stage.id}>{stage.title}</option>)}
-        </select>
-      </label>
-    </div>
-    {people.length === 0 ? <p className={s.notice}>Nenhuma pessoa matriculada.</p> :
-      filteredPeople.length === 0 ? <p className={s.notice}>Nenhuma pessoa com esses filtros.</p> :
-      <ul className={s.operationList}>{roster.items.map(row => <li key={row.id}>
-        <div><strong>{row.personName || "Participante da trilha"}</strong><span>{statusLabels[row.status] || "Situação não informada"} · {row.mentorName || "Mentor a definir"}</span></div>
-        <button type="button" className={s.retry} aria-pressed={selected === row.id} disabled={busy} onClick={() => {
-          setSelected(row.id); setMentorId(row.mentorPersonId ?? ""); setProgress(undefined);
-          void operate(async () => {
-            setProgress(await apiGet<Progress>("/discipleship/enrollments/" + encodeURIComponent(row.id) + "/progress", token));
-          });
-        }}>Acompanhar <span className={s.srOnly}>{row.personName}</span></button>
-      </li>)}</ul>}
-    <RosterPager page={roster.page} pages={roster.pages} total={roster.total} onPage={setRosterPage} />
-    {current && <div className={s.operationPanel}>
-      <h4>{current.personName || "Acompanhamento individual"}</h4>
-      <div className={s.operationForm}>
-        <label className={s.rosterField}>Mentor da matrícula
-          <input value={assignMentorQuery} maxLength={80} placeholder="Buscar mentor cadastrado" disabled={!mentors || busy}
-            onChange={event => setAssignMentorQuery(event.target.value)} />
-        </label>
-        <p>Selecionado: {mentors?.find(person => person.id === mentorId)?.displayName ?? "Mentor a definir"}</p>
-        <ul className={s.suggestList}>
-          <li><button type="button" onClick={() => setMentorId("")}>Mentor a definir</button></li>
-          {(mentors ?? []).filter(person => person.id !== current.personId && person.displayName.toLocaleLowerCase("pt-BR").includes(assignMentorQuery.trim().toLocaleLowerCase("pt-BR"))).slice(0, 8).map(person =>
-            <li key={person.id}><button type="button" aria-pressed={mentorId === person.id} onClick={() => setMentorId(person.id)}>{person.displayName}</button></li>)}
-        </ul>
-        <button type="button" className={s.retry} disabled={!mentors || busy || mentorId === (current.mentorPersonId ?? "")} onClick={() => void operate(async () => {
-          await apiPatch(enrollmentPath + "/mentor", token, { mentorPersonId: mentorId || null });
+    {action === "enroll" && <div className={s.operationPanel}>
+      <h4>Matricular pessoa</h4>
+      <PeopleSearch token={token} label="Nome da pessoa" onSelect={setPerson} />
+      {person && <div className={s.requestActions}><strong>{person.displayName}</strong><button className={s.retry} type="button" disabled={busy}
+        onClick={() => void operate(async () => {
+          await apiPost("/discipleship/enrollments", token, { trackId, personId: person.id });
+          setPerson(null);
+          setAction(null);
           await reloadPeople();
-        }, "Mentor atualizado.")}>Salvar mentor</button>
-      </div>
-      {canStructure && <form className={s.operationForm} onSubmit={event => {
-        event.preventDefault();
-        const groupId = String(new FormData(event.currentTarget).get("groupId") ?? "");
-        if (!groupId) return;
-        void operate(async () => {
-          await apiPost("/small-groups/" + encodeURIComponent(groupId) + "/members", token, { personId: current.personId, role: "MEMBER" });
-          await reloadPeople();
-        }, "Pessoa associada ao grupo.");
-      }}>
-        <label>Grupo de amizade
-          <select name="groupId" key={current.id + (current.groups ?? []).map(group => group.id).join()} defaultValue="">
-            <option value="">Escolher grupo</option>
-            {sortByName(groups, group => group.name).map(group => <option key={group.id} value={group.id}>{group.name}</option>)}
-          </select>
-        </label>
-        <button type="submit" className={s.retry} disabled={busy || groups.length === 0}>Associar ao grupo</button>
-      </form>}
-      <p>{current.groups?.length ? "Grupos: " + current.groups.map(group => group.name).join(", ") : "Nenhum grupo de amizade associado. O cadastro não tem subgrupo separado."}</p>
-      {stages.length > 0 && progress && <ul className={s.operationList}>{progress.stages.map(stage => <li key={stage.id}>
-        <div><strong>{stage.title}</strong><span>{stage.completed ? "Concluída" : stage.waived ? "Não se aplica à modalidade de ingresso" : stage.id === progress.currentStageId ? "Próxima etapa" : "Em aberto"}</span></div>
-        {canStructure && !stage.waived && <button type="button" className={s.retry} disabled={busy || current.status !== "ACTIVE" ||
-          (progress.enforceOrder && !stage.completed && stage.id !== progress.currentStageId)}
-          onClick={() => void operate(async () => {
-            await apiPost(progressPath, token, { stageId: stage.id, kind: stage.completed ? "REOPENED" : "COMPLETED" });
-            setProgress(await apiGet<Progress>(progressPath, token));
-          }, "Progresso atualizado.")}>{stage.completed ? "Reabrir etapa" : "Concluir etapa"}<span className={s.srOnly}> {stage.title}</span></button>}
-      </li>)}</ul>}
+        }, "Matrícula registrada.")}>Confirmar matrícula</button></div>}
+    </div>}
+    {canStructure && action === "discipler" && <div className={s.operationPanel}>
+      <h4>Cadastrar discipulador</h4>
+      <PeopleSearch token={token} label="Buscar pessoa para cadastrar como discipulador" onSelect={setMentorCandidate} />
+      {mentorCandidate && <div className={s.requestActions}>
+        <strong>{mentorCandidate.displayName}</strong>
+        <button type="button" className={s.primaryAction} disabled={busy} onClick={() => void operate(async () => {
+          await apiPost(mentorPath, token, { personId: mentorCandidate.id });
+          const result = await apiGet<{ mentors: ConnectionPerson[] }>(mentorPath, token);
+          setMentors(sortByName(result.mentors, mentor => mentor.displayName));
+          setMentorError("");
+          setMentorCandidate(null);
+          setAction(null);
+        }, "Discipulador cadastrado.")}>Cadastrar discipulador</button>
+      </div>}
+    </div>}
+    {canStructure && action === "stages" && <div className={s.operationPanel}>
+      <h4>Configurar etapas</h4>
       <form className={s.operationForm} onSubmit={event => {
         event.preventDefault();
-        const status = new FormData(event.currentTarget).get("status");
         void operate(async () => {
-          await apiPatch(enrollmentPath, token, { status });
-          await reloadPeople();
-        }, "Situação atualizada.");
+          await apiPost(stagePath, token, { title: stageTitle.trim(), description: stageDescription.trim() });
+          setStageTitle(""); setStageDescription("");
+          const updated = await apiGet<{ stages: Stage[] }>(stagePath, token);
+          onStagesChange(updated.stages);
+          if (selected) setProgress(await apiGet<Progress>(progressPath, token));
+        }, "Etapa cadastrada.");
       }}>
-        <label>Situação da matrícula<select name="status" key={current.id + current.status} defaultValue={current.status}>
-          {Object.entries(statusLabels).map(([value, label]) => <option key={value} value={value}
-            disabled={value === "COMPLETED" && current.status !== "COMPLETED" && progress?.canComplete === false}>{label}</option>)}
-        </select></label>
-        <button type="submit" className={s.retry} disabled={busy}>Salvar situação</button>
+        <label>Nome da etapa<input required maxLength={100} value={stageTitle} onChange={event => setStageTitle(event.target.value)} /></label>
+        <label>Orientação para o participante<input maxLength={240} value={stageDescription} onChange={event => setStageDescription(event.target.value)} /></label>
+        <button className={s.retry} type="submit" disabled={busy || !stageTitle.trim()}>Salvar etapa</button>
       </form>
+      {editingStage ? <form className={s.operationForm} key={editingStage.id} onSubmit={event => {
+        event.preventDefault();
+        const form = new FormData(event.currentTarget);
+        const title = String(form.get("title")).trim();
+        const description = String(form.get("description")).trim();
+        if (!title) return;
+        void operate(async () => {
+          const updated = await apiPatch<Stage>(stagePath + "/" + encodeURIComponent(editingStage.id), token, { title, description });
+          onStagesChange(stages.map(stage => stage.id === updated.id ? updated : stage));
+          setEditingStage(null);
+          if (selected) setProgress(await apiGet<Progress>(progressPath, token));
+        }, "Etapa atualizada.");
+      }}>
+        <label>Nome da etapa<input name="title" required maxLength={100} defaultValue={editingStage.title} autoFocus /></label>
+        <label>Orientação para o participante<textarea name="description" maxLength={280} defaultValue={editingStage.description ?? ""} rows={3} /></label>
+        <div className={s.requestActions}>
+          <button type="submit" className={s.primaryAction} disabled={busy}>Salvar alterações</button>
+          <button className={s.retry} type="button" disabled={busy} onClick={() => setEditingStage(null)}>Cancelar</button>
+        </div>
+      </form> : <ul className={s.operationList}>{stages.map(stage => <li key={stage.id}>
+        <div><strong>{stage.title}</strong></div>
+        <button className={s.retry} type="button" onClick={() => setEditingStage(stage)}>Editar<span className={s.srOnly}> {stage.title}</span></button>
+      </li>)}</ul>}
     </div>}
+    <div className={s.viewSwitch} role="tablist" aria-label="Visões do acompanhamento">
+      <button type="button" role="tab" id="conexao-pessoas" aria-selected={view === "people"} aria-controls="conexao-painel" onClick={() => setView("people")}>Pessoas</button>
+      <button type="button" role="tab" id="conexao-discipuladores" aria-selected={view === "disciplers"} aria-controls="conexao-painel" onClick={() => setView("disciplers")}>Discipuladores</button>
+    </div>
+    <div className={s.crmPanel} id="conexao-painel" role="tabpanel" aria-labelledby={view === "people" ? "conexao-pessoas" : "conexao-discipuladores"}>
+      {view === "disciplers" ? <section aria-labelledby="discipuladores-trilha">
+        <h4 id="discipuladores-trilha">Discipuladores da trilha</h4>
+        {mentorError ? <p role="alert">{mentorError}</p> : !mentors ? <p>Carregando discipuladores…</p>
+          : mentors.length === 0 ? <p>Nenhum discipulador cadastrado para esta trilha.</p>
+          : <>
+            <label className={s.rosterField}>Buscar discipulador
+              <input value={mentorQuery} maxLength={80} onChange={event => { setMentorQuery(event.target.value); setMentorPage(1); }} />
+            </label>
+            {mentorRoster.total === 0 ? <p className={s.notice}>Nenhum discipulador com essa busca.</p> :
+              <ul className={s.operationList}>{mentorRoster.items.map(mentor => {
+                const count = activeEnrollments.filter(row => row.mentorPersonId === mentor.id).length;
+                return <li key={mentor.id}><strong>{mentor.displayName}</strong><span>{count} {count === 1 ? "pessoa acompanhada" : "pessoas acompanhadas"}</span></li>;
+              })}</ul>}
+            <RosterPager page={mentorRoster.page} pages={mentorRoster.pages} total={mentorRoster.total} onPage={setMentorPage} />
+          </>}
+      </section> : <>
+        <div className={s.stageChoices} role="group" aria-label="Etapas em acompanhamento">
+          <button className={s.stageChoice} type="button" aria-pressed={rosterStage === ""} onClick={() => { setRosterStage(""); setRosterPage(1); }}>
+            <span>Todas as etapas</span><strong>{orderedPeople.length}</strong>
+          </button>
+          {stages.map(stage => {
+            const total = orderedPeople.filter(row => row.currentStageId === stage.id).length;
+            return <button className={s.stageChoice} key={stage.id} type="button" aria-pressed={rosterStage === stage.id}
+              onClick={() => { setRosterStage(stage.id); setRosterPage(1); }}>
+              <span>{stage.title}</span><strong>{total}</strong>
+            </button>;
+          })}
+        </div>
+        <div className={s.rosterFilters}>
+          <label className={s.rosterField}>Buscar pessoa ou discipulador
+            <input value={rosterQuery} maxLength={80} onChange={event => { setRosterQuery(event.target.value); setRosterPage(1); }} />
+          </label>
+          <label className={s.rosterField}>Situação
+            <select value={rosterStatus} onChange={event => { setRosterStatus(event.target.value); setRosterPage(1); }}>
+              <option value="">Todas</option>
+              {Object.entries(statusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </select>
+          </label>
+          <label className={s.rosterField}>Discipulador
+            <select value={rosterMentor} onChange={event => { setRosterMentor(event.target.value as typeof rosterMentor); setRosterPage(1); }}>
+              <option value="all">Todos</option>
+              <option value="with">Com discipulador</option>
+              <option value="without">Sem discipulador</option>
+            </select>
+          </label>
+          <label className={s.rosterField}>Etapa
+            <select value={rosterStage} onChange={event => { setRosterStage(event.target.value); setRosterPage(1); }}>
+              <option value="">Todas</option>
+              {stages.map(stage => <option key={stage.id} value={stage.id}>{stage.title}</option>)}
+            </select>
+          </label>
+        </div>
+        {people.length === 0 ? <p className={s.notice}>Nenhuma pessoa matriculada.</p> :
+          filteredPeople.length === 0 ? <p className={s.notice}>Nenhuma pessoa com esses filtros.</p> :
+          <ul className={s.operationList}>{roster.items.map(row => <li key={row.id}>
+            <div>
+              <strong>{row.personName || "Participante da trilha"}</strong>
+              <span className={s.personFacts}>
+                <span>{statusLabels[row.status] || "Situação não informada"}</span>
+                <span>{stageTitleOf(row.currentStageId)}</span>
+                <span>{row.mentorName || pendingGuide}</span>
+              </span>
+            </div>
+            <button type="button" className={s.retry} aria-pressed={selected === row.id} disabled={busy} onClick={() => {
+              setSelected(row.id); setMentorId(row.mentorPersonId ?? ""); setProgress(undefined);
+              void operate(async () => {
+                setProgress(await apiGet<Progress>("/discipleship/enrollments/" + encodeURIComponent(row.id) + "/progress", token));
+              });
+            }}>Acompanhar <span className={s.srOnly}>{row.personName}</span></button>
+          </li>)}</ul>}
+        <RosterPager page={roster.page} pages={roster.pages} total={roster.total} onPage={setRosterPage} />
+        {current && <div className={s.operationPanel}>
+          <h4>{current.personName || "Acompanhamento individual"}</h4>
+          <p>{statusLabels[current.status] || "Situação não informada"} · {stageTitleOf(current.currentStageId)}</p>
+          <div className={s.operationForm}>
+            <label className={s.rosterField}>Discipulador da matrícula
+              <input value={assignMentorQuery} maxLength={80} placeholder="Buscar discipulador cadastrado" disabled={!mentors || busy}
+                onChange={event => setAssignMentorQuery(event.target.value)} />
+            </label>
+            <p>Selecionado: {mentors?.find(item => item.id === mentorId)?.displayName ?? pendingGuide}</p>
+            <ul className={s.suggestList}>
+              <li><button type="button" onClick={() => setMentorId("")}>{pendingGuide}</button></li>
+              {(mentors ?? []).filter(item => item.id !== current.personId && item.displayName.toLocaleLowerCase("pt-BR").includes(assignMentorQuery.trim().toLocaleLowerCase("pt-BR"))).slice(0, 8).map(item =>
+                <li key={item.id}><button type="button" aria-pressed={mentorId === item.id} onClick={() => setMentorId(item.id)}>{item.displayName}</button></li>)}
+            </ul>
+            <button type="button" className={s.retry} disabled={!mentors || busy || mentorId === (current.mentorPersonId ?? "")} onClick={() => void operate(async () => {
+              await apiPatch(enrollmentPath + "/mentor", token, { mentorPersonId: mentorId || null });
+              await reloadPeople();
+            }, "Discipulador atualizado.")}>Salvar discipulador</button>
+          </div>
+          {canStructure && <form className={s.operationForm} onSubmit={event => {
+            event.preventDefault();
+            const groupId = String(new FormData(event.currentTarget).get("groupId") ?? "");
+            if (!groupId) return;
+            void operate(async () => {
+              await apiPost("/small-groups/" + encodeURIComponent(groupId) + "/members", token, { personId: current.personId, role: "MEMBER" });
+              await reloadPeople();
+            }, "Pessoa associada ao grupo.");
+          }}>
+            <label>Grupo de amizade
+              <select name="groupId" key={current.id + (current.groups ?? []).map(group => group.id).join()} defaultValue="">
+                <option value="">Escolher grupo</option>
+                {sortByName(groups, group => group.name).map(group => <option key={group.id} value={group.id}>{group.name}</option>)}
+              </select>
+            </label>
+            <button type="submit" className={s.retry} disabled={busy || groups.length === 0}>Associar ao grupo</button>
+          </form>}
+          <p>{current.groups?.length ? "Grupos: " + current.groups.map(group => group.name).join(", ") : "Nenhum grupo de amizade associado. O cadastro não tem subgrupo separado."}</p>
+          {stages.length > 0 && progress && <ul className={s.operationList}>{progress.stages.map(stage => <li key={stage.id}>
+            <div><strong>{stage.title}</strong><span>{stage.completed ? "Concluída" : stage.waived ? "Não se aplica à modalidade de ingresso" : stage.id === progress.currentStageId ? "Próxima etapa" : "Em aberto"}</span></div>
+            {canStructure && !stage.waived && <button type="button" className={s.retry} disabled={busy || current.status !== "ACTIVE" ||
+              (progress.enforceOrder && !stage.completed && stage.id !== progress.currentStageId)}
+              onClick={() => void operate(async () => {
+                await apiPost(progressPath, token, { stageId: stage.id, kind: stage.completed ? "REOPENED" : "COMPLETED" });
+                setProgress(await apiGet<Progress>(progressPath, token));
+              }, "Progresso atualizado.")}>{stage.completed ? "Reabrir etapa" : "Concluir etapa"}<span className={s.srOnly}> {stage.title}</span></button>}
+          </li>)}</ul>}
+          <form className={s.operationForm} onSubmit={event => {
+            event.preventDefault();
+            const status = new FormData(event.currentTarget).get("status");
+            void operate(async () => {
+              await apiPatch(enrollmentPath, token, { status });
+              await reloadPeople();
+            }, "Situação atualizada.");
+          }}>
+            <label>Situação da matrícula<select name="status" key={current.id + current.status} defaultValue={current.status}>
+              {Object.entries(statusLabels).map(([value, label]) => <option key={value} value={value}
+                disabled={value === "COMPLETED" && current.status !== "COMPLETED" && progress?.canComplete === false}>{label}</option>)}
+            </select></label>
+            <button type="submit" className={s.retry} disabled={busy}>Salvar situação</button>
+          </form>
+        </div>}
+      </>}
+    </div>
   </section>;
 }
 
