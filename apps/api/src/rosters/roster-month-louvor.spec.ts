@@ -1,5 +1,6 @@
-import { planMonth, presentMonthlySimulation, type MonthModule, type MonthState } from "./roster-month-plan";
+import { planMonth, presentMonthlySimulation, type MonthModule, type MonthRosterState, type MonthState } from "./roster-month-plan";
 import { louvorPositionRules } from "@idbrf/shared";
+import { cultsInMonth } from "./roster-module-policy";
 
 const functions = louvorPositionRules();
 const people = Array.from({ length: 34 }, (_, index) => ({
@@ -40,7 +41,7 @@ function team(perFunction: number) {
 }
 
 describe("Louvor: sorteio por função", () => {
-  it("deixa a vaga genérica aberta e não preenche com quem não tem função", () => {
+  it("troca a vaga genérica por função e não preenche quem não tem a habilitação", () => {
     const generic = [{ label: "Equipe de Louvor", count: 7, couple: false }];
     const current = state({}, {
       positions: { thursday_evening: generic, sunday_morning: generic, sunday_evening: generic },
@@ -49,8 +50,15 @@ describe("Louvor: sorteio por função", () => {
     const simulation = planMonth(current);
     expect(simulation.services).toHaveLength(14);
     expect(simulation.services.every(service => service.slots.length === 7)).toBe(true);
-    expect(simulation.services.every(service => service.slots.every(slot => !slot.personId))).toBe(true);
-    expect(simulation.services[0].slots[0].reasonCodes).toContain("LOUVOR_FUNCTION_REQUIRED");
+    expect(simulation.services.every(service => service.slots.every(slot => slot.requiredQualification))).toBe(true);
+    expect(simulation.services.every(service => service.slots.every(slot => slot.roleLabel !== "Equipe de Louvor"))).toBe(true);
+    expect(simulation.services.every(service => !/thursday_evening|sunday_morning|sunday_evening/.test(service.title))).toBe(true);
+    expect(simulation.services.find(service => service.serviceType === "thursday_evening")?.title).toContain("quinta-feira à noite");
+    const drum = simulation.services[0].slots.find(slot => slot.roleLabel === "Bateria");
+    const guitar = simulation.services[0].slots.find(slot => slot.roleLabel === "Guitarra");
+    expect(drum?.personId).toBe(people[0].personId);
+    expect(guitar?.personId).toBeUndefined();
+    expect(guitar?.reasonCodes.some(code => code === "ROLE_NOT_APPROVED" || code === "POSITION_NOT_QUALIFIED")).toBe(true);
   });
 
   it("sorteia janeiro/2027 inteiro, uma pessoa por função, sem repetir no mesmo culto", () => {
@@ -188,6 +196,113 @@ describe("Louvor: sorteio por função", () => {
     const lockedCount = locked.services.flatMap(service => service.slots).filter(slot => slot.personId).length;
     const relaxedCount = relaxed.services.flatMap(service => service.slots).filter(slot => slot.personId).length;
     expect(relaxedCount).toBeGreaterThan(lockedCount);
+  });
+
+  it("reconcilia 27 rascunhos e 189 vagas vazias e preserva publicada e ocupada", () => {
+    const generic = [{ label: "Equipe de Louvor", count: 7, couple: false }];
+    const cults = [...cultsInMonth("2026-12"), ...cultsInMonth("2027-01")];
+    expect(cults).toHaveLength(27);
+    const drafts: MonthRosterState[] = cults.map((cult, index) => ({
+      id: `draft-${index}`,
+      moduleId: "modulo-louvor",
+      serviceAt: cult.serviceAt.toISOString(),
+      status: "DRAFT",
+      title: `Louvor · ${cult.serviceType}`,
+      slots: Array.from({ length: 7 }, (_, slot) => ({
+        id: `draft-${index}-slot-${slot}`,
+        roleLabel: "Equipe de Louvor",
+        requiresCouple: false,
+        requiredQualification: null,
+      })),
+    }));
+    expect(drafts.reduce((sum, roster) => sum + roster.slots.length, 0)).toBe(189);
+    const publishedAt = cults.find(cult => cult.serviceType === "sunday_morning")!.serviceAt.toISOString();
+    const published: MonthRosterState = {
+      id: "publicado", moduleId: "modulo-publicado", serviceAt: publishedAt, status: "PUBLISHED",
+      title: "Louvor · sunday_morning",
+      slots: [{ id: "pub-slot", roleLabel: "Bateria", requiresCouple: false, requiredQualification: null, personId: "pessoa-publicada" }],
+    };
+    const occupiedAt = cults.find(cult => cult.serviceType === "thursday_evening")!.serviceAt.toISOString();
+    const occupied: MonthRosterState = {
+      id: "ocupado", moduleId: "modulo-ocupado", serviceAt: occupiedAt, status: "DRAFT",
+      title: "Louvor · thursday_evening",
+      slots: [
+        { id: "ocupada", roleLabel: "Equipe de Louvor", requiresCouple: false, requiredQualification: null, personId: people[3].personId },
+        ...Array.from({ length: 6 }, (_, slot) => ({
+          id: `ocupado-vazia-${slot}`, roleLabel: "Equipe de Louvor", requiresCouple: false, requiredQualification: null,
+        })),
+      ],
+    };
+    const { qualifications } = team(2);
+    const december = planMonth(state({
+      month: "2026-12",
+      modules: [
+        { ...state().modules[0], id: "modulo-louvor", positions: { thursday_evening: generic, sunday_morning: generic, sunday_evening: generic }, qualifications },
+        { ...state().modules[0], id: "modulo-publicado", name: "Louvor publicado", positions: { sunday_morning: generic } },
+        { ...state().modules[0], id: "modulo-ocupado", name: "Louvor legado", positions: { thursday_evening: generic } },
+      ],
+      rosters: [...drafts.filter(roster => roster.serviceAt.startsWith("2026-12") || roster.serviceAt.includes("2026-12")), published, occupied],
+    }));
+    const emptyDrafts = december.services.filter(service => service.moduleId === "modulo-louvor" && service.serviceAt.startsWith("2026-12"));
+    expect(emptyDrafts.length).toBeGreaterThan(0);
+    expect(emptyDrafts.every(service => service.slots.length === 7 && service.slots.every(slot => slot.requiredQualification && slot.roleLabel !== "Equipe de Louvor"))).toBe(true);
+    expect(emptyDrafts.every(service => !service.title.includes("_"))).toBe(true);
+    const keptPublished = december.services.find(service => service.rosterId === "publicado");
+    expect(keptPublished?.status).toBe("PUBLISHED");
+    expect(keptPublished?.slots).toEqual([expect.objectContaining({ id: "pub-slot", roleLabel: "Bateria", personId: "pessoa-publicada", requiredQualification: null })]);
+    expect(keptPublished?.title).toBe("Louvor · domingo de manhã");
+    const review = december.services.find(service => service.rosterId === "ocupado");
+    const keptPerson = review?.slots.find(slot => slot.id === "ocupada");
+    expect(keptPerson).toMatchObject({ personId: people[3].personId, requiredQualification: null, reasonCodes: ["LOUVOR_LEGACY_REVIEW"] });
+    expect(review?.slots.filter(slot => slot.id !== "ocupada").every(slot => slot.requiredQualification)).toBe(true);
+    const again = planMonth(state({
+      month: "2026-12",
+      rosters: emptyDrafts.map(service => ({
+        id: service.rosterId ?? service.key,
+        moduleId: service.moduleId,
+        serviceAt: service.serviceAt,
+        status: "DRAFT" as const,
+        title: service.title,
+        slots: service.slots.map(slot => ({
+          id: slot.id ?? slot.key,
+          roleLabel: slot.roleLabel,
+          requiresCouple: slot.requiresCouple,
+          requiredQualification: slot.requiredQualification,
+          personId: slot.personId,
+          partnerPersonId: slot.partnerPersonId,
+        })),
+      })),
+    }, { qualifications, positions: { thursday_evening: functions, sunday_morning: functions, sunday_evening: functions } }));
+    expect(again.services.map(service => service.slots.map(slot => [slot.roleLabel, slot.requiredQualification])))
+      .toEqual(emptyDrafts.map(service => service.slots.map(slot => [slot.roleLabel, slot.requiredQualification])));
+    for (const [index, service] of emptyDrafts.entries()) {
+      service.slots.forEach((slot, slotIndex) => {
+        if (slot.personId) expect(again.services[index].slots[slotIndex].personId).toBe(slot.personId);
+      });
+    }
+  });
+
+  it("não troca vaga genérica da Atmosfera", () => {
+    const simulation = planMonth({
+      month: "2026-12", churchId: "riacho", ministryId: "atmosfera", calendar: [],
+      modules: [{
+        id: "recepcao", name: "Recepção", manual: false, louvor: false,
+        minIntervalDays: 0, maxMonthlyAssignments: 4,
+        positions: { sunday_morning: [{ label: "Recepção", count: 2, couple: false }] },
+        volunteerIds: [], couples: [], qualifications: {},
+      }],
+      people: [], history: [],
+      rosters: [{
+        id: "atm", moduleId: "recepcao", serviceAt: "2026-12-06T13:00:00.000Z", status: "DRAFT", title: "Recepção",
+        slots: [
+          { id: "a", roleLabel: "Recepção", requiresCouple: false, requiredQualification: null },
+          { id: "b", roleLabel: "Recepção", requiresCouple: false, requiredQualification: null },
+        ],
+      }],
+    });
+    const roster = simulation.services.find(service => service.rosterId === "atm");
+    expect(roster?.slots.map(slot => slot.roleLabel)).toEqual(["Recepção", "Recepção"]);
+    expect(roster?.slots.every(slot => !slot.requiredQualification)).toBe(true);
   });
 
   it("respeita a pesquisa mensal quando já foi respondida", () => {

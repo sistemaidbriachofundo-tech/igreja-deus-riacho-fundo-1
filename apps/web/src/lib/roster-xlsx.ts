@@ -1,3 +1,4 @@
+import { displayRosterTitle } from "@idbrf/shared";
 import type { MinistryEscala } from "./ministry-presentation";
 import { escalaStatusLabel } from "./ministry-view";
 import { publicRosterName } from "./roster-person-name";
@@ -26,7 +27,7 @@ export async function rosterXlsx(
   for (const roster of rosters) {
     const day = new Date(churchDayKey(roster.serviceAt) + "T00:00:00Z");
     const [hour, minute] = time.format(new Date(roster.serviceAt)).split(":").map(Number);
-    const info = [day, (hour * 60 + minute) / 1440, roster.title,
+    const info = [day, (hour * 60 + minute) / 1440, displayRosterTitle(roster.title),
       ministry, moduleNames.get(roster.moduleId ?? "") ?? "Geral", escalaStatusLabel(roster.status)];
     if (!roster.positions?.length) sheet.addRow([...info, "", "", "", "", "", "", "Sem posições"]);
     for (const position of roster.positions ?? []) {

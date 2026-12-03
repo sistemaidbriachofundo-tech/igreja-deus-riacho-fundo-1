@@ -5,12 +5,14 @@ import { RosterCoverVacancy } from "./RosterCoverVacancy";
 import { apiPatch, apiPost } from "../../lib/api";
 import { dasError } from "../../lib/das-operations";
 import type { FormalMember } from "../../lib/ministry-desk";
+import { LOUVOR_QUALIFICATION_LABELS } from "@idbrf/shared";
 import { ROSTER_LOCATION_LABELS, ROSTER_SERVICE_TYPES, type RosterLocation, rosterPositionSummary, type EscalaAssignment, type EscalaModule, type EscalaModuleRules, type EscalaPosition, type MinistryEscala } from "../../lib/ministry-presentation";
 import { publicRosterName } from "../../lib/roster-person-name";
 import { assignmentStatusLabel } from "../../lib/serving-rosters";
 import { UIIcon } from "../AppShell";
 import { RosterPreviewPanel } from "../serving/RosterPreviewPanel";
 import { useActionConfirmation } from "../ui/ActionConfirmation";
+import { Select } from "../ui/Input";
 import ui from "../ui/ui.module.css";
 import s from "./roster-editor.module.css";
 
@@ -28,6 +30,7 @@ export type RosterActionsProps = {
   requireModuleMembership?: boolean;
   managedModuleMemberships?: boolean;
   hideMembershipLinks?: boolean;
+  louvor?: boolean;
 };
 
 const churchDateTime = new Intl.DateTimeFormat("sv-SE", {
@@ -204,8 +207,9 @@ export function RosterActions(props: RosterActionsProps & { roster: MinistryEsca
           <header className={s.positionHeading}>
             <h4>{position.label}</h4>
             {(position.requiresCouple || position.requiredQualification) && <span>
-              {[position.requiresCouple && "Casal", position.requiredQualification === "diaconia"
-                ? "Diaconia" : position.requiredQualification].filter(Boolean).join(" · ")}
+              {[position.requiresCouple && "Casal", position.requiredQualification
+                ? LOUVOR_QUALIFICATION_LABELS[position.requiredQualification] ?? (position.requiredQualification === "diaconia" ? "Diaconia" : position.requiredQualification)
+                : ""].filter(Boolean).join(" · ")}
             </span>}
           </header>
           <div className={s.location}>{Object.entries(ROSTER_LOCATION_LABELS).map(([field, label]) => {
@@ -236,7 +240,18 @@ export function RosterActions(props: RosterActionsProps & { roster: MinistryEsca
               </details>}
             </div>
           ))}
-          {!current.length && <p className={s.vacancy}>{replacing ? "Vaga aberta após recusa" : "Vaga aberta"}</p>}
+          {!current.length && <p className={s.vacancy}>{replacing
+            ? "Vaga aberta após recusa"
+            : props.louvor && !position.requiredQualification
+              ? `${position.label}: a vaga precisa de uma função específica`
+              : props.louvor && position.requiredQualification
+                ? `${LOUVOR_QUALIFICATION_LABELS[position.requiredQualification] ?? position.label}: falta integrante habilitado`
+                : "Vaga aberta"}</p>}
+          {draft && props.louvor && current.length > 0 && !position.requiredQualification && <LegacyFunctionReview busy={busy}
+            onSave={qualification => {
+              const roleLabel = LOUVOR_QUALIFICATION_LABELS[qualification] ?? position.label;
+              void mutate(base + "/slots/" + encodeURIComponent(position.id), { roleLabel, qualification }, "PATCH", "Função definida. A pessoa escalada permanece.");
+            }} />}
           {coverable && <button type="button" className={ui.workspaceSecondary} aria-expanded={covering === position.id}
             onClick={() => setCovering(value => value === position.id ? "" : position.id)}>Cobrir vaga</button>}
           {coverable && covering === position.id && <RosterCoverVacancy key={position.id} slotId={position.id}
@@ -256,6 +271,17 @@ export function RosterActions(props: RosterActionsProps & { roster: MinistryEsca
       {error && <p className={s.error} role="alert">{error}</p>}
     </div>
   );
+}
+
+function LegacyFunctionReview({ busy, onSave }: { busy: boolean; onSave: (qualification: string) => void }) {
+  const [qualification, setQualification] = useState("ministro");
+  return <form className={s.form} onSubmit={event => { event.preventDefault(); onSave(qualification); }}>
+    <p data-legacy-review="">Esta vaga antiga está ocupada e não tem função. A pessoa permanece até você definir a função.</p>
+    <Select label="Função desta vaga" value={qualification} disabled={busy}
+      onChange={event => setQualification(event.target.value)}
+      options={Object.entries(LOUVOR_QUALIFICATION_LABELS).map(([value, label]) => ({ value, label }))} />
+    <button type="submit" className={ui.workspaceSecondary} disabled={busy}>Definir função</button>
+  </form>;
 }
 
 function CapacityEditor({ groups, busy, onSave }: {

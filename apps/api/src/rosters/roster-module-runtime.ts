@@ -1,5 +1,5 @@
 import { BadRequestException, ConflictException, ForbiddenException, NotFoundException } from "@nestjs/common";
-import { canAccessFinance, canAdministerMinistries } from "@idbrf/shared";
+import { canAccessFinance, canAdministerMinistries, cultServiceLabel, louvorMinistrySlug, louvorPositionRules, replaceGenericLouvorPositions } from "@idbrf/shared";
 import type { AuthUser } from "../auth/types/auth-user";
 import {
   aggregateResponses,
@@ -21,7 +21,7 @@ import {
   type ResponseStatus,
   type RosterAccess,
 } from "./roster-module-policy";
-import { readModuleRules, type CultType, type PositionRule } from "./roster-operating-rules";
+import { CULT_TYPES, readModuleRules, type CultType, type PositionRule } from "./roster-operating-rules";
 
 type Db = Record<string, unknown> & {
   ministryRosterModuleLeader?: { findMany: (args: unknown) => Promise<Array<{ moduleId: string; personId?: string; ministryId?: string }>> };
@@ -399,17 +399,45 @@ export async function linkedMembershipIds(db: Db, moduleIds: readonly string[]):
   return new Set(rows.map(row => String(row.membershipId)));
 }
 
-export function positionsForModule(name: string | null | undefined, cult: CultType, raw: unknown): PositionRule[] {
+export function positionsForModule(name: string | null | undefined, cult: CultType, raw: unknown, options?: { louvor?: boolean }): PositionRule[] {
   const rules = readModuleRules(raw);
   const configured = rules.positions[cult] ?? [];
-  return configured.length ? configured : standardPositions(name, cult, raw);
+  const louvor = options?.louvor === true || /louvor/i.test(name ?? "");
+  const base = configured.length
+    ? configured
+    : louvor && cult !== "special_event"
+      ? louvorPositionRules()
+      : standardPositions(name, cult, raw);
+  if (!louvor) return base;
+  const enabled = Object.keys(rules.qualifications).filter(tag => (rules.qualifications[tag] ?? []).length > 0);
+  return replaceGenericLouvorPositions(base, { enabledQualifications: enabled });
+}
+
+/** Grava funções individuais no lugar de regras genéricas. Não altera habilitações de pessoas. */
+export function reconciledLouvorRules(raw: unknown): { rules: Record<string, unknown>; changed: boolean } {
+  const source = raw && typeof raw === "object" && !Array.isArray(raw) ? { ...(raw as Record<string, unknown>) } : {};
+  const parsed = readModuleRules(source);
+  const positions = {
+    ...(source.positions && typeof source.positions === "object" && !Array.isArray(source.positions)
+      ? source.positions as Record<string, unknown>
+      : {}),
+  };
+  let changed = false;
+  const enabled = Object.keys(parsed.qualifications).filter(tag => (parsed.qualifications[tag] ?? []).length > 0);
+  for (const cult of CULT_TYPES) {
+    const current = parsed.positions[cult] ?? [];
+    if (!current.length || !current.some(row => !row.qualification?.trim())) continue;
+    positions[cult] = replaceGenericLouvorPositions(current, { enabledQualifications: enabled });
+    changed = true;
+  }
+  return { rules: { ...source, positions }, changed };
 }
 
 export async function maintainRosterCycle(db: Db, pilot: { organizationId: string; churchId: string }, now = new Date(), openDay = 25) {
   if (!db.ministryRosterModule?.findMany || !db.roster?.findMany || !db.roster.create) return { prepared: 0, generated: 0 };
   const modules = await db.ministryRosterModule.findMany({
     where: { ministry: { organizationId: pilot.organizationId, churchId: pilot.churchId } },
-    select: { id: true, name: true, rules: true, ministryId: true },
+    select: { id: true, name: true, rules: true, ministryId: true, ministry: { select: { slug: true } } },
   });
   const months = [...new Set([surveyMonth(now), ...monthsReadyToFill(now, openDay)])];
   const existing = await db.roster.findMany({
@@ -423,7 +451,8 @@ export async function maintainRosterCycle(db: Db, pilot: { organizationId: strin
   for (const month of months) {
     for (const cult of cultsInMonth(month)) {
       for (const module of modules) {
-        const positions = positionsForModule(String(module.name ?? ""), cult.serviceType, module.rules);
+        const louvor = louvorMinistrySlug((module as { ministry?: { slug?: string | null } }).ministry?.slug) || /louvor/i.test(String(module.name ?? ""));
+        const positions = positionsForModule(String(module.name ?? ""), cult.serviceType, module.rules, { louvor });
         if (!positions.length) continue;
         const found = existing.find(row => row.moduleId === module.id && +new Date(String(row.serviceAt)) === +cult.serviceAt);
         if (found) continue;
@@ -433,7 +462,7 @@ export async function maintainRosterCycle(db: Db, pilot: { organizationId: strin
         })));
         const created = await db.roster.create({ data: {
           organizationId: pilot.organizationId, churchId: pilot.churchId, ministryId: module.ministryId, moduleId: module.id,
-          title: `${module.name} · ${cult.serviceType}`, serviceAt: cult.serviceAt, serviceType: cult.serviceType, status: "DRAFT",
+          title: `${module.name} · ${cultServiceLabel(cult.serviceType)}`, serviceAt: cult.serviceAt, serviceType: cult.serviceType, status: "DRAFT",
           slots: { create: slots.map((slot, sortOrder) => ({
             roleLabel: slot.roleLabel, requiresCouple: slot.requiresCouple, requiredQualification: slot.requiredQualification, sortOrder,
           })) },

@@ -42,4 +42,30 @@ describe("Excel da escala", () => {
     expect(values).toContain("Recepção");
     expect(values).not.toContain("rf1iso_p_recepcao_01");
   });
+
+  it("grava o culto de Louvor em português e a função aberta", async () => {
+    const roster: MinistryEscala = {
+      id: "louvor-qui",
+      moduleId: "louvor",
+      title: "Louvor · sunday_evening",
+      serviceAt: "2026-12-06T22:00:00.000Z",
+      status: "DRAFT",
+      functions: ["Guitarra"],
+      assignedCount: 0,
+      positions: [{
+        id: "guitarra",
+        label: "Guitarra",
+        requiresCouple: false,
+        assignments: [],
+      }],
+    };
+    const blob = await rosterXlsx([roster], "Louvor", new Map([["louvor", "Louvor"]]), new Map());
+    const book = new Workbook();
+    await book.xlsx.load(await blob.arrayBuffer());
+    const values = JSON.stringify(book.getWorksheet("Escalas")?.getSheetValues());
+    expect(values).toContain("domingo à noite");
+    expect(values).toContain("Guitarra");
+    expect(values).toContain("Vaga livre");
+    expect(values).not.toContain("sunday_evening");
+  });
 });

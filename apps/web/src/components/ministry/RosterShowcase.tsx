@@ -333,7 +333,7 @@ export function RosterShowcase({ ministryId, ministryName, panel, escalaId, shor
       <header><div><p>{moduleNames.get(selected.moduleId ?? "") ?? "Geral"}</p><h3>{selected.title}</h3></div>
         <div>{exportsFor(selected)}<button type="button" className={s.secondary} onClick={() => onOpen(undefined)}><UIIcon name="close" size={15} /> Fechar</button></div>
       </header>
-      {access && <RosterActions key={selected.id} {...access} roster={selected} members={access.members.filter(member => {
+      {access && <RosterActions key={selected.id} {...access} louvor={louvor} roster={selected} members={access.members.filter(member => {
         const rosterModule = modules.find(item => item.id === selected.moduleId);
         if (!selected.moduleId) return !moduleOnly;
         return Boolean(rosterModule && rosterModuleContains(rosterModule, member.personId)) ||
