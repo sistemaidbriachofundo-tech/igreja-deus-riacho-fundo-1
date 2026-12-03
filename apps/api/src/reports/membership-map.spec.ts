@@ -44,4 +44,34 @@ describe("Mapa da Membresia", () => {
     }
     expect(JSON.stringify(report)).not.toMatch(/Quadra fictícia|Guará|Areal|TRANSFERRED|address|personId/);
   });
+
+  it("agrega as regiões demonstrativas sem casa e sem geocódigo", () => {
+    const row = (address: string) => ({ status: "ACTIVE", person: { address } });
+    const distribution = [
+      ["Riacho Fundo I", 45],
+      ["Riacho Fundo II", 20],
+      ["Núcleo Bandeirante", 15],
+      ["Recanto das Emas", 15],
+      ["Guará", 10],
+      ["Samambaia", 10],
+      ["Águas Claras", 10],
+    ] as const;
+    const report = buildMembershipMap([
+      ...distribution.flatMap(([name, count]) => Array.from({ length: count }, () => row(`Região demonstrativa sem casa, ${name}`))),
+      ...Array.from({ length: 546 }, () => ({ status: "ACTIVE", person: { address: null } })),
+    ]);
+    expect(report.ACTIVE.regions.map(region => [region.name, region.count])).toEqual([
+      ["Riacho Fundo I", 45],
+      ["Riacho Fundo II", 20],
+      ["Núcleo Bandeirante", 15],
+      ["Recanto das Emas", 15],
+      ["Guará", 10],
+      ["Samambaia", 10],
+      ["Águas Claras", 10],
+    ]);
+    expect(report.ACTIVE.located).toBe(125);
+    expect(report.ACTIVE.unlocated).toBe(546);
+    expect(report.ACTIVE.regions.every(region => Number.isFinite(region.latitude))).toBe(true);
+    expect(JSON.stringify(report)).not.toMatch(/casa |geocod|provider|rf1qa/i);
+  });
 });
