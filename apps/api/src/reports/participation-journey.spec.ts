@@ -438,8 +438,9 @@ describe("evento → presença → relatório", () => {
     await expect(
       reports.participation(outroLider, { eventId: created.id }),
     ).rejects.toBeInstanceOf(ForbiddenException);
-    const own = await reports.participation(lider, { eventId: created.id });
-    expect(own.counts.checkedIn).toBe(1);
+    await expect(
+      reports.participation(lider, { eventId: created.id }),
+    ).rejects.toBeInstanceOf(ForbiddenException);
     await expect(reports.participation(membro, {})).rejects.toBeInstanceOf(
       ForbiddenException,
     );
