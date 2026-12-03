@@ -98,7 +98,7 @@ a.retry { display:inline-flex; align-items:center; text-decoration:none; }
 .group p, .groupDetails > :is(span,small) { display: flex; align-items: flex-start; gap: 7px; font: 500 .83rem/1.45 var(--site-font); color: #606060; }
 .group :is(p,span,small) > svg { flex: none; }
 .group .groupDetails { display: grid; justify-content: stretch; gap: 6px; }
-.group > button { display: flex; align-items: center; gap: 8px; background: #fff; }
+.group > button, .group > a { display: flex; align-items: center; gap: 8px; min-height: 44px; background: #fff; }
 .groupState { justify-self: start; padding: 5px 9px; border-radius: 999px; background: var(--app-info-bg); color: var(--app-info); font-size: .79rem; font-weight: 700; }
 .groupState[data-status="PENDING"] { background: var(--app-warning-bg); color: var(--app-warning); }
 .groupState:is([data-status="APPROVED"], [data-status="MEMBER"]) { background: var(--app-success-bg); color: var(--app-success); }

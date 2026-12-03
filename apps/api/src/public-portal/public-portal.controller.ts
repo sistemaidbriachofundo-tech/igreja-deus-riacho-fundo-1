@@ -55,6 +55,12 @@ export class PublicPortalController {
   }
 
   @Public()
+  @Get("groups/:id")
+  getGroup(@Param("id") id: string) {
+    return this.portal.getGroup(id);
+  }
+
+  @Public()
   @Get("ministries")
   listMinistries() {
     return this.portal.listMinistries();

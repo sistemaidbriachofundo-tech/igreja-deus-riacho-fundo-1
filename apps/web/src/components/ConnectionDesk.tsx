@@ -223,7 +223,7 @@ function ConnectionContent() {
         <label>URL da foto (HTTPS)<input name="photo" type="url" maxLength={500} defaultValue={groupEditor === "new" ? "" : groupEditor.photoUrl} /></label>
         <label className={s.groupPublish}>
           <input name="publicListed" type="checkbox" defaultChecked={groupEditor !== "new" && groupEditor.publicListed} />
-          <span>Publicar este grupo no site com o endereço e o WhatsApp autorizados</span>
+          <span>Publicar no site. O mapa mostra só a região aproximada e o WhatsApp só aparece se estiver autorizado.</span>
         </label>
         </form>
         <p><strong>Responsável</strong> · {groupLeader === undefined && groupEditor !== "new" ? groupEditor.leader?.displayName ?? "A definir" : groupLeader?.displayName ?? "A definir"}</p>
