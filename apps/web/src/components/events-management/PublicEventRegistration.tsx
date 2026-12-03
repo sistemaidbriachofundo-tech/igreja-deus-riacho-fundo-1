@@ -309,7 +309,7 @@ function RegistrationNotice({
   onRetry?: () => void;
 }) {
   return <PublicPage lightHeader section="agenda">
-    <main className={s.page} id="conteudo" tabIndex={-1}>
+    <main className={`${s.page} ${s.noticePage}`} id="conteudo" tabIndex={-1}>
       <Link className={s.agendaBack} href="/#agenda"><UIIcon name="arrow" size={19} />Voltar à agenda</Link>
       <h1>Inscrição em evento</h1>
       <Alert appearance="workspace" tone={tone} title={title} />

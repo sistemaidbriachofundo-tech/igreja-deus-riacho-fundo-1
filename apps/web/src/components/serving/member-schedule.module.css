@@ -86,7 +86,7 @@
 .teamInvites .actions { margin-top: 7px; }
 
 /* Use the same neutral workspace surfaces as the member home. */
-.workspace { --roster-green:#242424; --roster-ink:#242424; --roster-muted:#51565b; gap:16px; }
+.workspace { --roster-green:#242424; --roster-ink:#242424; --roster-muted:#51565b; gap:16px; overflow-x: clip; }
 .workspace h2 { font-size:1.15rem; }
 .empty { display:flex; align-items:flex-start; gap:12px; background:var(--app-surface,#fff); border-color:var(--app-border,#dfe3e7); }
 .emptyIcon { display:grid; place-items:center; flex:none; width:44px; height:44px; border-radius:10px; background:var(--app-subtle,#f1f2f3); }

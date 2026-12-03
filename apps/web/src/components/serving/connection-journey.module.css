@@ -42,6 +42,37 @@
   cursor: pointer;
 }
 .enroll:disabled { opacity: .65; cursor: wait; }
+.retry {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-left: 8px;
+  padding: 8px 12px;
+  border: 1px solid #1f1f1f;
+  border-radius: 8px;
+  background: #fff;
+  color: #1f1f1f;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+.compact { padding: 0; border: 0; background: transparent; }
+.journey :is(a, button, summary):focus-visible {
+  outline: 3px solid #1f1f1f;
+  outline-offset: 3px;
+}
+.journey header a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+@media (max-width: 390px) {
+  .journey { padding: 16px; }
+  .enroll, .retry { width: 100%; justify-content: center; margin-left: 0; margin-top: 8px; }
+  .journey header { align-items: stretch; }
+  .journey header a { justify-content: center; }
+}
 .enrollUnavailable {
   margin: 12px 0 0;
   padding: 12px 14px;

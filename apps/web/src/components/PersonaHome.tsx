@@ -774,32 +774,45 @@ export function PersonaBoard() {
               <div className={s.memberNext} data-member-next={nextAssignment ? "scheduled" : "empty"}>
                 <span className={s.memberIcon}><UIIcon name="calendar" size={24} /></span>
                 <div className={s.memberNextCopy}>
-                  <small>PRÓXIMO COMPROMISSO</small>
+                  <small>{nextAssignment ? "PRÓXIMO COMPROMISSO" : "SEM ESCALA PUBLICADA"}</small>
                   <strong>{nextAssignment?.title ?? "Nenhuma escala publicada para você"}</strong>
                   {nextAssignment ? <>
                     <span>{nextAssignment.when ? formatPortalDate(nextAssignment.when).dayAndTime : ""}</span>
                     <span>{nextAssignment.detail}</span>
                     <span className={s.memberResponse} data-response={nextAssignment.response}>{nextAssignment.response ? assignmentStatusLabel[nextAssignment.response] : ""}</span>
-                  </> : <span>Quando sua liderança publicar uma escala, você poderá acompanhá-la aqui.</span>}
+                  </> : <span>Quando a liderança publicar o próximo compromisso, ele aparece aqui para você confirmar ou recusar.</span>}
                 </div>
               </div>
-              {nextAssignment && <AppNavLink className={s.memberPrimary} href={`/app/servir/meu-espaco/#escala-${encodeURIComponent(nextAssignment.id)}`}>
-                {nextAssignment.response === "PENDING" ? "Responder à escala" : "Ver meu compromisso"} <UIIcon name="chevron" size={16} />
-              </AppNavLink>}
-              {pendingAssignments.length > 0 && <p className={s.memberPending}><UIIcon name="calendar" size={17} /> {pendingAssignments.length} {pendingAssignments.length === 1 ? "escala aguardando sua resposta" : "escalas aguardando sua resposta"} <AppNavLink href="/app/servir/meu-espaco/">Consultar</AppNavLink></p>}
+              {nextAssignment?.response === "PENDING" ? (
+                <div className={s.memberResponseActions}>
+                  <AppNavLink className={s.memberPrimary} href={`/app/servir/meu-espaco/#escala-${encodeURIComponent(nextAssignment.id)}`}>
+                    Confirmar presença
+                  </AppNavLink>
+                  <AppNavLink className={s.memberSecondary} href={`/app/servir/meu-espaco/#escala-${encodeURIComponent(nextAssignment.id)}`}>
+                    Não posso servir
+                  </AppNavLink>
+                </div>
+              ) : nextAssignment ? (
+                <AppNavLink className={s.memberPrimary} href={`/app/servir/meu-espaco/#escala-${encodeURIComponent(nextAssignment.id)}`}>
+                  Ver meu compromisso <UIIcon name="chevron" size={16} />
+                </AppNavLink>
+              ) : null}
+              {pendingAssignments.length > 1 && <p className={s.memberPending}><UIIcon name="calendar" size={17} /> {pendingAssignments.length} escalas aguardando sua resposta <AppNavLink href="/app/servir/meu-espaco/">Consultar</AppNavLink></p>}
             </>}
         </Panel>
-        <AppNavLink className={s.memberAvailability} href="/app/servir/meu-espaco/#pesquisa-de-servico">
-          <span className={s.memberIcon}><UIIcon name="calendar" size={22} /></span>
-          <span><strong>Disponibilidade para servir</strong><small>Consulte o período da pesquisa e informe seus dias.</small></span>
-          <UIIcon name="chevron" size={18} />
-        </AppNavLink>
-        {mesa.card && <Panel title="Minha carteirinha" action={<AppNavLink href="/app/membros/carteirinha/">Abrir</AppNavLink>}>
-          {mesa.card.state !== "absent" ? <p className={s.cardLine}><PersonPortrait name={mesa.card.name} photoUrl={mesa.card.photoUrl} size="small" /><span className={s.rowText}><strong>{mesa.card.name}</strong><small>{mesa.card.state === "active" ? "Carteirinha ativa" : "Carteirinha revogada"}</small></span></p> : <p className={s.empty}>Ainda não há carteirinha emitida para você.</p>}
-        </Panel>}
+        {mesa.card && mesa.card.state !== "absent" && (
+          <AppNavLink className={s.memberCredential} href="/app/membros/carteirinha/">
+            <PersonPortrait name={mesa.card.name} photoUrl={mesa.card.photoUrl} size="small" />
+            <span className={s.rowText}>
+              <strong>{mesa.card.name}</strong>
+              <small>{mesa.card.state === "active" ? "Carteirinha ativa" : "Carteirinha revogada"}</small>
+            </span>
+            <UIIcon name="chevron" size={16} />
+          </AppNavLink>
+        )}
       </div>}
 
-      <nav className={s.actions} aria-label="Ações rápidas">
+      <nav className={s.actions} aria-label="Ações rápidas" data-priority={memberView ? "membro" : undefined}>
           {tasks.map(task => (
             <AppNavLink key={task.key} href={task.href}><UIIcon name={task.icon} size={17} />{TASK_LABEL[task.key]}</AppNavLink>
           ))}
@@ -833,7 +846,7 @@ export function PersonaBoard() {
               ))}
             </ul>
           ) : agenda !== null ? (
-            <p className={s.empty}>Nenhum evento próximo publicado.</p>
+            <p className={s.empty}>{memberView ? "Nenhum evento próximo publicado. A agenda aparece aqui quando a igreja marcar um encontro." : "Nenhum evento próximo publicado."}</p>
           ) : null}
         </Panel>
       </div>

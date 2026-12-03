@@ -79,11 +79,11 @@ export function FriendshipGroupsView({ view }: { view: View }) {
   return <section className={s.friendship} id="grupos-de-amizade" aria-labelledby="friendship-groups" data-friendship-state={view.status}>
     <div className={s.purposesWrap}>
       <h2 id="friendship-groups" tabIndex={-1}>Grupos de Amizade</h2>
-      <p>Encontros abertos da igreja. O mapa marca a região aproximada, nunca a casa de alguém.</p>
+      <p className={s.friendshipIntro}>Encontros abertos da igreja. O mapa marca a região aproximada, nunca a casa de alguém.</p>
       {view.status === "loading" && <p className={s.friendshipEmpty} role="status">Carregando grupos de amizade…</p>}
       {view.status === "unavailable" && <p className={s.friendshipEmpty} role="alert">Não foi possível carregar os grupos publicados agora.</p>}
       {view.status === "ready" && groups.length === 0 && <p className={s.friendshipEmpty}>Nenhum grupo publicado no momento.</p>}
-      {view.status !== "ready" || groups.length === 0 ? <p><Link href="/login/">Encontrar um grupo</Link></p> : <>
+      {view.status !== "ready" || groups.length === 0 ? <p className={s.friendshipResume}><Link className={s.friendshipCta} href="/login/">Encontrar um grupo</Link></p> : <>
         <div className={s.friendshipFilters}>
           <label>Região
             <select value={region} aria-label="Filtrar por região" onChange={event => setRegion(event.target.value)}>
@@ -111,7 +111,7 @@ export function FriendshipGroupsView({ view }: { view: View }) {
               <h3>{group.name}</h3>
               <p>{group.schedule || "Horário a combinar com a liderança"}</p>
               {group.approximate && <p>{group.approximate}</p>}
-              {groupId && <Link href={`/login/?grupo=${encodeURIComponent(groupId)}`}>Pedir para participar</Link>}
+              {groupId && <Link className={s.friendshipCta} href={`/login/?grupo=${encodeURIComponent(groupId)}`}>Pedir para participar</Link>}
               {group.contact && <a href={"https://wa.me/" + group.contact} target="_blank" rel="noopener noreferrer">Falar com a liderança pelo WhatsApp</a>}
             </li>;
           })}

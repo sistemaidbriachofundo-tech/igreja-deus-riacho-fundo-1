@@ -22,6 +22,15 @@ import styles from "./login-screen.module.css";
 type Props = { onAuthenticated?: (user: LoginResult["user"]) => void };
 type Me = LoginResult["user"];
 
+export function LoginResume({ event, group }: { event: boolean; group: boolean }) {
+  if (!event && !group) return null;
+  const title = event ? "Retomando a inscrição" : "Retomando o grupo";
+  const detail = event
+    ? "Depois de entrar, voltamos para a inscrição do evento que você escolheu."
+    : "Depois de entrar, abrimos o grupo na sua área para você pedir participação.";
+  return <p className={styles.resume} role="status"><strong>{title}</strong><span>{detail}</span></p>;
+}
+
 export function LoginScreen({ onAuthenticated }: Props) {
   const enabled = isAdminEnabled();
   const RouterBridge = useAppRouterBridge();
@@ -193,6 +202,7 @@ export function LoginScreen({ onAuthenticated }: Props) {
               <p>{challenge ? "Use o aplicativo autenticador para confirmar o acesso." : "Acesso ao ID Riacho 1"}</p>
             </div>
             {passwordChanged && !challenge && <Alert appearance="workspace" tone="success" title="Senha alterada. Entre com a nova senha." />}
+            {!challenge && <LoginResume event={Boolean(eventSlug && validEventSlug(eventSlug))} group={Boolean(groupId)} />}
             {challenge ? <form onSubmit={submitChallenge} className={styles.form}>
               {expired ? <Alert appearance="workspace" tone="warning" title="O tempo para verificar terminou. Entre novamente." /> : <>
                 {needsSetup && <p className={styles.mfaHelp}>Ative a verificação em um aplicativo autenticador antes de continuar.</p>}

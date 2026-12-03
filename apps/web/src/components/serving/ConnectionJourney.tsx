@@ -60,13 +60,14 @@ export function ConnectionJourney({ compact = false }: { compact?: boolean }) {
 
   const journey = data?.journey;
   const stage = journey?.stages.find(item => item.id === journey.currentStageId);
-  return <section className={styles.journey} id="trilha-da-conexao" aria-label="Trilha da Conexão">
+  const journeyState = failure ? "error" : data === undefined ? "loading" : !journey ? "empty" : journey.status.toLowerCase();
+  return <section className={compact ? `${styles.journey} ${styles.compact}` : styles.journey} id="trilha-da-conexao" aria-label="Trilha da Conexão" data-journey={journeyState}>
     <header><h2><UIIcon name="layers" size={20} /> Trilha da Conexão</h2>
       {compact && <a href={withBasePath("/app/servir/meu-espaco/#trilha-da-conexao")}>Abrir minha trilha</a>}
     </header>
     {message && <p role="status">{message}</p>}
     {enrollmentError && <p role="alert">{enrollmentError}</p>}
-    {failure ? <p role="alert">A trilha está indisponível. <button type="button" onClick={() => setAttempt(value => value + 1)}>Tentar novamente</button></p> :
+    {failure ? <p role="alert">A trilha está indisponível. <button type="button" className={styles.retry} onClick={() => setAttempt(value => value + 1)}>Tentar novamente</button></p> :
       data === undefined ? <p role="status">Carregando trilha…</p> :
       !journey ? <>
         {data.canSelfEnroll && !compact

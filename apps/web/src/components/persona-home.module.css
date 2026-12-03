@@ -236,8 +236,8 @@
 }
 .bars strong { font-variant-numeric: tabular-nums; }
 
-.board :is(a, button):focus-visible {
-  outline: 3px solid var(--color-dourado, #b3b3b3);
+.board :is(a, button, summary):focus-visible {
+  outline: 3px solid #1d4c39;
   outline-offset: 3px;
 }
 
@@ -310,3 +310,59 @@
 .board[data-layout="membro"] .weekDay,.board[data-layout="membro"] .weekToday { min-height:48px; }
 @media(max-width:900px) { .board[data-layout="membro"] .columns { grid-template-columns:minmax(0,1fr); } }
 @media(max-width:480px) { .board[data-layout="membro"] .intro { padding:14px; gap:10px; align-items:flex-start; } .board[data-layout="membro"] .actions { grid-template-columns:repeat(2,minmax(0,1fr)); } .board[data-layout="membro"] .panel { padding:12px; } .memberNext { padding:12px; gap:10px; } .memberPrimary { width:100%; } }
+
+.memberResponseActions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+.memberSecondary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid #171717;
+  border-radius: 9px;
+  background: #fff;
+  color: #171717;
+  font-size: .86rem;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+}
+.memberCredential {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 64px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--app-border, #dfe3e7);
+  border-radius: 13px;
+  background: #fff;
+  color: inherit;
+  text-decoration: none;
+}
+.memberCredential > svg { margin-left: auto; flex: none; }
+.board[data-layout="membro"] { overflow-x: clip; }
+.board[data-layout="membro"] .actions a {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.board[data-layout="membro"] .columns { grid-template-columns: minmax(0, 1fr); }
+.memberResponse[data-response="PENDING"] { color: #3d2800; }
+@media (max-width: 390px) {
+  .board[data-layout="membro"] .actions,
+  .memberResponseActions { grid-template-columns: minmax(0, 1fr); }
+  .memberPrimary, .memberSecondary { width: 100%; }
+  .intro h1, .lede { overflow-wrap: anywhere; }
+}
+@media (max-width: 360px) {
+  .board { gap: 12px; }
+  .week { gap: 4px; }
+  .weekDay, .weekToday { min-height: 44px; padding: 2px; }
+  .dateMark { width: 36px; }
+}

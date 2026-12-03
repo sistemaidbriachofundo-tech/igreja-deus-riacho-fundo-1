@@ -187,7 +187,7 @@
 .textButton { border: 0; padding-inline: 0; color: #245440; }
 .textButton:hover { text-decoration: underline; }
 
-@media (max-width: 690px) {
+@media (max-width: 980px) {
   .theme { --portal-header: 63px; }
   .mastheadInner { gap: 8px; justify-content: space-between; }
   .desktopNav { display: none; }
@@ -231,7 +231,7 @@
 .masthead[data-appearance="light"] .mobileMenuPanel { background: #fff; border-color: var(--portal-green-line); }
 .masthead[data-appearance="light"] .mobileMenuPanel > a { color: var(--portal-on-green); }
 .masthead[data-appearance="light"] .mobileMenuPanel > a:is(:hover, [aria-current="location"]) { background: var(--portal-green-hover); }
-@media (max-width: 690px) {
+@media (max-width: 980px) {
   .theme .masthead[data-appearance="light"] .headerLogin { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {

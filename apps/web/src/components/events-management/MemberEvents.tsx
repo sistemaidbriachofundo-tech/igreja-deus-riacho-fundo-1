@@ -97,7 +97,7 @@ export function MemberEvents() {
     </> : slug || registrationId ? <Loading label="Carregando detalhes" /> : <>
       <section className={s.memberCatalog} aria-labelledby="upcoming-member-events">
         <h2 id="upcoming-member-events">Próximos eventos</h2>
-        {upcoming.length === 0 ? <p>Nenhum evento publicado para os próximos dias.</p> :
+        {upcoming.length === 0 ? <p className={s.catalogEmpty} role="status">Nenhum evento publicado para os próximos dias. Quando a igreja publicar um encontro, ele aparece aqui.</p> :
           <ul className={s.catalog} aria-label="Cartões de eventos">{upcoming.map(event => <li key={event.id}>
             <div className={s.eventCover}>{event.imageUrl
               // eslint-disable-next-line @next/next/no-img-element
@@ -118,7 +118,7 @@ export function MemberEvents() {
       </section>
       <section className={s.panel} aria-labelledby="my-registrations">
         <h2 id="my-registrations">Minhas inscrições</h2>
-        {data.registrations.length === 0 ? <p>Você ainda não tem inscrições vinculadas a esta conta.</p> :
+        {data.registrations.length === 0 ? <p className={s.catalogEmpty} role="status">Você ainda não tem inscrições. Escolha um evento publicado para continuar.</p> :
           <ul className={s.eventList}>{data.registrations.map(registration => <li key={registration.id}>
             <div><strong>{registration.event.name}</strong><span>{formatPortalDate(registration.event.startsAt).dayAndTime}</span>
               <span>{registrationStatus(registration)}</span></div>
