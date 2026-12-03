@@ -11,6 +11,7 @@ import type { AuthUser } from "../auth/types/auth-user";
 import { PrismaService } from "../prisma/prisma.service";
 import { PilotService } from "../pilot/pilot.service";
 import { renderServiceOrderPdf } from "./service-order-pdf";
+import { buildOperationalFloor, liturgySchedule } from "./service-order-planning.domain";
 
 const ITEM_LIMIT = 40;
 const includeItems = {
@@ -64,7 +65,36 @@ export class ServiceOrdersService {
 
   async pdf(actor: AuthUser, orderId: string) {
     const order = await this.getById(actor, orderId);
-    return renderServiceOrderPdf(order);
+    const floor = await this.operationalFloor(actor, order.serviceAt);
+    return renderServiceOrderPdf(order, floor.posts);
+  }
+
+  async floor(actor: AuthUser, orderId: string) {
+    const order = await this.getById(actor, orderId);
+    const floor = await this.operationalFloor(actor, order.serviceAt);
+    return { orderId: order.id, ...liturgySchedule(order.serviceAt, order.items), posts: floor.posts };
+  }
+
+  /** Escala publicada do horário. A consulta não pede telefone, WhatsApp nem contato de chegada. */
+  private async operationalFloor(actor: AuthUser, serviceAt: string) {
+    const scope = await this.scope(actor, "read");
+    const at = new Date(serviceAt);
+    const rosters = await this.prisma.roster.findMany({
+      where: {
+        churchId: scope.churchId, organizationId: scope.organizationId, status: "PUBLISHED",
+        serviceAt: { gte: new Date(+at - 90 * 60 * 1000), lte: new Date(+at + 90 * 60 * 1000) },
+      },
+      select: {
+        locationName: true, title: true,
+        ministry: { select: { name: true } },
+        module: { select: { name: true } },
+        slots: { select: {
+          roleLabel: true, sector: true, zone: true, side: true,
+          assignments: { select: { status: true, person: { select: { displayName: true } } } },
+        } },
+      },
+    });
+    return { posts: buildOperationalFloor(rosters) };
   }
 
   async create(actor: AuthUser, input: ServiceOrderWriteInput) {
