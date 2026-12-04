@@ -71,7 +71,7 @@ export class MembershipInsightsService {
       const preference = contact?.communicationConsents[0];
       const blocked = Boolean(preference && (!preference.whatsappOptIn || preference.revokedAt));
       let phone: string | null = null;
-      if (contact?.phone && !blocked) {
+      if (contact?.phone && !blocked && !person.id.startsWith("qa_birthday_")) {
         try { phone = normalizeAccountPhone(contact.phone); } catch { /* Cadastro anterior pode conter um formato inválido. */ }
       }
       return [{

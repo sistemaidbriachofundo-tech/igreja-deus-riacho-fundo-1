@@ -52,6 +52,23 @@ describe("Consulta de aniversariantes", () => {
     expect((await service.birthdays(actor, "month")).birthdays.map(row => row.id)).toEqual(["anterior", "p1", "fim"]);
     expect((await service.birthdays(actor, "week")).birthdays.map(row => row.id)).toEqual(["p1"]);
   });
+
+  it("libera secretaria e admin, nega membro e líder, e não entrega telefone de fixture", async () => {
+    findMany.mockResolvedValue([adult, { ...adult, id: "qa_birthday_ana", phone: "+5561999990000" }]);
+    const secretary = { ...actor, grants: [{ roleCode: "SECRETARIA", organizationId: "org", churchId: "church" }] } as AuthUser;
+    const admin = { ...actor, grants: [{ roleCode: "PLATFORM_ADMIN", organizationId: "org", churchId: "church" }] } as AuthUser;
+    const member = { ...actor, grants: [{ roleCode: "MEMBRO", organizationId: "org", churchId: "church" }] } as AuthUser;
+    const leader = { ...actor, grants: [{ roleCode: "LIDER_MINISTERIO", organizationId: "org", churchId: "church", ministryId: "louvor" }] } as AuthUser;
+    const listed = await service.birthdays(secretary, "today");
+    expect(listed.birthdays.find(row => row.id === "p1")).toMatchObject({
+      phone: "+5561999990000", contactKind: "PERSON", contactBlocked: false,
+    });
+    expect(listed.birthdays.find(row => row.id === "qa_birthday_ana")?.phone).toBeNull();
+    expect(JSON.stringify(listed)).not.toMatch(/wa\.me|api\.whatsapp/);
+    expect((await service.birthdays(admin)).birthdays.find(row => row.id === "p1")?.phone).toBe("+5561999990000");
+    await expect(service.birthdays(member)).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(service.birthdays(leader)).rejects.toBeInstanceOf(ForbiddenException);
+  });
 });
 
 function resultById<T extends { id: string }>(rows: T[]) {
