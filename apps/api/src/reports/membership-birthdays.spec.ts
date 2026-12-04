@@ -1,4 +1,6 @@
 import { ForbiddenException } from "@nestjs/common";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { MembershipInsightsService } from "./membership-insights.service";
 import type { AuthUser } from "../auth/types/auth-user";
 
@@ -68,6 +70,20 @@ describe("Consulta de aniversariantes", () => {
     expect((await service.birthdays(admin)).birthdays.find(row => row.id === "p1")?.phone).toBe("+5561999990000");
     await expect(service.birthdays(member)).rejects.toBeInstanceOf(ForbiddenException);
     await expect(service.birthdays(leader)).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it("esconde o telefone quando o consentimento foi revogado e não guarda a lista em cache", async () => {
+    findMany.mockResolvedValue([
+      { ...adult, communicationConsents: [{ whatsappOptIn: true, revokedAt: new Date("2026-11-01T00:00:00Z") }] },
+    ]);
+    const row = (await service.birthdays(actor)).birthdays[0];
+    expect(row).toMatchObject({ phone: null, contactKind: "PERSON", contactBlocked: true });
+    await expect(service.birthdays({
+      grants: [{ roleCode: "CONVIDADO", organizationId: "org", churchId: "church" }],
+    } as AuthUser)).rejects.toBeInstanceOf(ForbiddenException);
+    const controller = readFileSync(join(__dirname, "membership-insights.controller.ts"), "utf8");
+    expect(controller).toContain('@Header("Cache-Control", "private, no-store")');
+    expect(controller).toContain('@Get("birthdays")');
   });
 });
 
