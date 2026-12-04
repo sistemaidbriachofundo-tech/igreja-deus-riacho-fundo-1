@@ -84,7 +84,7 @@ function BirthdayList({ pastoral }: { pastoral: boolean }) {
         <label>Mensagem de aniversário<textarea value={greeting.text} rows={5} maxLength={1200}
           onChange={event => setGreeting({ ...greeting, text: event.target.value })} /></label>
         <p>{BIRTHDAY_AUDIENCE}</p>
-        <p>Destinatário: {greeting.name}. {greeting.example ? "Fixture identificada. Nenhum dado real entra neste fluxo." : "A mensagem fica no aplicativo da congregação."}</p>
+        <p>Destinatário: {greeting.name}. {greeting.example ? "Registro demonstrativo. Nenhum dado real entra neste fluxo." : "A mensagem fica no aplicativo da congregação."}</p>
         <label><input type="checkbox" checked={confirmRecipient} onChange={event => setConfirmRecipient(event.target.checked)} /> Confirmo o destinatário {greeting.name}</label>
         <p>Nenhum serviço externo é aberto. A tela bloqueada mostra só que existe um aviso.</p>
         {appFault && <p role="alert">{appFault}</p>}
@@ -123,12 +123,12 @@ function BirthdayList({ pastoral }: { pastoral: boolean }) {
           <option value="ready">Pode avisar no aplicativo</option>
           <option value="blocked">Aviso pausado</option>
         </select></label>
-        <div role="group" aria-label="Origem dos aniversários">
+        <div className={s.sourceControl} role="group" aria-label="Origem dos aniversários">
           <button type="button" aria-pressed={source === "registry"} onClick={() => setSource("registry")}>Cadastro</button>
-          <button type="button" aria-pressed={source === "fixture"} onClick={() => setSource("fixture")}>Fixture identificada</button>
+          <button type="button" aria-pressed={source === "fixture"} onClick={() => setSource("fixture")}>Dados de exemplo</button>
         </div>
       </div>
-      {source === "fixture" && <p className={s.notice} role="status">Fixture qa_birthday. Estes nomes não são pessoas da congregação e nenhuma mensagem sai daqui.</p>}
+      {source === "fixture" && <p className={s.notice} role="status">Modo demonstrativo. Estes registros são fictícios; nenhuma mensagem é enviada.</p>}
     {fault && source === "registry" ? <p className={s.notice} role="alert">{fault} <button type="button" className={ui.workspaceQuiet} onClick={() => setAttempt(attempt + 1)}>Tentar novamente</button></p> :
       source === "registry" && birthdays === undefined ? <p className={s.notice} role="status">Carregando aniversariantes…</p> :
       shown.length === 0 ? <div className={s.empty}><UIIcon name="calendar" size={24} /><p>Nenhum aniversário registrado nesse período.</p></div> :
@@ -140,7 +140,7 @@ function BirthdayList({ pastoral }: { pastoral: boolean }) {
         const example = isBirthdayFixture(person.id);
         const message = birthdayMessage(person);
         return <li key={person.id} className={s.person}>
-          <div className={s.personIdentity}>
+          <div className={s.personIdentity} data-today={person.daysAway===0}>
             <span className={s.avatar} aria-hidden="true">{initials}</span>
             <div><strong>{person.name}</strong><time dateTime={person.date}>
               <UIIcon name="calendar" size={14} />{person.daysAway === 0 ? "Hoje · " : ""}{person.date.slice(8, 10)}/{person.date.slice(5, 7)}
