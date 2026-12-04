@@ -77,6 +77,17 @@ describe("componentes da fundação", () => {
     expect(renderToStaticMarkup(<Button type="submit">Enviar</Button>)).toContain('type="submit"');
   });
 
+  it("separa botão compacto e acionador de ícone do alvo de 44 px", () => {
+    expect(renderToStaticMarkup(<Button size="compact">Filtrar</Button>)).toContain('data-size="compact"');
+    expect(renderToStaticMarkup(<Button size="icon" aria-label="Fechar painel">×</Button>)).toContain('data-size="icon"');
+    expect(renderToStaticMarkup(<Button>Salvar</Button>)).not.toContain("data-size");
+    expect(css).toContain('.button:not([data-size="compact"]):not([data-size="icon"])');
+    expect(css).toContain('.button[data-size="compact"]');
+    expect(css).toContain('.button[data-size="icon"]');
+    const touch = css.slice(css.lastIndexOf("@media (max-width: 970px)"));
+    expect(touch).toMatch(/\.button\[data-size="icon"\][\s\S]{0,40}min-height:\s*44px/);
+  });
+
   it("liga rótulo, ajuda e erro ao campo", () => {
     const html = renderToStaticMarkup(
       <Input id="nome" label="Nome" hint="Como prefere ser chamada." error="Informe o nome." required />,

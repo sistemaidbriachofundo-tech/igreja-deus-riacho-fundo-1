@@ -1618,3 +1618,64 @@ select.control {
 .overlay { background: #0f1114b8; }
 .workspaceSurface { border-color: var(--app-border, #dde1e5); }
 @media (prefers-reduced-motion: reduce) { .workspacePrimary, .workspaceSecondary, .workspaceQuiet { transition: none; } }
+
+/* ID Riacho 1 — componentes internos: superfície, contraste e consistência. */
+.scope, .button, .field, .card, .tableRegion, .loading, .error, .overlay, .empty, .page, .kpi, .badge, .alert, .avatar, .breadcrumb, .tabs, .tooltip, .dataTable, .pageHeaderBlock {
+  --ds-ink: var(--app-ink, #20242a);
+  --ds-muted: var(--app-muted, #565d66);
+  --ds-cream: var(--app-canvas, #f5f6f8);
+  --ds-raised: var(--app-surface, #fff);
+  --ds-radius-md: 0.625rem;
+  --ds-radius-lg: 0.875rem;
+  --ds-shadow: 0 2px 6px #151c290d;
+  --ds-focus: #705020;
+}
+.card, .kpi, .tableRegion { border-radius: var(--app-radius, 14px); }
+.cardTitle { letter-spacing: -.02em; }
+.kpiValue { font-variant-numeric: tabular-nums; letter-spacing: -.045em; }
+.workspaceSurface { border-color: var(--app-border, #dce0e5); border-radius: var(--app-radius, 14px); }
+/* Regular fica em 44px. Compacto é mais baixo no desktop e volta a 44px no toque.
+ * Acionador de ícone não herda esse mínimo; no celular o alvo passa a 44px. */
+.workspacePrimary:not([data-size="compact"]):not([data-size="icon"]),
+.workspaceSecondary:not([data-size="compact"]):not([data-size="icon"]),
+.workspaceQuiet:not([data-size="compact"]):not([data-size="icon"]),
+.button:not([data-size="compact"]):not([data-size="icon"]) { min-height: 44px; font-weight: 650; }
+.button[data-size="compact"],
+.workspacePrimary[data-size="compact"],
+.workspaceSecondary[data-size="compact"],
+.workspaceQuiet[data-size="compact"] {
+  min-height: 32px;
+  padding: 4px 10px;
+  font-size: 0.8125rem;
+  font-weight: 650;
+}
+.button[data-size="icon"] {
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0;
+}
+.workspacePrimary { box-shadow: 0 1px 2px #1112151c; }
+.workspacePrimary:disabled { box-shadow: none; }
+.workspaceTabs > :is(button, a), .workspaceChoices > :is(button, a) { min-height: 44px; }
+.control { border-radius: var(--app-control-radius, 10px); }
+.workspaceSearch { border-radius: var(--app-control-radius, 10px); }
+.workspaceSearch:focus-within { outline: 2px solid #705020; outline-offset: 2px; }
+.workspaceMark { border-radius: 12px; }
+.empty { line-height: 1.5; }
+@media (max-width: 970px) {
+  .button[data-size="compact"],
+  .workspacePrimary[data-size="compact"],
+  .workspaceSecondary[data-size="compact"],
+  .workspaceQuiet[data-size="compact"],
+  .button[data-size="icon"] { min-height: 44px; }
+  .button[data-size="icon"] { width: 44px; height: 44px; min-width: 44px; }
+}
+@media (max-width: 600px) {
+  .kpiGrid { gap: 10px; }
+  .tableRegion { max-width: 100%; }
+  .workspacePrimary:not([data-size="icon"]),
+  .workspaceSecondary:not([data-size="icon"]),
+  .workspaceQuiet:not([data-size="icon"]) { min-height: 44px; }
+}

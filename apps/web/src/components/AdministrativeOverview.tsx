@@ -5,8 +5,6 @@ import { AppNavLink, UIIcon } from "./AppShell";
 import { formatBRL } from "../lib/das-operations";
 import type { IndicatorCounts, NamedRow, StatusBar } from "./PersonaHome";
 import type { TreasuryPosition } from "./TreasuryPanel";
-import { PageHeader } from "./ui/PageHeader";
-import ui from "./ui/ui.module.css";
 import s from "./administrative-overview.module.css";
 
 type Props = {
@@ -384,23 +382,23 @@ export function AdministrativeOverview({
       data-layout="admin"
       data-dashboard="administrative-overview"
     >
-      <PageHeader
-        appearance="workspace"
-        heading="h1"
-        title="Governança Ministerial"
-        actions={
-            <button
-              type="button"
-              aria-label="Atualizar painel"
-              className={ui.workspaceQuiet}
-              disabled={loading}
-              onClick={onRefresh}
-            >
-              <UIIcon name="refresh" size={16} />{" "}
-              {loading ? "Atualizando…" : "Atualizar"}
-            </button>
-        }
-      />
+      <header className={s.mast}>
+        <div className={s.mastCopy}>
+          <p className={s.kicker}>Administração</p>
+          <h1>Governança Ministerial</h1>
+          <p className={s.lede}>Indicadores da congregação e as ações que ainda pedem decisão.</p>
+        </div>
+        <button
+          type="button"
+          className={s.refresh}
+          aria-label="Atualizar painel"
+          disabled={loading}
+          onClick={onRefresh}
+        >
+          <UIIcon name="refresh" size={16} />
+          {loading ? "Atualizando…" : "Atualizar"}
+        </button>
+      </header>
       {partial && (
         <p className={s.notice} role="status">
           Parte dos dados está indisponível. Selecione Atualizar para tentar de novo.
@@ -413,11 +411,15 @@ export function AdministrativeOverview({
       )}
       <section
         className={s.metrics}
-        aria-label="Indicadores"
+        aria-labelledby="admin-indicators"
         aria-busy={loading}
       >
+        <div className={s.metricsHead}>
+          <h2 id="admin-indicators">Indicadores</h2>
+        </div>
+        <div className={s.metricGrid}>
         {cards.map((card) => (
-          <AppNavLink href={card.href} key={card.title} className={s.metric}>
+          <AppNavLink href={card.href} key={card.title} className={s.metric} data-tone={card.color}>
             <span className={s.metricTop}>
               <span className={s.metricIcon} data-tone={card.color}>
                 <UIIcon name={card.icon} size={19} />
@@ -428,6 +430,7 @@ export function AdministrativeOverview({
             <strong className={s.metricValue}>{countLabel(card.value)}</strong>
           </AppNavLink>
         ))}
+        </div>
       </section>
       <section
         className={s.priorities}
@@ -435,7 +438,10 @@ export function AdministrativeOverview({
         aria-labelledby="operations-title"
       >
         <header className={s.priorityHeader}>
-          <h2 id="operations-title">Pendências de escala</h2>
+          <div>
+            <h2 id="operations-title">Pendências de escala</h2>
+            <p className={s.priorityLead}>Convites sem resposta e escalas que ainda estão em preparação.</p>
+          </div>
         </header>
         <div className={s.priorityList}>
           {[
