@@ -1,0 +1,40 @@
+{
+  "nota": "Leituras anônimas do canal já publicado. Não entram na matriz e não são sessão autenticada. Nenhum segredo foi procurado e nenhum push, e-mail ou pagamento foi enviado.",
+  "casos": [
+    {
+      "id": "EXT-API-META",
+      "ambiente": "API QA publicada, leitura anônima",
+      "status": "OBSERVADO",
+      "esperado": "sourceSha do deploy e estágio non-production, sem sessão",
+      "obtido": "HTTP 200; sourceSha=e0c7e415883e290b360b6424ea4b5e9c17e431fe; stage=non-production; ready HTTP 200; commit=e0c7e415883e; database=ok; mfaBlocking=true"
+    },
+    {
+      "id": "EXT-GRUPOS-PUBLICOS",
+      "ambiente": "API QA publicada, leitura anônima",
+      "status": "OBSERVADO",
+      "esperado": "Grupos públicos sem telefone e sem endereço residencial",
+      "obtido": "HTTP 200; grupos 4; telefones 0; nomes Célula Centro (demo), TESTE 3M · Grupo de Amizade Copaíba, TESTE 3M · Grupo de Amizade Ipê, TESTE 3M · Grupo de Amizade Manacá"
+    },
+    {
+      "id": "EXT-AVISOS-21",
+      "ambiente": "API QA publicada, sem sessão",
+      "status": "BLOCKED",
+      "esperado": "Ler os 21 avisos fictícios existentes sem enviar push",
+      "obtido": "GET /notifications sem sessão respondeu 401. Os 21 avisos do QA não foram lidos. Nenhum push foi enviado."
+    },
+    {
+      "id": "EXT-WEB-ALIAS-CONHECIDO",
+      "ambiente": "Web publicado, sem sessão",
+      "status": "BLOCKED",
+      "esperado": "Sessão autenticada no SHA e0c7e415. Sem canal autorizado, o caso permanece bloqueado.",
+      "obtido": "HTTP 302; location=https://vercel.com/sso-api?url=https%3A%2F%2Fid-riacho1-web-hml-git-0d6b26-gustavomarqueslopes-cmds-projects.vercel.app%2F&nonce=daf4f7afb798487dfb0ead4722e77d8bb81c01e193f30a954068b0b0d551e77d. SSO e MFA não foram desligados. Nenhuma credencial foi enviada."
+    },
+    {
+      "id": "EXT-WEB-ALIAS-OFICIAL",
+      "ambiente": "Web publicado, sem sessão",
+      "status": "BLOCKED",
+      "esperado": "Sessão autenticada no SHA e0c7e415. Sem canal autorizado, o caso permanece bloqueado.",
+      "obtido": "HTTP 404; location=ausente. SSO e MFA não foram desligados. Nenhuma credencial foi enviada."
+    }
+  ]
+}
