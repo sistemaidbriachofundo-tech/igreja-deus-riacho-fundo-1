@@ -1,0 +1,18 @@
+{
+  "issue": "https://github.com/sistemaidbriachofundo-tech/igreja-deus-riacho-fundo-1/issues/326",
+  "shaAvaliado": "299c1a58d62144fd111ec99b2c54c0f39e4eec7d",
+  "shaLouvorSeguinte": null,
+  "shaProduto": "299c1a58d62144fd111ec99b2c54c0f39e4eec7d",
+  "shaAnterior": "de6280f01953501bbd595862d92ef710beaa403c",
+  "previewBuild": "dpl_Fg3KnDXc6MSyo3F2hjh2qUPa3sw4",
+  "observacao": "Auditoria do SHA 299c1a58d62144fd111ec99b2c54c0f39e4eec7d. Reexecução dos 135 casos e critérios do comentário 7358197941. Aceite publicado não declarado. Geocódigo real, WhatsApp, planilha original e sessão publicada não viram PASS sem a evidência correspondente.",
+  "integracaoObservada": null,
+  "comandoLocal": "EVENT_PAYMENT_WEBHOOK_SECRET=<segredo-local> DATABASE_URL=<postgres-descartavel> npm run local -- --product-root <checkout-299c1a58> --sha 299c1a58d62144fd111ec99b2c54c0f39e4eec7d --web-url http://127.0.0.1:3000",
+  "comandoLouvor": "npm run local -- --product-root <checkout-299c1a58> --sha 299c1a58d62144fd111ec99b2c54c0f39e4eec7d --web-url http://127.0.0.1:3000",
+  "bloqueios": [
+    "Sem credencial de DEV publicado",
+    "SSO da Vercel e MFA permanecem ligados",
+    "API QA publicada permanece no de6280f",
+    "Nenhum pagamento, notificação, banco HML/PROD ou conta real"
+  ]
+}
