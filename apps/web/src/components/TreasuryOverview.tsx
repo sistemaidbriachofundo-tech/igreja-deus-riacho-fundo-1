@@ -93,7 +93,7 @@ export function TreasuryOverview({ position, summary, movements = [], pendingApp
         <aside className={s.sideDesk} aria-label="Aprovações, conciliação e comprovantes">
           <h2>Aprovações</h2>
           <p>{pendingApprovals === 1 ? "1 despesa aguardando aprovação nesta seleção." : `${pendingApprovals} despesas aguardando aprovação nesta seleção.`}</p>
-          {onApprovals && <button type="button" className={s.textAction} onClick={onApprovals}>Abrir aprovações <UIIcon name="arrow" size={16} /></button>}
+          {onApprovals && <button type="button" className={s.textAction} aria-label="Ver a fila de despesas" onClick={onApprovals}>Ver a fila de despesas <UIIcon name="arrow" size={16} /></button>}
           <h2>Conciliação</h2>
           <button type="button" className={s.textAction} onClick={onReconciliation}>Abrir conciliações <UIIcon name="arrow" size={16} /></button>
           <h2>Comprovantes</h2>

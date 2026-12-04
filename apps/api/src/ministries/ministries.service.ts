@@ -1269,6 +1269,7 @@ export class MinistriesService {
     const dto = await writeRosterAssignment(this.prisma, async (tx) => {
       const current = await this.requireAssignmentInChurch(assignmentId, pilot, tx);
       this.assertRosterNotClosed(current.roster);
+      if (current.assignment.status === status) return this.toAssignmentDto(current.assignment);
       if (isOwn && current.roster.status === "DRAFT") throw new ForbiddenException("A escala ainda não foi publicada.");
       this.assertNotSubstituted(current.assignment);
       if (status === "CONFIRMED") {

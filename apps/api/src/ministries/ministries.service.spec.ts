@@ -729,6 +729,37 @@ describe("MinistriesService", () => {
     expect(tx.auditLog.create).toHaveBeenCalled();
   });
 
+  it("repete cinco confirmações isoladas e não regrava o mesmo aceite", async () => {
+    for (let pass = 0; pass < 5; pass += 1) {
+      let status = "PENDING";
+      const update = jest.fn(async () => {
+        status = "CONFIRMED";
+        return {
+          id: "a1", slotId: "slot1", personId: "p-mem", partnerPersonId: null, status,
+          substituteForId: null, confirmedAt: now, declinedAt: null, createdAt: now, updatedAt: now,
+        };
+      });
+      const row = () => ({
+        id: "a1", slotId: "slot1", personId: "p-mem", partnerPersonId: null, status,
+        substituteForId: null, confirmedAt: status === "CONFIRMED" ? now : null, declinedAt: null,
+        createdAt: now, updatedAt: now,
+        slot: { id: "slot1", requiresCouple: false, roster: {
+          id: "r1", organizationId: pilot.organizationId, churchId: pilot.churchId,
+          ministryId: "m1", serviceAt, status: "PUBLISHED", title: "Louvor",
+        } },
+      });
+      const tx = { rosterAssignment: { update }, auditLog: { create: jest.fn() } };
+      const prisma = {
+        rosterAssignment: { findFirst: jest.fn(async () => row()), findMany: jest.fn().mockResolvedValue([]) },
+        ...withTx(tx),
+      };
+      const service = new MinistriesService(prisma as never, { getPilotChurch: jest.fn().mockResolvedValue(pilot) } as never);
+      await expect(service.confirmAssignment(membro, "a1")).resolves.toMatchObject({ status: "CONFIRMED" });
+      await expect(service.confirmAssignment(membro, "a1")).resolves.toMatchObject({ status: "CONFIRMED" });
+      expect(update).toHaveBeenCalledTimes(1);
+    }
+  });
+
   it("forbids outsider confirming assignment and 404s missing", async () => {
     const assignment = {
       id: "a1",
