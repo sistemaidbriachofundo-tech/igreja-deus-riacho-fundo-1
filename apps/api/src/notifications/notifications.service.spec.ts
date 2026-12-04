@@ -99,7 +99,7 @@ describe("NotificationsService", () => {
     expect(pastoral.unread).toBe(pastoral.items.filter(item => !item.readAt).length);
     expect(birthdayNotice.findMany).toHaveBeenCalledWith(expect.objectContaining({
       where: expect.objectContaining({
-        churchId: scope.churchId, recipientPersonId: "me", occasionDate: new Date("2026-12-02T00:00:00.000Z"),
+        churchId: scope.churchId, recipientPersonId: "me", occasionDate: new Date("2026-12-02T12:00:00.000Z"),
       }),
     }));
 

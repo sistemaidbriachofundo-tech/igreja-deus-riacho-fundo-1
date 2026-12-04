@@ -459,7 +459,7 @@ export class PersonalRosterService {
         metadata: { ministryId, activePeople: members.length, positions: "functions", qualificationsInferred: false, published: false },
       } });
       return { moduleId: module.id, created: true, people: members.length };
-    });
+    }, { isolationLevel: "Serializable", maxWait: 5_000, timeout: 20_000 });
   }
 
   /** Grava as sete funções nos rascunhos vazios. Não mexe em designação nem em escala publicada. */

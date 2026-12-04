@@ -281,7 +281,7 @@ export class NotificationsService {
 
   private async birthdayBells(actor: AuthUser, scope: Scope, now: Date): Promise<Notice[]> {
     if (!this.db.birthdayNotice?.findMany || !actor.personId) return [];
-    const date = new Date(`${new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" }).format(now)}T00:00:00.000Z`);
+    const date = new Date(`${new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" }).format(now)}T12:00:00.000Z`);
     const rows = await this.db.birthdayNotice.findMany({
       where: { churchId: scope.churchId, recipientPersonId: actor.personId, occasionDate: date },
       select: { id: true, createdAt: true },
