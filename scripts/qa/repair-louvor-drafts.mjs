@@ -7,7 +7,7 @@
  *   node --experimental-strip-types scripts/qa/repair-louvor-drafts.mjs --apply
  */
 import { PrismaClient } from "@prisma/client";
-import { planLouvorDraftRepair } from "../../apps/api/src/rosters/louvor-draft-repair.ts";
+import { planPresentationLouvorRepair } from "../../apps/api/src/rosters/louvor-draft-repair.ts";
 import { assertSeedTarget } from "./guard.mjs";
 
 const apply = process.argv.includes("--apply");
@@ -24,7 +24,7 @@ function sample() {
       assigned: false,
     })),
   }));
-  return planLouvorDraftRepair(drafts);
+  return planPresentationLouvorRepair(drafts.map((roster) => ({ ...roster, ministryId: "demoMinistry01", serviceAt: "2026-12-03T23:00:00.000Z" })));
 }
 
 const decision = assertSeedTarget({ mode, databaseUrl: process.env.DATABASE_URL, env: process.env });
@@ -35,6 +35,9 @@ if (!decision.persisted) {
     place: decision.place,
     sampleEmptyGeneric: plan.emptyGeneric,
     sampleDrafts: plan.writes.length,
+    skippedWithHistory: plan.skippedWithHistory,
+    skippedPublished: plan.skippedPublished,
+    rulesValid: plan.rulesValid,
     functions: plan.writes[0]?.create.map((slot) => slot.qualification) ?? [],
     assignmentsWritten: 0,
     published: false,
@@ -46,25 +49,31 @@ const prisma = new PrismaClient();
 try {
   const report = await prisma.$transaction(async (tx) => {
     const rosters = await tx.roster.findMany({
-      where: { ministry: { slug: { startsWith: "louvor" } } },
+      where: {
+        ministryId: "demoMinistry01",
+        serviceAt: { gte: new Date("2026-12-01T00:00:00.000Z"), lt: new Date("2027-02-01T00:00:00.000Z") },
+      },
       select: {
-        id: true, status: true,
+        id: true, ministryId: true, status: true, serviceAt: true,
         slots: {
           select: {
             id: true, roleLabel: true, requiredQualification: true, sortOrder: true,
-            assignments: { where: { status: { in: ["PENDING", "CONFIRMED"] } }, select: { id: true } },
+            assignments: { select: { id: true } },
+            slotInvitations: { select: { id: true } },
           },
         },
       },
     });
-    const plan = planLouvorDraftRepair(rosters.map((roster) => ({
+    const plan = planPresentationLouvorRepair(rosters.map((roster) => ({
       id: roster.id,
+      ministryId: roster.ministryId,
       status: roster.status,
+      serviceAt: roster.serviceAt.toISOString(),
       slots: roster.slots.map((slot) => ({
         id: slot.id,
         roleLabel: slot.roleLabel,
         requiredQualification: slot.requiredQualification,
-        assigned: slot.assignments.length > 0,
+        assigned: slot.assignments.length > 0 || slot.slotInvitations.length > 0,
       })),
     })));
     let removed = 0;
@@ -75,7 +84,8 @@ try {
           where: {
             id: { in: write.removeIds },
             rosterId: write.rosterId,
-            assignments: { none: { status: { in: ["PENDING", "CONFIRMED"] } } },
+            assignments: { none: {} },
+            slotInvitations: { none: {} },
           },
         });
         removed += deleted.count;
@@ -102,6 +112,9 @@ try {
       emptyGeneric: plan.emptyGeneric,
       occupiedKept: plan.occupiedKept,
       publishedGeneric: plan.publishedGeneric,
+      skippedWithHistory: plan.skippedWithHistory,
+      skippedPublished: plan.skippedPublished,
+      rulesValid: plan.rulesValid,
       removed,
       created,
       assignmentsWritten: 0,

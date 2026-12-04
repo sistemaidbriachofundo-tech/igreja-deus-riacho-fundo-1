@@ -68,3 +68,35 @@ export function planLouvorDraftRepair(rosters: readonly LouvorDraftRoster[]): {
   }
   return { writes, emptyGeneric, occupiedKept, publishedGeneric };
 }
+
+export type PresentationLouvorRoster = LouvorDraftRoster & {
+  ministryId: string;
+  serviceAt: string;
+};
+
+/**
+ * Só rascunhos de um ministério, em dezembro ou janeiro, sem nenhuma designação.
+ * Qualquer histórico na escala tira o culto inteiro da reparação.
+ */
+export function planPresentationLouvorRepair(
+  rosters: readonly PresentationLouvorRoster[],
+  ministryId = "demoMinistry01",
+  months: readonly string[] = ["2026-12", "2027-01"],
+) {
+  const monthSet = new Set(months);
+  const inScope = rosters.filter(roster => roster.ministryId === ministryId && monthSet.has(roster.serviceAt.slice(0, 7)));
+  const published = inScope.filter(roster => roster.status !== "DRAFT");
+  const withHistory = inScope.filter(roster => roster.status === "DRAFT" && roster.slots.some(slot => slot.assigned));
+  const empty = inScope.filter(roster => roster.status === "DRAFT" && roster.slots.every(slot => !slot.assigned));
+  const plan = planLouvorDraftRepair(empty);
+  return {
+    ...plan,
+    ministryId,
+    months: [...months],
+    skippedPublished: published.length,
+    skippedWithHistory: withHistory.length,
+    rulesValid: plan.writes.every(write => write.create.every(slot =>
+      ["ministro", "bateria", "guitarra", "baixo", "teclado", "violao", "back_vocal"].includes(slot.qualification),
+    )),
+  };
+}

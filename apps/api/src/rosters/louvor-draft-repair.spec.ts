@@ -1,5 +1,5 @@
 import type { AuthUser } from "../auth/types/auth-user";
-import { planLouvorDraftRepair } from "./louvor-draft-repair";
+import { planLouvorDraftRepair, planPresentationLouvorRepair } from "./louvor-draft-repair";
 import { PersonalRosterService } from "./personal-roster.service";
 
 const FUNCTIONS = ["ministro", "bateria", "guitarra", "baixo", "teclado", "violao", "back_vocal"];
@@ -42,6 +42,33 @@ describe("reparo das vagas genéricas de Louvor", () => {
     })));
     expect(again.writes).toEqual([]);
     expect(again.emptyGeneric).toBe(0);
+  });
+
+  it("a apresentação só abre rascunho de demoMinistry01 em dez/jan sem histórico", () => {
+    const empty = (id: string, serviceAt: string, status = "DRAFT") => ({
+      ministryId: "demoMinistry01",
+      id,
+      status,
+      serviceAt,
+      slots: Array.from({ length: 7 }, (_, index) => ({
+        id: `${id}-${index}`, roleLabel: "Equipe de Louvor", requiredQualification: null, assigned: false,
+      })),
+    });
+    const declined = empty("recusada", "2026-12-10T23:00:00.000Z");
+    declined.slots[0] = { ...declined.slots[0], assigned: true };
+    const plan = planPresentationLouvorRepair([
+      ...Array.from({ length: 13 }, (_, index) => empty(`dez-${index}`, `2026-12-${String(index + 1).padStart(2, "0")}T23:00:00.000Z`)),
+      declined,
+      empty("publicada", "2026-12-25T13:00:00.000Z", "PUBLISHED"),
+      empty("fevereiro", "2027-02-04T23:00:00.000Z"),
+      { ...empty("outro", "2026-12-03T23:00:00.000Z"), ministryId: "outro-ministerio" },
+    ]);
+    expect(plan.writes).toHaveLength(13);
+    expect(plan.emptyGeneric).toBe(91);
+    expect(plan.skippedWithHistory).toBe(1);
+    expect(plan.skippedPublished).toBe(1);
+    expect(plan.rulesValid).toBe(true);
+    expect(plan.writes.some(write => write.rosterId === "recusada" || write.rosterId === "publicada")).toBe(false);
   });
 });
 

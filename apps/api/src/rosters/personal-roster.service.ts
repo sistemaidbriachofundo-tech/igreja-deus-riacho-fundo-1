@@ -481,7 +481,7 @@ export class PersonalRosterService {
         slots: {
           select: {
             id: true, roleLabel: true, requiredQualification: true, sortOrder: true,
-            assignments: { where: { status: { in: ["PENDING", "CONFIRMED"] } }, select: { id: true } },
+            assignments: { select: { id: true } },
           },
         },
       },
@@ -504,7 +504,7 @@ export class PersonalRosterService {
           where: {
             id: { in: write.removeIds },
             rosterId: write.rosterId,
-            assignments: { none: { status: { in: ["PENDING", "CONFIRMED"] } } },
+            assignments: { none: {} },
           },
         });
         removed += deleted.count;
@@ -609,7 +609,7 @@ export class PersonalRosterService {
         }
         const changes = capacitySlotChanges(service, existing?.slots.map(slot => slot.id) ?? []);
         if (changes.removeIds.length) {
-          await tx.rosterSlot.deleteMany({ where: { id: { in: changes.removeIds }, rosterId: service.rosterId, assignments: { none: { status: { in: ["PENDING", "CONFIRMED"] } } } } });
+          await tx.rosterSlot.deleteMany({ where: { id: { in: changes.removeIds }, rosterId: service.rosterId, assignments: { none: {} } } });
           touched.add(service.rosterId);
         }
         let sortOrder = existing?.slots.length ?? 0;
