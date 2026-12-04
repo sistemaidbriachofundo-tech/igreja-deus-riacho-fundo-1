@@ -1,0 +1,1317 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <title>Roteiro por perfil — SHA 756412ecfe84c73240b730972a3e96946c61560f</title>
+  <style>
+    body { font-family: "Segoe UI", sans-serif; margin: 24px; color: #162d28; background: #f4f5f0; }
+    h1, h2 { font-family: Georgia, serif; font-weight: 500; }
+    table { width: 100%; border-collapse: collapse; background: #fff; margin-bottom: 28px; }
+    th, td { border-bottom: 1px solid #d8e0d9; text-align: left; padding: 8px; vertical-align: top; }
+    tr[data-status="FAIL"] td:nth-child(4) { color: #8a2a1a; font-weight: 700; }
+    tr[data-status="BLOCKED"] td:nth-child(4) { color: #85520a; font-weight: 700; }
+    code { font-size: 0.9em; }
+  </style>
+</head>
+<body>
+  <h1>Roteiro por perfil</h1>
+  <p>SHA <code>756412ecfe84c73240b730972a3e96946c61560f</code>. Ambiente local descartável. A sessão do DEV publicado não entra neste roteiro. WhatsApp está fora de escopo.</p>
+  <section><h2>CONVIDADO</h2>
+      <p>Abrir cada rota com a conta sintética deste perfil, no viewport indicado pelo caso. Conferir o resultado da coluna obtido. Não usar esta página como aceite publicado.</p>
+      <table><thead><tr><th>Caso</th><th>Rota</th><th>O que fazer</th><th>Resultado</th><th>O que saiu</th></tr></thead><tbody><tr data-status="PASS">
+      <td><code>CRM-BUSCA-NEGA-CONVIDADO</code></td>
+      <td>/persons/search</td>
+      <td>Busca de pessoas negada</td>
+      <td>PASS</td>
+      <td>@Roles: PASTOR, PLATFORM_ADMIN, SECRETARIA</td>
+    </tr><tr data-status="PASS">
+      <td><code>E2E-CONVIDADO-APP</code></td>
+      <td>/app/</td>
+      <td>Sair de /app/ para a área de convidado com sessão estável</td>
+      <td>PASS</td>
+      <td>Convidado sintético criado só no banco local, sem acesso a cadastro ou caixa.</td>
+    </tr><tr data-status="PASS">
+      <td><code>E2E-CONVIDADO-PAGAMENTO</code></td>
+      <td>/eventos/inscricao/</td>
+      <td>Inscrição e pagamento sandbox, sem cobrança real</td>
+      <td>PASS</td>
+      <td>Inscrição e pagamento mock locais, com repetição idempotente. Nenhum provedor real foi chamado.</td>
+    </tr><tr data-status="PASS">
+      <td><code>ESC-CONFIRMA-NEGA-CONVIDADO</code></td>
+      <td>/rosters/assignments/:assignmentId/confirm</td>
+      <td>Convidado não confirma escala de ministério</td>
+      <td>PASS</td>
+      <td>@Roles: LIDER_MINISTERIO, MEMBRO, PASTOR, PLATFORM_ADMIN, SECRETARIA</td>
+    </tr><tr data-status="PASS">
+      <td><code>FIN-OFX-NEGA-CONVIDADO</code></td>
+      <td>/ledger/imports/ofx</td>
+      <td>OFX negado</td>
+      <td>PASS</td>
+      <td>@Roles: PLATFORM_ADMIN, TESOURARIA</td>
+    </tr><tr data-status="PASS">
+      <td><code>IND-NEGA-CONVIDADO</code></td>
+      <td>/indicators/summary</td>
+      <td>Convidado não lê indicadores da congregação</td>
+      <td>PASS</td>
+      <td>@Roles: LIDER_MINISTERIO, PASTOR, PLATFORM_ADMIN, SECRETARIA, TESOURARIA</td>
+    </tr><tr data-status="PASS">
+      <td><code>MENU-CONVIDADO</code></td>
+      <td>/app/</td>
+      <td>Itens visíveis no menu</td>
+      <td>PASS</td>
+      <td>convidado, grupos-convidado, eventos-membro</td>
+    </tr><tr data-status="PASS">
+      <td><code>NAV-CONVIDADO-LANDING</code></td>
+      <td>/app/convidado/</td>
+      <td>Página inicial do convidado</td>
+      <td>PASS</td>
+      <td>/app/convidado/</td>
+    </tr><tr data-status="PASS">
+      <td><code>NAV-CONVIDADO-REDIRECT</code></td>
+      <td>/app/</td>
+      <td>Redireciona papel CONVIDADO para a própria área</td>
+      <td>PASS</td>
+      <td>Trecho presente em AdminAccessGate</td>
+    </tr><tr data-status="PASS">
+      <td><code>NAV-SEM-PAPEL</code></td>
+      <td>/app/</td>
+      <td>Conta autenticada sem papel interno</td>
+      <td>PASS</td>
+      <td>landing=/app/convidado/; isUnaffiliatedAccount=function</td>
+    </tr><tr data-status="PASS">
+      <td><code>ROT-CADASTRO</code></td>
+      <td>/cadastro/</td>
+      <td>Rota existe: Cadastro de convidado</td>
+      <td>PASS</td>
+      <td>page.tsx presente</td>
+    </tr><tr data-status="PASS">
+      <td><code>ROT-CONVIDADO</code></td>
+      <td>/app/convidado/</td>
+      <td>Rota existe: Área do convidado</td>
+      <td>PASS</td>
+      <td>page.tsx presente</td>
+    </tr><tr data-status="PASS">
+      <td><code>TELA-APP-CONVIDADO</code></td>
+      <td>/app/convidado/</td>
+      <td>Exercitar botões, formulários, filtros e persistência (13 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>Tela TELA-APP-CONVIDADO exercitada em 1440 e 390. campo text; seleção Riacho Fundo I; botão Recolher a barra lateral</td>
+    </tr><tr data-status="PASS">
+      <td><code>CRIT-GRUPOS-FLUXO</code></td>
+      <td>/app/convidado/</td>
+      <td>Pedido de participação e decisão da liderança</td>
+      <td>PASS</td>
+      <td>Pedido sintético criado e decidido no Postgres local.</td>
+    </tr><tr data-status="PASS">
+      <td><code>CRIT-GRUPO-PEDIDO</code></td>
+      <td>/group-requests/groups/:id</td>
+      <td>Membro e convidado ativos pedem; inativo não vira membro</td>
+      <td>PASS</td>
+      <td>Convidado e membro ativos pediram. O inativo recebeu a explicação da secretaria e continuou convidado.</td>
+    </tr><tr data-status="FAIL">
+      <td><code>RF1-CAPA</code></td>
+      <td>/</td>
+      <td>Capa com a frase vetorial, faixa separada e grupos depois da agenda e dos eventos</td>
+      <td>FAIL</td>
+      <td>a arte da frase tem 48 glifos no viewBox aprovado e aparece na fotografia: 48 paths; viewBox -35 45 12060 3740; imagens 0 | a fotografia não leva botão, link nem ao vivo: controles 0; texto UM LUGAR DE ACOLHIMENTO, FÉ E PROPÓSITO PARA VOCÊ E SUA FAMÍLIA. VENHA NOS CONHECER E CAMI</td>
+    </tr><tr data-status="FAIL">
+      <td><code>RF1-GRUPOS-PUBLICOS</code></td>
+      <td>/#grupos-de-amizade</td>
+      <td>Atlas com uma ficha, filtros recolhíveis, sem telefone e sem endereço residencial</td>
+      <td>FAIL</td>
+      <td>os grupos publicados carregam e a ficha é uma por vez: estado unavailable; fichas 0; nome  | anterior e próximo releem a mesma ficha: de 0; antes ; depois ; volta  | filtros recolhíveis e mapa ou ornamento estão na seção: filtros 0; marcas visuais 2 | em 390 continua uma ficha e </td>
+    </tr></tbody></table>
+    </section><section><h2>EDITOR_SITE</h2>
+      <p>Abrir cada rota com a conta sintética deste perfil, no viewport indicado pelo caso. Conferir o resultado da coluna obtido. Não usar esta página como aceite publicado.</p>
+      <table><thead><tr><th>Caso</th><th>Rota</th><th>O que fazer</th><th>Resultado</th><th>O que saiu</th></tr></thead><tbody><tr data-status="PASS">
+      <td><code>CMS-EDITOR-NAO-PUBLICA</code></td>
+      <td>/cms/site-layout/publish</td>
+      <td>Editor salva rascunho e o serviço recusa publicar</td>
+      <td>PASS</td>
+      <td>Regra encontrada no serviço</td>
+    </tr><tr data-status="PASS">
+      <td><code>CMS-GUARD-MAIS-LARGO</code></td>
+      <td>/cms/site-layout/publish</td>
+      <td>O guard HTTP da publicação não inclui o editor</td>
+      <td>PASS</td>
+      <td>(sem @Roles)</td>
+    </tr><tr data-status="PASS">
+      <td><code>CRM-BUSCA-NEGA-EDITOR_SITE</code></td>
+      <td>/persons/search</td>
+      <td>Busca de pessoas negada</td>
+      <td>PASS</td>
+      <td>@Roles: PASTOR, PLATFORM_ADMIN, SECRETARIA</td>
+    </tr><tr data-status="PASS">
+      <td><code>E2E-EDITOR-RASCUNHO</code></td>
+      <td>/app/site/</td>
+      <td>Enviar imagem fictícia, salvar rascunho e não publicar</td>
+      <td>PASS</td>
+      <td>O rascunho persistiu e o portal público não mudou. A publicação pelo editor foi recusada.</td>
+    </tr><tr data-status="PASS">
+      <td><code>FIN-OFX-NEGA-EDITOR_SITE</code></td>
+      <td>/ledger/imports/ofx</td>
+      <td>OFX negado</td>
+      <td>PASS</td>
+      <td>@Roles: PLATFORM_ADMIN, TESOURARIA</td>
+    </tr><tr data-status="PASS">
+      <td><code>MENU-EDITOR</code></td>
+      <td>/app/</td>
+      <td>Itens visíveis no menu</td>
+      <td>PASS</td>
+      <td>visao, site</td>
+    </tr><tr data-status="PASS">
+      <td><code>ROT-SITE</code></td>
+      <td>/app/site/</td>
+      <td>Rota existe: Mídia e conteúdo</td>
+      <td>PASS</td>
+      <td>page.tsx presente</td>
+    </tr><tr data-status="PASS">
+      <td><code>TELA-APP-EDITORIAL</code></td>
+      <td>/app/editorial/</td>
+      <td>Exercitar botões, formulários, filtros e persistência (0 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>Tela TELA-APP-EDITORIAL exercitada em 1440 e 390. botão Recolher a barra lateral; botão Buscar no painel; o estado visível mudou</td>
+    </tr><tr data-status="PASS">
+      <td><code>TELA-APP-SITE</code></td>
+      <td>/app/site/</td>
+      <td>Exercitar botões, formulários, filtros e persistência (28 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>Tela TELA-APP-SITE exercitada em 1440 e 390. botão Expandir a barra lateral; botão Buscar no painel; o estado visível mudou</td>
+    </tr></tbody></table>
+    </section><section><h2>LIDER_ATMOSFERA</h2>
+      <p>Abrir cada rota com a conta sintética deste perfil, no viewport indicado pelo caso. Conferir o resultado da coluna obtido. Não usar esta página como aceite publicado.</p>
+      <table><thead><tr><th>Caso</th><th>Rota</th><th>O que fazer</th><th>Resultado</th><th>O que saiu</th></tr></thead><tbody><tr data-status="PASS">
+      <td><code>ATM-ROTA-WORKSPACE</code></td>
+      <td>/app/servir/atmosfera/</td>
+      <td>A rota monta a área de escalas</td>
+      <td>PASS</td>
+      <td>ServingWorkspace importado</td>
+    </tr><tr data-status="PASS">
+      <td><code>ATM-SKELETON-RUNTIME</code></td>
+      <td>/app/servir/atmosfera/</td>
+      <td>A escala abre e não permanece em carregamento</td>
+      <td>PASS</td>
+      <td>A escala de Atmosfera foi aberta no Chromium local com sessão sintética.</td>
+    </tr><tr data-status="PASS">
+      <td><code>E2E-ATMOSFERA-JAN2027</code></td>
+      <td>/app/servir/atmosfera/</td>
+      <td>Gerar, editar e publicar a escala de janeiro/2027</td>
+      <td>PASS</td>
+      <td>Escala de atmosfera em janeiro/2027 simulada, gravada e relida.</td>
+    </tr><tr data-status="PASS">
+      <td><code>IND-PENDENTES-ESCOPO</code></td>
+      <td>/indicators/summary</td>
+      <td>Pendências de escala no ministério do grant</td>
+      <td>PASS</td>
+      <td>O bloco de pendências usa ministryId</td>
+    </tr><tr data-status="PASS">
+      <td><code>NAV-LIDER-ANTES-DA-LISTA</code></td>
+      <td>/app/</td>
+      <td>Grant limitado não mostra o outro atalho antes da lista</td>
+      <td>PASS</td>
+      <td>visao, conexao, ministerios</td>
+    </tr><tr data-status="PASS">
+      <td><code>NAV-LIDER-LISTA</code></td>
+      <td>/app/</td>
+      <td>Atalho do outro ministério some quando a lista chega</td>
+      <td>PASS</td>
+      <td>atmosfera=[visao, conexao, ministerios, atmosfera]; louvor=[visao, conexao, ministerios, escalas]</td>
+    </tr><tr data-status="PASS">
+      <td><code>ROT-ATMOSFERA</code></td>
+      <td>/app/servir/atmosfera/</td>
+      <td>Rota existe: Escala de Atmosfera</td>
+      <td>PASS</td>
+      <td>page.tsx presente</td>
+    </tr><tr data-status="PASS">
+      <td><code>TELA-APP-SERVIR-ATMOSFERA</code></td>
+      <td>/app/servir/atmosfera/</td>
+      <td>Exercitar botões, formulários, filtros e persistência (1 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>Tela TELA-APP-SERVIR-ATMOSFERA exercitada em 1440 e 390. botão Recolher a barra lateral; botão Ministérios; o estado visível mudou</td>
+    </tr><tr data-status="PASS">
+      <td><code>CRIT-ESCALA-EVENTO-CRUZADA</code></td>
+      <td>/rosters/by-event/:eventId</td>
+      <td>Outro líder e o líder sem inscrições do evento</td>
+      <td>PASS</td>
+      <td>A escala ministerial do evento recusou o outro líder, o membro e a gestão de inscrições.</td>
+    </tr><tr data-status="FAIL">
+      <td><code>RETESTE-P0-ATMOSFERA</code></td>
+      <td>/app/ministerios/?ministry=atmosfera&amp;aba=escalas</td>
+      <td>Módulo repetido no mesmo culto permanece visível e nada é apagado</td>
+      <td>FAIL</td>
+      <td>a tela avisa que o histórico não foi apagado: ID Riacho 1
+Igreja de Deus
+
+GOVERNANÇA MINISTERIAL
+
+Início
+Ministérios
+Todos os ministérios
+Atmosfera (voluntariado)
+Escalas
+Ministérios
+Administração · Riacho Fundo I
+Buscar no painel
+2
+Minha conta
+Liderança de ministér</td>
+    </tr><tr data-status="FAIL">
+      <td><code>RF1-ATMOSFERA</code></td>
+      <td>/app/ministerios/?ministry=atmosfera&amp;aba=escalas</td>
+      <td>Calendário do culto e dois registros do mesmo horário preservados</td>
+      <td>FAIL</td>
+      <td>a tela diz que o histórico repetido não foi apagado: ID Riacho 1 Igreja de Deus GOVERNANÇA MINISTERIAL Início Ministérios Todos os ministérios Atmosfera (voluntariado) Escalas Ministérios Administração · Riacho Fundo I Buscar no painel 2 Minha conta Lid</td>
+    </tr></tbody></table>
+    </section><section><h2>LIDER_LOUVOR</h2>
+      <p>Abrir cada rota com a conta sintética deste perfil, no viewport indicado pelo caso. Conferir o resultado da coluna obtido. Não usar esta página como aceite publicado.</p>
+      <table><thead><tr><th>Caso</th><th>Rota</th><th>O que fazer</th><th>Resultado</th><th>O que saiu</th></tr></thead><tbody><tr data-status="PASS">
+      <td><code>E2E-LOUVOR-CICLO</code></td>
+      <td>/app/servir/louvor/</td>
+      <td>Gerar, publicar e receber aceite da escala</td>
+      <td>PASS</td>
+      <td>O ciclo gravou janeiro/2027 e negou a geração ao membro. A equipe completa por função está nos casos LOUVOR-JAN2027.</td>
+    </tr><tr data-status="PASS">
+      <td><code>ROT-LOUVOR</code></td>
+      <td>/app/servir/louvor/</td>
+      <td>Rota existe: Escala de Louvor</td>
+      <td>PASS</td>
+      <td>page.tsx presente</td>
+    </tr><tr data-status="PASS">
+      <td><code>TELA-APP-SERVIR-LOUVOR</code></td>
+      <td>/app/servir/louvor/</td>
+      <td>Exercitar botões, formulários, filtros e persistência (1 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>Tela TELA-APP-SERVIR-LOUVOR exercitada em 1440 e 390. campo text; campo text; botão Recolher a barra lateral</td>
+    </tr><tr data-status="PASS">
+      <td><code>CRIT-RBAC-URL-OUTRO</code></td>
+      <td>/app/ministerios/</td>
+      <td>URL direta do outro ministério não abre a equipe</td>
+      <td>PASS</td>
+      <td>O líder de Louvor abriu a URL de Atmosfera e a equipe permaneceu oculta.</td>
+    </tr><tr data-status="PASS">
+      <td><code>CRIT-ESCALA-EVENTO-PROPRIA</code></td>
+      <td>/rosters/by-event/:eventId</td>
+      <td>Escala do próprio ministério no evento</td>
+      <td>PASS</td>
+      <td>A escala do evento ficou vinculada a Louvor e ao evento, e sobreviveu à releitura.</td>
+    </tr><tr data-status="PASS">
+      <td><code>CRIT-ESCALA-EVENTO-UI</code></td>
+      <td>/app/ministerios/</td>
+      <td>A escala do evento não cai na gestão de eventos</td>
+      <td>PASS</td>
+      <td>A tela do evento ficou em /app/ministerios/ e a gestão de inscrições não abriu para o líder.</td>
+    </tr><tr data-status="PASS">
+      <td><code>CRIT-LEGADO-27-189</code></td>
+      <td>/rosters/by-ministry/:id/monthly-simulation</td>
+      <td>27 rascunhos e 189 vagas genéricas reconciliados e idempotentes</td>
+      <td>PASS</td>
+      <td>Os 27 rascunhos saíram de 189 vagas genéricas para as sete funções e a repetição não regravou.</td>
+    </tr><tr data-status="PASS">
+      <td><code>CRIT-LEGADO-PRESERVA</code></td>
+      <td>/rosters/:id/slots/:slotId</td>
+      <td>Escala publicada e pessoa já escalada permanecem</td>
+      <td>PASS</td>
+      <td>Publicado e pessoa já escalada seguiram intactos. A revisão foi explícita e não alcançou o culto publicado.</td>
+    </tr><tr data-status="PASS">
+      <td><code>CRIT-LEGADO-PT</code></td>
+      <td>/rosters/:id/pdf</td>
+      <td>Funções e culto em português no banco, no PDF e no Excel</td>
+      <td>PASS</td>
+      <td>Função e culto ficaram em português no banco, no PDF e no Excel.</td>
+    </tr><tr data-status="PASS">
+      <td><code>CRIT-LEGADO-UI</code></td>
+      <td>/app/servir/louvor/</td>
+      <td>Prévia do Louvor em 1440 e 390 sem cartão genérico</td>
+      <td>PASS</td>
+      <td>O líder viu a escala em 1440 e 390. A captura não é o veredito; a gravação está no caso anterior.</td>
+    </tr><tr data-status="PASS">
+      <td><code>DELTA-LOUVOR-RASCUNHO</code></td>
+      <td>/rosters/by-ministry/:id/monthly-simulation/save</td>
+      <td>Salvar o rascunho sem sortear de novo</td>
+      <td>PASS</td>
+      <td>Março de 2027 ficou em rascunho com 84 atribuições. A segunda gravação não criou escala. A publicação não foi chamada.</td>
+    </tr><tr data-status="PASS">
+      <td><code>DELTA-LOUVOR-PUBLICAR</code></td>
+      <td>/rosters/by-ministry/:id/month/:month/publish</td>
+      <td>Publicar é uma ação separada do rascunho</td>
+      <td>PASS</td>
+      <td>O rascunho permaneceu rascunho até o POST de publicação. São duas operações.</td>
+    </tr><tr data-status="PASS">
+      <td><code>RETESTE-P0-CULTO</code></td>
+      <td>/app/ministerios/?aba=escalas</td>
+      <td>A lista mostra os cultos e o detalhe abre só o selecionado</td>
+      <td>PASS</td>
+      <td>O culto clicado ocupou o detalhe. O culto anterior saiu da seleção.</td>
+    </tr><tr data-status="FAIL">
+      <td><code>RF1-LOUVOR</code></td>
+      <td>/app/ministerios/?aba=escalas</td>
+      <td>Calendário de sete colunas e palco com ministro à frente, vocais ao lado e músicos atrás</td>
+      <td>FAIL</td>
+      <td>o clique na posição abre o posto já existente: detalhes abertos 0</td>
+    </tr><tr data-status="FAIL">
+      <td><code>LOUVOR-JAN2027-FUNCOES</code></td>
+      <td>/app/servir/louvor/</td>
+      <td>Cada culto de janeiro/2027 recebe a equipe completa por função configurada</td>
+      <td>FAIL</td>
+      <td>a equipe completa foi gravada e relida: API 0; banco 0</td>
+    </tr><tr data-status="PASS">
+      <td><code>LOUVOR-JAN2027-HABILITADOS</code></td>
+      <td>/app/servir/louvor/</td>
+      <td>Só entra candidato explicitamente habilitado para a função</td>
+      <td>PASS</td>
+      <td>A habilitação foi explícita e a pessoa sem função não entrou em vaga nenhuma.</td>
+    </tr><tr data-status="PASS">
+      <td><code>LOUVOR-JAN2027-VAGA-ABERTA</code></td>
+      <td>/app/servir/louvor/</td>
+      <td>A vaga fica aberta quando não há candidato habilitado</td>
+      <td>PASS</td>
+      <td>A bateria ficou aberta quando não havia candidato habilitado, sem usar outra função.</td>
+    </tr><tr data-status="PASS">
+      <td><code>LOUVOR-JAN2027-MULTIFUNCAO</code></td>
+      <td>/app/servir/louvor/</td>
+      <td>Pessoa com mais de uma função não se repete no mesmo culto</td>
+      <td>PASS</td>
+      <td>A pessoa habilitada em ministro e guitarra não ocupou as duas vagas no mesmo culto.</td>
+    </tr><tr data-status="FAIL">
+      <td><code>LOUVOR-JAN2027-RESPOSTA</code></td>
+      <td>/app/servir/louvor/</td>
+      <td>Confirmação, recusa e substituição são individuais e persistem</td>
+      <td>FAIL</td>
+      <td>confirmação, recusa e substituição persistiram: pendências insuficientes: 0 | o banco relê confirmação e a substituição da recusa: confirma ; recusa </td>
+    </tr><tr data-status="FAIL">
+      <td><code>LOUVOR-JAN2027-SEM-MINISTRO</code></td>
+      <td>/app/servir/louvor/</td>
+      <td>A geração não depende de o ministro montar a equipe</td>
+      <td>FAIL</td>
+      <td>o líder gera o mês sem uma etapa do ministro: HTTP 409</td>
+    </tr><tr data-status="FAIL">
+      <td><code>LOUVOR-JAN2027-EXPORT</code></td>
+      <td>/app/servir/louvor/</td>
+      <td>A escala do mês sai em PDF e em planilha</td>
+      <td>FAIL</td>
+      <td>o PDF da escala começa com o cabeçalho de PDF e tem conteúdo: HTTP 0 bytes 0</td>
+    </tr><tr data-status="PASS">
+      <td><code>LOUVOR-JAN2027-RBAC</code></td>
+      <td>/app/servir/louvor/</td>
+      <td>Membro e convidado não geram a escala do Louvor</td>
+      <td>PASS</td>
+      <td>Membro e convidado receberam 403 na geração. A escala do líder permaneceu.</td>
+    </tr></tbody></table>
+    </section><section><h2>LIDER_MINISTERIO</h2>
+      <p>Abrir cada rota com a conta sintética deste perfil, no viewport indicado pelo caso. Conferir o resultado da coluna obtido. Não usar esta página como aceite publicado.</p>
+      <table><thead><tr><th>Caso</th><th>Rota</th><th>O que fazer</th><th>Resultado</th><th>O que saiu</th></tr></thead><tbody><tr data-status="PASS">
+      <td><code>ESC-GERACAO-LIDER</code></td>
+      <td>/rosters/by-ministry/:ministryId/month/:month</td>
+      <td>Geração mensal existe para a liderança</td>
+      <td>PASS</td>
+      <td>@Roles: LIDER_MINISTERIO, PASTOR, PLATFORM_ADMIN, SECRETARIA</td>
+    </tr><tr data-status="PASS">
+      <td><code>FIN-OFX-NEGA-LIDER_MINISTERIO</code></td>
+      <td>/ledger/imports/ofx</td>
+      <td>OFX negado</td>
+      <td>PASS</td>
+      <td>@Roles: PLATFORM_ADMIN, TESOURARIA</td>
+    </tr><tr data-status="PASS">
+      <td><code>MENU-LIDER</code></td>
+      <td>/app/</td>
+      <td>Itens visíveis no menu</td>
+      <td>PASS</td>
+      <td>visao, conexao, ministerios, escalas, atmosfera</td>
+    </tr><tr data-status="PASS">
+      <td><code>CRIT-RBAC-CAIXA-CRUZADO</code></td>
+      <td>/ministries/:id/financial-summary</td>
+      <td>Caixa de outro ministério negado na API</td>
+      <td>PASS</td>
+      <td>Isolamento de caixa conferido entre Louvor e Atmosfera, membro e pastor.</td>
+    </tr><tr data-status="PASS">
+      <td><code>CRIT-RBAC-CAIXA-PROPRIO</code></td>
+      <td>/ministries/:id/financial-summary</td>
+      <td>Caixa, entradas e despesas do próprio ministério</td>
+      <td>PASS</td>
+      <td>Cada líder releu só o lançamento sintético do próprio centro MIN:{id}.</td>
+    </tr><tr data-status="PASS">
+      <td><code>CRIT-RBAC-MEMBROS-CRUZADO</code></td>
+      <td>/ministry-scope/:id/formal-memberships</td>
+      <td>Equipe de outro ministério negada na API</td>
+      <td>PASS</td>
+      <td>A equipe formal ficou restrita ao ministério do grant.</td>
+    </tr></tbody></table>
+    </section><section><h2>LIDER_MODULO</h2>
+      <p>Abrir cada rota com a conta sintética deste perfil, no viewport indicado pelo caso. Conferir o resultado da coluna obtido. Não usar esta página como aceite publicado.</p>
+      <table><thead><tr><th>Caso</th><th>Rota</th><th>O que fazer</th><th>Resultado</th><th>O que saiu</th></tr></thead><tbody><tr data-status="PASS">
+      <td><code>E2E-LIDER-MODULO</code></td>
+      <td>/app/ministerios/</td>
+      <td>Ver só o módulo do grant e operar a escala desse módulo</td>
+      <td>PASS</td>
+      <td>O grant de jovens não abriu a escala de Atmosfera, e o inverso também foi negado.</td>
+    </tr><tr data-status="PASS">
+      <td><code>E2E-QR</code></td>
+      <td>/app/eventos-gestao/</td>
+      <td>Ler QR de teste, repetir o mesmo QR e registrar presença</td>
+      <td>PASS</td>
+      <td>Código de presença sintético lido uma vez e repetido.</td>
+    </tr></tbody></table>
+    </section><section><h2>MEMBRO</h2>
+      <p>Abrir cada rota com a conta sintética deste perfil, no viewport indicado pelo caso. Conferir o resultado da coluna obtido. Não usar esta página como aceite publicado.</p>
+      <table><thead><tr><th>Caso</th><th>Rota</th><th>O que fazer</th><th>Resultado</th><th>O que saiu</th></tr></thead><tbody><tr data-status="PASS">
+      <td><code>CRM-BUSCA-NEGA-MEMBRO</code></td>
+      <td>/persons/search</td>
+      <td>Busca de pessoas negada</td>
+      <td>PASS</td>
+      <td>@Roles: PASTOR, PLATFORM_ADMIN, SECRETARIA</td>
+    </tr><tr data-status="PASS">
+      <td><code>E2E-MEMBRO-ESCALA</code></td>
+      <td>/app/servir/meu-espaco/</td>
+      <td>Confirmar ou recusar a própria escala e reabrir a conta</td>
+      <td>PASS</td>
+      <td>Designação publicada, confirmada pelo membro e relida em /rosters/me. Repetições PASS/PASS/PASS.</td>
+    </tr><tr data-status="PASS">
+      <td><code>ESC-CONFIRMA-MEMBRO</code></td>
+      <td>/rosters/assignments/:assignmentId/confirm</td>
+      <td>Membro confirma a própria escala</td>
+      <td>PASS</td>
+      <td>@Roles: LIDER_MINISTERIO, MEMBRO, PASTOR, PLATFORM_ADMIN, SECRETARIA</td>
+    </tr><tr data-status="PASS">
+      <td><code>ESC-GERACAO-NEGA-MEMBRO</code></td>
+      <td>/rosters/by-ministry/:ministryId/month/:month</td>
+      <td>Membro não gera a escala do ministério</td>
+      <td>PASS</td>
+      <td>@Roles: LIDER_MINISTERIO, PASTOR, PLATFORM_ADMIN, SECRETARIA</td>
+    </tr><tr data-status="PASS">
+      <td><code>FIN-APROVACAO-NEGA-MEMBRO</code></td>
+      <td>/ledger/entries/:entryId/approve</td>
+      <td>Membro não aprova despesa</td>
+      <td>PASS</td>
+      <td>@Roles: PASTOR, TESOURARIA</td>
+    </tr><tr data-status="PASS">
+      <td><code>FIN-OFX-NEGA-MEMBRO</code></td>
+      <td>/ledger/imports/ofx</td>
+      <td>OFX negado</td>
+      <td>PASS</td>
+      <td>@Roles: PLATFORM_ADMIN, TESOURARIA</td>
+    </tr><tr data-status="PASS">
+      <td><code>IND-NEGA-MEMBRO</code></td>
+      <td>/indicators/summary</td>
+      <td>Membro não lê indicadores da congregação</td>
+      <td>PASS</td>
+      <td>@Roles: LIDER_MINISTERIO, PASTOR, PLATFORM_ADMIN, SECRETARIA, TESOURARIA</td>
+    </tr><tr data-status="PASS">
+      <td><code>MENU-MEMBRO</code></td>
+      <td>/app/</td>
+      <td>Itens visíveis no menu</td>
+      <td>PASS</td>
+      <td>visao, carteirinha, meu-espaco, eventos-membro, grupos-amizade</td>
+    </tr><tr data-status="PASS">
+      <td><code>ROT-EVENTOS</code></td>
+      <td>/app/eventos/</td>
+      <td>Rota existe: Eventos do membro</td>
+      <td>PASS</td>
+      <td>page.tsx presente</td>
+    </tr><tr data-status="PASS">
+      <td><code>ROT-MEU-ESPACO</code></td>
+      <td>/app/servir/meu-espaco/</td>
+      <td>Rota existe: Minha escala</td>
+      <td>PASS</td>
+      <td>page.tsx presente</td>
+    </tr><tr data-status="PASS">
+      <td><code>TELA-APP-SERVIR-MEU-ESPACO</code></td>
+      <td>/app/servir/meu-espaco/</td>
+      <td>Exercitar botões, formulários, filtros e persistência (1 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>Tela TELA-APP-SERVIR-MEU-ESPACO exercitada em 1440 e 390. botão Recolher a barra lateral; botão Buscar no painel; o estado visível mudou</td>
+    </tr><tr data-status="PASS">
+      <td><code>CRIT-TRILHAS-AUTOINSCRICAO</code></td>
+      <td>/discipleship/me/connection</td>
+      <td>Autoinscrição da Trilha da Conexão</td>
+      <td>PASS</td>
+      <td>A autoinscrição prevista foi chamada e relida.</td>
+    </tr><tr data-status="PASS">
+      <td><code>CRIT-GRUPO-RETORNO</code></td>
+      <td>/login/?grupo=</td>
+      <td>O login devolve a pessoa ao grupo</td>
+      <td>PASS</td>
+      <td>O login com ?grupo= voltou ao Grupo Centro. A senha não entrou no relatório.</td>
+    </tr><tr data-status="PASS">
+      <td><code>RETESTE-LOUVOR-5X</code></td>
+      <td>/app/servir/meu-espaco/ e /rosters/assignments/:id/confirm</td>
+      <td>Cinco respostas isoladas de Louvor, com persistência e sem regravação</td>
+      <td>PASS</td>
+      <td>Cada passagem usou uma atribuição própria. A primeira gravação ficou CONFIRMED e a segunda não alterou data, auditoria nem histórico.</td>
+    </tr><tr data-status="PASS">
+      <td><code>CRIT-INSTAVEL-E2E-MEMBRO-ESCALA</code></td>
+      <td>/app/servir/meu-espaco/</td>
+      <td>Três passagens de E2E-MEMBRO-ESCALA no mesmo checkout</td>
+      <td>PASS</td>
+      <td>Repetições PASS/PASS/PASS. O caso se repetiu.</td>
+    </tr></tbody></table>
+    </section><section><h2>PASTOR</h2>
+      <p>Abrir cada rota com a conta sintética deste perfil, no viewport indicado pelo caso. Conferir o resultado da coluna obtido. Não usar esta página como aceite publicado.</p>
+      <table><thead><tr><th>Caso</th><th>Rota</th><th>O que fazer</th><th>Resultado</th><th>O que saiu</th></tr></thead><tbody><tr data-status="PASS">
+      <td><code>E2E-NOTIFICACOES</code></td>
+      <td>/app/</td>
+      <td>Abrir o sino, marcar lido e seguir o destino</td>
+      <td>PASS</td>
+      <td>Aviso marcado como lido na conta do pastor e a releitura manteve o estado.</td>
+    </tr><tr data-status="PASS">
+      <td><code>E2E-PASTOR-ADMISSAO</code></td>
+      <td>/app/pastoral/admissoes/</td>
+      <td>Aprovar admissão fictícia e ver a persistência</td>
+      <td>PASS</td>
+      <td>Admissão sintética criada e a aprovação pastoral permaneceu após nova leitura.</td>
+    </tr><tr data-status="PASS">
+      <td><code>FIN-APROVACAO-PASTOR</code></td>
+      <td>/ledger/entries/:entryId/approve</td>
+      <td>Pastor aprova despesa</td>
+      <td>PASS</td>
+      <td>@Roles: PASTOR, TESOURARIA</td>
+    </tr><tr data-status="PASS">
+      <td><code>FIN-OFX-NEGA-PASTOR</code></td>
+      <td>/ledger/imports/ofx</td>
+      <td>OFX negado</td>
+      <td>PASS</td>
+      <td>@Roles: PLATFORM_ADMIN, TESOURARIA</td>
+    </tr><tr data-status="PASS">
+      <td><code>MENU-PASTOR</code></td>
+      <td>/app/</td>
+      <td>Itens visíveis no menu</td>
+      <td>PASS</td>
+      <td>visao, pastoral, conexao, ministerios, escalas, atmosfera, eventos-gestao, site</td>
+    </tr><tr data-status="PASS">
+      <td><code>NOTIF-DESTINATARIO</code></td>
+      <td>/notifications</td>
+      <td>O sino só lista avisos do destinatário</td>
+      <td>PASS</td>
+      <td>As listas foram geradas por ator e comparadas. Não houve envio externo.</td>
+    </tr><tr data-status="PASS">
+      <td><code>ROT-PASTORAL-ADMISSAO</code></td>
+      <td>/app/pastoral/admissoes/</td>
+      <td>Rota existe: Admissões na mesa pastoral</td>
+      <td>PASS</td>
+      <td>page.tsx presente</td>
+    </tr><tr data-status="PASS">
+      <td><code>ROT-PASTORAL-ORACAO</code></td>
+      <td>/app/pastoral/oracoes/</td>
+      <td>Rota existe: Pedidos de oração</td>
+      <td>PASS</td>
+      <td>page.tsx presente</td>
+    </tr><tr data-status="PASS">
+      <td><code>TELA-APP-PASTORAL</code></td>
+      <td>/app/pastoral/</td>
+      <td>Exercitar botões, formulários, filtros e persistência (3 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>Tela TELA-APP-PASTORAL exercitada em 1440 e 390. botão Recolher a barra lateral; botão Ministérios; o estado visível mudou</td>
+    </tr><tr data-status="PASS">
+      <td><code>TELA-APP-PASTORAL-ADMISSOES</code></td>
+      <td>/app/pastoral/admissoes/</td>
+      <td>Exercitar botões, formulários, filtros e persistência (28 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>Tela TELA-APP-PASTORAL-ADMISSOES exercitada em 1440 e 390. campo search; campo text; botão Expandir a barra lateral</td>
+    </tr><tr data-status="PASS">
+      <td><code>TELA-APP-PASTORAL-ANIVERSARIANTES</code></td>
+      <td>/app/pastoral/aniversariantes/</td>
+      <td>Exercitar botões, formulários, filtros e persistência (15 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>Tela TELA-APP-PASTORAL-ANIVERSARIANTES exercitada em 1440 e 390. campo text; seleção Com telefone para WhatsApp; botão Recolher a barra lateral</td>
+    </tr><tr data-status="PASS">
+      <td><code>TELA-APP-PASTORAL-CONGREGACAO</code></td>
+      <td>/app/pastoral/congregacao/</td>
+      <td>Exercitar botões, formulários, filtros e persistência (3 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>Tela TELA-APP-PASTORAL-CONGREGACAO exercitada em 1440 e 390. campo text; botão Expandir a barra lateral; botão Submenu da Pastoral</td>
+    </tr><tr data-status="PASS">
+      <td><code>TELA-APP-PASTORAL-CUIDADO</code></td>
+      <td>/app/pastoral/cuidado/</td>
+      <td>Exercitar botões, formulários, filtros e persistência (3 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>Tela TELA-APP-PASTORAL-CUIDADO exercitada em 1440 e 390. campo text; campo text; seleção Acolhimento</td>
+    </tr><tr data-status="PASS">
+      <td><code>TELA-APP-PASTORAL-DESPESAS</code></td>
+      <td>/app/pastoral/despesas/</td>
+      <td>Exercitar botões, formulários, filtros e persistência (11 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>Tela TELA-APP-PASTORAL-DESPESAS exercitada em 1440 e 390. botão Expandir a barra lateral; botão Submenu da Pastoral; o estado visível mudou</td>
+    </tr><tr data-status="PASS">
+      <td><code>TELA-APP-PASTORAL-MAPA</code></td>
+      <td>/app/pastoral/mapa/</td>
+      <td>Exercitar botões, formulários, filtros e persistência (6 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>Tela TELA-APP-PASTORAL-MAPA exercitada em 1440 e 390. seleção Em admissão; botão Recolher a barra lateral; botão Ministérios</td>
+    </tr><tr data-status="PASS">
+      <td><code>TELA-APP-PASTORAL-ORACOES</code></td>
+      <td>/app/pastoral/oracoes/</td>
+      <td>Exercitar botões, formulários, filtros e persistência (3 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>Tela TELA-APP-PASTORAL-ORACOES exercitada em 1440 e 390. botão Expandir a barra lateral; botão Submenu da Pastoral; o estado visível mudou</td>
+    </tr><tr data-status="PASS">
+      <td><code>TELA-APP-PASTORAL-ORDEM-DE-CULTO</code></td>
+      <td>/app/pastoral/ordem-de-culto/</td>
+      <td>Exercitar botões, formulários, filtros e persistência (27 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>Tela TELA-APP-PASTORAL-ORDEM-DE-CULTO exercitada em 1440 e 390. campo month; botão Recolher a barra lateral; botão Ministérios</td>
+    </tr><tr data-status="BLOCKED">
+      <td><code>CRIT-LITURGIA-PLANILHA</code></td>
+      <td>/app/pastoral/ordem-de-culto/</td>
+      <td>Planilha original da ordem de culto</td>
+      <td>BLOCKED</td>
+      <td>Planilha original ausente. worshipOrder.ts do Kairos e a planilha combinada com o responsável não estão neste checkout. Nenhum campo foi inventado para preencher a lacuna.</td>
+    </tr><tr data-status="PASS">
+      <td><code>CRIT-LITURGIA-RIACHO</code></td>
+      <td>/service-orders/planning/preview</td>
+      <td>Liturgia de Riacho presente no repositório</td>
+      <td>PASS</td>
+      <td>A liturgia julgada é a de buildServiceMoments neste repositório, não a planilha ausente.</td>
+    </tr><tr data-status="PASS">
+      <td><code>CRIT-NIVER-DOIS-DIA</code></td>
+      <td>/reports/birthday-notices/run</td>
+      <td>Pastor recebe só o outro aniversariante, não a si</td>
+      <td>PASS</td>
+      <td>O pastor aniversariante ficou como destinatário só da outra pessoa. birthday_notice_subjects foi relido no Postgres.</td>
+    </tr><tr data-status="PASS">
+      <td><code>CRIT-TRILHAS-BUSCA</code></td>
+      <td>/app/conexao/</td>
+      <td>Busca, matrícula e paginação da trilha</td>
+      <td>PASS</td>
+      <td>A seleção da trilha usou busca limitada e a matrícula persistiu.</td>
+    </tr><tr data-status="PASS">
+      <td><code>CRIT-DISCIP-NOME</code></td>
+      <td>/app/conexao/</td>
+      <td>Seis discipuladores e sete acompanhados, sem a palavra mentor na tela</td>
+      <td>PASS</td>
+      <td>A massa 6 e 7 foi relida. A tela diz discipulador. O campo interno mentorPersonId permanece.</td>
+    </tr><tr data-status="PASS">
+      <td><code>RF1-CONEXAO</code></td>
+      <td>/app/conexao/#trilha</td>
+      <td>Quadro da trilha na rota da Conexão, sem a mesa da Secretaria</td>
+      <td>PASS</td>
+      <td>A trilha foi aberta na rota da Conexão e relida no viewport estreito.</td>
+    </tr><tr data-status="PASS">
+      <td><code>RF1-GESTAO-GRUPOS</code></td>
+      <td>/app/conexao/#grupos</td>
+      <td>Cartões da gestão interna e fila de pedidos em outro painel</td>
+      <td>PASS</td>
+      <td>Os cartões e a fila foram abertos em rotas de painel diferentes e relidos.</td>
+    </tr></tbody></table>
+    </section><section><h2>PLATFORM_ADMIN</h2>
+      <p>Abrir cada rota com a conta sintética deste perfil, no viewport indicado pelo caso. Conferir o resultado da coluna obtido. Não usar esta página como aceite publicado.</p>
+      <table><thead><tr><th>Caso</th><th>Rota</th><th>O que fazer</th><th>Resultado</th><th>O que saiu</th></tr></thead><tbody><tr data-status="PASS">
+      <td><code>E2E-ADMIN-MFA</code></td>
+      <td>/app/</td>
+      <td>Entrar com MFA, abrir acessos e confirmar sessão</td>
+      <td>PASS</td>
+      <td>Administrador sintético entrou com TOTP, sem desligar o bloqueio de MFA, e a sessão se repetiu.</td>
+    </tr><tr data-status="PASS">
+      <td><code>MENU-ADMIN</code></td>
+      <td>/app/</td>
+      <td>Itens visíveis no menu</td>
+      <td>PASS</td>
+      <td>visao, pastoral, secretaria, conexao, carteirinha, ministerios, escalas, atmosfera, eventos-gestao, tesouraria, relatorios, acessos, gestao-sistema, site</td>
+    </tr><tr data-status="PASS">
+      <td><code>ROT-ACESSOS</code></td>
+      <td>/app/acessos/</td>
+      <td>Rota existe: Acessos</td>
+      <td>PASS</td>
+      <td>page.tsx presente</td>
+    </tr><tr data-status="PASS">
+      <td><code>TELA-APP-ACESSOS</code></td>
+      <td>/app/acessos/</td>
+      <td>Exercitar botões, formulários, filtros e persistência (30 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>Tela TELA-APP-ACESSOS exercitada em 1440 e 390. campo search; seleção Ativas; botão Recolher a barra lateral</td>
+    </tr><tr data-status="PASS">
+      <td><code>TELA-APP-GESTAO-DO-SISTEMA</code></td>
+      <td>/app/gestao-do-sistema/</td>
+      <td>Exercitar botões, formulários, filtros e persistência (4 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>Tela TELA-APP-GESTAO-DO-SISTEMA exercitada em 1440 e 390. campo search; seleção Ministério de Mulheres; botão Expandir a barra lateral</td>
+    </tr><tr data-status="PASS">
+      <td><code>CRIT-ACORDEAO</code></td>
+      <td>/app/acessos/</td>
+      <td>Menus recolhidos e acordeão exclusivo</td>
+      <td>PASS</td>
+      <td>O menu do administrador recolhe os grupos e abre um de cada vez, no desktop e no mobile.</td>
+    </tr></tbody></table>
+    </section><section><h2>PORTAL</h2>
+      <p>Abrir cada rota com a conta sintética deste perfil, no viewport indicado pelo caso. Conferir o resultado da coluna obtido. Não usar esta página como aceite publicado.</p>
+      <table><thead><tr><th>Caso</th><th>Rota</th><th>O que fazer</th><th>Resultado</th><th>O que saiu</th></tr></thead><tbody><tr data-status="PASS">
+      <td><code>PORTAL-ANCORAS</code></td>
+      <td>/</td>
+      <td>Quem Somos e Agenda na home</td>
+      <td>PASS</td>
+      <td>Âncoras presentes</td>
+    </tr><tr data-status="PASS">
+      <td><code>PORTAL-ROTAS-ALIAS</code></td>
+      <td>/agenda/</td>
+      <td>Atalhos /agenda/ e /quem-somos/</td>
+      <td>PASS</td>
+      <td>agenda=true; quem-somos=true</td>
+    </tr><tr data-status="PASS">
+      <td><code>ROT-LOGIN</code></td>
+      <td>/login/</td>
+      <td>Rota existe: Login</td>
+      <td>PASS</td>
+      <td>page.tsx presente</td>
+    </tr><tr data-status="PASS">
+      <td><code>ROT-PORTAL</code></td>
+      <td>/</td>
+      <td>Rota existe: Início do portal</td>
+      <td>PASS</td>
+      <td>page.tsx presente</td>
+    </tr><tr data-status="PASS">
+      <td><code>TELA-A-IGREJA</code></td>
+      <td>/a-igreja/</td>
+      <td>Exercitar botões, formulários, filtros e persistência (0 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>Tela TELA-A-IGREJA exercitada em 1440 e 390. botão Reproduzir Quinta do Encontro - 19/11/26; botão Culto da Família 29/11/26; o estado visível mudou</td>
+    </tr><tr data-status="PASS">
+      <td><code>TELA-AGENDA</code></td>
+      <td>/agenda/</td>
+      <td>Exercitar botões, formulários, filtros e persistência (0 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>Tela TELA-AGENDA exercitada em 1440 e 390. página sem controle; o texto permaneceu</td>
+    </tr><tr data-status="PASS">
+      <td><code>TELA-ATIVAR-ACESSO</code></td>
+      <td>/ativar-acesso/</td>
+      <td>Exercitar botões, formulários, filtros e persistência (3 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>Tela TELA-ATIVAR-ACESSO exercitada em 1440 e 390. página sem controle; o texto permaneceu Repetições PASS/PASS/PASS.</td>
+    </tr><tr data-status="PASS">
+      <td><code>TELA-CADASTRO</code></td>
+      <td>/cadastro/</td>
+      <td>Exercitar botões, formulários, filtros e persistência (5 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>Tela TELA-CADASTRO exercitada em 1440 e 390. cadastro de convidado sintético</td>
+    </tr><tr data-status="PASS">
+      <td><code>TELA-EVENTOS</code></td>
+      <td>/eventos/</td>
+      <td>Exercitar botões, formulários, filtros e persistência (0 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>Tela TELA-EVENTOS exercitada em 1440 e 390. página sem controle; o texto permaneceu</td>
+    </tr><tr data-status="PASS">
+      <td><code>TELA-EVENTOS-INSCRICAO</code></td>
+      <td>/eventos/inscricao/</td>
+      <td>Abrir a inscrição sem evento, com slug inválido, com consulta lenta e com slug válido</td>
+      <td>PASS</td>
+      <td>Sem slug e com slug inválido, 1440 e 390 mostram Voltar à agenda, sem formulário e sem Carregando evento. A consulta lenta mostrou o tempo esgotado e a nova tentativa trocou o estado. O convidado sintético voltou ao evento, confirmou a inscrição gratuita, viu o QR, e o Postgres r</td>
+    </tr><tr data-status="PASS">
+      <td><code>TELA-LOGIN</code></td>
+      <td>/login/</td>
+      <td>Exercitar botões, formulários, filtros e persistência (7 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>Tela TELA-LOGIN exercitada em 1440 e 390. formulário de login da conta sintética Repetições PASS/PASS/PASS.</td>
+    </tr><tr data-status="PASS">
+      <td><code>TELA-QUEM-SOMOS</code></td>
+      <td>/quem-somos/</td>
+      <td>Exercitar botões, formulários, filtros e persistência (0 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>Tela TELA-QUEM-SOMOS exercitada em 1440 e 390. botão Reproduzir Quinta do Encontro - 19/11/26; botão Culto da Família 29/11/26; o estado visível mudou</td>
+    </tr><tr data-status="PASS">
+      <td><code>TELA-RAIZ</code></td>
+      <td>/</td>
+      <td>Exercitar botões, formulários, filtros e persistência (5 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>Tela TELA-RAIZ exercitada em 1440 e 390. botão Reproduzir Quinta do Encontro - 19/11/26; botão Culto 29 11 2026; o estado visível mudou</td>
+    </tr><tr data-status="PASS">
+      <td><code>TELA-RECUPERAR-SENHA</code></td>
+      <td>/recuperar-senha/</td>
+      <td>Exercitar botões, formulários, filtros e persistência (3 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>Tela TELA-RECUPERAR-SENHA exercitada em 1440 e 390. campo email; botão Enviar link de recuperação</td>
+    </tr><tr data-status="PASS">
+      <td><code>TELA-REDEFINIR-SENHA</code></td>
+      <td>/redefinir-senha/</td>
+      <td>Exercitar botões, formulários, filtros e persistência (3 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>Tela TELA-REDEFINIR-SENHA exercitada em 1440 e 390. página sem controle; o texto permaneceu</td>
+    </tr><tr data-status="PASS">
+      <td><code>TELA-VALIDAR-CARTEIRINHA</code></td>
+      <td>/validar-carteirinha/</td>
+      <td>Exercitar botões, formulários, filtros e persistência (0 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>Tela TELA-VALIDAR-CARTEIRINHA exercitada em 1440 e 390. botão Open Next.js Dev Tools</td>
+    </tr><tr data-status="PASS">
+      <td><code>CRIT-GRUPOS-PUBLICO</code></td>
+      <td>/</td>
+      <td>Grupos no portal sem endereço residencial</td>
+      <td>PASS</td>
+      <td>O portal mostra o encontro autorizado e esconde o endereço residencial. O ponto é regional.</td>
+    </tr><tr data-status="PASS">
+      <td><code>CRIT-GRUPO-SEM-CONTATO</code></td>
+      <td>/public/groups</td>
+      <td>Grupo público sem contato aparece e o privado não vaza</td>
+      <td>PASS</td>
+      <td>Grupo Centro entrou no portal sem telefone e sem o endereço da casa. O privado respondeu 404.</td>
+    </tr><tr data-status="PASS">
+      <td><code>CRIT-GRUPO-CONSENTIMENTO</code></td>
+      <td>/public/groups</td>
+      <td>Normalizar telefone não autoriza a exposição</td>
+      <td>PASS</td>
+      <td>O número formatado não saiu no portal. Nenhuma autorização foi inventada.</td>
+    </tr><tr data-status="PASS">
+      <td><code>CRIT-INSTAVEL-TELA-LOGIN</code></td>
+      <td>/login/</td>
+      <td>Três passagens de TELA-LOGIN no mesmo checkout</td>
+      <td>PASS</td>
+      <td>Repetições PASS/PASS/PASS. O caso se repetiu.</td>
+    </tr><tr data-status="PASS">
+      <td><code>CRIT-INSTAVEL-TELA-ATIVAR-ACESSO</code></td>
+      <td>/ativar-acesso/</td>
+      <td>Três passagens de TELA-ATIVAR-ACESSO no mesmo checkout</td>
+      <td>PASS</td>
+      <td>Repetições PASS/PASS/PASS. O caso se repetiu.</td>
+    </tr></tbody></table>
+    </section><section><h2>PUBLICADOR_SITE</h2>
+      <p>Abrir cada rota com a conta sintética deste perfil, no viewport indicado pelo caso. Conferir o resultado da coluna obtido. Não usar esta página como aceite publicado.</p>
+      <table><thead><tr><th>Caso</th><th>Rota</th><th>O que fazer</th><th>Resultado</th><th>O que saiu</th></tr></thead><tbody><tr data-status="PASS">
+      <td><code>CMS-PUBLICADOR</code></td>
+      <td>/cms/site-layout/publish</td>
+      <td>Publicador consta da regra de publicação</td>
+      <td>PASS</td>
+      <td>@Roles: PUBLICADOR_SITE</td>
+    </tr><tr data-status="PASS">
+      <td><code>CRM-BUSCA-NEGA-PUBLICADOR_SITE</code></td>
+      <td>/persons/search</td>
+      <td>Busca de pessoas negada</td>
+      <td>PASS</td>
+      <td>@Roles: PASTOR, PLATFORM_ADMIN, SECRETARIA</td>
+    </tr><tr data-status="PASS">
+      <td><code>E2E-PUBLICADOR-PORTAL</code></td>
+      <td>/app/site/</td>
+      <td>Publicar e conferir o conteúdo no portal</td>
+      <td>PASS</td>
+      <td>O publicador gravou e publicou um texto sintético, visível no portal local.</td>
+    </tr><tr data-status="PASS">
+      <td><code>MENU-PUBLICADOR</code></td>
+      <td>/app/</td>
+      <td>Itens visíveis no menu</td>
+      <td>PASS</td>
+      <td>visao, site</td>
+    </tr></tbody></table>
+    </section><section><h2>SECRETARIA</h2>
+      <p>Abrir cada rota com a conta sintética deste perfil, no viewport indicado pelo caso. Conferir o resultado da coluna obtido. Não usar esta página como aceite publicado.</p>
+      <table><thead><tr><th>Caso</th><th>Rota</th><th>O que fazer</th><th>Resultado</th><th>O que saiu</th></tr></thead><tbody><tr data-status="PASS">
+      <td><code>CRM-BUSCA-SECRETARIA</code></td>
+      <td>/persons/search</td>
+      <td>Secretaria consulta pessoas</td>
+      <td>PASS</td>
+      <td>@Roles: PASTOR, PLATFORM_ADMIN, SECRETARIA</td>
+    </tr><tr data-status="PASS">
+      <td><code>E2E-SECRETARIA-PESSOAS</code></td>
+      <td>/app/secretaria/pessoas/</td>
+      <td>Buscar, filtrar, paginar, cadastrar e recarregar</td>
+      <td>PASS</td>
+      <td>Busca, negação ao membro e alteração de endereço sintético persistiram.</td>
+    </tr><tr data-status="PASS">
+      <td><code>FIN-OFX-NEGA-SECRETARIA</code></td>
+      <td>/ledger/imports/ofx</td>
+      <td>OFX negado</td>
+      <td>PASS</td>
+      <td>@Roles: PLATFORM_ADMIN, TESOURARIA</td>
+    </tr><tr data-status="PASS">
+      <td><code>MENU-SECRETARIA</code></td>
+      <td>/app/</td>
+      <td>Itens visíveis no menu</td>
+      <td>PASS</td>
+      <td>visao, secretaria, conexao, carteirinha, ministerios, escalas, atmosfera, eventos-gestao, site</td>
+    </tr><tr data-status="PASS">
+      <td><code>ROT-SECRETARIA-ADMISSAO</code></td>
+      <td>/app/secretaria/admissoes/</td>
+      <td>Rota existe: Admissões</td>
+      <td>PASS</td>
+      <td>page.tsx presente</td>
+    </tr><tr data-status="PASS">
+      <td><code>ROT-SECRETARIA-MAPA</code></td>
+      <td>/app/secretaria/pessoas/mapa/</td>
+      <td>Rota existe: Mapa de pessoas</td>
+      <td>PASS</td>
+      <td>page.tsx presente</td>
+    </tr><tr data-status="PASS">
+      <td><code>ROT-SECRETARIA-NIVER</code></td>
+      <td>/app/secretaria/aniversariantes/</td>
+      <td>Rota existe: Aniversariantes</td>
+      <td>PASS</td>
+      <td>page.tsx presente</td>
+    </tr><tr data-status="PASS">
+      <td><code>ROT-SECRETARIA-PESSOAS</code></td>
+      <td>/app/secretaria/pessoas/</td>
+      <td>Rota existe: Pessoas da secretaria</td>
+      <td>PASS</td>
+      <td>page.tsx presente</td>
+    </tr><tr data-status="PASS">
+      <td><code>TELA-APP-SECRETARIA</code></td>
+      <td>/app/secretaria/</td>
+      <td>Exercitar botões, formulários, filtros e persistência (40 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>Tela TELA-APP-SECRETARIA exercitada em 1440 e 390. campo date; campo date; botão Recolher a barra lateral</td>
+    </tr><tr data-status="PASS">
+      <td><code>TELA-APP-SECRETARIA-ADMISSOES</code></td>
+      <td>/app/secretaria/admissoes/</td>
+      <td>Exercitar botões, formulários, filtros e persistência (28 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>Tela TELA-APP-SECRETARIA-ADMISSOES exercitada em 1440 e 390. campo search; botão Expandir a barra lateral; botão Submenu da Secretaria</td>
+    </tr><tr data-status="PASS">
+      <td><code>TELA-APP-SECRETARIA-ANIVERSARIANTES</code></td>
+      <td>/app/secretaria/aniversariantes/</td>
+      <td>Exercitar botões, formulários, filtros e persistência (15 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>Tela TELA-APP-SECRETARIA-ANIVERSARIANTES exercitada em 1440 e 390. campo text; seleção Com telefone para WhatsApp; botão Recolher a barra lateral</td>
+    </tr><tr data-status="PASS">
+      <td><code>TELA-APP-SECRETARIA-INDICADORES</code></td>
+      <td>/app/secretaria/indicadores/</td>
+      <td>Exercitar botões, formulários, filtros e persistência (11 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>Tela TELA-APP-SECRETARIA-INDICADORES exercitada em 1440 e 390. campo date; campo date; botão Expandir a barra lateral</td>
+    </tr><tr data-status="PASS">
+      <td><code>TELA-APP-SECRETARIA-PESSOAS</code></td>
+      <td>/app/secretaria/pessoas/</td>
+      <td>Exercitar botões, formulários, filtros e persistência (28 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>Tela TELA-APP-SECRETARIA-PESSOAS exercitada em 1440 e 390. campo search; seleção Família Demo (fictícia); botão Recolher a barra lateral</td>
+    </tr><tr data-status="PASS">
+      <td><code>TELA-APP-SECRETARIA-PESSOAS-MAPA</code></td>
+      <td>/app/secretaria/pessoas/mapa/</td>
+      <td>Exercitar botões, formulários, filtros e persistência (6 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>Tela TELA-APP-SECRETARIA-PESSOAS-MAPA exercitada em 1440 e 390. seleção Em admissão; botão Expandir a barra lateral; botão Submenu da Secretaria</td>
+    </tr><tr data-status="FAIL">
+      <td><code>CRIT-NIVER-LISTA</code></td>
+      <td>/app/secretaria/aniversariantes/</td>
+      <td>Aniversariantes da fixture, filtro e contato</td>
+      <td>FAIL</td>
+      <td>a agenda abre com filtro e a fixture identificada: ID Riacho 1
+Igreja de Deus
+
+GOVERNANÇA MINISTERIAL
+
+Início
+Secretaria
+Pessoas
+Mapa da Membresia
+Admissões
+Aniversariantes
+Carteirinhas
+Conexão e Trilhas
+Ministérios
+Gestão de eventos
+GESTÃO E CONTEÚDO
+Mídia e conteúdo
+Aniversaria</td>
+    </tr><tr data-status="PASS">
+      <td><code>CRIT-NIVER-AVISO</code></td>
+      <td>/reports/birthday-notices/run</td>
+      <td>Aviso interno a pastor, secretaria e líder</td>
+      <td>PASS</td>
+      <td>O aviso ficou em birthday_notice. Nenhum provedor externo foi chamado.</td>
+    </tr><tr data-status="FORA_DE_ESCOPO">
+      <td><code>CRIT-NIVER-WHATSAPP</code></td>
+      <td>/app/secretaria/aniversariantes/</td>
+      <td>WhatsApp fora de escopo por decisão de 03/12; canal oficial é o aplicativo</td>
+      <td>FORA_DE_ESCOPO</td>
+      <td>Decisão de 03/12: WhatsApp fica fora de escopo. Pedidos externos: 0. Adaptador observado: ausente. Botão de sandbox: false. O canal julgado é a central do aplicativo. Texto: ID Riacho 1
+Igreja de Deus
+
+GOVERNANÇA MINISTERIAL
+
+Início
+Secretaria
+Pessoas
+Mapa da Membresia
+Admissões
+</td>
+    </tr><tr data-status="FORA_DE_ESCOPO">
+      <td><code>CRIT-NIVER-FORJAVEL</code></td>
+      <td>/reports/birthday-whatsapp</td>
+      <td>Spoof recusado; fixture só em DEV ou QA</td>
+      <td>FORA_DE_ESCOPO</td>
+      <td>A rota /reports/birthday-whatsapp respondeu 404 nas quatro tentativas, inclusive no identificador fora da fixture. Nenhuma mensagem saiu da máquina. WhatsApp está fora de escopo pela decisão de 03/12; o canal julgado é a central do aplicativo.</td>
+    </tr><tr data-status="BLOCKED">
+      <td><code>CRIT-MAPA-GEOCODIGO-REAL</code></td>
+      <td>/reports/membership-map</td>
+      <td>Geocódigo real não implementado e sem coordenada inventada</td>
+      <td>BLOCKED</td>
+      <td>Geocódigo real não implementado. realGeocoded=0; provedor absent; runtime off. Provedor de geocódigo real ausente. Nenhum endereço sai deste processo e nenhuma coordenada de casa é calculada. Os centros de região administrativa não contam como geocódigo.</td>
+    </tr><tr data-status="PASS">
+      <td><code>CRIT-MAPA-REGEX</code></td>
+      <td>/reports/membership-map</td>
+      <td>Fixture só com proveniência explícita, sem regex e sem coordenada</td>
+      <td>PASS</td>
+      <td>A fixture entrou só com provenance explícita. Nenhum endereço virou coordenada.</td>
+    </tr><tr data-status="PASS">
+      <td><code>CRIT-MAPA-REGIAO</code></td>
+      <td>/reports/membership-map</td>
+      <td>Cobertura por região e endereço não localizado</td>
+      <td>PASS</td>
+      <td>O mapa agrega a região administrativa e deixa de fora endereço ambíguo. Isso não é geocódigo do domicílio.</td>
+    </tr><tr data-status="PASS">
+      <td><code>CRIT-MAPA-TELA</code></td>
+      <td>/app/secretaria/pessoas/mapa/</td>
+      <td>Mapa interativo sem coordenada de casa</td>
+      <td>PASS</td>
+      <td>A tela mostra o mapa regional. O geocódigo real continua separado e não aprovado.</td>
+    </tr><tr data-status="PASS">
+      <td><code>CRIT-TRILHAS-SECRETARIA</code></td>
+      <td>/discipleship/tracks</td>
+      <td>Secretaria consulta Conexões e Trilhas</td>
+      <td>PASS</td>
+      <td>A secretaria consultou a API de trilhas. A mutação está no caso separado.</td>
+    </tr><tr data-status="PASS">
+      <td><code>CRIT-TRILHAS-MUTACAO</code></td>
+      <td>/discipleship/tracks</td>
+      <td>Secretaria matricula e atualiza; não cria trilha, etapa nem mentor</td>
+      <td>PASS</td>
+      <td>A secretaria matriculou e atualizou a situação e o mentor. Criar trilha, etapa, mentor ou progresso ficou em 403, inclusive na outra congregação.</td>
+    </tr><tr data-status="PASS">
+      <td><code>CRIT-GRUPOS-SECRETARIA</code></td>
+      <td>/small-groups</td>
+      <td>Secretaria não administra grupos de amizade</td>
+      <td>PASS</td>
+      <td>O cadastro de grupos permanece fora da secretaria.</td>
+    </tr><tr data-status="PASS">
+      <td><code>CRIT-DISCIP-RBAC</code></td>
+      <td>/discipleship/tracks</td>
+      <td>Secretaria matricula e não cria trilha, etapa nem discipulador</td>
+      <td>PASS</td>
+      <td>A secretaria matriculou e trocou o discipulador. Criar trilha, etapa ou discipulador ficou em 403.</td>
+    </tr><tr data-status="PASS">
+      <td><code>DELTA-MODULOS</code></td>
+      <td>/app/secretaria/ e /app/conexao/</td>
+      <td>Secretaria e Conexão sem mistura, em 1440 e 390</td>
+      <td>PASS</td>
+      <td>Secretaria e Conexão abriram em rotas diferentes, em 1440 e 390. A captura é local, não é o DEV publicado.</td>
+    </tr><tr data-status="PASS">
+      <td><code>DELTA-AVISOS-CENTRO</code></td>
+      <td>/notifications</td>
+      <td>21 avisos sintéticos no centro do aplicativo, sem push</td>
+      <td>PASS</td>
+      <td>Vinte e um avisos sintéticos ficaram na central local da secretaria. O push não foi configurado e nenhum recibo foi gravado. Estes não são os 21 avisos do QA publicado.</td>
+    </tr><tr data-status="BLOCKED">
+      <td><code>DELTA-AVISOS-PUBLICADOS</code></td>
+      <td>/notifications</td>
+      <td>Os 21 avisos fictícios do QA publicado</td>
+      <td>BLOCKED</td>
+      <td>Os 21 avisos fictícios citados no QA publicado não foram lidos. Não há sessão autorizada neste ambiente e nenhum push foi enviado. A central provada acima é só a massa local descartável.</td>
+    </tr><tr data-status="PASS">
+      <td><code>RETESTE-P0-CONEXAO</code></td>
+      <td>/app/conexao/</td>
+      <td>Trilha, grupos e pedidos ficam em partes separadas</td>
+      <td>PASS</td>
+      <td>Cada botão deixou só a sua parte visível. A secretaria não se misturou com esta rota.</td>
+    </tr><tr data-status="FAIL">
+      <td><code>RETESTE-P0-MAPA</code></td>
+      <td>/app/secretaria/pessoas/mapa/</td>
+      <td>Sete regiões pelo texto do endereço, sem geocódigo real e sem casa</td>
+      <td>FAIL</td>
+      <td>a tela mostra zero geocódigos reais: ID Riacho 1
+Igreja de Deus
+
+GOVERNANÇA MINISTERIAL
+
+Início
+Secretaria
+Pessoas
+Mapa da Membresia
+Admissões
+Aniversariantes
+Carteirinhas
+Conexão e Trilhas
+Ministérios
+Gestão de eventos
+GESTÃO E CONTEÚDO
+Mídia e conteúdo
+Mapa da Membresia
+Admi</td>
+    </tr><tr data-status="FAIL">
+      <td><code>RF1-MAPA</code></td>
+      <td>/app/secretaria/pessoas/mapa/</td>
+      <td>Mapa ao lado das contagens da API, sem casa e sem geocódigo real</td>
+      <td>FAIL</td>
+      <td>a API devolve regiões e a tela repete esses nomes: HTTP 200; regiões Riacho Fundo I, Núcleo Bandeirante, Guará, Samambaia, Recanto das Emas, Águas Claras, Riacho Fundo II | o painel de regiões continua em 390: atlas 2</td>
+    </tr><tr data-status="PASS">
+      <td><code>SHA7564-CARTEIRINHA-PDF</code></td>
+      <td>/credentials/:id/pdf</td>
+      <td>PDF real da carteirinha sintética, sem CPF, negado ao convidado e aberto pelo titular</td>
+      <td>PASS</td>
+      <td>O PDF foi gerado e baixado de novo. O convidado recebeu 403. Nenhum documento real foi usado.</td>
+    </tr></tbody></table>
+    </section><section><h2>TESOURARIA</h2>
+      <p>Abrir cada rota com a conta sintética deste perfil, no viewport indicado pelo caso. Conferir o resultado da coluna obtido. Não usar esta página como aceite publicado.</p>
+      <table><thead><tr><th>Caso</th><th>Rota</th><th>O que fazer</th><th>Resultado</th><th>O que saiu</th></tr></thead><tbody><tr data-status="PASS">
+      <td><code>CRM-BUSCA-NEGA-TESOURARIA</code></td>
+      <td>/persons/search</td>
+      <td>Busca de pessoas negada</td>
+      <td>PASS</td>
+      <td>@Roles: PASTOR, PLATFORM_ADMIN, SECRETARIA</td>
+    </tr><tr data-status="PASS">
+      <td><code>E2E-TESOURARIA-OFX</code></td>
+      <td>/app/tesouraria/</td>
+      <td>Lançar, aprovar, conciliar OFX duplicado e conferir saldo</td>
+      <td>PASS</td>
+      <td>OFX sintético, duplicidade, aprovação pastoral e saldo foram lidos de novo no banco local.</td>
+    </tr><tr data-status="PASS">
+      <td><code>FIN-OFX-TESOURARIA</code></td>
+      <td>/ledger/imports/ofx</td>
+      <td>Importar OFX</td>
+      <td>PASS</td>
+      <td>@Roles: PLATFORM_ADMIN, TESOURARIA</td>
+    </tr><tr data-status="PASS">
+      <td><code>MENU-TESOURARIA</code></td>
+      <td>/app/</td>
+      <td>Itens visíveis no menu</td>
+      <td>PASS</td>
+      <td>visao, eventos-gestao, tesouraria</td>
+    </tr><tr data-status="PASS">
+      <td><code>ROT-EVENTOS-GESTAO</code></td>
+      <td>/app/eventos-gestao/</td>
+      <td>Rota existe: Gestão de eventos</td>
+      <td>PASS</td>
+      <td>page.tsx presente</td>
+    </tr><tr data-status="PASS">
+      <td><code>ROT-TESOURARIA</code></td>
+      <td>/app/tesouraria/</td>
+      <td>Rota existe: Caixa</td>
+      <td>PASS</td>
+      <td>page.tsx presente</td>
+    </tr><tr data-status="PASS">
+      <td><code>TELA-APP-TESOURARIA</code></td>
+      <td>/app/tesouraria/</td>
+      <td>Exercitar botões, formulários, filtros e persistência (51 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>Tela TELA-APP-TESOURARIA exercitada em 1440 e 390. seleção Administrativo (demo); botão Recolher a barra lateral; botão Buscar no painel</td>
+    </tr><tr data-status="PASS">
+      <td><code>CRIT-COMPROVANTES</code></td>
+      <td>/app/tesouraria/</td>
+      <td>Comprovante abre, fecha e devolve o foco</td>
+      <td>PASS</td>
+      <td>A fila abriu por um único Aprovações. O PNG sintético persistiu, o texto foi recusado e o membro não leu o anexo.</td>
+    </tr><tr data-status="BLOCKED">
+      <td><code>DELTA-MP-SANDBOX</code></td>
+      <td>Mercado Pago</td>
+      <td>Sandbox do Mercado Pago, sem cobrança</td>
+      <td>BLOCKED</td>
+      <td>O código recusa cobrança live e o padrão é mock (confirmado no fonte). Nenhum token de sandbox foi usado e nenhuma preferência foi enviada ao Mercado Pago.</td>
+    </tr><tr data-status="PASS">
+      <td><code>RETESTE-P0-CONCILIACAO</code></td>
+      <td>/app/tesouraria/ e caixa do ministério</td>
+      <td>A frase do saldo não cria nem substitui uma conciliação</td>
+      <td>PASS</td>
+      <td>A conciliação continuou sendo a lista da API. A frase do caixa não entrou nessa lista e não criou registro.</td>
+    </tr><tr data-status="FAIL">
+      <td><code>SHA7564-QA-CAIXA</code></td>
+      <td>/ministries/:id/financial-summary</td>
+      <td>QA-CAIXA só entra no saldo quando o runtime é qa; o processo local permanece fora desse modo</td>
+      <td>FAIL</td>
+      <td>a API local sem stage qa não soma QA-CAIXA ao saldo e não cria conciliação: delta saldo 0; delta ativo NaN; conciliações 1 -&gt; 1; HTTP 200; </td>
+    </tr></tbody></table>
+    </section><section><h2>TRANSVERSAL</h2>
+      <p>Abrir cada rota com a conta sintética deste perfil, no viewport indicado pelo caso. Conferir o resultado da coluna obtido. Não usar esta página como aceite publicado.</p>
+      <table><thead><tr><th>Caso</th><th>Rota</th><th>O que fazer</th><th>Resultado</th><th>O que saiu</th></tr></thead><tbody><tr data-status="PASS">
+      <td><code>E2E-RESP-1440</code></td>
+      <td>/</td>
+      <td>Percorrer os perfis em 1440px</td>
+      <td>PASS</td>
+      <td>8 perfis abriram em 1440px com texto utilizável. A captura sozinha não aprova o caso.</td>
+    </tr><tr data-status="PASS">
+      <td><code>E2E-RESP-320</code></td>
+      <td>/</td>
+      <td>Percorrer os perfis em 320px</td>
+      <td>PASS</td>
+      <td>8 perfis abriram em 320px com texto utilizável. A captura sozinha não aprova o caso.</td>
+    </tr><tr data-status="PASS">
+      <td><code>E2E-RESP-390</code></td>
+      <td>/</td>
+      <td>Percorrer os perfis em 390px</td>
+      <td>PASS</td>
+      <td>8 perfis abriram em 390px com texto utilizável. A captura sozinha não aprova o caso.</td>
+    </tr><tr data-status="PASS">
+      <td><code>TELA-APP</code></td>
+      <td>/app/</td>
+      <td>Exercitar botões, formulários, filtros e persistência (1 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>Tela TELA-APP exercitada em 1440 e 390. campo text; seleção Riacho Fundo I; botão Recolher a barra lateral</td>
+    </tr><tr data-status="PASS">
+      <td><code>TELA-APP-CONEXAO</code></td>
+      <td>/app/conexao/</td>
+      <td>Exercitar botões, formulários, filtros e persistência (16 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>Tela TELA-APP-CONEXAO exercitada em 1440 e 390. botão Expandir a barra lateral; botão Buscar no painel; o estado visível mudou</td>
+    </tr><tr data-status="PASS">
+      <td><code>TELA-APP-EVENTOS</code></td>
+      <td>/app/eventos/</td>
+      <td>Exercitar botões, formulários, filtros e persistência (0 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>Tela TELA-APP-EVENTOS exercitada em 1440 e 390. botão Expandir a barra lateral; botão Buscar no painel; o estado visível mudou</td>
+    </tr><tr data-status="PASS">
+      <td><code>TELA-APP-EVENTOS-GESTAO</code></td>
+      <td>/app/eventos-gestao/</td>
+      <td>Exercitar botões, formulários, filtros e persistência (30 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>Tela TELA-APP-EVENTOS-GESTAO exercitada em 1440 e 390. botão Recolher a barra lateral; botão Buscar no painel; o estado visível mudou</td>
+    </tr><tr data-status="PASS">
+      <td><code>TELA-APP-MEMBROS</code></td>
+      <td>/app/membros/</td>
+      <td>Exercitar botões, formulários, filtros e persistência (56 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>Tela TELA-APP-MEMBROS exercitada em 1440 e 390. botão Recolher a barra lateral; botão Buscar no painel; o estado visível mudou</td>
+    </tr><tr data-status="PASS">
+      <td><code>TELA-APP-MEMBROS-CARTEIRINHA</code></td>
+      <td>/app/membros/carteirinha/</td>
+      <td>Exercitar botões, formulários, filtros e persistência (3 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>Tela TELA-APP-MEMBROS-CARTEIRINHA exercitada em 1440 e 390. botão Expandir a barra lateral; botão Buscar no painel; o estado visível mudou</td>
+    </tr><tr data-status="PASS">
+      <td><code>TELA-APP-MINHA-CONTA</code></td>
+      <td>/app/minha-conta/</td>
+      <td>Exercitar botões, formulários, filtros e persistência (2 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>Tela TELA-APP-MINHA-CONTA exercitada em 1440 e 390. campo tel; botão Expandir a barra lateral; botão Buscar no painel</td>
+    </tr><tr data-status="PASS">
+      <td><code>TELA-APP-MINHA-CONTA-CARTEIRINHA</code></td>
+      <td>/app/minha-conta/carteirinha/</td>
+      <td>Exercitar botões, formulários, filtros e persistência (0 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>Tela TELA-APP-MINHA-CONTA-CARTEIRINHA exercitada em 1440 e 390. botão Recolher a barra lateral; botão Buscar no painel; o estado visível mudou</td>
+    </tr><tr data-status="PASS">
+      <td><code>TELA-APP-MINISTERIOS</code></td>
+      <td>/app/ministerios/</td>
+      <td>Exercitar botões, formulários, filtros e persistência (0 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>Tela TELA-APP-MINISTERIOS exercitada em 1440 e 390. botão Expandir a barra lateral; botão Buscar no painel; o estado visível mudou</td>
+    </tr><tr data-status="PASS">
+      <td><code>TELA-APP-PEDIR-ORACAO</code></td>
+      <td>/app/pedir-oracao/</td>
+      <td>Exercitar botões, formulários, filtros e persistência (3 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>Tela TELA-APP-PEDIR-ORACAO exercitada em 1440 e 390. campo text; botão Recolher a barra lateral; botão Buscar no painel</td>
+    </tr><tr data-status="PASS">
+      <td><code>TELA-APP-RELATORIOS</code></td>
+      <td>/app/relatorios/</td>
+      <td>Exercitar botões, formulários, filtros e persistência (2 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>Tela TELA-APP-RELATORIOS exercitada em 1440 e 390. botão Expandir a barra lateral; botão Buscar no painel; o estado visível mudou</td>
+    </tr><tr data-status="PASS">
+      <td><code>TELA-APP-SERVIR-ANIVERSARIANTES</code></td>
+      <td>/app/servir/aniversariantes/</td>
+      <td>Exercitar botões, formulários, filtros e persistência (1 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>Tela TELA-APP-SERVIR-ANIVERSARIANTES exercitada em 1440 e 390. botão Recolher a barra lateral; botão Buscar no painel; o estado visível mudou</td>
+    </tr><tr data-status="BLOCKED">
+      <td><code>CRIT-SESSAO-PUBLICADA</code></td>
+      <td>/app/</td>
+      <td>Sessão do DEV publicado</td>
+      <td>BLOCKED</td>
+      <td>Sessão publicada bloqueada. O ambiente local não abre o DEV autenticado e o SSO/MFA não foram desligados.</td>
+    </tr><tr data-status="BLOCKED">
+      <td><code>DELTA-PUSH-FISICO</code></td>
+      <td>Web Push</td>
+      <td>Push real em dispositivo de teste com opt-in</td>
+      <td>BLOCKED</td>
+      <td>Não há dispositivo de teste com opt-in nesta execução. Nenhum Web Push foi enviado. A central local não substitui o push físico.</td>
+    </tr><tr data-status="BLOCKED">
+      <td><code>DELTA-EMAIL</code></td>
+      <td>e-mail transacional</td>
+      <td>E-mail transacional real, sem disparo</td>
+      <td>BLOCKED</td>
+      <td>Transporte local observado: noop. Nenhum SMTP real foi aberto e nenhuma mensagem saiu desta máquina.</td>
+    </tr></tbody></table>
+    </section>
+</body>
+</html>

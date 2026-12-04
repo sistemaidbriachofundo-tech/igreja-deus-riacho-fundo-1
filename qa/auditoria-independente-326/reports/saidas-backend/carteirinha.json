@@ -1,0 +1,41 @@
+{
+  "membershipId": "cmx9g26qw0010js79xmjvkl9z",
+  "displayName": "Bruno Demo Membro",
+  "issue": {
+    "status": 200,
+    "id": "cmx9g26r8001ajs79c3uwvos7",
+    "body": {
+      "id": "cmx9g26r8001ajs79c3uwvos7"
+    }
+  },
+  "generate": {
+    "status": 201,
+    "body": {
+      "id": "cmx9g26r8001ajs79c3uwvos7",
+      "status": "ACTIVE",
+      "displayName": "Bruno Demo Membro",
+      "churchName": "Riacho Fundo I (demo)",
+      "qrPayload": "[redigido]",
+      "issuedAt": "2026-12-04T20:36:38.709Z",
+      "revokedAt": null,
+      "personId": "demoPersonMembro01",
+      "membershipId": "cmx9g26qw0010js79xmjvkl9z",
+      "pdf": {
+        "hasFile": true,
+        "contentType": "application/pdf",
+        "byteSize": 19997,
+        "generatedAt": "2026-12-04T20:50:28.550Z"
+      }
+    }
+  },
+  "secretaryPdf": {
+    "status": 200,
+    "bytes": 19997,
+    "header": "%PDF"
+  },
+  "guest": 403,
+  "ownerPdf": {
+    "status": 200,
+    "bytes": 19997
+  }
+}

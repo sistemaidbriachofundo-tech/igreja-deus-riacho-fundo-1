@@ -1,0 +1,26 @@
+{
+  "birthIso": "1990-12-04T00:00:00.000Z",
+  "audienceStatus": 200,
+  "audienceDate": "2026-12-04",
+  "run": {
+    "skipped": false,
+    "reason": null,
+    "hour": "00:00",
+    "date": "2026-12-04",
+    "created": 4,
+    "title": "Há aniversariantes hoje na congregação.",
+    "deviceDeliveries": 0
+  },
+  "again": {
+    "skipped": false,
+    "reason": null,
+    "hour": "00:00",
+    "date": "2026-12-04",
+    "created": 0,
+    "title": "Há aniversariantes hoje na congregação.",
+    "deviceDeliveries": 0
+  },
+  "denied": 403,
+  "stored": 4,
+  "reread": 4
+}
