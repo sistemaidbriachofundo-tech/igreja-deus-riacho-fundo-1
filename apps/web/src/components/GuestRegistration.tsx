@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { safeGroupId } from "@idbrf/shared";
 import { useEffect, useState, type FormEvent } from "react";
 import { isAdminEnabled } from "../lib/admin-environment";
 import {
@@ -17,9 +18,12 @@ export function GuestRegistration() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [eventSlug, setEventSlug] = useState<string | null>(null);
+  const [groupId, setGroupId] = useState<string | null>(null);
 
   useEffect(() => {
-    setEventSlug(new URLSearchParams(window.location.search).get("evento"));
+    const params = new URLSearchParams(window.location.search);
+    setEventSlug(params.get("evento"));
+    setGroupId(safeGroupId(params.get("grupo")));
   }, []);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -78,7 +82,7 @@ export function GuestRegistration() {
             {error && <Alert appearance="workspace" tone="danger" title={error} />}
             <button className={styles.submit} type="submit" disabled={busy}>{busy ? "Criando conta…" : "Criar conta e entrar"}</button>
           </form> : <Alert appearance="workspace" tone="warning" title="O cadastro está indisponível neste endereço." />}
-          <p className={styles.bottom}>Já tem conta? <Link className={styles.gateLink} href={eventAuthHref("/login/", eventSlug)}>Entrar</Link></p>
+          <p className={styles.bottom}>Já tem conta? <Link className={styles.gateLink} href={eventAuthHref("/login/", eventSlug, groupId)}>Entrar</Link></p>
         </div>
       </section>
     </div>
