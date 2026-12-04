@@ -1,5 +1,5 @@
 import type { AuthUser } from "../auth/types/auth-user";
-import { planLouvorDraftRepair, planPresentationLouvorRepair } from "./louvor-draft-repair";
+import { KAIROS_SIMULATION, planLouvorDraftRepair, planPresentationLouvorRepair, summarizeLouvorVacancies } from "./louvor-draft-repair";
 import { PersonalRosterService } from "./personal-roster.service";
 
 const FUNCTIONS = ["ministro", "bateria", "guitarra", "baixo", "teclado", "violao", "back_vocal"];
@@ -69,6 +69,16 @@ describe("reparo das vagas genéricas de Louvor", () => {
     expect(plan.skippedPublished).toBe(1);
     expect(plan.rulesValid).toBe(true);
     expect(plan.writes.some(write => write.rosterId === "recusada" || write.rosterId === "publicada")).toBe(false);
+    const open = Array.from({ length: 189 }, (_, index) => ({
+      id: `fn-${index}`, roleLabel: "Guitarra", requiredQualification: "guitarra", assigned: false,
+    }));
+    const kept = Array.from({ length: 6 }, (_, index) => ({
+      id: `hist-${index}`, roleLabel: "Equipe de Louvor", requiredQualification: null, assigned: true,
+    }));
+    expect(summarizeLouvorVacancies([...open, ...kept])).toEqual({
+      specificOpen: 189, genericWithHistory: 6, genericOpen: 0,
+    });
+    expect(KAIROS_SIMULATION).toMatchObject({ persists: false, publishes: false, notifies: false });
   });
 });
 

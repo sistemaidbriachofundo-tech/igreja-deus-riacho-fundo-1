@@ -193,6 +193,10 @@ describe("Louvor legado: 27 rascunhos e 189 vagas", () => {
     const publishedBefore = JSON.stringify(rosters.find(roster => roster.id === "publicado-legado"));
     const occupiedBefore = JSON.stringify(rosters.find(roster => roster.id === "revisao-ocupada"));
 
+    const beforeSave = writes.length;
+    await service.monthlySimulation(leader, "louvor", { month: "2026-12" });
+    expect(writes.slice(beforeSave)).toEqual([]);
+
     async function save(month: string) {
       const simulation = await service.monthlySimulation(leader, "louvor", { month });
       expect(simulation.rosters.filter(roster => roster.id.startsWith("draft-")).every(roster =>

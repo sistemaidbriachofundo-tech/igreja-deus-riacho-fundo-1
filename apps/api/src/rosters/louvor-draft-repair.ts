@@ -78,6 +78,28 @@ export type PresentationLouvorRoster = LouvorDraftRoster & {
  * Só rascunhos de um ministério, em dezembro ou janeiro, sem nenhuma designação.
  * Qualquer histórico na escala tira o culto inteiro da reparação.
  */
+export function summarizeLouvorVacancies(slots: readonly LouvorDraftSlot[]) {
+  let specificOpen = 0;
+  let genericWithHistory = 0;
+  let genericOpen = 0;
+  for (const slot of slots) {
+    const generic = isGenericLouvorLabel(slot.roleLabel) && !slot.requiredQualification;
+    if (generic && slot.assigned) genericWithHistory += 1;
+    else if (generic) genericOpen += 1;
+    else if (slot.requiredQualification && !slot.assigned) specificOpen += 1;
+  }
+  return { specificOpen, genericWithHistory, genericOpen };
+}
+
+export const KAIROS_SIMULATION = {
+  method: "POST" as const,
+  path: "/rosters/by-ministry/:ministryId/monthly-simulation",
+  persists: false,
+  publishes: false,
+  notifies: false,
+  respects: ["habilitacao", "descanso", "bloqueio"] as const,
+};
+
 export function planPresentationLouvorRepair(
   rosters: readonly PresentationLouvorRoster[],
   ministryId = "demoMinistry01",

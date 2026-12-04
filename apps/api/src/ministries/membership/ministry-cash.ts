@@ -46,8 +46,17 @@ export type MinistryCashStatement = {
   balanceCents: number | null;
   incomeCents: number | null;
   expenseCents: number | null;
+  /** Movimento de qualquer conta ASSET no centro. Não substitui o saldo 1.1. */
+  assetMovementCents: number | null;
   entryCount: number | null;
   entries: MinistryCashPublicEntry[];
+  scope: {
+    costCenterCodes: string[];
+    cashAccountPrefix: "1.1";
+    status: "APPROVED";
+    from: string | null;
+    to: string | null;
+  };
 };
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -75,19 +84,29 @@ export function ministryCashStatement(input: {
   to?: string;
 }): MinistryCashStatement {
   const linked = linkedMinistryCenters(input.ministry, input.centers);
+  const scope = {
+    costCenterCodes: linked.map((center) => center.code),
+    cashAccountPrefix: "1.1" as const,
+    status: "APPROVED" as const,
+    from: input.from ?? null,
+    to: input.to ?? null,
+  };
   const empty: MinistryCashStatement = {
     configured: false,
     balanceCents: null,
     incomeCents: null,
     expenseCents: null,
+    assetMovementCents: null,
     entryCount: null,
     entries: [],
+    scope: { ...scope, costCenterCodes: [] },
   };
   if (linked.length === 0) return empty;
   const ids = new Set(linked.map((center) => center.id));
   let balanceCents = 0;
   let incomeCents = 0;
   let expenseCents = 0;
+  let assetMovementCents = 0;
   const entries: MinistryCashPublicEntry[] = [];
   for (const entry of input.entries) {
     if (entry.status !== "APPROVED") continue;
@@ -99,6 +118,7 @@ export function ministryCashStatement(input: {
     balanceCents += totals.cash;
     incomeCents += totals.income;
     expenseCents += totals.expense;
+    assetMovementCents += totals.asset;
     entries.push(publicEntry(entry, window, totals));
   }
   return {
@@ -106,23 +126,30 @@ export function ministryCashStatement(input: {
     balanceCents,
     incomeCents,
     expenseCents,
+    assetMovementCents,
     entryCount: entries.length,
     entries,
+    scope,
   };
 }
 
 function lineTotals(lines: readonly MinistryCashLine[]) {
   let cash = 0;
+  let asset = 0;
   let income = 0;
   let expense = 0;
   for (const line of lines) {
     if (!Number.isInteger(line.amountCents)) throw new Error("MINISTRY_CASH_LINE_INVALID");
     const signed = line.side === "DEBIT" ? line.amountCents : -line.amountCents;
-    if (line.accountType === "ASSET" && /^1\.1(\.|$)/.test(line.accountCode.trim())) cash += signed;
-    if (line.accountType === "REVENUE") income += -signed;
-    if (line.accountType === "EXPENSE") expense += signed;
+    const type = line.accountType.trim().toUpperCase();
+    if (type === "ASSET") {
+      asset += signed;
+      if (/^1\.1(\.|$)/.test(line.accountCode.trim())) cash += signed;
+    }
+    if (type === "REVENUE") income += -signed;
+    if (type === "EXPENSE") expense += signed;
   }
-  return { cash, income, expense };
+  return { cash, asset, income, expense };
 }
 
 function publicEntry(

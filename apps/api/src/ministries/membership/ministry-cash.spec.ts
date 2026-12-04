@@ -109,7 +109,69 @@ describe("caixa do ministério", () => {
     expect(statement.entries.map((item) => item.id)).toEqual(["estorno", "transferencia"]);
     expect(statement.entries.map((item) => item.kind)).toEqual(["estorno", "transferencia"]);
     expect(statement).toMatchObject({ balanceCents: -1500, incomeCents: -1000, expenseCents: 0 });
+    expect(statement.scope).toMatchObject({ cashAccountPrefix: "1.1", from: "2026-11-01", to: "2026-11-30", status: "APPROVED" });
     expect(cashPeriodError("2026-12-01", "2026-11-01")).toMatch(/posterior/);
+    expect(statement.assetMovementCents).toBe(-1000);
+  });
+
+  it("a Atmosfera com ativo fora de 1.1 fica com saldo zero e movimento de 3558", () => {
+    const lines = (side: "DEBIT" | "CREDIT", amountCents: number, accountType: string, accountCode: string) =>
+      ({ side, amountCents, accountType, accountCode });
+    const atmosfera = { id: "atmosfera", slug: "atmosfera" };
+    const statement = ministryCashStatement({
+      ministry: atmosfera,
+      centers: [{ id: "cc-atm", code: "MIN:atmosfera" }],
+      entries: [
+        entry({
+          id: "receitas",
+          costCenterId: "cc-atm",
+          lines: [
+            lines("DEBIT", 562800, "ASSET", "1.3.01"),
+            lines("CREDIT", 562800, "REVENUE", "4.1"),
+          ],
+        }),
+        entry({
+          id: "despesas",
+          costCenterId: "cc-atm",
+          lines: [
+            lines("DEBIT", 207000, "EXPENSE", "5.1"),
+            lines("CREDIT", 207000, "ASSET", "1.3.01"),
+          ],
+        }),
+      ],
+    });
+    expect(statement.balanceCents).toBe(0);
+    expect(statement.incomeCents).toBe(562800);
+    expect(statement.expenseCents).toBe(207000);
+    expect(statement.assetMovementCents).toBe(355800);
+    expect(statement.balanceCents).not.toBe(statement.assetMovementCents);
+    const cash = ministryCashStatement({
+      ministry: atmosfera,
+      centers: [{ id: "cc-atm", code: "MIN:atmosfera" }],
+      entries: [
+        entry({
+          id: "receitas-caixa",
+          costCenterId: "cc-atm",
+          lines: [
+            lines("DEBIT", 562800, "ASSET", "1.1.01"),
+            lines("CREDIT", 562800, "REVENUE", "4.1"),
+          ],
+        }),
+        entry({
+          id: "despesas-caixa",
+          costCenterId: "cc-atm",
+          lines: [
+            lines("DEBIT", 207000, "EXPENSE", "5.1"),
+            lines("CREDIT", 207000, "ASSET", "1.1.01"),
+          ],
+        }),
+      ],
+    });
+    expect(cash.balanceCents).toBe(355800);
+    expect(cash.scope.costCenterCodes).toEqual(["MIN:atmosfera"]);
+  });
+
+  it("rejeita linha inválida", () => {
     expect(() => ministryCashStatement({
       ministry,
       centers,
