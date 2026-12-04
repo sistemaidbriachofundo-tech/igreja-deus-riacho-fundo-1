@@ -319,6 +319,7 @@ export class MinistryMembershipGateService {
         ministry,
         centers,
         entries: rows.map((row) => toCashEntry(row)),
+        allowDemonstrationCash: process.env.IDBRF_RUNTIME_STAGE === "qa",
         from,
         to,
       });
