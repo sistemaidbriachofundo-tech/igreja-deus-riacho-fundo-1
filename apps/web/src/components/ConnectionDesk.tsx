@@ -2,7 +2,7 @@
 
 import { sortByName } from "@idbrf/shared";
 import { useEffect, useState, type FormEvent } from "react";
-import { AppShell, AppNavLink, usePersonaAccess, UIIcon } from "./AppShell";
+import { AppShell, usePersonaAccess, UIIcon } from "./AppShell";
 import { Button, PageHeader } from "./ui";
 import ui from "./ui/ui.module.css";
 import { FriendshipGroupMap } from "./FriendshipGroupMap";
@@ -258,7 +258,6 @@ function ConnectionContent() {
       <p className={s.notice}>Nenhum Grupo de Amizade cadastrado nesta congregação.</p>)}
     </section>
     {token && <div id="pedidos" hidden={pane !== "pedidos"}><GroupRequests manage token={token} /></div>}
-    <AppNavLink href="/app/ministerios/" className={s.back}><UIIcon name="arrow" size={16}/> Voltar aos ministérios</AppNavLink>
   </div>;
 }
 
