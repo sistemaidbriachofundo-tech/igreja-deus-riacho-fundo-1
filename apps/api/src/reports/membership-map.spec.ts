@@ -30,14 +30,15 @@ describe("Mapa da Membresia", () => {
     ]);
 
     expect(report.ACTIVE).toEqual({
-      regions: [{ id: 17, name: "Riacho Fundo I", count: 6, latitude: expect.any(Number), longitude: expect.any(Number) }],
+      regions: [{ id: 17, name: "Riacho Fundo I", count: 6, latitude: expect.any(Number), longitude: expect.any(Number), precision: "administrative-region" }],
       pending: 2,
       grouped: 2,
       located: 8,
       unlocated: 2,
+      individualCoordinates: 0,
     });
-    expect(report.PENDING_ADMISSION).toEqual({ regions: [], pending: 0, grouped: 1, located: 1, unlocated: 0 });
-    expect(report.INACTIVE).toEqual({ regions: [], pending: 0, grouped: 1, located: 1, unlocated: 0 });
+    expect(report.PENDING_ADMISSION).toEqual({ regions: [], pending: 0, grouped: 1, located: 1, unlocated: 0, individualCoordinates: 0 });
+    expect(report.INACTIVE).toEqual({ regions: [], pending: 0, grouped: 1, located: 1, unlocated: 0, individualCoordinates: 0 });
     const official = new Set(DF_MEMBERSHIP_REGIONS.map(([, , latitude, longitude]) => `${latitude},${longitude}`));
     for (const region of report.ACTIVE.regions) {
       expect(official.has(`${region.latitude},${region.longitude}`)).toBe(true);
@@ -71,7 +72,8 @@ describe("Mapa da Membresia", () => {
     ]);
     expect(report.ACTIVE.located).toBe(125);
     expect(report.ACTIVE.unlocated).toBe(546);
-    expect(report.ACTIVE.regions.every(region => Number.isFinite(region.latitude))).toBe(true);
+    expect(report.ACTIVE.regions.every(region => Number.isFinite(region.latitude) && region.precision === "administrative-region")).toBe(true);
+    expect(report.ACTIVE.individualCoordinates).toBe(0);
     expect(JSON.stringify(report)).not.toMatch(/casa |geocod|provider|rf1qa/i);
   });
 });

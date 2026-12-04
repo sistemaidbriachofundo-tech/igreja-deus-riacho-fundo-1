@@ -29,7 +29,7 @@ export function buildMembershipMap(memberships: readonly MembershipRow[]): Membe
     for (const [id, name, latitude, longitude] of DF_MEMBERSHIP_REGIONS) {
       const count = groupCounts.get(id) ?? 0;
       if (count >= MIN_REGION_COUNT) {
-        result[status].regions.push({ id, name, latitude, longitude, count });
+        result[status].regions.push({ id, name, latitude, longitude, count, precision: "administrative-region" });
       } else {
         result[status].grouped += count;
       }
@@ -38,6 +38,7 @@ export function buildMembershipMap(memberships: readonly MembershipRow[]): Membe
     const plotted = result[status].regions.reduce((total, region) => total + region.count, 0);
     result[status].located = plotted + result[status].grouped;
     result[status].unlocated = result[status].pending;
+    result[status].individualCoordinates = 0;
   }
   return result;
 }

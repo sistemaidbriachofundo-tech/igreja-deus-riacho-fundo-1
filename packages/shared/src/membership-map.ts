@@ -47,6 +47,8 @@ export type MembershipMapRegion = {
   latitude: number;
   longitude: number;
   count: number;
+  /** Centro oficial da região. Não é coordenada de uma residência. */
+  precision?: "administrative-region";
 };
 
 export type MembershipMapGroup = {
@@ -57,6 +59,8 @@ export type MembershipMapGroup = {
   located: number;
   /** Endereço ausente ou não localizado. Não gera marcador. */
   unlocated: number;
+  /** Esta agregação não devolve coordenada de residência. */
+  individualCoordinates?: number;
 };
 
 export type AdministrativeRegionPoint = {
