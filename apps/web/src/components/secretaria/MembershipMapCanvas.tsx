@@ -33,7 +33,7 @@ function fitRegions(map: L.Map, regions: MembershipMapRegion[]) {
   map.fitBounds(bounds, { padding: [39, 43], maxZoom: 14, animate: false });
 }
 
-export function MembershipMapCanvas({ regions, statusLabel }: { regions: MembershipMapRegion[]; statusLabel: string }) {
+export function MembershipMapCanvas({ regions, statusLabel, selectedRegionId, onRegionSelect }: { regions: MembershipMapRegion[]; statusLabel: string; selectedRegionId?: number | null; onRegionSelect?: (id: number | null) => void }) {
   const frame = useRef<HTMLElement>(null);
   const viewport = useRef<HTMLDivElement>(null);
   const templeSymbol = useRef<HTMLDivElement>(null);
@@ -44,7 +44,8 @@ export function MembershipMapCanvas({ regions, statusLabel }: { regions: Members
   const [selectedId, setSelectedId] = useState<number | null>();
   const [expanded, setExpanded] = useState(false);
   const [fullScreen, setFullScreen] = useState(false);
-  const selected = selectedId === null ? undefined : regions.find(region => region.id === selectedId) ?? regions[0];
+  const activeRegionId = selectedRegionId === undefined ? selectedId : selectedRegionId;
+  const selected = regions.find(region => region.id === activeRegionId);
 
   useEffect(() => {
     if (!viewport.current) return;
@@ -117,7 +118,8 @@ export function MembershipMapCanvas({ regions, statusLabel }: { regions: Members
       L.DomEvent.disableClickPropagation(button);
       button.addEventListener("click", () => {
         setSelectedId(id);
-        map.setView(position, Math.max(map.getZoom(), 14), { animate: false });
+        onRegionSelect?.(id);
+        map.panTo(position, { animate: false });
       });
       const label = document.createElement("span");
       label.textContent = name;
@@ -127,7 +129,12 @@ export function MembershipMapCanvas({ regions, statusLabel }: { regions: Members
       }).bindTooltip(label, { direction: "top", offset: [0, -20] }).addTo(markers);
     }
     return () => { markers.remove(); };
-  }, [map, regions, statusLabel]);
+  }, [map, regions, statusLabel, onRegionSelect]);
+
+  useEffect(() => {
+    if (!map) return;
+    if (selected) map.panTo([selected.latitude, selected.longitude], { animate: false });
+  }, [map, selected]);
 
   useEffect(() => {
     viewport.current?.querySelectorAll<HTMLButtonElement>("[data-membership-region]").forEach(button => {
@@ -159,15 +166,15 @@ export function MembershipMapCanvas({ regions, statusLabel }: { regions: Members
       <div className={s.tools} role="group" aria-label="Controles do mapa">
         <button type="button" aria-label="Aproximar" onClick={() => map?.zoomIn()}><UIIcon name="plus" size={18} /></button>
         <button type="button" aria-label="Afastar" onClick={() => map?.zoomOut()}><UIIcon name="minus" size={18} /></button>
-        <button type="button" aria-label="Voltar à visão geral" onClick={() => { if (map) fitRegions(map, regions); }}><UIIcon name="target" size={18} /></button>
+        <button type="button" aria-label="Voltar à visão geral" onClick={() => { setSelectedId(null); onRegionSelect?.(null); if (map) fitRegions(map, regions); }}><UIIcon name="target" size={18} /></button>
         <button type="button" aria-label={isExpanded ? "Restaurar tamanho do mapa" : "Expandir mapa"}
           aria-pressed={isExpanded} onClick={() => void toggleFullScreen()}><UIIcon name="expand" size={18} /></button>
       </div>
       {selected && <div className={s.detail} aria-live="polite">
         <span className={s.detailIcon}><UIIcon name="pin" size={18} /></span>
-        <div><strong>{selected.name}</strong><span>{format.format(selected.count)} {statusLabel}</span><span>Centro da região administrativa. Nenhuma casa é marcada.</span></div>
+        <div><strong>{selected.name}</strong><span>{format.format(selected.count)} {statusLabel}</span><span>Total agregado da região administrativa; não é um endereço residencial.</span></div>
         <button type="button" aria-label="Fechar detalhes da região"
-          onClick={() => setSelectedId(null)}><UIIcon name="close" size={16} /></button>
+          onClick={() => { setSelectedId(null); onRegionSelect?.(null); }}><UIIcon name="close" size={16} /></button>
       </div>}
       {tileIssue && <p role="status" className={s.tileIssue}>Exibindo os limites do DF enquanto a base carrega.</p>}
     </section>
