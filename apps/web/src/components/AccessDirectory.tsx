@@ -225,8 +225,8 @@ export function AccessDirectory() {
       />
 
       {isQaFrontend && <div className={s.qaTesters}>
-        <div><strong>Ambiente de testes · oito perfis</strong>
-          <p>Pastora, 2 secretários, Louvor, Atmosfera, Homens, mentor e Mídia. Só contas fictícias; administrador continua com MFA.</p>
+        <div><strong>Ambiente de demonstração · oito perfis</strong>
+          <p>Pastoral, Secretaria, Louvor, Atmosfera, Homens, Discipulado e Mídia. Contas fictícias; administrador continua com MFA.</p>
         </div>
         <button className={ui.workspaceSecondary} type="button" disabled={!token || qaBusy}
           onClick={() => void prepareQaTesters()}>{qaBusy ? "Preparando convites…" : "Preparar 8 acessos de teste"}</button>

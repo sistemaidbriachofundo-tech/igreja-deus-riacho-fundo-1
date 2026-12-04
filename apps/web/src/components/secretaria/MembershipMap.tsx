@@ -73,12 +73,13 @@ function MapWorkspace() {
     setSource(next);
   }
 
+  const [selectedRegionId, setSelectedRegionId] = useState<number | null>(null);
   const group = load.kind === "ready" ? load.data[status] : undefined;
   const plotted = group?.regions.reduce((total, region) => total + region.count, 0);
 
   return <>
     <div className={s.toolbar}>
-      <label>Situação <select value={status} onChange={event => setStatus(event.target.value as MembershipMapStatus)}>
+      <label>Situação <select value={status} onChange={event => { setStatus(event.target.value as MembershipMapStatus); setSelectedRegionId(null); }}>
         <option value="ACTIVE">Membros ativos</option>
         <option value="PENDING_ADMISSION">Em admissão</option>
         <option value="INACTIVE">Membros inativos</option>
@@ -89,19 +90,19 @@ function MapWorkspace() {
       </select></label>}
       {source === "demo" && <p className={s.notice} role="status">Exemplo sintético. Os pontos são centros oficiais de região, não o cadastro e não são casas.</p>}
       {group && <div className={s.coverage} aria-live="polite" data-map-precision="administrative-region">
-        <span><strong>{format.format(group.located)}</strong> endereços localizados</span>
+        <span><strong>{format.format(group.located)}</strong> pessoas com região reconhecida</span>
         <span><strong>{format.format(plotted ?? 0)}</strong> no mapa por região</span>
-        <span><strong>{format.format(group.unlocated)}</strong> endereços não localizados</span>
+        <span><strong>{format.format(group.unlocated)}</strong> sem região reconhecida</span>
         {group.regions.length === 0 && group.unlocated > 0 && <p>Nenhuma região administrativa foi reconhecida no texto do endereço. O mapa não geocodifica casa nem inventa coordenada. Região e geocódigo são contagens diferentes.</p>}
         {group.grouped > 0 && <span><strong>{format.format(group.grouped)}</strong> em regiões com menos de 5 pessoas, sem ponto próprio</span>}
       </div>}
     </div>
-    {load.kind === "ready" && <div className={s.geocode} data-geocode-provider={load.data.geocoding.provider} data-geocode-runtime={load.data.geocoding.runtime}>
+    {load.kind === "ready" && <details className={s.geocode} data-geocode-provider={load.data.geocoding.provider} data-geocode-runtime={load.data.geocoding.runtime}><summary>Privacidade e precisão do mapa</summary><div className={s.geoDetails}>
       <span><strong>{format.format(load.data.geocoding.realGeocoded)}</strong> geocódigos reais</span>
       <span><strong>{format.format(load.data.geocoding.fixtureRecognized)}</strong> fixtures reconhecidas, sem coordenada</span>
       <span><strong>{format.format(load.data.geocoding.registryHeld)}</strong> endereços de cadastro retidos neste servidor</span>
-      <p>{load.data.geocoding.realBlockReason} O mapa abaixo continua por região administrativa.</p>
-    </div>}
+      <p>{load.data.geocoding.realBlockReason} Os marcadores representam o total por região, não pessoas que vivem na mesma casa.</p>
+    </div></details>}
     {load.kind === "loading" && <div className={s.placeholder} role="status">Carregando mapa…</div>}
     {load.kind === "denied" && <p role="alert">Seu perfil não tem acesso ao Mapa da Membresia.</p>}
     {load.kind === "error" && <div role="alert" className={s.notice}>
@@ -109,12 +110,12 @@ function MapWorkspace() {
       <button type="button" onClick={() => { setLoad({ kind: "loading" }); setAttempt(value => value + 1); }}>Tentar novamente</button>
     </div>}
     {group && <div className={s.atlas}>
-      <div className={s.mapColumn}><MapCanvas regions={group.regions} statusLabel={labels[status].toLocaleLowerCase("pt-BR")} /></div>
+      <div className={s.mapColumn}><MapCanvas regions={group.regions} statusLabel={labels[status].toLocaleLowerCase("pt-BR")} selectedRegionId={selectedRegionId} onRegionSelect={setSelectedRegionId} /></div>
       <aside className={s.regionPanel} aria-label="Contagens por região" data-region-panel>
-        <h2>Regiões</h2>
+        <h2>Distribuição por região</h2><p>Selecione uma região para localizá-la no mapa. Cada marcador reúne pessoas da mesma região.</p>
         {load.kind === "ready" && <p><strong>{format.format(load.data.PENDING_ADMISSION.located + load.data.PENDING_ADMISSION.unlocated)}</strong> em admissão</p>}
         {group.regions.length === 0 ? <p>Nenhuma região com concentração suficiente neste filtro. O mapa não marca casa.</p> : <ul>
-          {group.regions.map(region => <li key={region.id}><span>{region.name}</span><strong>{format.format(region.count)}</strong></li>)}
+          {group.regions.map(region => <li key={region.id}><button type="button" className={s.regionSelect} aria-pressed={selectedRegionId===region.id} onClick={()=>setSelectedRegionId(current=>current===region.id?null:region.id)}><span>{region.name}</span><strong>{format.format(region.count)}</strong></button></li>)}
         </ul>}
         {group.grouped > 0 && <p>{format.format(group.grouped)} em regiões com menos de 5 pessoas, sem ponto próprio.</p>}
         {group.unlocated > 0 && <p>{format.format(group.unlocated)} sem região reconhecida. Nenhum endereço residencial é exibido.</p>}

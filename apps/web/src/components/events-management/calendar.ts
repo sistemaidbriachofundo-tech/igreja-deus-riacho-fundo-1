@@ -3,6 +3,8 @@ export type AgendaItem = {
   name: string;
   status: string;
   startsAt: string;
+  imageUrl?: string;
+  locationText?: string;
 };
 
 export type CalendarCell = {

@@ -117,7 +117,7 @@ export function RosterShowcase({ ministryId, ministryName, panel, escalaId, shor
     const coverage = teamCoverage(roster);
     return { open: sum.open + coverage.open, pending: sum.pending + (roster.status === "PUBLISHED" ? coverage.pending : 0) };
   }, { open: 0, pending: 0 });
-  const selected = panel.items.find(roster => roster.id === escalaId);
+  const selected = items.find(roster => roster.id === escalaId) ?? (louvor ? items.find(roster => Date.parse(roster.serviceAt) >= Date.now()) ?? items[0] : undefined);
   const moduleOnly = panel.permissions?.scope === "modules";
   const canPublishMonth = panel.permissions?.manageRosterMonth === true;
   const canGenerateMonth = !volunteerPortal || (panel.permissions?.manageRosterMonth ?? !moduleOnly);
@@ -284,12 +284,12 @@ export function RosterShowcase({ ministryId, ministryName, panel, escalaId, shor
     current.open += teamCoverage(roster).open;
     dayMarks.set(day, current);
   }
-  const activeDay = focusDay.startsWith(monthFilter) ? focusDay : "";
+  const activeDay = focusDay.startsWith(monthFilter) ? focusDay : (!louvor ? churchDayKey((items.find(roster => Date.parse(roster.serviceAt) >= Date.now()) ?? items[0])?.serviceAt ?? new Date().toISOString()) : "");
   const selectedDay = selected ? churchDayKey(selected.serviceAt) : activeDay;
   function selectLouvorDay(iso: string) {
     const cults = items.filter(roster => churchDayKey(roster.serviceAt) === iso)
       .sort((left, right) => Date.parse(left.serviceAt) - Date.parse(right.serviceAt));
-    const next = nextCultOnDay(cults, escalaId);
+    const next = nextCultOnDay(cults, selected?.id);
     if (next) onOpen(next.id);
   }
   function openStagePosition(positionId: string) {
@@ -298,8 +298,10 @@ export function RosterShowcase({ ministryId, ministryName, panel, escalaId, shor
     const anchor = "posto-" + positionId;
     window.requestAnimationFrame(() => {
       const node = document.getElementById(anchor);
-      if (node instanceof HTMLDetailsElement) node.open = true;
-      node?.focus();
+      const action = node?.querySelector<HTMLDetailsElement>('details[data-position-action="assign"]') ?? node?.querySelector<HTMLDetailsElement>('details[id^="trocar-"]');
+      if (action) action.open = true;
+      node?.focus({preventScroll:true});
+      node?.scrollIntoView({block:"center", behavior:"auto"});
     });
   }
 
@@ -362,7 +364,7 @@ export function RosterShowcase({ ministryId, ministryName, panel, escalaId, shor
       </select></label>
     </section>
     <Rf1MonthCalendar month={monthFilter} marks={dayMarks} selectedDay={selectedDay}
-      onSelectDay={iso => { if (louvor) selectLouvorDay(iso); else setFocusDay(current => current === iso ? "" : iso); }} />
+      onSelectDay={iso => { if (louvor) selectLouvorDay(iso); else setFocusDay(iso); }} />
     <div className={s.monthlyControls}>
       <div><h3>Cultos do mês</h3>
         {totals.open > 0 && <span data-tone="attention">{totals.open} {totals.open === 1 ? "vaga aberta" : "vagas abertas"}</span>}
@@ -410,10 +412,10 @@ export function RosterShowcase({ ministryId, ministryName, panel, escalaId, shor
         {grouped.size === 0 && <li className={s.empty} role="status">Nenhum culto para os filtros selecionados.</li>}
         {[...grouped].map(([stamp, rosters]) => rosters.map(roster => {
           const date = new Date(stamp);
-          const current = escalaId === roster.id;
+          const current = selected?.id === roster.id;
           return <li key={roster.id}>
             <button type="button" className={s.cultItem} aria-current={current ? "true" : undefined}
-              onClick={() => onOpen(current ? undefined : roster.id)}>
+              onClick={() => onOpen(roster.id)}>
               <time dateTime={roster.serviceAt}>{fullDate.format(date)}</time>
               <strong>{hourLabel.format(date)}</strong>
               <span className={s.status} data-status={roster.status}>{escalaStatusLabel(roster.status)}</span>
@@ -422,6 +424,7 @@ export function RosterShowcase({ ministryId, ministryName, panel, escalaId, shor
         }))}
       </ul>
       <div className={s.louvorMain} ref={node => { details.current = node; }} tabIndex={-1} id={selected ? "roster-selected" : undefined}>
+        {selected && <header><div><h3>{selected.title}</h3><p>{fullDate.format(new Date(selected.serviceAt))} · {hourLabel.format(new Date(selected.serviceAt))}</p></div><span className={s.status} data-status={selected.status}>{escalaStatusLabel(selected.status)}</span></header>}
         {selected?.positions && <Rf1Stage positions={selected.positions} onOpen={openStagePosition} />}
         {selected && access ? <RosterActions key={selected.id} {...access} louvor roster={selected} members={access.members.filter(member => {
           const rosterModule = modules.find(item => item.id === selected.moduleId);
@@ -446,6 +449,7 @@ export function RosterShowcase({ ministryId, ministryName, panel, escalaId, shor
     </div>}
     {!louvor && grouped.size === 0 && <p role="status" className={s.empty}>Nenhum culto para os filtros selecionados.</p>}
     {!louvor && <div className={s.monthlyList} data-ministry-board="mosaic">
+      {activeDay && !items.some(roster => churchDayKey(roster.serviceAt) === activeDay) && <p className={s.empty} role="status">Não há escalas para o dia selecionado.</p>}
       {[...grouped].filter(([, rosters]) => !activeDay || rosters.some(roster => churchDayKey(roster.serviceAt) === activeDay)).map(([stamp, rosters]) => {
         const date = new Date(stamp);
         const title = rosters.every(roster => roster.title === rosters[0].title) ? rosters[0].title : cultTitle(date);
@@ -462,7 +466,7 @@ export function RosterShowcase({ ministryId, ministryName, panel, escalaId, shor
               }
               const repeated = [...moduleCounts.values()].some(count => count > 1);
               return <>
-            {repeated && <p>Este horário tem o mesmo módulo mais de uma vez, em registros distintos. Nenhum histórico foi ocultado nem apagado.</p>}
+            {repeated && <p>Há mais de um registro de um módulo neste horário. Consulte o status de cada escala.</p>}
             <div className={s.mosaic}>{rosters.map(roster => {
               const coverage = teamCoverage(roster);
               const summary = roster.status === "DRAFT"

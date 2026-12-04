@@ -12,6 +12,7 @@ export type ManagedEvent = {
   description: string;
   locationText: string;
   startsAt: string;
+  imageUrl?: string;
   ticketPolicy?: "REGISTRATION" | "PARTICIPANT";
   canScan?: boolean;
 };
@@ -99,6 +100,7 @@ export function toManagedEvent(row: DasRecord): ManagedEvent | null {
     description: text(row.description),
     locationText: text(row.locationText),
     startsAt: text(row.startsAt),
+    ...(/^https:\/\//i.test(text(row.imageUrl)) || /^\/(?!\/)/.test(text(row.imageUrl)) ? { imageUrl: text(row.imageUrl) } : {}),
     ticketPolicy: row.ticketPolicy === "PARTICIPANT" || row.ticketPolicy === "REGISTRATION" ? row.ticketPolicy : undefined,
     canScan: typeof row.canScan === "boolean" ? row.canScan : undefined,
   };

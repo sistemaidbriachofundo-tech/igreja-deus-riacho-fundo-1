@@ -231,3 +231,5 @@
   .period { grid-template-columns: minmax(0, 1fr); }
   .filters button { grid-column: 1 / -1; width: 100%; }
 }
+
+.table{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:11px;align-items:stretch;}.table article{padding:13px 15px;border:1px solid #dce5db;border-radius:11px;background:#f7f9f5;min-width:0;overflow-wrap:break-word;}.table article:last-child{border-bottom:1px solid #dce5db;}.table article h3{font-size:15px;color:#163d36;line-height:1.25;margin-bottom:9px;}.table article p{font-size:13px;line-height:1.42;}.lines li{padding:8px 10px;background:#f8faf7;border:1px solid #e1e7dd;border-radius:7px;}.lines{gap:6px;}

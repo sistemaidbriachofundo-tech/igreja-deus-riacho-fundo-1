@@ -68,6 +68,7 @@ export function CredentialFaces({
             {ministry ? <p className={s.ministry}>{ministry}</p> : null}
           </div>
         </div>
+        <div className={s.memberFacts}><div><span>Batismo</span><strong>{card.baptismDate && /^\d{4}-\d{2}-\d{2}/.test(card.baptismDate) ? card.baptismDate.slice(0,10).split("-").reverse().join("/") : "Não informado"}</strong></div><div><span>Cargo eclesiástico</span><strong>{card.ecclesiasticalRoleLabel?.trim() || card.ecclesiasticalRole?.trim() || "Não informado"}</strong></div></div>
         <footer className={s.faceMeta}>
           <div>
             <span>Matrícula</span>

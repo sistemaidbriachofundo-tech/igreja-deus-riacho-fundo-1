@@ -95,7 +95,7 @@ export function EventAgenda({
             <UIIcon name="calendar" size={17} /> Calendário
           </button>
           <button type="button" aria-pressed={mode === "lista"} onClick={() => { setMode("lista"); setSelectedDay(null); }}>
-            <UIIcon name="book" size={17} /> Lista
+            <UIIcon name="book" size={17} /> Catálogo
           </button>
         </div>
       </div>
@@ -145,6 +145,7 @@ export function EventAgenda({
                     >
                       <time dateTime={cell.date}>{cell.day}</time>
                       {cell.events.length > 0 && <span className={s.eventCount} aria-hidden="true">{cell.events.length}</span>}
+                      {cell.events.length>0 && <span className={s.calendarTitle} aria-hidden="true">{cell.events[0].name}</span>}
                     </button>
                   </td>
                 ))}
@@ -158,13 +159,15 @@ export function EventAgenda({
           <h3>{selectedDay && mode === "calendario" ? "Eventos do dia" : "Eventos"}</h3>
           <span role="status">{dayResults.length} {dayResults.length === 1 ? "evento encontrado" : "eventos encontrados"}</span>
         </div>
-        <ul className={s.agendaList}>
+        <ul className={s.agendaList} data-catalog="true">
         {results.map((event) => (
           <li className={s.agendaRow} key={event.id} data-selected={selectedId === event.id}>
-            <span className={s.agendaIcon}><UIIcon name="calendar" size={19} /></span>
+            <div className={s.eventPoster} data-status={event.status}>
+              {event.imageUrl && <img src={event.imageUrl} alt="" loading="lazy" />}
+              <div className={s.posterOverlay}><span>IGREJA DE DEUS · RIACHO FUNDO I</span><strong>{event.name || "Evento"}</strong><time dateTime={event.startsAt}>{formatAgendaWhen(event.startsAt)}</time></div>
+            </div>
             <div className={s.agendaIdentity}>
-              <strong>{event.name || "Evento"}</strong>
-              <small><time dateTime={event.startsAt}>{formatAgendaWhen(event.startsAt)}</time></small>
+              {event.locationText && <small>{event.locationText}</small>}
               <span className={s.agendaTag} data-status={event.status}>{eventStatusLabel(event.status)}</span>
             </div>
             <button type="button" className={ui.workspaceQuiet} aria-pressed={selectedId === event.id} aria-label={`${selectedId === event.id ? "Selecionado" : "Abrir"}: ${event.name || "Evento"}`} onClick={() => onChoose(event.id)}>
