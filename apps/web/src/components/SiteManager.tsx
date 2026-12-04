@@ -68,8 +68,13 @@ function SiteLayoutCanvas({layout,device}:{layout:SiteLayout;device:"desktop"|"m
       <img src={imageUrl(layout.hero.imageUrl)} alt="Fotografia escolhida para a capa" />
       <div className={s.previewIntro}>
         <h2><PortalMissionText text={layout.hero.description} /></h2>
-        <span>{familyService.name} · {familyService.day}, {familyService.label}</span>
       </div>
+    </div>
+    <div className={s.previewVisit} aria-label="Horários e endereço">
+      <div><small>Quinta-feira</small><strong>{familyService.name} · {familyService.label}</strong></div>
+      <div><small>Domingo</small><strong>{sundayServices.map(service => service.label).join(" e ")}</strong></div>
+      <div><small>Visite-nos</small><strong>QS 12 · Riacho Fundo I</strong></div>
+      <div><small>Comunidade</small><strong>Grupos de Amizade</strong></div>
     </div>
     <div className={s.previewGallery} data-section="identity">
       <h3>Quem somos</h3>
@@ -77,6 +82,7 @@ function SiteLayoutCanvas({layout,device}:{layout:SiteLayout;device:"desktop"|"m
       <img src={imageUrl((layout.identity ?? SITE_IDENTITY_PHOTO).imageUrl)} alt={(layout.identity ?? SITE_IDENTITY_PHOTO).alt} width={120} />
     </div>
     <div className={s.previewAgenda}><h3>Cultos da semana</h3><p>{familyService.name} · quintas às {familyService.label}</p><p>Domingos às {sundayServices.map(service => service.label).join(" e ")}</p></div>
+    <div className={s.previewGroups}><div><small>COMUNIDADE</small><h3>Grupos de Amizade</h3><p>Os grupos disponíveis e o mapa são carregados do cadastro na página pública.</p></div><a href={withBasePath("/#grupos-de-amizade")} target="_blank" rel="noopener noreferrer">Consultar no portal <UIIcon name="arrow" size={14}/></a></div>
     {!layout.hidden.includes("galeria") && <div className={s.previewGallery}>
       <h3>{layout.gallery.title} <em>{layout.gallery.accent}</em></h3><p>{layout.gallery.description}</p>
       <div>{layout.gallery.items.map((item,index)=><figure key={index}>
@@ -395,6 +401,7 @@ export function SiteManager() {
                 <button type="button" aria-pressed={previewDevice==="mobile"} onClick={()=>setPreviewDevice("mobile")}>Celular</button>
               </div>
             </div>
+            <p className={s.previewLegend}>Prévia do conteúdo e da composição. Agenda, grupos, transmissões e demais conteúdos dinâmicos são consultados no portal.</p>
             {previewMode==="leitor"
               ? <SiteReaderPreview published={published} device={previewDevice}/>
               : <SiteLayoutCanvas layout={layout} device={previewDevice}/>}
