@@ -56,6 +56,7 @@ describe("mapa da membresia no serviço", () => {
     expect(report.geocoding.fixtureRecognized).toBe(0);
     expect(report.geocoding.registryHeld).toBe(206);
     expect(report.geocoding).not.toHaveProperty("syntheticPoints");
+    expect(report.placement).toEqual({ kind: "administrative-region", approximate: true, individualCoordinates: 0 });
 
     const blocked = new MembershipInsightsService(
       { churchMembership: { findMany } } as never,

@@ -97,6 +97,11 @@ export class MembershipInsightsService {
     });
     return {
       ...buildMembershipMap(memberships),
+      placement: {
+        kind: "administrative-region" as const,
+        approximate: true,
+        individualCoordinates: 0,
+      },
       geocoding: summarizeAddressGeocoding(
         memberships.map(row => ({ address: row.person.address, provenance: "registry" as const })),
         readGeocoderAdapter(process.env),

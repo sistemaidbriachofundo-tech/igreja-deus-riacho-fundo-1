@@ -293,6 +293,31 @@ describe("CredentialsService", () => {
     await expect(service.getOwn(member)).resolves.toMatchObject({ card: null });
     const withCard = await service.getOwn(member);
     expect(withCard.card?.personId).toBe("p-mem");
+    expect(withCard.card).toMatchObject({ baptismDate: null, ecclesiasticalRoles: [], officeLabel: null });
+  });
+
+  it("a leitura autenticada devolve batismo e cargo gravados e o QR continua opaco", async () => {
+    const prisma = {
+      memberCredential: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: "c1", status: "ACTIVE", opaqueToken, issuedAt: new Date("2026-12-04T12:00:00Z"),
+          revokedAt: null, personId: "p-mem", membershipId: "m1", person: { displayName: "Helena Carvalho" },
+        }),
+      },
+      person: { findFirst: jest.fn().mockResolvedValue({ baptismDate: new Date("1998-08-12T12:00:00.000Z") }) },
+      churchMembership: { findFirst: jest.fn().mockResolvedValue({ ecclesiasticalRoles: ["DEACON"] }) },
+    };
+    const service = new CredentialsService(
+      prisma as never,
+      { getPilotChurch: jest.fn().mockResolvedValue(pilot) } as never,
+      storage as never,
+    );
+    const card = await service.getById(member, "c1");
+    expect(card.baptismDate).toBe("12/08/1998");
+    expect(card.ecclesiasticalRoles).toEqual(["DEACON"]);
+    expect(card.officeLabel).toBe("Diacono");
+    expect(card.qrPayload).toBe(opaqueToken);
+    expect(JSON.stringify({ qr: card.qrPayload })).not.toMatch(/1998|Diacono|DEACON/);
   });
 
   it("lookupByOpaqueToken", async () => {
@@ -708,6 +733,9 @@ describe("CredentialsService", () => {
     expect(hit).not.toHaveProperty("email");
     expect(hit).not.toHaveProperty("phone");
     expect(hit).not.toHaveProperty("cpf");
+    expect(hit).not.toHaveProperty("baptismDate");
+    expect(hit).not.toHaveProperty("ecclesiasticalRoles");
+    expect(hit).not.toHaveProperty("officeLabel");
     expect(hit).not.toHaveProperty("opaqueToken");
     expect(JSON.stringify(hit)).not.toMatch(/\d{3}\.\d{3}\.\d{3}-\d{2}/);
   });

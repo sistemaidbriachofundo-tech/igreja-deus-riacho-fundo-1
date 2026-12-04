@@ -9,6 +9,17 @@ export const EMAIL_DOMAIN = "@example.test";
 export const ORG_SLUG = "igreja-de-deus";
 export const CHURCH_SLUG = "riacho-fundo-1";
 export const ADDRESS = "Quadra fictícia 12, Bairro Demonstração, Riacho Fundo I";
+/** Nomes oficiais de região. Não são ruas nem coordenadas de casa. */
+export const SYNTHETIC_REGIONS = [
+  "Riacho Fundo I", "Riacho Fundo II", "Guará", "Samambaia", "Ceilândia", "Taguatinga",
+  "Gama", "Águas Claras", "Núcleo Bandeirante", "Recanto das Emas", "Santa Maria",
+  "São Sebastião", "Planaltina", "Sobradinho",
+];
+
+export function syntheticRegionAddress(index) {
+  const region = SYNTHETIC_REGIONS[index % SYNTHETIC_REGIONS.length];
+  return `Região administrativa sintética, ${region}, DF`;
+}
 
 const PEOPLE = [
   ["helena-carvalho", "Helena Carvalho", "carvalho", "adult", "F", "member", "#F6D7C3", "#6B3A2A", "#F4EFE6", "#1F4D4A", "cap"],
@@ -133,12 +144,27 @@ function sensitive(value) {
   return /\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b/.test(value) || /\bcpf\b/i.test(value);
 }
 
+export function financeIsBalanced(finance) {
+  return [finance.expense, finance.offering].every((entry) => {
+    const debit = entry.lines.filter((line) => line[2] === "DEBIT").reduce((sum, line) => sum + line[3], 0);
+    const credit = entry.lines.filter((line) => line[2] === "CREDIT").reduce((sum, line) => sum + line[3], 0);
+    return debit === credit && debit === entry.amountCents;
+  });
+}
+
 export function buildCatalog(now = new Date()) {
   const today = churchDay(now, 0);
   const tomorrow = churchDay(now, 1);
-  const people = PEOPLE.map(([slug, displayName, household, age, sex, lane, skin, hair, background, shirt, hairStyle]) => {
+  const birthdayOn = {
+    "yara-monteiro": today,
+    "otavio-pires": tomorrow,
+    "beatriz-nunes": churchDay(now, 3),
+    "tiago-almeida": churchDay(now, 10),
+  };
+  const baptismOn = { "helena-carvalho": "1998-08-12", "paulo-mendes": "1984-04-08" };
+  const people = PEOPLE.map(([slug, displayName, household, age, sex, lane, skin, hair, background, shirt, hairStyle], index) => {
     const minor = age === "child" || age === "teen";
-    const birthday = slug === "yara-monteiro" ? today : slug === "otavio-pires" ? tomorrow : "1990-06-15";
+    const birthday = birthdayOn[slug] ?? "1990-06-15";
     return {
       slug,
       id: id(`person_${slug}`),
@@ -151,8 +177,9 @@ export function buildCatalog(now = new Date()) {
       lane,
       isMinor: minor,
       kind: lane === "visitor" || lane === "track" ? "VISITOR" : "MEMBER",
-      birthDate: slug === "yara-monteiro" || slug === "otavio-pires" ? birthDate(birthday, ageYears(age)) : birthDate("1990-06-15", ageYears(age)),
-      address: ADDRESS,
+      birthDate: birthDate(birthday, ageYears(age)),
+      baptismDate: baptismOn[slug] ?? null,
+      address: syntheticRegionAddress(index),
       portrait: { skin, hair, background, shirt, age, hairStyle },
       photoStorageKey: `synthetic/qa/portraits/${slug}.jpg`,
     };
@@ -190,10 +217,12 @@ export function buildCatalog(now = new Date()) {
     personSlug,
   }));
 
+  const officeBySlug = { "paulo-mendes": ["PASTOR"], "helena-carvalho": ["DEACON"] };
   const churchMemberships = people.filter((person) => person.lane === "member" || person.lane === "pending").map((person) => ({
     id: id(`cm_${person.slug}`),
     personId: person.id,
     status: person.lane === "pending" ? "PENDING_ADMISSION" : "ACTIVE",
+    ecclesiasticalRoles: officeBySlug[person.slug] ?? [],
   }));
 
   const admissions = [

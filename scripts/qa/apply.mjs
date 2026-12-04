@@ -95,6 +95,7 @@ export async function applyQaMass(tx, catalog, options = {}) {
       email: person.email,
       address: person.address,
       birthDate: new Date(`${person.birthDate}T12:00:00.000Z`),
+      baptismDate: person.baptismDate ? new Date(`${person.baptismDate}T12:00:00.000Z`) : null,
       sex: person.sex === "F" ? "FEMALE" : "MALE",
       status: "ACTIVE",
       kind: person.kind,
@@ -120,6 +121,7 @@ export async function applyQaMass(tx, catalog, options = {}) {
       organizationId: scope.organizationId,
       status: membership.status,
       leftAt: null,
+      ecclesiasticalRoles: membership.ecclesiasticalRoles ?? [],
       joinedAt: new Date("2024-03-10T12:00:00.000Z"),
     });
   }

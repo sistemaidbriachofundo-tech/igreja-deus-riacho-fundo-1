@@ -22,6 +22,7 @@ import { PilotService } from "../pilot/pilot.service";
 import { SystemSettingsService } from "../piloto/system-settings.service";
 import { churchDayKey, churchMonthRange } from "./church-day";
 import { assertDistinctRosterPartners, assertNoRosterDayConflict, writeRosterAssignment } from "./roster-assignment-transaction";
+import { planLouvorDraftRepair } from "./louvor-draft-repair";
 import { previewSlots } from "./preview-domain/scheduler";
 import { DEFAULT_RULES, type Candidate, type ExistingAssignment } from "./preview-domain/types";
 import { utcWeeklyWindowsToRiachoLocal } from "./preview-domain/timezone-availability";
@@ -418,9 +419,9 @@ export class PersonalRosterService {
     return this.prisma.$transaction(async tx => {
       await tx.$executeRaw`SELECT id FROM ministries WHERE id = ${ministryId} FOR UPDATE`;
       const existing = await tx.ministryRosterModule.findFirst({
-        where: { ministryId }, select: { id: true, name: true },
+        where: { ministryId }, select: { id: true, name: true, rules: true },
       });
-      if (existing) return { moduleId: existing.id, created: false, people: 0 };
+      if (existing) return this.repairExistingLouvor(tx, actor, pilot, ministryId, existing);
       const members = await tx.ministryMembership.findMany({
         where: { ministryId, churchId: pilot.churchId, organizationId: pilot.organizationId,
           status: "ATIVO", endedAt: null, person: { status: "ACTIVE" } },
@@ -459,6 +460,89 @@ export class PersonalRosterService {
       } });
       return { moduleId: module.id, created: true, people: members.length };
     });
+  }
+
+  /** Grava as sete funções nos rascunhos vazios. Não mexe em designação nem em escala publicada. */
+  private async repairExistingLouvor(
+    tx: Prisma.TransactionClient,
+    actor: AuthUser,
+    pilot: Pilot,
+    ministryId: string,
+    existing: { id: string; rules: unknown },
+  ) {
+    const next = reconciledLouvorRules(existing.rules);
+    if (next.changed) {
+      await tx.ministryRosterModule.update({ where: { id: existing.id }, data: { rules: next.rules as never } });
+    }
+    const rosters = await tx.roster.findMany({
+      where: { ministryId, churchId: pilot.churchId, organizationId: pilot.organizationId },
+      select: {
+        id: true, status: true,
+        slots: {
+          select: {
+            id: true, roleLabel: true, requiredQualification: true, sortOrder: true,
+            assignments: { where: { status: { in: ["PENDING", "CONFIRMED"] } }, select: { id: true } },
+          },
+        },
+      },
+    });
+    const plan = planLouvorDraftRepair(rosters.map(roster => ({
+      id: roster.id,
+      status: roster.status,
+      slots: roster.slots.map(slot => ({
+        id: slot.id,
+        roleLabel: slot.roleLabel,
+        requiredQualification: slot.requiredQualification,
+        assigned: slot.assignments.length > 0,
+      })),
+    })));
+    let removed = 0;
+    let createdSlots = 0;
+    for (const write of plan.writes) {
+      if (write.removeIds.length) {
+        const deleted = await tx.rosterSlot.deleteMany({
+          where: {
+            id: { in: write.removeIds },
+            rosterId: write.rosterId,
+            assignments: { none: { status: { in: ["PENDING", "CONFIRMED"] } } },
+          },
+        });
+        removed += deleted.count;
+      }
+      const roster = rosters.find(item => item.id === write.rosterId);
+      let sortOrder = roster?.slots.reduce((max, slot) => Math.max(max, slot.sortOrder), -1) ?? -1;
+      for (const position of write.create) {
+        sortOrder += 1;
+        await tx.rosterSlot.create({
+          data: {
+            rosterId: write.rosterId,
+            roleLabel: position.label,
+            requiresCouple: false,
+            requiredQualification: position.qualification,
+            sortOrder,
+          },
+        });
+        createdSlots += 1;
+      }
+    }
+    if (next.changed || removed > 0 || createdSlots > 0) {
+      await tx.auditLog.create({ data: {
+        actorUserId: actor.userId, action: "roster.louvor.draft_functions",
+        resourceType: "ministry_roster_module", resourceId: existing.id,
+        churchId: pilot.churchId, organizationId: pilot.organizationId,
+        metadata: {
+          ministryId, rulesUpdated: next.changed, removed, createdSlots,
+          occupiedKept: plan.occupiedKept, publishedGeneric: plan.publishedGeneric,
+          assignmentsWritten: 0, published: false, notified: false,
+        },
+      } });
+    }
+    return {
+      moduleId: existing.id, created: false, people: 0,
+      rulesUpdated: next.changed, emptyGeneric: plan.emptyGeneric,
+      slotsRemoved: removed, slotsCreated: createdSlots,
+      occupiedKept: plan.occupiedKept, publishedGeneric: plan.publishedGeneric,
+    };
   }
 
   async monthlySimulation(actor: AuthUser, ministryId: string, request: { month: string; moduleId?: string; revision?: string; decisions?: MonthDecision[]; capacities?: MonthCapacityRequest[]; fillOnlyOpen?: boolean }) {

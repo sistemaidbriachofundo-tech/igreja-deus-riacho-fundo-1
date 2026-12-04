@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 import { applyQaMass } from "./apply.mjs";
-import { buildCatalog, summarize } from "./catalog.mjs";
+import { buildCatalog, financeIsBalanced, summarize, SYNTHETIC_REGIONS } from "./catalog.mjs";
 import { assertSeedTarget, SeedGuardError } from "./guard.mjs";
 import { jpegSize, portraitJpeg } from "./jpeg.mjs";
 
@@ -236,4 +236,24 @@ test("a segunda execução do plano é idêntica e o CLI não imprime a URL", ()
   assert.equal(body.persisted, false);
   assert.equal(body.planned.futureEvents >= 6, true);
   assert.equal(offline.stdout.includes("postgresql://"), false);
+});
+
+test("a massa sintética espalha regiões, batismo e lançamentos equilibrados sem casa", () => {
+  const catalog = buildCatalog(NOW);
+  const regions = new Set(catalog.people.map((person) => {
+    const match = person.address.match(/sintética, (.+), DF$/);
+    assert.ok(match, person.address);
+    return match[1];
+  }));
+  assert.ok(regions.size >= 8);
+  assert.ok([...regions].every((name) => SYNTHETIC_REGIONS.includes(name)));
+  assert.equal(catalog.people.some((person) => /\b(rua|quadra|casa)\s+\d/i.test(person.address)), false);
+  const helena = catalog.people.find((person) => person.slug === "helena-carvalho");
+  const paulo = catalog.people.find((person) => person.slug === "paulo-mendes");
+  assert.equal(helena.baptismDate, "1998-08-12");
+  assert.equal(paulo.baptismDate, "1984-04-08");
+  assert.deepEqual(catalog.churchMemberships.find((row) => row.personId === helena.id).ecclesiasticalRoles, ["DEACON"]);
+  assert.deepEqual(catalog.churchMemberships.find((row) => row.personId === paulo.id).ecclesiasticalRoles, ["PASTOR"]);
+  assert.equal(financeIsBalanced(catalog.finance), true);
+  assert.equal(catalog.people.every((person) => person.id.startsWith("qacomp_")), true);
 });
