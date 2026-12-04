@@ -62,6 +62,8 @@ export function ServiceOrderPlannerPanel({ token, canEdit, view, orders, onGener
   const [rules,setRules]=useState<Rules|null>(null);
   const [storedAt,setStoredAt]=useState<string|null>(null);
   const [plan,setPlan]=useState<Preview|null>(null);
+  const [selectedService,setSelectedService]=useState("");
+  const selectedPlan=plan?.rows.find(row=>row.serviceAt===selectedService) ?? plan?.rows.find(row=>Date.parse(row.serviceAt)>=Date.now()) ?? plan?.rows[0];
   const [error,setError]=useState("");
   const [notice,setNotice]=useState("");
   const [busy,setBusy]=useState(false);
@@ -191,12 +193,13 @@ export function ServiceOrderPlannerPanel({ token, canEdit, view, orders, onGener
         <div className={s.schedule}>
           <div className={s.scheduleHead}><h3>{monthName.format(new Date(plan.rows[0]?.serviceAt??new Date()))}</h3>
             <span>{plan.summary.total} encontros</span></div>
-          {plan.rows.map((row,i)=><article className={s.scheduleRow} key={row.serviceAt}>
+          <div className={s.cultPicker} role="group" aria-label="Selecionar culto">{plan.rows.map(row=><button type="button" key={row.serviceAt} aria-pressed={selectedPlan?.serviceAt===row.serviceAt} onClick={()=>setSelectedService(row.serviceAt)}><strong>{new Intl.DateTimeFormat("pt-BR",{timeZone:"America/Sao_Paulo",day:"2-digit",month:"short"}).format(new Date(row.serviceAt))}</strong><span>{displayTime(Date.parse(row.serviceAt))}</span><small>{row.alreadyExists?"Existente":row.warnings.length?"Revisar":"Novo"}</small></button>)}</div>
+          {selectedPlan && [selectedPlan].map(row=><article className={s.scheduleRow} key={row.serviceAt}>
             <div className={s.dateBlock}><strong>{new Intl.DateTimeFormat("pt-BR",{timeZone:"America/Sao_Paulo",day:"2-digit"}).format(new Date(row.serviceAt))}</strong><span>{new Intl.DateTimeFormat("pt-BR",{timeZone:"America/Sao_Paulo",weekday:"short"}).format(new Date(row.serviceAt))}</span></div>
             <div className={s.scheduleText}><strong>{row.title}</strong><span>{local.format(new Date(row.serviceAt))} · {row.skipped?"Exceção registrada":row.alreadyExists?"OC já cadastrada":"Nova OC proposta"}</span>
               <span className={s.clockNote}>{rowCaption(row)}</span>
-              <Disclosure label="Ver roteiro e responsáveis">
-                <ol>{row.items.map((item,k)=><li key={k}>{item.title} <span>· {item.responsible??"A definir"} · {item.minutes} min{[item.microphone ? ` · Microfone: ${item.microphone}` : "", item.equipment ? ` · ${item.equipment}` : ""].join("")}</span></li>)}</ol>
+              <div className={s.timeline} aria-label="Roteiro e responsáveis">{row.items.map((item,k)=><article className={s.moment} key={k}><time>{displayTime(momentStart(row.serviceAt,row.items,k))}</time><div><strong>{item.title}</strong><span>{item.responsible??"A definir"}</span></div><span className={s.momentDuration}>{item.minutes} min</span>{(item.microphone||item.equipment)&&<small>{[item.microphone ? `Microfone: ${item.microphone}` : "",item.equipment].filter(Boolean).join(" · ")}</small>}</article>)}</div>
+              <Disclosure label="Equipes de apoio e avisos">
                 {row.floor && row.floor.length > 0 && <div className={s.floor}><strong>Mapa da escala</strong><ul>{row.floor.map((post, index) => <li key={index}>{post.teamLabel}: {[post.zone, post.sector, post.position, post.location, post.name, FLOOR_STATUS[post.status]].filter(Boolean).join(" · ")}</li>)}</ul></div>}
                 {row.floor && row.floor.length === 0 && <p>Nenhuma escala publicada com postos para este horário.</p>}
                 {row.warnings.length>0&&<ul className={s.warnings}>{row.warnings.map((w,k)=><li key={k}>{w}</li>)}</ul>}
