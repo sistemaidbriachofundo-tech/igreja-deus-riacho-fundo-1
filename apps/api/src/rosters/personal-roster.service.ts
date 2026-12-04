@@ -891,6 +891,7 @@ export class PersonalRosterService {
       this.assertCanRespond(actor, loaded, pilot);
       this.assertRosterOpen(loaded.slot.roster);
       this.assertNotSubstituted(loaded);
+      if (loaded.status === status) return loaded;
       if (status === "CONFIRMED") {
         await assertOpenModuleSlot(tx, loaded.slot, assignmentId);
         await assertSlotEligibility(tx, loaded.slot, [loaded.personId, loaded.partnerPersonId].filter((id): id is string => Boolean(id)));

@@ -92,6 +92,17 @@ function ConnectionContent() {
     if (["trilha", "grupos", "pedidos"].includes(id)) document.getElementById(id)?.scrollIntoView({ block: "start" });
   }, [access.kind, permitted]);
 
+  const [pane, setPane] = useState<"trilha" | "grupos" | "pedidos">("trilha");
+  useEffect(() => {
+    const sync = () => {
+      const id = window.location.hash.replace(/^#/, "");
+      if (id === "trilha" || id === "grupos" || id === "pedidos") setPane(id);
+    };
+    sync();
+    window.addEventListener("hashchange", sync);
+    return () => window.removeEventListener("hashchange", sync);
+  }, []);
+
   if (access.kind !== "ready" || !permitted) return null;
   const tracking = journey.status === "ready" ? journey.data : null;
   const canRetry = journey.status === "error" || groups.status === "error"
@@ -146,16 +157,6 @@ function ConnectionContent() {
     setGroupError("");
   }
 
-  const [pane, setPane] = useState<"trilha" | "grupos" | "pedidos">("trilha");
-  useEffect(() => {
-    const sync = () => {
-      const id = window.location.hash.replace(/^#/, "");
-      if (id === "trilha" || id === "grupos" || id === "pedidos") setPane(id);
-    };
-    sync();
-    window.addEventListener("hashchange", sync);
-    return () => window.removeEventListener("hashchange", sync);
-  }, []);
   function openPane(id: "trilha" | "grupos" | "pedidos") {
     setPane(id);
     const url = new URL(window.location.href);
@@ -168,7 +169,7 @@ function ConnectionContent() {
       <button type="button" aria-current={pane === "grupos" ? "page" : undefined} onClick={() => openPane("grupos")}>Grupos de Amizade</button>
       <button type="button" aria-current={pane === "pedidos" ? "page" : undefined} onClick={() => openPane("pedidos")}>Pedidos de entrada</button>
     </nav>
-    <PageHeader appearance="workspace" heading="h1" title="Conexão e caminhada"
+    <PageHeader appearance="workspace" heading="h1" title="Conexão e Trilhas"
       description="Acompanhe a integração e organize os Grupos de Amizade."
       actions={<>
         {canLeadGroups && token && tracking?.stages && tracking.enrollments && <button type="button" className={ui.workspaceSecondary} onClick={() => { setRequest("stages"); openPane("trilha"); }}>Gerenciar trilhas</button>}
@@ -239,7 +240,7 @@ function ConnectionContent() {
       </div>}
       {canLeadGroups && (groups.status === "loading" ? <div className={s.load} role="status" aria-label="Carregando grupos"><span/></div> :
       groups.status === "error" ? <p className={s.notice} role="alert">Não foi possível consultar os grupos agora.</p> :
-      groups.data.length ? <div className={s.groups}>{groups.data.map(group => <article key={group.id} className={s.group}>
+      groups.data.length ? <div className={s.groups} data-botanical="true">{groups.data.map(group => <article key={group.id} className={s.group}>
         {group.photoUrl && (
           // eslint-disable-next-line @next/next/no-img-element
           <img className={s.groupPhoto} src={group.photoUrl} alt="" loading="lazy" />

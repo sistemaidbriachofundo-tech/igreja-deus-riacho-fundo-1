@@ -339,6 +339,14 @@ describe("agenda pessoal e escopo de escala", () => {
     const again = await service.listMine(membro);
     expect(again.assignments[0]?.status).toBe("CONFIRMED");
     expect(audits.map((item) => item.action)).toContain("roster.assignment.confirm");
+    const confirmAudits = () => audits.filter((item) => item.action === "roster.assignment.confirm").length;
+    expect(confirmAudits()).toBe(1);
+    for (let repeat = 0; repeat < 5; repeat += 1) {
+      const repeated = await service.confirm(membro, created.id);
+      expect(repeated).toMatchObject({ status: "CONFIRMED", persisted: true, notified: false });
+      expect(confirmAudits()).toBe(1);
+    }
+    expect(assignments[0]?.status).toBe("CONFIRMED");
   });
 
   it("recusa a mesma pessoa em outra posição no mesmo dia e isola o ministério do líder", async () => {

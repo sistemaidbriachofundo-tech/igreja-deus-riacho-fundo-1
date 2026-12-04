@@ -14,7 +14,9 @@ export async function rosterXlsx(
   moduleNames: ReadonlyMap<string, string>,
   memberNames: ReadonlyMap<string, string>,
 ) {
-  const { Workbook } = await import("exceljs");
+  const excel = await import("exceljs");
+  const Workbook = excel.Workbook ?? excel.default?.Workbook;
+  if (!Workbook) throw new Error("A planilha do Louvor não carregou o Excel.");
   const book = new Workbook();
   const sheet = book.addWorksheet("Escalas", { views: [{ state: "frozen", ySplit: 1 }] });
   sheet.columns = [
