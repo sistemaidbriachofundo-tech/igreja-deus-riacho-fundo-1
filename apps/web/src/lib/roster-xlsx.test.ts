@@ -68,4 +68,34 @@ describe("Excel da escala", () => {
     expect(values).toContain("Vaga livre");
     expect(values).not.toContain("sunday_evening");
   });
+
+  it("deixa o culto e a função em português no arquivo que o Node lê sem descompactar", async () => {
+    const roster: MinistryEscala = {
+      id: "legado-qui",
+      moduleId: "louvor",
+      title: "Louvor · thursday_evening",
+      serviceAt: "2026-12-03T22:00:00.000Z",
+      status: "PUBLISHED",
+      functions: ["Ministro de louvor"],
+      assignedCount: 0,
+      positions: [{
+        id: "ministro",
+        label: "Ministro de louvor",
+        requiresCouple: false,
+        assignments: [],
+      }],
+    };
+    const blob = await rosterXlsx([roster], "Louvor (demo)", new Map(), new Map());
+    const packed = await blob.arrayBuffer();
+    const raw = Buffer.from(packed).toString("latin1");
+    expect(Buffer.from(packed).subarray(0, 2).toString()).toBe("PK");
+    expect(raw).toContain("quinta-feira");
+    expect(raw).toContain("Ministro de louvor");
+    expect(raw).not.toContain("thursday_evening");
+    const book = new Workbook();
+    await book.xlsx.load(packed);
+    const values = JSON.stringify(book.getWorksheet("Escalas")?.getSheetValues());
+    expect(values).toContain("quinta-feira à noite");
+    expect(values).toContain("Ministro de louvor");
+  });
 });

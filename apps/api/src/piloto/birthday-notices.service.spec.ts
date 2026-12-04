@@ -1,5 +1,5 @@
 import { BadRequestException, ForbiddenException } from "@nestjs/common";
-import { BirthdayNoticesService } from "./birthday-notices.service";
+import { BirthdayNoticesService, birthdayMonthDay } from "./birthday-notices.service";
 import type { AuthUser } from "../auth/types/auth-user";
 
 const pilot = { organizationId: "org", churchId: "riacho", organizationSlug: "igreja", churchSlug: "riacho", churchName: "Riacho" };
@@ -7,6 +7,63 @@ const pastor: AuthUser = { userId: "u-pastor", personId: "pastor", email: "pasto
 const mentor: AuthUser = { userId: "u-mentor", personId: "mentor", email: "mentor@example.test", grants: [{ roleCode: "MEMBRO", organizationId: "org", churchId: "riacho" }] };
 
 describe("avisos de aniversário", () => {
+  it("no dia 4 de dezembro avisa a secretaria dos dois e o pastor só do outro", async () => {
+    const notices: Array<{ id: string; recipientPersonId: string; occasionDate: Date }> = [];
+    const subjects: Array<{ noticeId: string; subjectPersonId: string }> = [];
+    const birth = new Date("1990-12-04T12:00:00.000Z");
+    const now = new Date("2026-12-04T07:35:00.000Z");
+    expect(birthdayMonthDay(birth)).toBe("12-04");
+    expect(birthdayMonthDay(new Date("1990-12-03T12:00:00.000Z"))).toBe("12-03");
+    const prisma = {
+      person: { findMany: async () => [
+        { id: "pastor", displayName: "Daniel Demo Pastor", birthDate: birth, isMinor: false, discipleshipEnrollments: [] },
+        { id: "membro", displayName: "Bruno Demo Membro", birthDate: birth, isMinor: false, discipleshipEnrollments: [] },
+        { id: "sec", displayName: "Ana Demo Secretária", birthDate: new Date("1991-06-15T12:00:00.000Z"), isMinor: false, discipleshipEnrollments: [] },
+      ] },
+      user: { findMany: async () => [{ personId: "pastor" }, { personId: "sec" }] },
+      ministryMembership: { findMany: async () => [] },
+      smallGroupMember: { findMany: async () => [] },
+      birthdayNotice: {
+        findMany: async () => notices,
+        createMany: async ({ data }: { data: Array<{ recipientPersonId: string; occasionDate: Date }> }) => {
+          notices.push(...data.map(item => ({ id: `n-${item.recipientPersonId}`, ...item })));
+          return { count: data.length };
+        },
+      },
+      birthdayNoticeSubject: {
+        createMany: async ({ data }: { data: Array<{ noticeId: string; subjectPersonId: string }> }) => {
+          subjects.push(...data);
+          return { count: data.length };
+        },
+      },
+    };
+    const clock = { getBirthdayHour: async () => "00:00", getBirthdayTimeZone: async () => "America/Sao_Paulo" };
+    const service = new BirthdayNoticesService(prisma as never, { getPilotChurch: async () => pilot } as never, clock as never);
+    const pastor: AuthUser = { userId: "u-pastor", personId: "pastor", email: "pastor@example.test", grants: [{ roleCode: "PASTOR", organizationId: "org", churchId: "riacho" }] };
+    const first = await service.run(pastor, now);
+    expect(first.date).toBe("2026-12-04");
+    expect(first.created).toBe(2);
+    expect(notices.map(item => item.recipientPersonId).sort()).toEqual(["pastor", "sec"]);
+    expect(notices.every(item => item.occasionDate.toISOString() === "2026-12-04T00:00:00.000Z")).toBe(true);
+    expect(subjects.filter(item => item.noticeId === "n-sec").map(item => item.subjectPersonId).sort()).toEqual(["membro", "pastor"]);
+    expect(subjects.filter(item => item.noticeId === "n-pastor").map(item => item.subjectPersonId)).toEqual(["membro"]);
+    expect(subjects).toHaveLength(3);
+    const second = await service.run(pastor, now);
+    expect(second.created).toBe(0);
+    expect(notices).toHaveLength(2);
+    const yesterday = new BirthdayNoticesService({
+      ...prisma,
+      person: { findMany: async () => [
+        { id: "pastor", displayName: "Daniel Demo Pastor", birthDate: new Date("1990-12-03T12:00:00.000Z"), discipleshipEnrollments: [] },
+        { id: "membro", displayName: "Bruno Demo Membro", birthDate: new Date("1990-12-03T12:00:00.000Z"), discipleshipEnrollments: [] },
+      ] },
+      birthdayNotice: { findMany: async () => [], createMany: async () => ({ count: 99 }) },
+    } as never, { getPilotChurch: async () => pilot } as never, clock as never);
+    const otherDay = await yesterday.run(pastor, now);
+    expect(otherDay.created).toBe(0);
+    expect(otherDay.date).toBe("2026-12-04");
+  });
+
   const settings = { getBirthdayHour: async () => "08:00", getBirthdayTimeZone: async () => "America/Sao_Paulo" };
 
   it("grava um aviso por pessoa e não avisa o aniversariante sobre si mesmo", async () => {
@@ -47,6 +104,7 @@ describe("avisos de aniversário", () => {
     expect(notices.some(item => item.recipientPersonId === "ana" || item.recipientPersonId === "mentor-de-fora")).toBe(false);
     expect(subjects.filter(item => item.noticeId === "n-pastor").map(item => item.subjectPersonId)).toEqual(["ana"]);
     expect(subjects.filter(item => item.noticeId === "n-sec").map(item => item.subjectPersonId).sort()).toEqual(["ana", "pastor"]);
+    expect(subjects.filter(item => item.noticeId === "n-pastor").some(item => item.subjectPersonId === "pastor")).toBe(false);
     expect(JSON.stringify(first)).not.toMatch(/wa\.me|whatsapp|smtp|push/i);
     await expect(service.run(mentor, new Date("2026-11-23T12:00:00.000Z"))).rejects.toBeInstanceOf(ForbiddenException);
     const second = await service.run(pastor, new Date("2026-11-23T18:00:00.000Z"));

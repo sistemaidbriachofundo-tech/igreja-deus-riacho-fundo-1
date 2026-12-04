@@ -14,6 +14,13 @@ function caredRecipients(subjectId: string, ids: Array<string | null | undefined
   return ids.filter((id): id is string => Boolean(id) && id !== subjectId);
 }
 
+/** Dia civil da coluna date, sem deslocar o aniversário para o fuso do processo. */
+export function birthdayMonthDay(value: Date): string {
+  const month = String(value.getUTCMonth() + 1).padStart(2, "0");
+  const day = String(value.getUTCDate()).padStart(2, "0");
+  return `${month}-${day}`;
+}
+
 @Injectable()
 export class BirthdayNoticesService {
   constructor(
@@ -32,8 +39,7 @@ export class BirthdayNoticesService {
     const people = await this.people(pilot, query);
     const rows = people.flatMap(person => {
       if (!person.birthDate) return [];
-      const monthDay = person.birthDate.toISOString().slice(5, 10);
-      if (monthDay !== today.date.slice(5)) return [];
+      if (birthdayMonthDay(person.birthDate) !== today.date.slice(5)) return [];
       const activeTracks = person.enrollments.filter(item => item.status === "ACTIVE");
       if (query.exclusiveTrack && activeTracks.length !== 1) return [];
       if (query.trackId && !activeTracks.some(item => item.trackId === query.trackId)) return [];
@@ -91,7 +97,7 @@ export class BirthdayNoticesService {
       select: { id: true, displayName: true, birthDate: true },
     });
     const birthdays = people.flatMap(person => {
-      if (!person.birthDate || person.birthDate.toISOString().slice(5, 10) !== today.date.slice(5)) return [];
+      if (!person.birthDate || birthdayMonthDay(person.birthDate) !== today.date.slice(5)) return [];
       return [{ id: person.id, name: person.displayName, date: today.date }];
     });
     birthdays.sort((a, b) => a.name.localeCompare(b.name, "pt-BR") || a.id.localeCompare(b.id));
@@ -118,7 +124,7 @@ export class BirthdayNoticesService {
     }
     const today = zonedCivilParts(now, zone).date;
     const people = await this.people(pilot, {});
-    const birthdays = people.filter(person => person.birthDate?.toISOString().slice(5, 10) === today.slice(5));
+    const birthdays = people.filter(person => person.birthDate && birthdayMonthDay(person.birthDate) === today.slice(5));
     const birthdayIds = birthdays.map(person => person.id);
     const officeRoles = [ROLE_CODES.PASTOR, ROLE_CODES.SECRETARIA];
     const [office, ministries, groups] = birthdayIds.length ? await Promise.all([

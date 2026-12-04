@@ -125,6 +125,7 @@ function codeOf(error: unknown): string {
 describe("agenda pessoal e escopo de escala", () => {
   const assignments: Assignment[] = [];
   const audits: Array<{ action: string; metadata: unknown }> = [];
+  const responses: Array<{ assignmentId: string; personId: string; status: string; createdAt: Date }> = [];
   let seq = 1;
   let ministryReads = 0;
 
@@ -243,6 +244,15 @@ describe("agenda pessoal e escopo de escala", () => {
         return { id: "audit" };
       }),
     },
+    rosterAssignmentResponse: {
+      create: jest.fn(async ({ data }: { data: { assignmentId: string; personId: string; status: string; createdAt: Date } }) => {
+        responses.push(data);
+        return data;
+      }),
+      findMany: jest.fn(async ({ where }: { where: { assignmentId: string } }) =>
+        responses.filter((row) => row.assignmentId === where.assignmentId),
+      ),
+    },
   };
   const db = {
     ...prisma,
@@ -275,6 +285,7 @@ describe("agenda pessoal e escopo de escala", () => {
   beforeEach(() => {
     assignments.splice(0, assignments.length);
     audits.splice(0, audits.length);
+    responses.splice(0, responses.length);
     seq = 1;
     ministryReads = 0;
   });
@@ -347,6 +358,23 @@ describe("agenda pessoal e escopo de escala", () => {
       expect(confirmAudits()).toBe(1);
     }
     expect(assignments[0]?.status).toBe("CONFIRMED");
+  });
+
+  it("repete cinco confirmações isoladas na rota da tela sem regravar auditoria nem histórico", async () => {
+    for (let pass = 0; pass < 5; pass += 1) {
+      assignments.splice(0, assignments.length);
+      audits.splice(0, audits.length);
+      responses.splice(0, responses.length);
+      const created = await service.assign(liderLouvor, "slot-voz", { personId: "per-membro" });
+      const first = await service.confirm(membro, created.id);
+      const writtenAt = assignments[0]?.updatedAt?.toISOString();
+      const second = await service.confirm(membro, created.id);
+      expect(first.status).toBe("CONFIRMED");
+      expect(second).toMatchObject({ status: "CONFIRMED", persisted: true, notified: false });
+      expect(assignments[0]?.updatedAt?.toISOString()).toBe(writtenAt);
+      expect(audits.filter((item) => item.action === "roster.assignment.confirm")).toHaveLength(1);
+      expect(responses.filter((item) => item.assignmentId === created.id)).toHaveLength(1);
+    }
   });
 
   it("recusa a mesma pessoa em outra posição no mesmo dia e isola o ministério do líder", async () => {

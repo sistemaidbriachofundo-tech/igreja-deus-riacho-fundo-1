@@ -52,7 +52,8 @@ export async function rosterXlsx(
     cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF173A30" } };
     cell.font = { name: "Calibri", bold: true, color: { argb: "FFFFFFFF" } };
   });
-  return new Blob([new Uint8Array(await book.xlsx.writeBuffer())], {
+  const bytes = new Uint8Array(await book.xlsx.writeBuffer({ zip: { compression: "STORE" } }));
+  return new Blob([bytes], {
     type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
   });
 }

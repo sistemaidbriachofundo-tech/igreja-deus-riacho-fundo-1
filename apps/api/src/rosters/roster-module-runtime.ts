@@ -367,7 +367,13 @@ export async function appendParticipantResponse(
 ): Promise<ResponseStatus | null> {
   const people = [assignment.personId, assignment.partnerPersonId].filter((id): id is string => Boolean(id));
   if (!actorPersonId || !people.includes(actorPersonId) || !db.rosterAssignmentResponse?.create) return null;
-  await db.rosterAssignmentResponse.create({ data: { assignmentId: assignment.id, personId: actorPersonId, status, createdAt: now } });
+  const prior = db.rosterAssignmentResponse.findMany
+    ? await db.rosterAssignmentResponse.findMany({ where: { assignmentId: assignment.id }, orderBy: { createdAt: "asc" } })
+    : [];
+  const already = [...prior].reverse().find(row => row.personId === actorPersonId);
+  if (already?.status !== status) {
+    await db.rosterAssignmentResponse.create({ data: { assignmentId: assignment.id, personId: actorPersonId, status, createdAt: now } });
+  }
   if (people.length < 2) return null;
   const history = await db.rosterAssignmentResponse.findMany({ where: { assignmentId: assignment.id }, orderBy: { createdAt: "asc" } });
   const latest = new Map<string, ResponseStatus>();
