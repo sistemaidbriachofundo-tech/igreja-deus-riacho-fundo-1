@@ -1,0 +1,2127 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Auditoria independente #326</title>
+  <style>
+    :root { color-scheme: light; --ink: #1c1917; --line: #d6d3d1; --paper: #fafaf9; --mark: #9f1239; }
+    body { margin: 0; font: 16px/1.45 "Iowan Old Style", Palatino, Georgia, serif; color: var(--ink); background: var(--paper); }
+    header, main { max-width: 1180px; margin: 0 auto; padding: 24px 20px; }
+    h1 { font-size: 2rem; line-height: 1.15; margin: 0 0 8px; }
+    h2 { font-size: 1.25rem; margin: 28px 0 8px; }
+    p, li { max-width: 74ch; }
+    .meta { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
+    .meta span, .filters label { border: 1px solid var(--line); padding: 6px 10px; background: white; }
+    table { width: 100%; border-collapse: collapse; background: white; font-size: 0.92rem; }
+    th, td { border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; padding: 8px; }
+    th { position: sticky; top: 0; background: #f5f5f4; }
+    tr[data-status="FAIL"] td:nth-child(5) { color: var(--mark); font-weight: 700; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.84em; }
+    .filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 16px; }
+    a { color: #1d4ed8; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Auditoria independente do gate #326</h1>
+    <p>Matriz do SHA <code>c7faeb70c2f5786d5dd1b204dbcfb884541be15b</code>. A reexecução dos 135 casos e os critérios do comentário 7358197941 ficam na mesma tabela. PASS de jornada local exige afirmação funcional e releitura. Centro regional não é geocódigo real. WhatsApp não executado, planilha original ausente e sessão publicada bloqueada não são PASS. Isto não é aceite de produto.</p>
+    <div class="meta">
+      <span>SHA c7faeb70c2f5786d5dd1b204dbcfb884541be15b</span>
+      <span>Ambiente local-isolado-postgres</span>
+      <span>PASS 159</span>
+      <span>FAIL 6</span>
+      <span>BLOCKED 2</span>
+      <span>NOT_RUN 0</span>
+      <span>Cobertura 98.8%</span>
+      <span>Aprovação dos executados 96.4%</span>
+      <span>Aceite: não</span>
+    </div>
+    <p>Aceite não declarado. A execução local isolada não substitui o DEV publicado nem o preview. Há 8 jornadas obrigatórias P0/P1 sem PASS.</p>
+    <p>Reexecução anterior: 135 PASS, 0 FAIL, 0 BLOCKED, 0 NOT_RUN, em 135 casos.</p>
+    <p>Critérios do comentário 7358197941 e estabilidade: 24 PASS, 6 FAIL, 2 BLOCKED, 0 NOT_RUN, em 32 casos.</p>
+    <p>Os oito casos de Louvor em janeiro/2027 entram na matriz quando a jornada local produz veredito.</p>
+  </header>
+  <main>
+    <h2>Falhas deste SHA</h2>
+    <ul>
+    <li><code>CRIT-NIVER-DOIS-DIA</code> P1 · PASTOR · /reports/birthday-notices/run — o pastor aniversariante recebe o aviso sobre a outra pessoa: destinatários 3; pastor incluído=false</li>
+    <li><code>CRIT-NIVER-WHATSAPP</code> P1 · SECRETARIA · /app/secretaria/aniversariantes/ — a integração real de WhatsApp foi executada: Sandbox local, sem entrega externa. Pedidos a wa.me/API/Graph: 0. Botão de sandbox: true. Isso não é WhatsApp real. Texto: Mensagem de aniversário da fixture Ana, com o aviso de que nenhum WhatsApp externo é aberto.</li>
+    <li><code>CRIT-NIVER-FORJAVEL</code> P0 · SECRETARIA · /reports/birthday-whatsapp — id prefixado que não está na fixture fechada é recusado: HTTP 201; nome Pessoa Nao Cadastrada; entrega false</li>
+    <li><code>CRIT-MAPA-GEOCODIGO-REAL</code> P0 · SECRETARIA · /reports/membership-map — um provedor real devolveu coordenada do endereço: Geocódigo real não executado. Adaptador local-synthetic; provedor blocked; pontos de RA 0; pontos artificiais 4. Offset de hash não é geocódigo.</li>
+    <li><code>CRIT-MAPA-REGEX</code> P0 · SECRETARIA · /reports/membership-map — endereço com a palavra Exemplo, sem proveniência de fixture, não vira ponto: ponto -15.89398,-48.00607 região 17 precisão synthetic-address | condomínio e texto QA também ficam sem ponto artificial: condomínio ponto; QA ponto</li>
+    <li><code>CRIT-TRILHAS-MUTACAO</code> P0 · SECRETARIA · /discipleship/tracks — secretaria não cria trilha, etapa nem mentor por um papel genérico: POST trilha 201; POST etapa 201; PATCH etapa 200; POST mentor 201; abertos postTrack,postStage,patchStage,postMentor</li></ul>
+    <p>Cobertura é (PASS + FAIL) / total. Casos bloqueados continuam no denominador e não entram na taxa de aprovação. A taxa de aprovação usa só o que foi de fato julgado no fonte.</p>
+    <h2>Coordenação</h2>
+    <p>Reteste do SHA <code>671c1c9ca1342191e4e4e86c1f2285198625c6aa</code>, PR #344, sobre o único FAIL da auditoria no <code>de6280f</code>. A matriz local não aprova o preview, a API QA publicada nem o DEV autenticado.</p>
+    <h2>Casos externos e publicados</h2>
+    <p>Leituras fora do Postgres e do Chromium locais. Não alteram o veredito dos 135 casos. Esta seção não entra na contagem, na cobertura nem na aprovação da matriz. Nenhum item daqui é PASS funcional.</p>
+    <table><thead><tr><th>ID</th><th>Ambiente</th><th>Leitura</th><th>Esperado</th><th>Obtido</th></tr></thead><tbody>
+    <tr>
+      <td><code>EXT-API-QA-PUBLICADA</code></td>
+      <td>API QA publicada</td>
+      <td>OBSERVADO</td>
+      <td>GET público /meta informa sourceSha de6280f01953501bbd595862d92ef710beaa403c, distinto do checkout local c7faeb70c2f5786d5dd1b204dbcfb884541be15b.</td>
+      <td>HTTP 200; sourceSha de6280f01953501bbd595862d92ef710beaa403c; stage non-production. Sem credencial e sem usar esta API na matriz local.</td>
+    </tr>
+    <tr>
+      <td><code>EXT-DEV-AUTENTICADO</code></td>
+      <td>DEV publicado</td>
+      <td>BLOQUEADO</td>
+      <td>Sessão autorizada no DEV, com SSO e MFA ligados.</td>
+      <td>Não executado. Nenhuma credencial foi usada e o SSO não foi desligado. O ambiente local não substitui o DEV autenticado.</td>
+    </tr>
+    <tr>
+      <td><code>EXT-PREVIEW-VERCEL</code></td>
+      <td>Vercel Preview</td>
+      <td>BLOQUEADO</td>
+      <td>Comparar /404 e /eventos/inscricao/ no build dpl_4B324DjKWeSSyX2gzNXkepoXfYq8 sem tratar HTTP 200 como aprovação.</td>
+      <td>Build dpl_4B324DjKWeSSyX2gzNXkepoXfYq8 sem hostname publicado nesta leitura. Alias id-riacho1-web.vercel.app: DEPLOYMENT_NOT_FOUND. Alias antigo id-riacho1-web-hml-git-0d6b26 e preview g0p4hrr2d: HTTP 302 para o SSO da Vercel. Nenhum login e nenhum corpo autenticado.</td>
+    </tr>
+    <tr>
+      <td><code>EXT-BUILD-404-LOCAL</code></td>
+      <td>next build local</td>
+      <td>BLOQUEADO</td>
+      <td>O next build local deste SHA falha no prerender de /404 com Html fora de _document, como relatado na PR #344.</td>
+      <td>O next build local ainda não foi executado nesta rodada.</td>
+    </tr></tbody></table>
+    
+    <h2>Matriz por perfil, rota e função</h2>
+    <div class="filters">
+      <label>Status <select id="status"><option value="">Todos</option><option>PASS</option><option>FAIL</option><option>BLOCKED</option><option>NOT_RUN</option></select></label>
+      <label>Perfil <select id="persona"><option value="">Todos</option><option>CONVIDADO</option><option>EDITOR_SITE</option><option>LIDER_ATMOSFERA</option><option>LIDER_LOUVOR</option><option>LIDER_MINISTERIO</option><option>LIDER_MODULO</option><option>MEMBRO</option><option>PASTOR</option><option>PLATFORM_ADMIN</option><option>PORTAL</option><option>PUBLICADOR_SITE</option><option>SECRETARIA</option><option>TESOURARIA</option><option>TRANSVERSAL</option></select></label>
+      <label>Função <select id="modulo"><option value="">Todas</option><option>acesso</option><option>cms</option><option>criterio-aceite</option><option>crm</option><option>escalas</option><option>financeiro</option><option>indicadores</option><option>instabilidade</option><option>inventario</option><option>jornada</option><option>louvor-proximo</option><option>navegacao</option><option>notificacoes</option><option>portal</option><option>tela</option></select></label>
+      <label>Busca <input id="query" type="search" placeholder="Rota, função ou ID"></label>
+    </div>
+    <table id="matriz">
+      <thead><tr><th>ID</th><th>Perfil</th><th>Rota</th><th>Função</th><th>Status</th><th>Severidade</th><th>Esperado</th><th>Obtido</th><th>API/banco</th><th>Correção e reteste</th></tr></thead>
+      <tbody>
+    <tr data-status="PASS" data-persona="LIDER_ATMOSFERA" data-modulo="escalas" data-severity="P0">
+      <td><code>ATM-ROTA-WORKSPACE</code></td>
+      <td>LIDER_ATMOSFERA</td>
+      <td><code>/app/servir/atmosfera/</code></td>
+      <td>A rota monta a área de escalas</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>A página usa ServingWorkspace</td>
+      <td>ServingWorkspace importado</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="LIDER_ATMOSFERA" data-modulo="escalas" data-severity="P0">
+      <td><code>ATM-SKELETON-RUNTIME</code></td>
+      <td>LIDER_ATMOSFERA</td>
+      <td><code>/app/servir/atmosfera/</code></td>
+      <td>A escala abre e não permanece em carregamento</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>Conteúdo utilizável da escala, não a frase de abertura permanente</td>
+      <td>A escala de Atmosfera foi aberta no Chromium local com sessão sintética.</td>
+      <td>Navegador local contra o Next e a API desta máquina. A captura não é o veredito.</td>
+      <td>Repetir a abertura se o texto de carregamento permanecer.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="EDITOR_SITE" data-modulo="cms" data-severity="P0">
+      <td><code>CMS-EDITOR-NAO-PUBLICA</code></td>
+      <td>EDITOR_SITE</td>
+      <td><code>/cms/site-layout/publish</code></td>
+      <td>Editor salva rascunho e o serviço recusa publicar</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>canPublish não inclui EDITOR_SITE e publish lança proibição</td>
+      <td>Regra encontrada no serviço</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="EDITOR_SITE" data-modulo="cms" data-severity="P2">
+      <td><code>CMS-GUARD-MAIS-LARGO</code></td>
+      <td>EDITOR_SITE</td>
+      <td><code>/cms/site-layout/publish</code></td>
+      <td>O guard HTTP da publicação não inclui o editor</td>
+      <td>PASS</td>
+      <td>P2</td>
+      <td>POST publish não lista EDITOR_SITE no @Roles efetivo</td>
+      <td>(sem @Roles)</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="PUBLICADOR_SITE" data-modulo="cms" data-severity="P0">
+      <td><code>CMS-PUBLICADOR</code></td>
+      <td>PUBLICADOR_SITE</td>
+      <td><code>/cms/site-layout/publish</code></td>
+      <td>Publicador consta da regra de publicação</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>PUBLICADOR_SITE autorizado em @Roles</td>
+      <td>@Roles: PUBLICADOR_SITE</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="CONVIDADO" data-modulo="crm" data-severity="P0">
+      <td><code>CRM-BUSCA-NEGA-CONVIDADO</code></td>
+      <td>CONVIDADO</td>
+      <td><code>/persons/search</code></td>
+      <td>Busca de pessoas negada</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>CONVIDADO ausente de @Roles</td>
+      <td>@Roles: PASTOR, PLATFORM_ADMIN, SECRETARIA</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="EDITOR_SITE" data-modulo="crm" data-severity="P0">
+      <td><code>CRM-BUSCA-NEGA-EDITOR_SITE</code></td>
+      <td>EDITOR_SITE</td>
+      <td><code>/persons/search</code></td>
+      <td>Busca de pessoas negada</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>EDITOR_SITE ausente de @Roles</td>
+      <td>@Roles: PASTOR, PLATFORM_ADMIN, SECRETARIA</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="MEMBRO" data-modulo="crm" data-severity="P0">
+      <td><code>CRM-BUSCA-NEGA-MEMBRO</code></td>
+      <td>MEMBRO</td>
+      <td><code>/persons/search</code></td>
+      <td>Busca de pessoas negada</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>MEMBRO ausente de @Roles</td>
+      <td>@Roles: PASTOR, PLATFORM_ADMIN, SECRETARIA</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="PUBLICADOR_SITE" data-modulo="crm" data-severity="P0">
+      <td><code>CRM-BUSCA-NEGA-PUBLICADOR_SITE</code></td>
+      <td>PUBLICADOR_SITE</td>
+      <td><code>/persons/search</code></td>
+      <td>Busca de pessoas negada</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>PUBLICADOR_SITE ausente de @Roles</td>
+      <td>@Roles: PASTOR, PLATFORM_ADMIN, SECRETARIA</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="TESOURARIA" data-modulo="crm" data-severity="P0">
+      <td><code>CRM-BUSCA-NEGA-TESOURARIA</code></td>
+      <td>TESOURARIA</td>
+      <td><code>/persons/search</code></td>
+      <td>Busca de pessoas negada</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>TESOURARIA ausente de @Roles</td>
+      <td>@Roles: PASTOR, PLATFORM_ADMIN, SECRETARIA</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="SECRETARIA" data-modulo="crm" data-severity="P0">
+      <td><code>CRM-BUSCA-SECRETARIA</code></td>
+      <td>SECRETARIA</td>
+      <td><code>/persons/search</code></td>
+      <td>Secretaria consulta pessoas</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>SECRETARIA autorizado em @Roles</td>
+      <td>@Roles: PASTOR, PLATFORM_ADMIN, SECRETARIA</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="PLATFORM_ADMIN" data-modulo="jornada" data-severity="P0">
+      <td><code>E2E-ADMIN-MFA</code></td>
+      <td>PLATFORM_ADMIN</td>
+      <td><code>/app/</code></td>
+      <td>Entrar com MFA, abrir acessos e confirmar sessão</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>Entrar com MFA, abrir acessos e confirmar sessão</td>
+      <td>Administrador sintético entrou com TOTP, sem desligar o bloqueio de MFA, e a sessão se repetiu.</td>
+      <td>API local em 127.0.0.1 e Postgres descartável auditoria326. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado.</td>
+      <td>Manter F11_MFA_BLOCKING ligado e repetir o login local.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="LIDER_ATMOSFERA" data-modulo="jornada" data-severity="P0">
+      <td><code>E2E-ATMOSFERA-JAN2027</code></td>
+      <td>LIDER_ATMOSFERA</td>
+      <td><code>/app/servir/atmosfera/</code></td>
+      <td>Gerar, editar e publicar a escala de janeiro/2027</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>Gerar, editar e publicar a escala de janeiro/2027</td>
+      <td>Escala de atmosfera em janeiro/2027 simulada, gravada e relida.</td>
+      <td>API local em 127.0.0.1 e Postgres descartável auditoria326. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado.</td>
+      <td>Repetir a simulação no SHA seguinte com a mesma massa.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="CONVIDADO" data-modulo="jornada" data-severity="P0">
+      <td><code>E2E-CONVIDADO-APP</code></td>
+      <td>CONVIDADO</td>
+      <td><code>/app/</code></td>
+      <td>Sair de /app/ para a área de convidado com sessão estável</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>Sair de /app/ para a área de convidado com sessão estável</td>
+      <td>Convidado sintético criado só no banco local, sem acesso a cadastro ou caixa.</td>
+      <td>API local em 127.0.0.1 e Postgres descartável auditoria326. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado.</td>
+      <td>O redirecionamento visual de /app/ para /app/convidado/ depende da captura de tela.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="CONVIDADO" data-modulo="jornada" data-severity="P1">
+      <td><code>E2E-CONVIDADO-PAGAMENTO</code></td>
+      <td>CONVIDADO</td>
+      <td><code>/eventos/inscricao/</code></td>
+      <td>Inscrição e pagamento sandbox, sem cobrança real</td>
+      <td>PASS</td>
+      <td>P1</td>
+      <td>Inscrição e pagamento sandbox, sem cobrança real</td>
+      <td>Inscrição e pagamento mock locais, com repetição idempotente. Nenhum provedor real foi chamado.</td>
+      <td>API local em 127.0.0.1 e Postgres descartável auditoria326. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado.</td>
+      <td>Não trocar o mock por Mercado Pago ou Pix real.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="EDITOR_SITE" data-modulo="jornada" data-severity="P0">
+      <td><code>E2E-EDITOR-RASCUNHO</code></td>
+      <td>EDITOR_SITE</td>
+      <td><code>/app/site/</code></td>
+      <td>Enviar imagem fictícia, salvar rascunho e não publicar</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>Enviar imagem fictícia, salvar rascunho e não publicar</td>
+      <td>O rascunho persistiu e o portal público não mudou. A publicação pelo editor foi recusada.</td>
+      <td>API local em 127.0.0.1 e Postgres descartável auditoria326. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado.</td>
+      <td>Repetir PATCH draft e POST publish com o editor.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="LIDER_MODULO" data-modulo="jornada" data-severity="P1">
+      <td><code>E2E-LIDER-MODULO</code></td>
+      <td>LIDER_MODULO</td>
+      <td><code>/app/ministerios/</code></td>
+      <td>Ver só o módulo do grant e operar a escala desse módulo</td>
+      <td>PASS</td>
+      <td>P1</td>
+      <td>Ver só o módulo do grant e operar a escala desse módulo</td>
+      <td>O grant de jovens não abriu a escala de Atmosfera, e o inverso também foi negado.</td>
+      <td>API local em 127.0.0.1 e Postgres descartável auditoria326. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado.</td>
+      <td>Repetir as duas leituras no SHA seguinte.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="LIDER_LOUVOR" data-modulo="jornada" data-severity="P0">
+      <td><code>E2E-LOUVOR-CICLO</code></td>
+      <td>LIDER_LOUVOR</td>
+      <td><code>/app/servir/louvor/</code></td>
+      <td>Gerar, publicar e receber aceite da escala</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>Gerar, publicar e receber aceite da escala</td>
+      <td>O ciclo gravou janeiro/2027 e negou a geração ao membro. A equipe completa por função está nos casos LOUVOR-JAN2027.</td>
+      <td>API local em 127.0.0.1 e Postgres descartável auditoria326. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado.</td>
+      <td>Não tratar este PASS como a geração por função. Os casos LOUVOR-JAN2027 julgam a equipe completa.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="MEMBRO" data-modulo="jornada" data-severity="P0">
+      <td><code>E2E-MEMBRO-ESCALA</code></td>
+      <td>MEMBRO</td>
+      <td><code>/app/servir/meu-espaco/</code></td>
+      <td>Confirmar ou recusar a própria escala e reabrir a conta</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>Confirmar ou recusar a própria escala e reabrir a conta</td>
+      <td>Designação publicada, confirmada pelo membro e relida em /rosters/me. Repetições PASS/PASS/PASS.</td>
+      <td>API local em 127.0.0.1 e Postgres descartável auditoria326. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado.</td>
+      <td>Repetir publicação e confirmação no SHA seguinte.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="PASTOR" data-modulo="jornada" data-severity="P1">
+      <td><code>E2E-NOTIFICACOES</code></td>
+      <td>PASTOR</td>
+      <td><code>/app/</code></td>
+      <td>Abrir o sino, marcar lido e seguir o destino</td>
+      <td>PASS</td>
+      <td>P1</td>
+      <td>Abrir o sino, marcar lido e seguir o destino</td>
+      <td>Aviso marcado como lido na conta do pastor e a releitura manteve o estado.</td>
+      <td>API local em 127.0.0.1 e Postgres descartável auditoria326. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado.</td>
+      <td>Repetir com as duas contas. Não disparar e-mail ou push real.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="PASTOR" data-modulo="jornada" data-severity="P0">
+      <td><code>E2E-PASTOR-ADMISSAO</code></td>
+      <td>PASTOR</td>
+      <td><code>/app/pastoral/admissoes/</code></td>
+      <td>Aprovar admissão fictícia e ver a persistência</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>Aprovar admissão fictícia e ver a persistência</td>
+      <td>Admissão sintética criada e a aprovação pastoral permaneceu após nova leitura.</td>
+      <td>API local em 127.0.0.1 e Postgres descartável auditoria326. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado. Etapas intermediárias: 201,201,201.</td>
+      <td>Se a etapa de documentos impedir a aprovação, o integrador precisa deixar o fluxo sintético completável ou documentar o requisito.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="PUBLICADOR_SITE" data-modulo="jornada" data-severity="P0">
+      <td><code>E2E-PUBLICADOR-PORTAL</code></td>
+      <td>PUBLICADOR_SITE</td>
+      <td><code>/app/site/</code></td>
+      <td>Publicar e conferir o conteúdo no portal</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>Publicar e conferir o conteúdo no portal</td>
+      <td>O publicador gravou e publicou um texto sintético, visível no portal local.</td>
+      <td>API local em 127.0.0.1 e Postgres descartável auditoria326. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado.</td>
+      <td>Repetir no SHA seguinte. Isto não publica no preview da Vercel.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="LIDER_MODULO" data-modulo="jornada" data-severity="P1">
+      <td><code>E2E-QR</code></td>
+      <td>LIDER_MODULO</td>
+      <td><code>/app/eventos-gestao/</code></td>
+      <td>Ler QR de teste, repetir o mesmo QR e registrar presença</td>
+      <td>PASS</td>
+      <td>P1</td>
+      <td>Ler QR de teste, repetir o mesmo QR e registrar presença</td>
+      <td>Código de presença sintético lido uma vez e repetido.</td>
+      <td>API local em 127.0.0.1 e Postgres descartável auditoria326. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado.</td>
+      <td>Conferir se a segunda leitura informa presença já registrada. Ajustar o esperado se o contrato for outro código.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="TRANSVERSAL" data-modulo="jornada" data-severity="P1">
+      <td><code>E2E-RESP-1440</code></td>
+      <td>TRANSVERSAL</td>
+      <td><code>/</code></td>
+      <td>Percorrer os perfis em 1440px</td>
+      <td>PASS</td>
+      <td>P1</td>
+      <td>Percorrer os perfis em 1440px</td>
+      <td>8 perfis abriram em 1440px com texto utilizável. A captura sozinha não aprova o caso.</td>
+      <td>Chromium local. Sessão injetada depois do login de API com MFA quando o papel exige.</td>
+      <td>Repetir os três viewports no SHA seguinte.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="TRANSVERSAL" data-modulo="jornada" data-severity="P1">
+      <td><code>E2E-RESP-320</code></td>
+      <td>TRANSVERSAL</td>
+      <td><code>/</code></td>
+      <td>Percorrer os perfis em 320px</td>
+      <td>PASS</td>
+      <td>P1</td>
+      <td>Percorrer os perfis em 320px</td>
+      <td>7 perfis abriram em 320px com texto utilizável. A captura sozinha não aprova o caso.</td>
+      <td>Chromium local. Sessão injetada depois do login de API com MFA quando o papel exige.</td>
+      <td>Repetir os três viewports no SHA seguinte.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="TRANSVERSAL" data-modulo="jornada" data-severity="P1">
+      <td><code>E2E-RESP-390</code></td>
+      <td>TRANSVERSAL</td>
+      <td><code>/</code></td>
+      <td>Percorrer os perfis em 390px</td>
+      <td>PASS</td>
+      <td>P1</td>
+      <td>Percorrer os perfis em 390px</td>
+      <td>8 perfis abriram em 390px com texto utilizável. A captura sozinha não aprova o caso.</td>
+      <td>Chromium local. Sessão injetada depois do login de API com MFA quando o papel exige.</td>
+      <td>Repetir os três viewports no SHA seguinte.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="SECRETARIA" data-modulo="jornada" data-severity="P0">
+      <td><code>E2E-SECRETARIA-PESSOAS</code></td>
+      <td>SECRETARIA</td>
+      <td><code>/app/secretaria/pessoas/</code></td>
+      <td>Buscar, filtrar, paginar, cadastrar e recarregar</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>Buscar, filtrar, paginar, cadastrar e recarregar</td>
+      <td>Busca, negação ao membro e alteração de endereço sintético persistiram.</td>
+      <td>API local em 127.0.0.1 e Postgres descartável auditoria326. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado.</td>
+      <td>Repetir a busca e o PATCH no SHA seguinte.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="TESOURARIA" data-modulo="jornada" data-severity="P0">
+      <td><code>E2E-TESOURARIA-OFX</code></td>
+      <td>TESOURARIA</td>
+      <td><code>/app/tesouraria/</code></td>
+      <td>Lançar, aprovar, conciliar OFX duplicado e conferir saldo</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>Lançar, aprovar, conciliar OFX duplicado e conferir saldo</td>
+      <td>OFX sintético, duplicidade, aprovação pastoral e saldo foram lidos de novo no banco local.</td>
+      <td>API local em 127.0.0.1 e Postgres descartável auditoria326. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado.</td>
+      <td>Repetir o mesmo arquivo OFX no SHA seguinte. Não apontar para banco real.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="MEMBRO" data-modulo="escalas" data-severity="P0">
+      <td><code>ESC-CONFIRMA-MEMBRO</code></td>
+      <td>MEMBRO</td>
+      <td><code>/rosters/assignments/:assignmentId/confirm</code></td>
+      <td>Membro confirma a própria escala</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>MEMBRO autorizado em @Roles</td>
+      <td>@Roles: LIDER_MINISTERIO, MEMBRO, PASTOR, PLATFORM_ADMIN, SECRETARIA</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="CONVIDADO" data-modulo="escalas" data-severity="P1">
+      <td><code>ESC-CONFIRMA-NEGA-CONVIDADO</code></td>
+      <td>CONVIDADO</td>
+      <td><code>/rosters/assignments/:assignmentId/confirm</code></td>
+      <td>Convidado não confirma escala de ministério</td>
+      <td>PASS</td>
+      <td>P1</td>
+      <td>CONVIDADO ausente de @Roles</td>
+      <td>@Roles: LIDER_MINISTERIO, MEMBRO, PASTOR, PLATFORM_ADMIN, SECRETARIA</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="LIDER_MINISTERIO" data-modulo="escalas" data-severity="P0">
+      <td><code>ESC-GERACAO-LIDER</code></td>
+      <td>LIDER_MINISTERIO</td>
+      <td><code>/rosters/by-ministry/:ministryId/month/:month</code></td>
+      <td>Geração mensal existe para a liderança</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>LIDER_MINISTERIO autorizado em @Roles</td>
+      <td>@Roles: LIDER_MINISTERIO, PASTOR, PLATFORM_ADMIN, SECRETARIA</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="MEMBRO" data-modulo="escalas" data-severity="P0">
+      <td><code>ESC-GERACAO-NEGA-MEMBRO</code></td>
+      <td>MEMBRO</td>
+      <td><code>/rosters/by-ministry/:ministryId/month/:month</code></td>
+      <td>Membro não gera a escala do ministério</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>MEMBRO ausente de @Roles</td>
+      <td>@Roles: LIDER_MINISTERIO, PASTOR, PLATFORM_ADMIN, SECRETARIA</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="MEMBRO" data-modulo="financeiro" data-severity="P0">
+      <td><code>FIN-APROVACAO-NEGA-MEMBRO</code></td>
+      <td>MEMBRO</td>
+      <td><code>/ledger/entries/:entryId/approve</code></td>
+      <td>Membro não aprova despesa</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>MEMBRO ausente de @Roles</td>
+      <td>@Roles: PASTOR, TESOURARIA</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="PASTOR" data-modulo="financeiro" data-severity="P0">
+      <td><code>FIN-APROVACAO-PASTOR</code></td>
+      <td>PASTOR</td>
+      <td><code>/ledger/entries/:entryId/approve</code></td>
+      <td>Pastor aprova despesa</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>PASTOR autorizado em @Roles</td>
+      <td>@Roles: PASTOR, TESOURARIA</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="CONVIDADO" data-modulo="financeiro" data-severity="P0">
+      <td><code>FIN-OFX-NEGA-CONVIDADO</code></td>
+      <td>CONVIDADO</td>
+      <td><code>/ledger/imports/ofx</code></td>
+      <td>OFX negado</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>CONVIDADO ausente de @Roles</td>
+      <td>@Roles: PLATFORM_ADMIN, TESOURARIA</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="EDITOR_SITE" data-modulo="financeiro" data-severity="P0">
+      <td><code>FIN-OFX-NEGA-EDITOR_SITE</code></td>
+      <td>EDITOR_SITE</td>
+      <td><code>/ledger/imports/ofx</code></td>
+      <td>OFX negado</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>EDITOR_SITE ausente de @Roles</td>
+      <td>@Roles: PLATFORM_ADMIN, TESOURARIA</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="LIDER_MINISTERIO" data-modulo="financeiro" data-severity="P0">
+      <td><code>FIN-OFX-NEGA-LIDER_MINISTERIO</code></td>
+      <td>LIDER_MINISTERIO</td>
+      <td><code>/ledger/imports/ofx</code></td>
+      <td>OFX negado</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>LIDER_MINISTERIO ausente de @Roles</td>
+      <td>@Roles: PLATFORM_ADMIN, TESOURARIA</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="MEMBRO" data-modulo="financeiro" data-severity="P0">
+      <td><code>FIN-OFX-NEGA-MEMBRO</code></td>
+      <td>MEMBRO</td>
+      <td><code>/ledger/imports/ofx</code></td>
+      <td>OFX negado</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>MEMBRO ausente de @Roles</td>
+      <td>@Roles: PLATFORM_ADMIN, TESOURARIA</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="PASTOR" data-modulo="financeiro" data-severity="P0">
+      <td><code>FIN-OFX-NEGA-PASTOR</code></td>
+      <td>PASTOR</td>
+      <td><code>/ledger/imports/ofx</code></td>
+      <td>OFX negado</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>PASTOR ausente de @Roles</td>
+      <td>@Roles: PLATFORM_ADMIN, TESOURARIA</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="SECRETARIA" data-modulo="financeiro" data-severity="P0">
+      <td><code>FIN-OFX-NEGA-SECRETARIA</code></td>
+      <td>SECRETARIA</td>
+      <td><code>/ledger/imports/ofx</code></td>
+      <td>OFX negado</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>SECRETARIA ausente de @Roles</td>
+      <td>@Roles: PLATFORM_ADMIN, TESOURARIA</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="TESOURARIA" data-modulo="financeiro" data-severity="P0">
+      <td><code>FIN-OFX-TESOURARIA</code></td>
+      <td>TESOURARIA</td>
+      <td><code>/ledger/imports/ofx</code></td>
+      <td>Importar OFX</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>TESOURARIA autorizado em @Roles</td>
+      <td>@Roles: PLATFORM_ADMIN, TESOURARIA</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="CONVIDADO" data-modulo="indicadores" data-severity="P0">
+      <td><code>IND-NEGA-CONVIDADO</code></td>
+      <td>CONVIDADO</td>
+      <td><code>/indicators/summary</code></td>
+      <td>Convidado não lê indicadores da congregação</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>CONVIDADO ausente de @Roles</td>
+      <td>@Roles: LIDER_MINISTERIO, PASTOR, PLATFORM_ADMIN, SECRETARIA, TESOURARIA</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="MEMBRO" data-modulo="indicadores" data-severity="P0">
+      <td><code>IND-NEGA-MEMBRO</code></td>
+      <td>MEMBRO</td>
+      <td><code>/indicators/summary</code></td>
+      <td>Membro não lê indicadores da congregação</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>MEMBRO ausente de @Roles</td>
+      <td>@Roles: LIDER_MINISTERIO, PASTOR, PLATFORM_ADMIN, SECRETARIA, TESOURARIA</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="LIDER_ATMOSFERA" data-modulo="indicadores" data-severity="P1">
+      <td><code>IND-PENDENTES-ESCOPO</code></td>
+      <td>LIDER_ATMOSFERA</td>
+      <td><code>/indicators/summary</code></td>
+      <td>Pendências de escala no ministério do grant</td>
+      <td>PASS</td>
+      <td>P1</td>
+      <td>A contagem de confirmações pendentes restringe ao ministério quando o ator é líder</td>
+      <td>O bloco de pendências usa ministryId</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>A PR #332 recorta o agregado. Repetir no SHA consolidado, com massa sintética.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="PLATFORM_ADMIN" data-modulo="navegacao" data-severity="P0">
+      <td><code>MENU-ADMIN</code></td>
+      <td>PLATFORM_ADMIN</td>
+      <td><code>/app/</code></td>
+      <td>Itens visíveis no menu</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>Contém visao, acessos, secretaria, tesouraria; não contém convidado</td>
+      <td>visao, pastoral, secretaria, conexao, carteirinha, ministerios, escalas, atmosfera, eventos-gestao, tesouraria, relatorios, acessos, gestao-sistema, site</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="CONVIDADO" data-modulo="navegacao" data-severity="P0">
+      <td><code>MENU-CONVIDADO</code></td>
+      <td>CONVIDADO</td>
+      <td><code>/app/</code></td>
+      <td>Itens visíveis no menu</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>Contém convidado; não contém tesouraria, secretaria, acessos, site, membros, atmosfera, escalas, pastoral</td>
+      <td>convidado, eventos-membro</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="EDITOR_SITE" data-modulo="navegacao" data-severity="P0">
+      <td><code>MENU-EDITOR</code></td>
+      <td>EDITOR_SITE</td>
+      <td><code>/app/</code></td>
+      <td>Itens visíveis no menu</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>Contém site; não contém tesouraria, secretaria, acessos, atmosfera</td>
+      <td>visao, site</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="LIDER_MINISTERIO" data-modulo="navegacao" data-severity="P0">
+      <td><code>MENU-LIDER</code></td>
+      <td>LIDER_MINISTERIO</td>
+      <td><code>/app/</code></td>
+      <td>Itens visíveis no menu</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>Contém ministerios; não contém tesouraria, secretaria, acessos, site</td>
+      <td>visao, conexao, ministerios, escalas, atmosfera</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="MEMBRO" data-modulo="navegacao" data-severity="P0">
+      <td><code>MENU-MEMBRO</code></td>
+      <td>MEMBRO</td>
+      <td><code>/app/</code></td>
+      <td>Itens visíveis no menu</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>Contém meu-espaco, carteirinha; não contém tesouraria, secretaria, acessos, site, atmosfera, escalas</td>
+      <td>visao, carteirinha, meu-espaco, eventos-membro</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="PASTOR" data-modulo="navegacao" data-severity="P0">
+      <td><code>MENU-PASTOR</code></td>
+      <td>PASTOR</td>
+      <td><code>/app/</code></td>
+      <td>Itens visíveis no menu</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>Contém visao, pastoral, ministerios; não contém acessos</td>
+      <td>visao, pastoral, conexao, ministerios, escalas, atmosfera, eventos-gestao, site</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="PUBLICADOR_SITE" data-modulo="navegacao" data-severity="P0">
+      <td><code>MENU-PUBLICADOR</code></td>
+      <td>PUBLICADOR_SITE</td>
+      <td><code>/app/</code></td>
+      <td>Itens visíveis no menu</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>Contém site; não contém tesouraria, secretaria, acessos</td>
+      <td>visao, site</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="SECRETARIA" data-modulo="navegacao" data-severity="P0">
+      <td><code>MENU-SECRETARIA</code></td>
+      <td>SECRETARIA</td>
+      <td><code>/app/</code></td>
+      <td>Itens visíveis no menu</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>Contém secretaria, carteirinha; não contém tesouraria, acessos</td>
+      <td>visao, secretaria, conexao, carteirinha, ministerios, escalas, atmosfera, eventos-gestao, site</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="TESOURARIA" data-modulo="navegacao" data-severity="P0">
+      <td><code>MENU-TESOURARIA</code></td>
+      <td>TESOURARIA</td>
+      <td><code>/app/</code></td>
+      <td>Itens visíveis no menu</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>Contém tesouraria; não contém secretaria, acessos, membros, site</td>
+      <td>visao, eventos-gestao, tesouraria</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="CONVIDADO" data-modulo="acesso" data-severity="P0">
+      <td><code>NAV-CONVIDADO-LANDING</code></td>
+      <td>CONVIDADO</td>
+      <td><code>/app/convidado/</code></td>
+      <td>Página inicial do convidado</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>/app/convidado/</td>
+      <td>/app/convidado/</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="CONVIDADO" data-modulo="acesso" data-severity="P0">
+      <td><code>NAV-CONVIDADO-REDIRECT</code></td>
+      <td>CONVIDADO</td>
+      <td><code>/app/</code></td>
+      <td>Redireciona papel CONVIDADO para a própria área</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>O portão troca /app/ por /app/convidado/ quando todos os grants são CONVIDADO</td>
+      <td>Trecho presente em AdminAccessGate</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="LIDER_ATMOSFERA" data-modulo="escalas" data-severity="P1">
+      <td><code>NAV-LIDER-ANTES-DA-LISTA</code></td>
+      <td>LIDER_ATMOSFERA</td>
+      <td><code>/app/</code></td>
+      <td>Grant limitado não mostra o outro atalho antes da lista</td>
+      <td>PASS</td>
+      <td>P1</td>
+      <td>Enquanto a lista não chega, o líder de um ministério não vê Louvor nem Atmosfera como atalho genérico</td>
+      <td>visao, conexao, ministerios</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>A PR #332 esconde os dois atalhos até a lista. Repetir no SHA consolidado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="LIDER_ATMOSFERA" data-modulo="escalas" data-severity="P1">
+      <td><code>NAV-LIDER-LISTA</code></td>
+      <td>LIDER_ATMOSFERA</td>
+      <td><code>/app/</code></td>
+      <td>Atalho do outro ministério some quando a lista chega</td>
+      <td>PASS</td>
+      <td>P1</td>
+      <td>Só Atmosfera esconde Louvor; só Louvor esconde Atmosfera</td>
+      <td>atmosfera=[visao, conexao, ministerios, atmosfera]; louvor=[visao, conexao, ministerios, escalas]</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="CONVIDADO" data-modulo="acesso" data-severity="P1">
+      <td><code>NAV-SEM-PAPEL</code></td>
+      <td>CONVIDADO</td>
+      <td><code>/app/</code></td>
+      <td>Conta autenticada sem papel interno</td>
+      <td>PASS</td>
+      <td>P1</td>
+      <td>Sem papel publicado, a conta cai em /app/convidado/ e não herda a mesa</td>
+      <td>landing=/app/convidado/; isUnaffiliatedAccount=function</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>A PR #332 introduz isUnaffiliatedAccount. Repetir neste runner no SHA consolidado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="PASTOR" data-modulo="notificacoes" data-severity="P1">
+      <td><code>NOTIF-DESTINATARIO</code></td>
+      <td>PASTOR</td>
+      <td><code>/notifications</code></td>
+      <td>O sino só lista avisos do destinatário</td>
+      <td>PASS</td>
+      <td>P1</td>
+      <td>A lista vem filtrada pelo ator e a marcação de leitura persiste</td>
+      <td>As listas foram geradas por ator e comparadas. Não houve envio externo.</td>
+      <td>API local em 127.0.0.1 e Postgres descartável auditoria326. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado.</td>
+      <td>Se as listas forem idênticas sem recorte, tratar como falha de destinatário.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="PORTAL" data-modulo="portal" data-severity="P1">
+      <td><code>PORTAL-ANCORAS</code></td>
+      <td>PORTAL</td>
+      <td><code>/</code></td>
+      <td>Quem Somos e Agenda na home</td>
+      <td>PASS</td>
+      <td>P1</td>
+      <td>A home tem as âncoras quem-somos e agenda</td>
+      <td>Âncoras presentes</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="PORTAL" data-modulo="portal" data-severity="P2">
+      <td><code>PORTAL-ROTAS-ALIAS</code></td>
+      <td>PORTAL</td>
+      <td><code>/agenda/</code></td>
+      <td>Atalhos /agenda/ e /quem-somos/</td>
+      <td>PASS</td>
+      <td>P2</td>
+      <td>As duas rotas levam ao conteúdo da home</td>
+      <td>agenda=true; quem-somos=true</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>A PR #332 adiciona estas rotas; confirmar no SHA consolidado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="PLATFORM_ADMIN" data-modulo="inventario" data-severity="P0">
+      <td><code>ROT-ACESSOS</code></td>
+      <td>PLATFORM_ADMIN</td>
+      <td><code>/app/acessos/</code></td>
+      <td>Rota existe: Acessos</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>/app/acessos/ publicada no app</td>
+      <td>page.tsx presente</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="LIDER_ATMOSFERA" data-modulo="inventario" data-severity="P0">
+      <td><code>ROT-ATMOSFERA</code></td>
+      <td>LIDER_ATMOSFERA</td>
+      <td><code>/app/servir/atmosfera/</code></td>
+      <td>Rota existe: Escala de Atmosfera</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>/app/servir/atmosfera/ publicada no app</td>
+      <td>page.tsx presente</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="CONVIDADO" data-modulo="inventario" data-severity="P0">
+      <td><code>ROT-CADASTRO</code></td>
+      <td>CONVIDADO</td>
+      <td><code>/cadastro/</code></td>
+      <td>Rota existe: Cadastro de convidado</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>/cadastro/ publicada no app</td>
+      <td>page.tsx presente</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="CONVIDADO" data-modulo="inventario" data-severity="P0">
+      <td><code>ROT-CONVIDADO</code></td>
+      <td>CONVIDADO</td>
+      <td><code>/app/convidado/</code></td>
+      <td>Rota existe: Área do convidado</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>/app/convidado/ publicada no app</td>
+      <td>page.tsx presente</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="MEMBRO" data-modulo="inventario" data-severity="P0">
+      <td><code>ROT-EVENTOS</code></td>
+      <td>MEMBRO</td>
+      <td><code>/app/eventos/</code></td>
+      <td>Rota existe: Eventos do membro</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>/app/eventos/ publicada no app</td>
+      <td>page.tsx presente</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="TESOURARIA" data-modulo="inventario" data-severity="P0">
+      <td><code>ROT-EVENTOS-GESTAO</code></td>
+      <td>TESOURARIA</td>
+      <td><code>/app/eventos-gestao/</code></td>
+      <td>Rota existe: Gestão de eventos</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>/app/eventos-gestao/ publicada no app</td>
+      <td>page.tsx presente</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="PORTAL" data-modulo="inventario" data-severity="P0">
+      <td><code>ROT-LOGIN</code></td>
+      <td>PORTAL</td>
+      <td><code>/login/</code></td>
+      <td>Rota existe: Login</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>/login/ publicada no app</td>
+      <td>page.tsx presente</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="LIDER_LOUVOR" data-modulo="inventario" data-severity="P0">
+      <td><code>ROT-LOUVOR</code></td>
+      <td>LIDER_LOUVOR</td>
+      <td><code>/app/servir/louvor/</code></td>
+      <td>Rota existe: Escala de Louvor</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>/app/servir/louvor/ publicada no app</td>
+      <td>page.tsx presente</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="MEMBRO" data-modulo="inventario" data-severity="P0">
+      <td><code>ROT-MEU-ESPACO</code></td>
+      <td>MEMBRO</td>
+      <td><code>/app/servir/meu-espaco/</code></td>
+      <td>Rota existe: Minha escala</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>/app/servir/meu-espaco/ publicada no app</td>
+      <td>page.tsx presente</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="PASTOR" data-modulo="inventario" data-severity="P0">
+      <td><code>ROT-PASTORAL-ADMISSAO</code></td>
+      <td>PASTOR</td>
+      <td><code>/app/pastoral/admissoes/</code></td>
+      <td>Rota existe: Admissões na mesa pastoral</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>/app/pastoral/admissoes/ publicada no app</td>
+      <td>page.tsx presente</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="PASTOR" data-modulo="inventario" data-severity="P0">
+      <td><code>ROT-PASTORAL-ORACAO</code></td>
+      <td>PASTOR</td>
+      <td><code>/app/pastoral/oracoes/</code></td>
+      <td>Rota existe: Pedidos de oração</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>/app/pastoral/oracoes/ publicada no app</td>
+      <td>page.tsx presente</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="PORTAL" data-modulo="inventario" data-severity="P0">
+      <td><code>ROT-PORTAL</code></td>
+      <td>PORTAL</td>
+      <td><code>/</code></td>
+      <td>Rota existe: Início do portal</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>/ publicada no app</td>
+      <td>page.tsx presente</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="SECRETARIA" data-modulo="inventario" data-severity="P0">
+      <td><code>ROT-SECRETARIA-ADMISSAO</code></td>
+      <td>SECRETARIA</td>
+      <td><code>/app/secretaria/admissoes/</code></td>
+      <td>Rota existe: Admissões</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>/app/secretaria/admissoes/ publicada no app</td>
+      <td>page.tsx presente</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="SECRETARIA" data-modulo="inventario" data-severity="P0">
+      <td><code>ROT-SECRETARIA-MAPA</code></td>
+      <td>SECRETARIA</td>
+      <td><code>/app/secretaria/pessoas/mapa/</code></td>
+      <td>Rota existe: Mapa de pessoas</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>/app/secretaria/pessoas/mapa/ publicada no app</td>
+      <td>page.tsx presente</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="SECRETARIA" data-modulo="inventario" data-severity="P0">
+      <td><code>ROT-SECRETARIA-NIVER</code></td>
+      <td>SECRETARIA</td>
+      <td><code>/app/secretaria/aniversariantes/</code></td>
+      <td>Rota existe: Aniversariantes</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>/app/secretaria/aniversariantes/ publicada no app</td>
+      <td>page.tsx presente</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="SECRETARIA" data-modulo="inventario" data-severity="P0">
+      <td><code>ROT-SECRETARIA-PESSOAS</code></td>
+      <td>SECRETARIA</td>
+      <td><code>/app/secretaria/pessoas/</code></td>
+      <td>Rota existe: Pessoas da secretaria</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>/app/secretaria/pessoas/ publicada no app</td>
+      <td>page.tsx presente</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="EDITOR_SITE" data-modulo="inventario" data-severity="P0">
+      <td><code>ROT-SITE</code></td>
+      <td>EDITOR_SITE</td>
+      <td><code>/app/site/</code></td>
+      <td>Rota existe: Mídia e conteúdo</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>/app/site/ publicada no app</td>
+      <td>page.tsx presente</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="TESOURARIA" data-modulo="inventario" data-severity="P0">
+      <td><code>ROT-TESOURARIA</code></td>
+      <td>TESOURARIA</td>
+      <td><code>/app/tesouraria/</code></td>
+      <td>Rota existe: Caixa</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>/app/tesouraria/ publicada no app</td>
+      <td>page.tsx presente</td>
+      <td>leitura de fonte; banco não consultado</td>
+      <td>Repetir no SHA consolidado e, para a jornada, no DEV publicado.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="PORTAL" data-modulo="tela" data-severity="P2">
+      <td><code>TELA-A-IGREJA</code></td>
+      <td>PORTAL</td>
+      <td><code>/a-igreja/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (0 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>P2</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>Tela TELA-A-IGREJA exercitada em 1440 e 390. botão Reproduzir Quinta do Encontro - 19/11/26; botão Culto Santa Ceia Manhã - 08/11/26; o estado visível mudou</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="PORTAL" data-modulo="tela" data-severity="P2">
+      <td><code>TELA-AGENDA</code></td>
+      <td>PORTAL</td>
+      <td><code>/agenda/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (0 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>P2</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>Tela TELA-AGENDA exercitada em 1440 e 390. página sem controle; o texto permaneceu</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="TRANSVERSAL" data-modulo="tela" data-severity="P1">
+      <td><code>TELA-APP</code></td>
+      <td>TRANSVERSAL</td>
+      <td><code>/app/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (1 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>P1</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>Tela TELA-APP exercitada em 1440 e 390. botão Recolher a barra lateral; botão Buscar no painel; o estado visível mudou</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="PLATFORM_ADMIN" data-modulo="tela" data-severity="P1">
+      <td><code>TELA-APP-ACESSOS</code></td>
+      <td>PLATFORM_ADMIN</td>
+      <td><code>/app/acessos/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (30 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>P1</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>Tela TELA-APP-ACESSOS exercitada em 1440 e 390. campo search; seleção Ativas; botão Recolher a barra lateral</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="TRANSVERSAL" data-modulo="tela" data-severity="P1">
+      <td><code>TELA-APP-CONEXAO</code></td>
+      <td>TRANSVERSAL</td>
+      <td><code>/app/conexao/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (15 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>P1</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>Tela TELA-APP-CONEXAO exercitada em 1440 e 390. botão Expandir a barra lateral; botão Buscar no painel; o estado visível mudou</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="CONVIDADO" data-modulo="tela" data-severity="P1">
+      <td><code>TELA-APP-CONVIDADO</code></td>
+      <td>CONVIDADO</td>
+      <td><code>/app/convidado/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (6 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>P1</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>Tela TELA-APP-CONVIDADO exercitada em 1440 e 390. botão Recolher a barra lateral; botão Buscar no painel; o estado visível mudou</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="EDITOR_SITE" data-modulo="tela" data-severity="P1">
+      <td><code>TELA-APP-EDITORIAL</code></td>
+      <td>EDITOR_SITE</td>
+      <td><code>/app/editorial/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (0 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>P1</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>Tela TELA-APP-EDITORIAL exercitada em 1440 e 390. botão Recolher a barra lateral; botão Buscar no painel; o estado visível mudou</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="TRANSVERSAL" data-modulo="tela" data-severity="P1">
+      <td><code>TELA-APP-EVENTOS</code></td>
+      <td>TRANSVERSAL</td>
+      <td><code>/app/eventos/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (0 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>P1</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>Tela TELA-APP-EVENTOS exercitada em 1440 e 390. botão Expandir a barra lateral; botão Buscar no painel; o estado visível mudou</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="TRANSVERSAL" data-modulo="tela" data-severity="P1">
+      <td><code>TELA-APP-EVENTOS-GESTAO</code></td>
+      <td>TRANSVERSAL</td>
+      <td><code>/app/eventos-gestao/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (30 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>P1</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>Tela TELA-APP-EVENTOS-GESTAO exercitada em 1440 e 390. botão Recolher a barra lateral; botão Buscar no painel; o estado visível mudou</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="PLATFORM_ADMIN" data-modulo="tela" data-severity="P1">
+      <td><code>TELA-APP-GESTAO-DO-SISTEMA</code></td>
+      <td>PLATFORM_ADMIN</td>
+      <td><code>/app/gestao-do-sistema/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (4 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>P1</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>Tela TELA-APP-GESTAO-DO-SISTEMA exercitada em 1440 e 390. campo search; seleção Ministério de Mulheres; botão Expandir a barra lateral</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="TRANSVERSAL" data-modulo="tela" data-severity="P1">
+      <td><code>TELA-APP-MEMBROS</code></td>
+      <td>TRANSVERSAL</td>
+      <td><code>/app/membros/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (56 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>P1</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>Tela TELA-APP-MEMBROS exercitada em 1440 e 390. botão Recolher a barra lateral; botão Buscar no painel; o estado visível mudou</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="TRANSVERSAL" data-modulo="tela" data-severity="P1">
+      <td><code>TELA-APP-MEMBROS-CARTEIRINHA</code></td>
+      <td>TRANSVERSAL</td>
+      <td><code>/app/membros/carteirinha/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (3 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>P1</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>Tela TELA-APP-MEMBROS-CARTEIRINHA exercitada em 1440 e 390. botão Expandir a barra lateral; botão Buscar no painel; o estado visível mudou</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="TRANSVERSAL" data-modulo="tela" data-severity="P1">
+      <td><code>TELA-APP-MINHA-CONTA</code></td>
+      <td>TRANSVERSAL</td>
+      <td><code>/app/minha-conta/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (2 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>P1</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>Tela TELA-APP-MINHA-CONTA exercitada em 1440 e 390. campo tel; botão Expandir a barra lateral; botão Buscar no painel</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="TRANSVERSAL" data-modulo="tela" data-severity="P1">
+      <td><code>TELA-APP-MINHA-CONTA-CARTEIRINHA</code></td>
+      <td>TRANSVERSAL</td>
+      <td><code>/app/minha-conta/carteirinha/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (0 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>P1</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>Tela TELA-APP-MINHA-CONTA-CARTEIRINHA exercitada em 1440 e 390. botão Recolher a barra lateral; botão Buscar no painel; o estado visível mudou</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="TRANSVERSAL" data-modulo="tela" data-severity="P1">
+      <td><code>TELA-APP-MINISTERIOS</code></td>
+      <td>TRANSVERSAL</td>
+      <td><code>/app/ministerios/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (0 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>P1</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>Tela TELA-APP-MINISTERIOS exercitada em 1440 e 390. botão Expandir a barra lateral; botão Buscar no painel; o estado visível mudou</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="PASTOR" data-modulo="tela" data-severity="P1">
+      <td><code>TELA-APP-PASTORAL</code></td>
+      <td>PASTOR</td>
+      <td><code>/app/pastoral/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (3 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>P1</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>Tela TELA-APP-PASTORAL exercitada em 1440 e 390. botão Recolher a barra lateral; botão Ministérios; o estado visível mudou</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="PASTOR" data-modulo="tela" data-severity="P1">
+      <td><code>TELA-APP-PASTORAL-ADMISSOES</code></td>
+      <td>PASTOR</td>
+      <td><code>/app/pastoral/admissoes/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (28 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>P1</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>Tela TELA-APP-PASTORAL-ADMISSOES exercitada em 1440 e 390. campo search; campo text; botão Expandir a barra lateral</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="PASTOR" data-modulo="tela" data-severity="P1">
+      <td><code>TELA-APP-PASTORAL-ANIVERSARIANTES</code></td>
+      <td>PASTOR</td>
+      <td><code>/app/pastoral/aniversariantes/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (11 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>P1</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>Tela TELA-APP-PASTORAL-ANIVERSARIANTES exercitada em 1440 e 390. campo text; seleção Com mensagem preparável; botão Recolher a barra lateral</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="PASTOR" data-modulo="tela" data-severity="P1">
+      <td><code>TELA-APP-PASTORAL-CONGREGACAO</code></td>
+      <td>PASTOR</td>
+      <td><code>/app/pastoral/congregacao/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (3 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>P1</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>Tela TELA-APP-PASTORAL-CONGREGACAO exercitada em 1440 e 390. campo text; botão Expandir a barra lateral; botão Submenu da Pastoral</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="PASTOR" data-modulo="tela" data-severity="P1">
+      <td><code>TELA-APP-PASTORAL-CUIDADO</code></td>
+      <td>PASTOR</td>
+      <td><code>/app/pastoral/cuidado/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (3 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>P1</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>Tela TELA-APP-PASTORAL-CUIDADO exercitada em 1440 e 390. campo text; campo text; seleção Acolhimento</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="PASTOR" data-modulo="tela" data-severity="P1">
+      <td><code>TELA-APP-PASTORAL-DESPESAS</code></td>
+      <td>PASTOR</td>
+      <td><code>/app/pastoral/despesas/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (11 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>P1</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>Tela TELA-APP-PASTORAL-DESPESAS exercitada em 1440 e 390. botão Expandir a barra lateral; botão Submenu da Pastoral; o estado visível mudou</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="PASTOR" data-modulo="tela" data-severity="P1">
+      <td><code>TELA-APP-PASTORAL-MAPA</code></td>
+      <td>PASTOR</td>
+      <td><code>/app/pastoral/mapa/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (3 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>P1</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>Tela TELA-APP-PASTORAL-MAPA exercitada em 1440 e 390. seleção Em admissão; botão Recolher a barra lateral; botão Ministérios</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="PASTOR" data-modulo="tela" data-severity="P1">
+      <td><code>TELA-APP-PASTORAL-ORACOES</code></td>
+      <td>PASTOR</td>
+      <td><code>/app/pastoral/oracoes/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (3 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>P1</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>Tela TELA-APP-PASTORAL-ORACOES exercitada em 1440 e 390. botão Expandir a barra lateral; botão Submenu da Pastoral; o estado visível mudou</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="PASTOR" data-modulo="tela" data-severity="P1">
+      <td><code>TELA-APP-PASTORAL-ORDEM-DE-CULTO</code></td>
+      <td>PASTOR</td>
+      <td><code>/app/pastoral/ordem-de-culto/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (27 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>P1</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>Tela TELA-APP-PASTORAL-ORDEM-DE-CULTO exercitada em 1440 e 390. campo month; botão Recolher a barra lateral; botão Ministérios</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="TRANSVERSAL" data-modulo="tela" data-severity="P1">
+      <td><code>TELA-APP-PEDIR-ORACAO</code></td>
+      <td>TRANSVERSAL</td>
+      <td><code>/app/pedir-oracao/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (3 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>P1</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>Tela TELA-APP-PEDIR-ORACAO exercitada em 1440 e 390. campo text; botão Recolher a barra lateral; botão Buscar no painel</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="TRANSVERSAL" data-modulo="tela" data-severity="P1">
+      <td><code>TELA-APP-RELATORIOS</code></td>
+      <td>TRANSVERSAL</td>
+      <td><code>/app/relatorios/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (2 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>P1</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>Tela TELA-APP-RELATORIOS exercitada em 1440 e 390. botão Expandir a barra lateral; botão Buscar no painel; o estado visível mudou</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="SECRETARIA" data-modulo="tela" data-severity="P1">
+      <td><code>TELA-APP-SECRETARIA</code></td>
+      <td>SECRETARIA</td>
+      <td><code>/app/secretaria/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (40 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>P1</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>Tela TELA-APP-SECRETARIA exercitada em 1440 e 390. campo date; campo date; botão Recolher a barra lateral</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="SECRETARIA" data-modulo="tela" data-severity="P1">
+      <td><code>TELA-APP-SECRETARIA-ADMISSOES</code></td>
+      <td>SECRETARIA</td>
+      <td><code>/app/secretaria/admissoes/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (28 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>P1</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>Tela TELA-APP-SECRETARIA-ADMISSOES exercitada em 1440 e 390. campo search; botão Expandir a barra lateral; botão Submenu da Secretaria</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="SECRETARIA" data-modulo="tela" data-severity="P1">
+      <td><code>TELA-APP-SECRETARIA-ANIVERSARIANTES</code></td>
+      <td>SECRETARIA</td>
+      <td><code>/app/secretaria/aniversariantes/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (11 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>P1</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>Tela TELA-APP-SECRETARIA-ANIVERSARIANTES exercitada em 1440 e 390. campo text; seleção Com mensagem preparável; botão Recolher a barra lateral</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="SECRETARIA" data-modulo="tela" data-severity="P1">
+      <td><code>TELA-APP-SECRETARIA-INDICADORES</code></td>
+      <td>SECRETARIA</td>
+      <td><code>/app/secretaria/indicadores/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (11 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>P1</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>Tela TELA-APP-SECRETARIA-INDICADORES exercitada em 1440 e 390. campo date; campo date; botão Expandir a barra lateral</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="SECRETARIA" data-modulo="tela" data-severity="P1">
+      <td><code>TELA-APP-SECRETARIA-PESSOAS</code></td>
+      <td>SECRETARIA</td>
+      <td><code>/app/secretaria/pessoas/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (28 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>P1</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>Tela TELA-APP-SECRETARIA-PESSOAS exercitada em 1440 e 390. campo search; seleção Família Demo (fictícia); botão Recolher a barra lateral</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="SECRETARIA" data-modulo="tela" data-severity="P1">
+      <td><code>TELA-APP-SECRETARIA-PESSOAS-MAPA</code></td>
+      <td>SECRETARIA</td>
+      <td><code>/app/secretaria/pessoas/mapa/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (3 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>P1</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>Tela TELA-APP-SECRETARIA-PESSOAS-MAPA exercitada em 1440 e 390. seleção Em admissão; botão Expandir a barra lateral; botão Submenu da Secretaria</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="TRANSVERSAL" data-modulo="tela" data-severity="P1">
+      <td><code>TELA-APP-SERVIR-ANIVERSARIANTES</code></td>
+      <td>TRANSVERSAL</td>
+      <td><code>/app/servir/aniversariantes/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (1 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>P1</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>Tela TELA-APP-SERVIR-ANIVERSARIANTES exercitada em 1440 e 390. botão Recolher a barra lateral; botão Buscar no painel; o estado visível mudou</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="LIDER_ATMOSFERA" data-modulo="tela" data-severity="P1">
+      <td><code>TELA-APP-SERVIR-ATMOSFERA</code></td>
+      <td>LIDER_ATMOSFERA</td>
+      <td><code>/app/servir/atmosfera/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (1 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>P1</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>Tela TELA-APP-SERVIR-ATMOSFERA exercitada em 1440 e 390. botão Recolher a barra lateral; botão Ministérios; o estado visível mudou</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="LIDER_LOUVOR" data-modulo="tela" data-severity="P1">
+      <td><code>TELA-APP-SERVIR-LOUVOR</code></td>
+      <td>LIDER_LOUVOR</td>
+      <td><code>/app/servir/louvor/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (1 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>P1</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>Tela TELA-APP-SERVIR-LOUVOR exercitada em 1440 e 390. botão Recolher a barra lateral; botão Ministérios; o estado visível mudou</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="MEMBRO" data-modulo="tela" data-severity="P1">
+      <td><code>TELA-APP-SERVIR-MEU-ESPACO</code></td>
+      <td>MEMBRO</td>
+      <td><code>/app/servir/meu-espaco/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (1 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>P1</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>Tela TELA-APP-SERVIR-MEU-ESPACO exercitada em 1440 e 390. botão Recolher a barra lateral; botão Buscar no painel; o estado visível mudou</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="EDITOR_SITE" data-modulo="tela" data-severity="P1">
+      <td><code>TELA-APP-SITE</code></td>
+      <td>EDITOR_SITE</td>
+      <td><code>/app/site/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (28 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>P1</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>Tela TELA-APP-SITE exercitada em 1440 e 390. botão Expandir a barra lateral; botão Buscar no painel; o estado visível mudou</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="TESOURARIA" data-modulo="tela" data-severity="P1">
+      <td><code>TELA-APP-TESOURARIA</code></td>
+      <td>TESOURARIA</td>
+      <td><code>/app/tesouraria/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (50 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>P1</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>Tela TELA-APP-TESOURARIA exercitada em 1440 e 390. seleção Administrativo (demo); botão Recolher a barra lateral; botão Buscar no painel</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="PORTAL" data-modulo="tela" data-severity="P2">
+      <td><code>TELA-ATIVAR-ACESSO</code></td>
+      <td>PORTAL</td>
+      <td><code>/ativar-acesso/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (3 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>P2</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>Tela TELA-ATIVAR-ACESSO exercitada em 1440 e 390. página sem controle; o texto permaneceu Repetições PASS/PASS/PASS.</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="PORTAL" data-modulo="tela" data-severity="P2">
+      <td><code>TELA-CADASTRO</code></td>
+      <td>PORTAL</td>
+      <td><code>/cadastro/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (5 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>P2</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>Tela TELA-CADASTRO exercitada em 1440 e 390. cadastro de convidado sintético</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="PORTAL" data-modulo="tela" data-severity="P2">
+      <td><code>TELA-EVENTOS</code></td>
+      <td>PORTAL</td>
+      <td><code>/eventos/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (0 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>P2</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>Tela TELA-EVENTOS exercitada em 1440 e 390. página sem controle; o texto permaneceu</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="PORTAL" data-modulo="tela" data-severity="P2">
+      <td><code>TELA-EVENTOS-INSCRICAO</code></td>
+      <td>PORTAL</td>
+      <td><code>/eventos/inscricao/</code></td>
+      <td>Abrir a inscrição sem evento, com slug inválido, com consulta lenta e com slug válido</td>
+      <td>PASS</td>
+      <td>P2</td>
+      <td>Sem o parâmetro evento, a página mostra na hora um estado útil com Voltar à agenda e não abre formulário. Slug inválido não consulta a API e não abre formulário. Consulta lenta mostra o tempo esgotado, e Tentar novamente troca o estado. Slug válido carrega o evento; a conta de convidado volta para ele, confirma a inscrição gratuita e vê o QR, sem intenção de pagamento.</td>
+      <td>Sem slug e com slug inválido, 1440 e 390 mostram Voltar à agenda, sem formulário e sem Carregando evento. A consulta lenta mostrou o tempo esgotado e a nova tentativa trocou o estado. O convidado sintético voltou ao evento, confirmou a inscrição gratuita, viu o QR, e o Postgres releu CONFIRMED sem intenção de pagamento.</td>
+      <td>Chromium local, API em 127.0.0.1 e releitura de event_registrations e event_payment_intents no Postgres descartável. A captura não é o veredito.</td>
+      <td>Repetir sem slug, slug inválido, consulta lenta e slug válido nas duas larguras.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="PORTAL" data-modulo="tela" data-severity="P2">
+      <td><code>TELA-LOGIN</code></td>
+      <td>PORTAL</td>
+      <td><code>/login/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (7 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>P2</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>Tela TELA-LOGIN exercitada em 1440 e 390. formulário de login da conta sintética Repetições PASS/PASS/PASS.</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="PORTAL" data-modulo="tela" data-severity="P2">
+      <td><code>TELA-QUEM-SOMOS</code></td>
+      <td>PORTAL</td>
+      <td><code>/quem-somos/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (0 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>P2</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>Tela TELA-QUEM-SOMOS exercitada em 1440 e 390. botão Reproduzir Quinta do Encontro - 19/11/26; botão Culto Santa Ceia Manhã - 08/11/26; o estado visível mudou</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="PORTAL" data-modulo="tela" data-severity="P2">
+      <td><code>TELA-RAIZ</code></td>
+      <td>PORTAL</td>
+      <td><code>/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (5 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>P2</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>Tela TELA-RAIZ exercitada em 1440 e 390. botão Reproduzir Quinta do Encontro - 19/11/26; botão Quinta do Encontro 12/11/2026; o estado visível mudou</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="PORTAL" data-modulo="tela" data-severity="P2">
+      <td><code>TELA-RECUPERAR-SENHA</code></td>
+      <td>PORTAL</td>
+      <td><code>/recuperar-senha/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (3 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>P2</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>Tela TELA-RECUPERAR-SENHA exercitada em 1440 e 390. campo email; botão Enviar link de recuperação</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="PORTAL" data-modulo="tela" data-severity="P2">
+      <td><code>TELA-REDEFINIR-SENHA</code></td>
+      <td>PORTAL</td>
+      <td><code>/redefinir-senha/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (3 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>P2</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>Tela TELA-REDEFINIR-SENHA exercitada em 1440 e 390. página sem controle; o texto permaneceu</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="PORTAL" data-modulo="tela" data-severity="P2">
+      <td><code>TELA-VALIDAR-CARTEIRINHA</code></td>
+      <td>PORTAL</td>
+      <td><code>/validar-carteirinha/</code></td>
+      <td>Exercitar botões, formulários, filtros e persistência (0 controles lidos no fonte próximo)</td>
+      <td>PASS</td>
+      <td>P2</td>
+      <td>Cada controle muda o estado esperado e o resultado permanece depois do recarregamento</td>
+      <td>Tela TELA-VALIDAR-CARTEIRINHA exercitada em 1440 e 390. botão Open Next.js Dev Tools</td>
+      <td>Chromium local contra o Next e a API desta máquina. A sessão foi relida depois do recarregamento. A captura não é o veredito.</td>
+      <td>Repetir o mesmo controle nas duas larguras.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="LIDER_MINISTERIO" data-modulo="criterio-aceite" data-severity="P0">
+      <td><code>CRIT-RBAC-CAIXA-CRUZADO</code></td>
+      <td>LIDER_MINISTERIO</td>
+      <td><code>/ministries/:id/financial-summary</code></td>
+      <td>Caixa de outro ministério negado na API</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>Caixa de outro ministério negado na API</td>
+      <td>Isolamento de caixa conferido entre Louvor e Atmosfera, membro e pastor.</td>
+      <td>API em 127.0.0.1 e Postgres descartável. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado. Nenhum WhatsApp, e-mail ou pagamento saiu da máquina.</td>
+      <td>Repetir os dois ministryId no SHA seguinte.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="LIDER_MINISTERIO" data-modulo="criterio-aceite" data-severity="P0">
+      <td><code>CRIT-RBAC-CAIXA-PROPRIO</code></td>
+      <td>LIDER_MINISTERIO</td>
+      <td><code>/ministries/:id/financial-summary</code></td>
+      <td>Caixa, entradas e despesas do próprio ministério</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>Caixa, entradas e despesas do próprio ministério</td>
+      <td>Cada líder releu só o lançamento sintético do próprio centro MIN:{id}.</td>
+      <td>API em 127.0.0.1 e Postgres descartável. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado. Nenhum WhatsApp, e-mail ou pagamento saiu da máquina.</td>
+      <td>Conferir de novo os dois saldos distintos.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="LIDER_MINISTERIO" data-modulo="criterio-aceite" data-severity="P0">
+      <td><code>CRIT-RBAC-MEMBROS-CRUZADO</code></td>
+      <td>LIDER_MINISTERIO</td>
+      <td><code>/ministry-scope/:id/formal-memberships</code></td>
+      <td>Equipe de outro ministério negada na API</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>Equipe de outro ministério negada na API</td>
+      <td>A equipe formal ficou restrita ao ministério do grant.</td>
+      <td>API em 127.0.0.1 e Postgres descartável. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado. Nenhum WhatsApp, e-mail ou pagamento saiu da máquina.</td>
+      <td>Repetir o par de ministryId.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="LIDER_LOUVOR" data-modulo="criterio-aceite" data-severity="P0">
+      <td><code>CRIT-RBAC-URL-OUTRO</code></td>
+      <td>LIDER_LOUVOR</td>
+      <td><code>/app/ministerios/</code></td>
+      <td>URL direta do outro ministério não abre a equipe</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>URL direta do outro ministério não abre a equipe</td>
+      <td>O líder de Louvor abriu a URL de Atmosfera e a equipe permaneceu oculta.</td>
+      <td>API em 127.0.0.1 e Postgres descartável. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado. Nenhum WhatsApp, e-mail ou pagamento saiu da máquina.</td>
+      <td>Repetir a URL com ministry do outro grant.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="LIDER_LOUVOR" data-modulo="criterio-aceite" data-severity="P0">
+      <td><code>CRIT-ESCALA-EVENTO-PROPRIA</code></td>
+      <td>LIDER_LOUVOR</td>
+      <td><code>/rosters/by-event/:eventId</code></td>
+      <td>Escala do próprio ministério no evento</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>Escala do próprio ministério no evento</td>
+      <td>A escala do evento ficou vinculada a Louvor e ao evento, e sobreviveu à releitura.</td>
+      <td>API em 127.0.0.1 e Postgres descartável. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado. Nenhum WhatsApp, e-mail ou pagamento saiu da máquina.</td>
+      <td>Repetir by-event com outro slug.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="LIDER_ATMOSFERA" data-modulo="criterio-aceite" data-severity="P0">
+      <td><code>CRIT-ESCALA-EVENTO-CRUZADA</code></td>
+      <td>LIDER_ATMOSFERA</td>
+      <td><code>/rosters/by-event/:eventId</code></td>
+      <td>Outro líder e o líder sem inscrições do evento</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>Outro líder e o líder sem inscrições do evento</td>
+      <td>A escala ministerial do evento recusou o outro líder, o membro e a gestão de inscrições.</td>
+      <td>API em 127.0.0.1 e Postgres descartável. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado. Nenhum WhatsApp, e-mail ou pagamento saiu da máquina.</td>
+      <td>Repetir a URL by-event e /events/:id/registrations.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="LIDER_LOUVOR" data-modulo="criterio-aceite" data-severity="P0">
+      <td><code>CRIT-ESCALA-EVENTO-UI</code></td>
+      <td>LIDER_LOUVOR</td>
+      <td><code>/app/ministerios/</code></td>
+      <td>A escala do evento não cai na gestão de eventos</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>A escala do evento não cai na gestão de eventos</td>
+      <td>A tela do evento ficou em /app/ministerios/ e a gestão de inscrições não abriu para o líder.</td>
+      <td>API em 127.0.0.1 e Postgres descartável. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado. Nenhum WhatsApp, e-mail ou pagamento saiu da máquina.</td>
+      <td>Repetir aba=escalas&amp;evento e a URL /app/eventos-gestao/.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="PLATFORM_ADMIN" data-modulo="criterio-aceite" data-severity="P1">
+      <td><code>CRIT-ACORDEAO</code></td>
+      <td>PLATFORM_ADMIN</td>
+      <td><code>/app/acessos/</code></td>
+      <td>Menus recolhidos e acordeão exclusivo</td>
+      <td>PASS</td>
+      <td>P1</td>
+      <td>Menus recolhidos e acordeão exclusivo</td>
+      <td>O menu do administrador recolhe os grupos e abre um de cada vez, no desktop e no mobile.</td>
+      <td>API em 127.0.0.1 e Postgres descartável. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado. Nenhum WhatsApp, e-mail ou pagamento saiu da máquina.</td>
+      <td>Repetir reload e troca de rota nos dois viewports.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="TESOURARIA" data-modulo="criterio-aceite" data-severity="P1">
+      <td><code>CRIT-COMPROVANTES</code></td>
+      <td>TESOURARIA</td>
+      <td><code>/app/tesouraria/</code></td>
+      <td>Comprovante abre, fecha e devolve o foco</td>
+      <td>PASS</td>
+      <td>P1</td>
+      <td>Comprovante abre, fecha e devolve o foco</td>
+      <td>O comprovante abriu e fechou pelo chevron do painel. O anexo sintético foi gravado e negado ao membro.</td>
+      <td>API em 127.0.0.1 e Postgres descartável. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado. Nenhum WhatsApp, e-mail ou pagamento saiu da máquina.</td>
+      <td>Repetir abrir, fechar e o 403 do membro.</td>
+    </tr>
+    <tr data-status="BLOCKED" data-persona="PASTOR" data-modulo="criterio-aceite" data-severity="P1">
+      <td><code>CRIT-LITURGIA-PLANILHA</code></td>
+      <td>PASTOR</td>
+      <td><code>/app/pastoral/ordem-de-culto/</code></td>
+      <td>Planilha original da ordem de culto</td>
+      <td>BLOCKED</td>
+      <td>P1</td>
+      <td>Planilha original da ordem de culto</td>
+      <td>Planilha original ausente. worshipOrder.ts do Kairos e a planilha combinada com o responsável não estão neste checkout. Nenhum campo foi inventado para preencher a lacuna.</td>
+      <td>não executada</td>
+      <td>Repetir quando a dependência local existir, sem desligar MFA.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="PASTOR" data-modulo="criterio-aceite" data-severity="P1">
+      <td><code>CRIT-LITURGIA-RIACHO</code></td>
+      <td>PASTOR</td>
+      <td><code>/service-orders/planning/preview</code></td>
+      <td>Liturgia de Riacho presente no repositório</td>
+      <td>PASS</td>
+      <td>P1</td>
+      <td>Liturgia de Riacho presente no repositório</td>
+      <td>A liturgia julgada é a de buildServiceMoments neste repositório, não a planilha ausente.</td>
+      <td>API em 127.0.0.1 e Postgres descartável. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado. Nenhum WhatsApp, e-mail ou pagamento saiu da máquina.</td>
+      <td>Não promover estes nove momentos ao lugar da planilha original.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="SECRETARIA" data-modulo="criterio-aceite" data-severity="P1">
+      <td><code>CRIT-NIVER-LISTA</code></td>
+      <td>SECRETARIA</td>
+      <td><code>/app/secretaria/aniversariantes/</code></td>
+      <td>Aniversariantes da fixture, filtro e contato</td>
+      <td>PASS</td>
+      <td>P1</td>
+      <td>Aniversariantes da fixture, filtro e contato</td>
+      <td>A secretaria filtrou a agenda e abriu a fixture identificada, sem pessoa real.</td>
+      <td>API em 127.0.0.1 e Postgres descartável. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado. Nenhum WhatsApp, e-mail ou pagamento saiu da máquina.</td>
+      <td>Repetir o filtro da fixture.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="SECRETARIA" data-modulo="criterio-aceite" data-severity="P1">
+      <td><code>CRIT-NIVER-AVISO</code></td>
+      <td>SECRETARIA</td>
+      <td><code>/reports/birthday-notices/run</code></td>
+      <td>Aviso interno a pastor, secretaria e líder</td>
+      <td>PASS</td>
+      <td>P1</td>
+      <td>Aviso interno a pastor, secretaria e líder</td>
+      <td>O aviso ficou em birthday_notice. Nenhum provedor externo foi chamado.</td>
+      <td>API em 127.0.0.1 e Postgres descartável. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado. Nenhum WhatsApp, e-mail ou pagamento saiu da máquina.</td>
+      <td>Repetir os dois aniversariantes no mesmo dia.</td>
+    </tr>
+    <tr data-status="FAIL" data-persona="PASTOR" data-modulo="criterio-aceite" data-severity="P1">
+      <td><code>CRIT-NIVER-DOIS-DIA</code></td>
+      <td>PASTOR</td>
+      <td><code>/reports/birthday-notices/run</code></td>
+      <td>Pastor aniversariante recebe o aviso dos outros no mesmo dia</td>
+      <td>FAIL</td>
+      <td>P1</td>
+      <td>Pastor aniversariante recebe o aviso dos outros no mesmo dia</td>
+      <td>o pastor aniversariante recebe o aviso sobre a outra pessoa: destinatários 3; pastor incluído=false</td>
+      <td>API em 127.0.0.1 e Postgres descartável. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado. Nenhum WhatsApp, e-mail ou pagamento saiu da máquina.</td>
+      <td>Separar o aviso por pessoa ou manter o pastor na lista quando houver outro aniversariante.</td>
+    </tr>
+    <tr data-status="FAIL" data-persona="SECRETARIA" data-modulo="criterio-aceite" data-severity="P1">
+      <td><code>CRIT-NIVER-WHATSAPP</code></td>
+      <td>SECRETARIA</td>
+      <td><code>/app/secretaria/aniversariantes/</code></td>
+      <td>Fluxo WhatsApp sem disparo real</td>
+      <td>FAIL</td>
+      <td>P1</td>
+      <td>Fluxo WhatsApp sem disparo real</td>
+      <td>a integração real de WhatsApp foi executada: Sandbox local, sem entrega externa. Pedidos a wa.me/API/Graph: 0. Botão de sandbox: true. Isso não é WhatsApp real. Texto: Mensagem de aniversário da fixture Ana, com o aviso de que nenhum WhatsApp externo é aberto.</td>
+      <td>API em 127.0.0.1 e Postgres descartável. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado. Nenhum WhatsApp, e-mail ou pagamento saiu da máquina.</td>
+      <td>Não marcar PASS enquanto a integração real não existir. O sandbox local permanece separado.</td>
+    </tr>
+    <tr data-status="FAIL" data-persona="SECRETARIA" data-modulo="criterio-aceite" data-severity="P0">
+      <td><code>CRIT-NIVER-FORJAVEL</code></td>
+      <td>SECRETARIA</td>
+      <td><code>/reports/birthday-whatsapp</code></td>
+      <td>Destinatário sintético não é forjável fora da fixture</td>
+      <td>FAIL</td>
+      <td>P0</td>
+      <td>Destinatário sintético não é forjável fora da fixture</td>
+      <td>id prefixado que não está na fixture fechada é recusado: HTTP 201; nome Pessoa Nao Cadastrada; entrega false</td>
+      <td>API em 127.0.0.1 e Postgres descartável. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado. Nenhum WhatsApp, e-mail ou pagamento saiu da máquina.</td>
+      <td>Recusar personId fora da lista fechada, sem consultar o cadastro e sem ambiente de QA explícito.</td>
+    </tr>
+    <tr data-status="FAIL" data-persona="SECRETARIA" data-modulo="criterio-aceite" data-severity="P0">
+      <td><code>CRIT-MAPA-GEOCODIGO-REAL</code></td>
+      <td>SECRETARIA</td>
+      <td><code>/reports/membership-map</code></td>
+      <td>Geocódigo do endereço, não o centro da região</td>
+      <td>FAIL</td>
+      <td>P0</td>
+      <td>Geocódigo do endereço, não o centro da região</td>
+      <td>um provedor real devolveu coordenada do endereço: Geocódigo real não executado. Adaptador local-synthetic; provedor blocked; pontos de RA 0; pontos artificiais 4. Offset de hash não é geocódigo.</td>
+      <td>API em 127.0.0.1 e Postgres descartável. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado. Nenhum WhatsApp, e-mail ou pagamento saiu da máquina.</td>
+      <td>Só aprovar com um provedor de geocódigo e coordenada do endereço. Não aprovar sandbox local nem offset de hash.</td>
+    </tr>
+    <tr data-status="FAIL" data-persona="SECRETARIA" data-modulo="criterio-aceite" data-severity="P0">
+      <td><code>CRIT-MAPA-REGEX</code></td>
+      <td>SECRETARIA</td>
+      <td><code>/reports/membership-map</code></td>
+      <td>Regex textual não classifica endereço real como fixture</td>
+      <td>FAIL</td>
+      <td>P0</td>
+      <td>Regex textual não classifica endereço real como fixture</td>
+      <td>endereço com a palavra Exemplo, sem proveniência de fixture, não vira ponto: ponto -15.89398,-48.00607 região 17 precisão synthetic-address | condomínio e texto QA também ficam sem ponto artificial: condomínio ponto; QA ponto</td>
+      <td>API em 127.0.0.1 e Postgres descartável. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado. Nenhum WhatsApp, e-mail ou pagamento saiu da máquina.</td>
+      <td>Não inferir sintético por exemplo|qa. Não exibir offset de hash como geocódigo real.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="SECRETARIA" data-modulo="criterio-aceite" data-severity="P1">
+      <td><code>CRIT-MAPA-REGIAO</code></td>
+      <td>SECRETARIA</td>
+      <td><code>/reports/membership-map</code></td>
+      <td>Cobertura por região e endereço não localizado</td>
+      <td>PASS</td>
+      <td>P1</td>
+      <td>Cobertura por região e endereço não localizado</td>
+      <td>O mapa agrega a região administrativa e deixa de fora endereço ambíguo. Isso não é geocódigo do domicílio.</td>
+      <td>API em 127.0.0.1 e Postgres descartável. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado. Nenhum WhatsApp, e-mail ou pagamento saiu da máquina.</td>
+      <td>Não tratar o centro da RA como coordenada residencial.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="SECRETARIA" data-modulo="criterio-aceite" data-severity="P1">
+      <td><code>CRIT-MAPA-TELA</code></td>
+      <td>SECRETARIA</td>
+      <td><code>/app/secretaria/pessoas/mapa/</code></td>
+      <td>Mapa interativo sem coordenada de casa</td>
+      <td>PASS</td>
+      <td>P1</td>
+      <td>Mapa interativo sem coordenada de casa</td>
+      <td>A tela mostra o mapa regional. O geocódigo real continua separado e não aprovado.</td>
+      <td>API em 127.0.0.1 e Postgres descartável. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado. Nenhum WhatsApp, e-mail ou pagamento saiu da máquina.</td>
+      <td>Não usar o centro da RA como prova de geocódigo.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="PASTOR" data-modulo="criterio-aceite" data-severity="P1">
+      <td><code>CRIT-TRILHAS-BUSCA</code></td>
+      <td>PASTOR</td>
+      <td><code>/app/conexao/</code></td>
+      <td>Busca, matrícula e paginação da trilha</td>
+      <td>PASS</td>
+      <td>P1</td>
+      <td>Busca, matrícula e paginação da trilha</td>
+      <td>A seleção da trilha usou busca limitada e a matrícula persistiu.</td>
+      <td>API em 127.0.0.1 e Postgres descartável. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado. Nenhum WhatsApp, e-mail ou pagamento saiu da máquina.</td>
+      <td>Repetir a busca com outro nome sintético.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="SECRETARIA" data-modulo="criterio-aceite" data-severity="P1">
+      <td><code>CRIT-TRILHAS-SECRETARIA</code></td>
+      <td>SECRETARIA</td>
+      <td><code>/discipleship/tracks</code></td>
+      <td>Secretaria consulta Conexões e Trilhas</td>
+      <td>PASS</td>
+      <td>P1</td>
+      <td>Secretaria consulta Conexões e Trilhas</td>
+      <td>A secretaria consultou a API de trilhas. A mutação está no caso separado.</td>
+      <td>API em 127.0.0.1 e Postgres descartável. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado. Nenhum WhatsApp, e-mail ou pagamento saiu da máquina.</td>
+      <td>Se a consulta continuar 403, a experiência pedida para a secretaria não está neste SHA.</td>
+    </tr>
+    <tr data-status="FAIL" data-persona="SECRETARIA" data-modulo="criterio-aceite" data-severity="P0">
+      <td><code>CRIT-TRILHAS-MUTACAO</code></td>
+      <td>SECRETARIA</td>
+      <td><code>/discipleship/tracks</code></td>
+      <td>Mutação de trilha só nas operações necessárias</td>
+      <td>FAIL</td>
+      <td>P0</td>
+      <td>Mutação de trilha só nas operações necessárias</td>
+      <td>secretaria não cria trilha, etapa nem mentor por um papel genérico: POST trilha 201; POST etapa 201; PATCH etapa 200; POST mentor 201; abertos postTrack,postStage,patchStage,postMentor</td>
+      <td>API em 127.0.0.1 e Postgres descartável. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado. Nenhum WhatsApp, e-mail ou pagamento saiu da máquina.</td>
+      <td>Documentar POST/PATCH por operação. Não usar LEAD_ROLES em todas as mutações.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="SECRETARIA" data-modulo="criterio-aceite" data-severity="P0">
+      <td><code>CRIT-GRUPOS-SECRETARIA</code></td>
+      <td>SECRETARIA</td>
+      <td><code>/small-groups</code></td>
+      <td>Secretaria não administra grupos de amizade</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>Secretaria não administra grupos de amizade</td>
+      <td>O cadastro de grupos permanece fora da secretaria.</td>
+      <td>API em 127.0.0.1 e Postgres descartável. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado. Nenhum WhatsApp, e-mail ou pagamento saiu da máquina.</td>
+      <td>Não acrescentar SECRETARIA aos papéis de /small-groups.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="MEMBRO" data-modulo="criterio-aceite" data-severity="P1">
+      <td><code>CRIT-TRILHAS-AUTOINSCRICAO</code></td>
+      <td>MEMBRO</td>
+      <td><code>/discipleship/me/connection</code></td>
+      <td>Autoinscrição da Trilha da Conexão</td>
+      <td>PASS</td>
+      <td>P1</td>
+      <td>Autoinscrição da Trilha da Conexão</td>
+      <td>A autoinscrição prevista foi chamada e relida.</td>
+      <td>API em 127.0.0.1 e Postgres descartável. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado. Nenhum WhatsApp, e-mail ou pagamento saiu da máquina.</td>
+      <td>Repetir /discipleship/me/connection.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="PORTAL" data-modulo="criterio-aceite" data-severity="P1">
+      <td><code>CRIT-GRUPOS-PUBLICO</code></td>
+      <td>PORTAL</td>
+      <td><code>/</code></td>
+      <td>Grupos no portal sem endereço residencial</td>
+      <td>PASS</td>
+      <td>P1</td>
+      <td>Grupos no portal sem endereço residencial</td>
+      <td>O portal mostra o encontro autorizado e esconde o endereço residencial. O ponto é regional.</td>
+      <td>API em 127.0.0.1 e Postgres descartável. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado. Nenhum WhatsApp, e-mail ou pagamento saiu da máquina.</td>
+      <td>Não publicar endereço de casa.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="CONVIDADO" data-modulo="criterio-aceite" data-severity="P1">
+      <td><code>CRIT-GRUPOS-FLUXO</code></td>
+      <td>CONVIDADO</td>
+      <td><code>/app/convidado/</code></td>
+      <td>Pedido de participação e decisão da liderança</td>
+      <td>PASS</td>
+      <td>P1</td>
+      <td>Pedido de participação e decisão da liderança</td>
+      <td>Pedido sintético criado e decidido no Postgres local.</td>
+      <td>API em 127.0.0.1 e Postgres descartável. A segunda leitura confirma a escrita. MFA privilegiado permaneceu ligado. Nenhum WhatsApp, e-mail ou pagamento saiu da máquina.</td>
+      <td>Repetir catálogo, pedido e decisão.</td>
+    </tr>
+    <tr data-status="BLOCKED" data-persona="TRANSVERSAL" data-modulo="criterio-aceite" data-severity="P0">
+      <td><code>CRIT-SESSAO-PUBLICADA</code></td>
+      <td>TRANSVERSAL</td>
+      <td><code>/app/</code></td>
+      <td>Sessão do DEV publicado</td>
+      <td>BLOCKED</td>
+      <td>P0</td>
+      <td>Sessão do DEV publicado</td>
+      <td>Sessão publicada bloqueada. O ambiente local não abre o DEV autenticado e o SSO/MFA não foram desligados.</td>
+      <td>não executada</td>
+      <td>Repetir quando a dependência local existir, sem desligar MFA.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="MEMBRO" data-modulo="instabilidade" data-severity="P1">
+      <td><code>CRIT-INSTAVEL-E2E-MEMBRO-ESCALA</code></td>
+      <td>MEMBRO</td>
+      <td><code>/app/servir/meu-espaco/</code></td>
+      <td>Três passagens de E2E-MEMBRO-ESCALA no mesmo checkout</td>
+      <td>PASS</td>
+      <td>P1</td>
+      <td>As três passagens terminam PASS</td>
+      <td>Repetições PASS/PASS/PASS. O caso se repetiu.</td>
+      <td>Três execuções seguidas no Postgres descartável deste checkout.</td>
+      <td>Repetir as três passagens no próximo SHA antes de tratar o caso como estável.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="TRANSVERSAL" data-modulo="instabilidade" data-severity="P1">
+      <td><code>CRIT-INSTAVEL-LOUVOR-JAN2027-RESPOSTA</code></td>
+      <td>TRANSVERSAL</td>
+      <td><code>/</code></td>
+      <td>Três passagens de LOUVOR-JAN2027-RESPOSTA no mesmo checkout</td>
+      <td>PASS</td>
+      <td>P1</td>
+      <td>As três passagens terminam PASS</td>
+      <td>Repetições PASS/PASS/PASS. O caso se repetiu.</td>
+      <td>Três execuções seguidas no Postgres descartável deste checkout.</td>
+      <td>Repetir as três passagens no próximo SHA antes de tratar o caso como estável.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="PORTAL" data-modulo="instabilidade" data-severity="P1">
+      <td><code>CRIT-INSTAVEL-TELA-LOGIN</code></td>
+      <td>PORTAL</td>
+      <td><code>/login/</code></td>
+      <td>Três passagens de TELA-LOGIN no mesmo checkout</td>
+      <td>PASS</td>
+      <td>P1</td>
+      <td>As três passagens terminam PASS</td>
+      <td>Repetições PASS/PASS/PASS. O caso se repetiu.</td>
+      <td>Três execuções seguidas no Postgres descartável deste checkout.</td>
+      <td>Repetir as três passagens no próximo SHA antes de tratar o caso como estável.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="PORTAL" data-modulo="instabilidade" data-severity="P1">
+      <td><code>CRIT-INSTAVEL-TELA-ATIVAR-ACESSO</code></td>
+      <td>PORTAL</td>
+      <td><code>/ativar-acesso/</code></td>
+      <td>Três passagens de TELA-ATIVAR-ACESSO no mesmo checkout</td>
+      <td>PASS</td>
+      <td>P1</td>
+      <td>As três passagens terminam PASS</td>
+      <td>Repetições PASS/PASS/PASS. O caso se repetiu.</td>
+      <td>Três execuções seguidas no Postgres descartável deste checkout.</td>
+      <td>Repetir as três passagens no próximo SHA antes de tratar o caso como estável.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="LIDER_LOUVOR" data-modulo="louvor-proximo" data-severity="P0">
+      <td><code>LOUVOR-JAN2027-FUNCOES</code></td>
+      <td>LIDER_LOUVOR</td>
+      <td><code>/app/servir/louvor/</code></td>
+      <td>Cada culto de janeiro/2027 recebe a equipe completa por função configurada</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>Cada culto de janeiro/2027 recebe a equipe completa por função configurada</td>
+      <td>Janeiro/2027 saiu com a equipe completa por função, no banco e na prévia da tela.</td>
+      <td>API local em 127.0.0.1 e Postgres descartável. A releitura do banco confirma a escala. MFA permaneceu ligado. Nenhum e-mail, WhatsApp ou pagamento saiu da máquina. Cultos previstos 14; gravados 14; banco 14.</td>
+      <td>Repetir a geração de janeiro/2027 no mesmo SHA com a massa sintética.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="LIDER_LOUVOR" data-modulo="louvor-proximo" data-severity="P0">
+      <td><code>LOUVOR-JAN2027-HABILITADOS</code></td>
+      <td>LIDER_LOUVOR</td>
+      <td><code>/app/servir/louvor/</code></td>
+      <td>Só entra candidato explicitamente habilitado para a função</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>Só entra candidato explicitamente habilitado para a função</td>
+      <td>A habilitação foi explícita e a pessoa sem função não entrou em vaga nenhuma.</td>
+      <td>API local em 127.0.0.1 e Postgres descartável. A releitura do banco confirma a escala. MFA permaneceu ligado. Nenhum e-mail, WhatsApp ou pagamento saiu da máquina. Cultos previstos 14; gravados 14; banco 14.</td>
+      <td>Repetir a geração de janeiro/2027 no mesmo SHA com a massa sintética.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="LIDER_LOUVOR" data-modulo="louvor-proximo" data-severity="P0">
+      <td><code>LOUVOR-JAN2027-VAGA-ABERTA</code></td>
+      <td>LIDER_LOUVOR</td>
+      <td><code>/app/servir/louvor/</code></td>
+      <td>A vaga fica aberta quando não há candidato habilitado</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>A vaga fica aberta quando não há candidato habilitado</td>
+      <td>A bateria ficou aberta quando não havia candidato habilitado, sem usar outra função.</td>
+      <td>API local em 127.0.0.1 e Postgres descartável. A releitura do banco confirma a escala. MFA permaneceu ligado. Nenhum e-mail, WhatsApp ou pagamento saiu da máquina. Cultos previstos 14; gravados 14; banco 14.</td>
+      <td>Repetir a geração de janeiro/2027 no mesmo SHA com a massa sintética.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="LIDER_LOUVOR" data-modulo="louvor-proximo" data-severity="P0">
+      <td><code>LOUVOR-JAN2027-MULTIFUNCAO</code></td>
+      <td>LIDER_LOUVOR</td>
+      <td><code>/app/servir/louvor/</code></td>
+      <td>Pessoa com mais de uma função não se repete no mesmo culto</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>Pessoa com mais de uma função não se repete no mesmo culto</td>
+      <td>A pessoa habilitada em ministro e guitarra não ocupou as duas vagas no mesmo culto.</td>
+      <td>API local em 127.0.0.1 e Postgres descartável. A releitura do banco confirma a escala. MFA permaneceu ligado. Nenhum e-mail, WhatsApp ou pagamento saiu da máquina. Cultos previstos 14; gravados 14; banco 14.</td>
+      <td>Repetir a geração de janeiro/2027 no mesmo SHA com a massa sintética.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="LIDER_LOUVOR" data-modulo="louvor-proximo" data-severity="P0">
+      <td><code>LOUVOR-JAN2027-RESPOSTA</code></td>
+      <td>LIDER_LOUVOR</td>
+      <td><code>/app/servir/louvor/</code></td>
+      <td>Confirmação, recusa e substituição são individuais e persistem</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>Confirmação, recusa e substituição são individuais e persistem</td>
+      <td>Confirmação, recusa e substituição foram individuais e continuaram no banco.</td>
+      <td>API local em 127.0.0.1 e Postgres descartável. A releitura do banco confirma a escala. MFA permaneceu ligado. Nenhum e-mail, WhatsApp ou pagamento saiu da máquina. Cultos previstos 14; gravados 14; banco 14.</td>
+      <td>Repetir a geração de janeiro/2027 no mesmo SHA com a massa sintética.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="LIDER_LOUVOR" data-modulo="louvor-proximo" data-severity="P0">
+      <td><code>LOUVOR-JAN2027-SEM-MINISTRO</code></td>
+      <td>LIDER_LOUVOR</td>
+      <td><code>/app/servir/louvor/</code></td>
+      <td>A geração não depende de o ministro montar a equipe</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>A geração não depende de o ministro montar a equipe</td>
+      <td>A geração automática do líder preencheu as funções. O ministro não precisou montar a equipe.</td>
+      <td>API local em 127.0.0.1 e Postgres descartável. A releitura do banco confirma a escala. MFA permaneceu ligado. Nenhum e-mail, WhatsApp ou pagamento saiu da máquina. Cultos previstos 14; gravados 14; banco 14.</td>
+      <td>Repetir a geração de janeiro/2027 no mesmo SHA com a massa sintética.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="LIDER_LOUVOR" data-modulo="louvor-proximo" data-severity="P0">
+      <td><code>LOUVOR-JAN2027-EXPORT</code></td>
+      <td>LIDER_LOUVOR</td>
+      <td><code>/app/servir/louvor/</code></td>
+      <td>A escala do mês sai em PDF e em planilha</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>A escala do mês sai em PDF e em planilha</td>
+      <td>PDF pela API e planilha pela função da tela, com a mesa aberta no navegador.</td>
+      <td>API local em 127.0.0.1 e Postgres descartável. A releitura do banco confirma a escala. MFA permaneceu ligado. Nenhum e-mail, WhatsApp ou pagamento saiu da máquina. Cultos previstos 14; gravados 14; banco 14.</td>
+      <td>Repetir a geração de janeiro/2027 no mesmo SHA com a massa sintética.</td>
+    </tr>
+    <tr data-status="PASS" data-persona="LIDER_LOUVOR" data-modulo="louvor-proximo" data-severity="P0">
+      <td><code>LOUVOR-JAN2027-RBAC</code></td>
+      <td>LIDER_LOUVOR</td>
+      <td><code>/app/servir/louvor/</code></td>
+      <td>Membro e convidado não geram a escala do Louvor</td>
+      <td>PASS</td>
+      <td>P0</td>
+      <td>Membro e convidado não geram a escala do Louvor</td>
+      <td>Membro e convidado receberam 403 na geração. A escala do líder permaneceu.</td>
+      <td>API local em 127.0.0.1 e Postgres descartável. A releitura do banco confirma a escala. MFA permaneceu ligado. Nenhum e-mail, WhatsApp ou pagamento saiu da máquina. Cultos previstos 14; gravados 14; banco 14.</td>
+      <td>Repetir a geração de janeiro/2027 no mesmo SHA com a massa sintética.</td>
+    </tr></tbody>
+    </table>
+  </main>
+  <script>
+    const status = document.querySelector("#status");
+    const persona = document.querySelector("#persona");
+    const modulo = document.querySelector("#modulo");
+    const query = document.querySelector("#query");
+    const rows = [...document.querySelectorAll("#matriz tbody tr")];
+    function apply() {
+      const text = query.value.trim().toLowerCase();
+      for (const row of rows) {
+        const visible = (!status.value || row.dataset.status === status.value)
+          && (!persona.value || row.dataset.persona === persona.value)
+          && (!modulo.value || row.dataset.modulo === modulo.value)
+          && (!text || row.textContent.toLowerCase().includes(text));
+        row.hidden = !visible;
+      }
+    }
+    status.addEventListener("change", apply);
+    persona.addEventListener("change", apply);
+    modulo.addEventListener("change", apply);
+    query.addEventListener("input", apply);
+  </script>
+</body>
+</html>
