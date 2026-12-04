@@ -178,4 +178,45 @@ describe("caixa do ministério", () => {
       entries: [entry({ id: "ruim", lines: [{ side: "DEBIT", amountCents: 1.5, accountType: "EXPENSE", accountCode: "5.1" }] })],
     })).toThrow("MINISTRY_CASH_LINE_INVALID");
   });
+
+  it("conta o caixa 1.1 com prefixo de QA e deixa o ativo 1.2 fora do saldo", () => {
+    const debits = Array.from({ length: 6 }, (_, index) => entry({
+      id: `entrada-${index}`,
+      lines: [
+        { side: "DEBIT", amountCents: 93800, accountType: "ASSET", accountCode: "QA.1.1.01" },
+        { side: "CREDIT", amountCents: 93800, accountType: "REVENUE", accountCode: "QA.4.1.01" },
+      ],
+    }));
+    const credits = Array.from({ length: 6 }, (_, index) => entry({
+      id: `saida-${index}`,
+      lines: [
+        { side: "DEBIT", amountCents: 34500, accountType: "EXPENSE", accountCode: "QA.5.1.01" },
+        { side: "CREDIT", amountCents: 34500, accountType: "ASSET", accountCode: "QA.1.1.01" },
+      ],
+    }));
+    const otherAsset = entry({
+      id: "outro-ativo",
+      lines: [
+        { side: "DEBIT", amountCents: 900, accountType: "ASSET", accountCode: "1.2.01" },
+        { side: "CREDIT", amountCents: 900, accountType: "LIABILITY", accountCode: "2.1.01" },
+      ],
+    });
+    const statement = ministryCashStatement({ ministry, centers, entries: [...debits, ...credits, otherAsset] });
+    expect(statement).toMatchObject({
+      configured: true,
+      balanceCents: 355800,
+      incomeCents: 562800,
+      expenseCents: 207000,
+      assetMovementCents: 356700,
+      scope: {
+        cashAccountPrefix: "1.1",
+        status: "APPROVED",
+        from: null,
+        to: null,
+        costCenterCodes: ["MIN:min-homens"],
+      },
+    });
+    expect(statement.balanceCents).toBe(355800);
+    expect(statement.balanceCents).not.toBe(statement.assetMovementCents);
+  });
 });

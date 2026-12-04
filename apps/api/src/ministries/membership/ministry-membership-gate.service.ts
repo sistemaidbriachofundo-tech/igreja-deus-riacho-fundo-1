@@ -227,6 +227,8 @@ export class MinistryMembershipGateService {
       balanceCents: statement.balanceCents,
       incomeCents: statement.incomeCents,
       expenseCents: statement.expenseCents,
+      assetMovementCents: statement.assetMovementCents,
+      scope: statement.scope,
     };
   }
 
@@ -279,8 +281,10 @@ export class MinistryMembershipGateService {
         balanceCents: null,
         incomeCents: null,
         expenseCents: null,
+        assetMovementCents: null,
         entryCount: null,
         entries: [],
+        scope: null,
       };
     }
     const rows = await this.prisma.ledgerEntry.findMany({

@@ -144,7 +144,9 @@ function lineTotals(lines: readonly MinistryCashLine[]) {
     const type = line.accountType.trim().toUpperCase();
     if (type === "ASSET") {
       asset += signed;
-      if (/^1\.1(\.|$)/.test(line.accountCode.trim())) cash += signed;
+      const parts = line.accountCode.trim().split(".").filter(Boolean);
+      const cashAccount = parts.some((part, index) => part === "1" && parts[index + 1] === "1");
+      if (cashAccount) cash += signed;
     }
     if (type === "REVENUE") income += -signed;
     if (type === "EXPENSE") expense += signed;

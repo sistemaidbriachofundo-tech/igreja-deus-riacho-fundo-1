@@ -80,6 +80,39 @@ describe("reparo das vagas genéricas de Louvor", () => {
     });
     expect(KAIROS_SIMULATION).toMatchObject({ persists: false, publishes: false, notifies: false });
   });
+
+  it("não regrava 189 vagas específicas vazias e preserva seis genéricas com histórico", () => {
+    const functions = ["ministro", "bateria", "guitarra", "baixo", "teclado", "violao", "back_vocal"];
+    const specific = Array.from({ length: 27 }, (_, index) => ({
+      ministryId: "demoMinistry01",
+      id: `culto-${index}`,
+      status: "DRAFT",
+      serviceAt: index < 13 ? `2026-12-${String(index + 1).padStart(2, "0")}T23:00:00.000Z` : `2027-01-${String(index - 12).padStart(2, "0")}T23:00:00.000Z`,
+      slots: functions.map((qualification) => ({
+        id: `culto-${index}-${qualification}`,
+        roleLabel: qualification,
+        requiredQualification: qualification,
+        assigned: false,
+      })),
+    }));
+    const historic = {
+      ministryId: "demoMinistry01",
+      id: "com-historico",
+      status: "DRAFT",
+      serviceAt: "2026-12-24T23:00:00.000Z",
+      slots: Array.from({ length: 6 }, (_, index) => ({
+        id: `historico-${index}`,
+        roleLabel: "Equipe de Louvor",
+        requiredQualification: null,
+        assigned: true,
+      })),
+    };
+    expect(specific.reduce((sum, roster) => sum + roster.slots.length, 0)).toBe(189);
+    const plan = planPresentationLouvorRepair([...specific, historic]);
+    expect(plan.writes).toEqual([]);
+    expect(plan.skippedWithHistory).toBe(1);
+    expect(plan.emptyGeneric).toBe(0);
+  });
 });
 
 describe("preparação do Louvor com módulo legado", () => {

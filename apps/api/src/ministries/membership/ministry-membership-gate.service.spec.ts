@@ -132,7 +132,11 @@ describe("MinistryMembershipGateService", () => {
       ],
     }]);
     await expect(service.readCostCenterBalance(liderHomens, homens.id))
-      .resolves.toEqual({ ministryId: homens.id, currency: "BRL", configured: true, balanceCents: 4500, incomeCents: 6000, expenseCents: 1500 });
+      .resolves.toEqual({
+        ministryId: homens.id, currency: "BRL", configured: true, balanceCents: 4500, incomeCents: 6000, expenseCents: 1500,
+        assetMovementCents: 4500,
+        scope: { cashAccountPrefix: "1.1", status: "APPROVED", from: null, to: null, costCenterCodes: ["MIN:min-homens"] },
+      });
     const entries = await service.readFinancialEntries(liderHomens, homens.id);
     expect(entries.entries).toEqual([expect.objectContaining({
       id: "e1", kind: "entrada", amountCents: 4500, description: "Oferta sintética",
@@ -245,6 +249,7 @@ describe("MinistryMembershipGateService", () => {
     }));
     await expect(service.readCostCenterBalance(liderHomens, homens.id)).resolves.toEqual({
       ministryId: homens.id, currency: "BRL", configured: false, balanceCents: null, incomeCents: null, expenseCents: null,
+      assetMovementCents: null, scope: null,
     });
 
     const membership = await capture(() => service.readMemberships(liderHomens, homens.id));
