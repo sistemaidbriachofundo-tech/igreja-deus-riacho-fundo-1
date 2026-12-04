@@ -2,6 +2,7 @@
 
 import { safeGroupId, sortByName } from "@idbrf/shared";
 import { useEffect, useState } from "react";
+import { botanicalPalette, publicGroupDeck } from "../lib/rf1-layout";
 import { FriendshipGroupMap } from "./FriendshipGroupMap";
 import type { FriendshipPlace } from "../lib/friendship-map";
 import { apiGet, apiPost } from "../lib/api";
@@ -50,6 +51,8 @@ export function GroupRequests({ token, manage = false, hideEmpty = false }: { to
   const [revision, setRevision] = useState(0);
   const [region, setRegion] = useState("");
   const [schedule, setSchedule] = useState("");
+  const [query, setQuery] = useState("");
+  const [pickedId, setPickedId] = useState("");
 
   useEffect(() => {
     let current = true;
@@ -73,6 +76,8 @@ export function GroupRequests({ token, manage = false, hideEmpty = false }: { to
     if (!groups.some(group => group.id === id)) return;
     setRegion("");
     setSchedule("");
+    setQuery("");
+    setPickedId(id);
     window.requestAnimationFrame(() => document.getElementById(anchor)?.scrollIntoView({ block: "center" }));
   }, [requests, groups]);
 
@@ -114,12 +119,17 @@ export function GroupRequests({ token, manage = false, hideEmpty = false }: { to
 
   if (hideEmpty && manage && !fault && !requests?.length) return null;
 
-  const listed = (groups ?? []).filter(group =>
-    (!region || group.meetingRegion?.name === region) && (!schedule || group.meetsAtHint === schedule));
+  const deck = publicGroupDeck((groups ?? []).map(group => ({
+    ...group,
+    schedule: group.meetsAtHint ?? "",
+    regionName: group.meetingRegion?.name ?? null,
+  })), { query, region, schedule });
+  const cardIndex = deck.findIndex(group => group.id === pickedId);
+  const currentGroup = deck[cardIndex >= 0 ? cardIndex : 0];
   const regions = [...new Set((groups ?? []).flatMap(group => group.meetingRegion?.name ? [group.meetingRegion.name] : []))];
   const schedules = [...new Set((groups ?? []).flatMap(group => group.meetsAtHint ? [group.meetsAtHint] : []))];
   const places: FriendshipPlace[] = [];
-  for (const group of listed) {
+  for (const group of deck) {
     if (group.meetingRegion) places.push({ id: group.id, name: group.name, region: group.meetingRegion });
     else if (group.meetingAddress) places.push({ id: group.id, name: group.name, address: group.meetingAddress });
   }
@@ -127,6 +137,9 @@ export function GroupRequests({ token, manage = false, hideEmpty = false }: { to
     {confirmation}
     <h2>{manage ? "Pedidos de entrada" : "Grupos de Amizade"}</h2>
     {!manage && groups && groups.length > 0 && <div className={s.requestActions}>
+      <label className={s.rosterField}>Busca
+        <input value={query} aria-label="Buscar grupo" onChange={event => { setQuery(event.target.value); setPickedId(""); }} />
+      </label>
       <label className={s.rosterField}>Região
         <select value={region} aria-label="Filtrar por região" onChange={event => setRegion(event.target.value)}>
           <option value="">Todas as regiões</option>
@@ -140,13 +153,13 @@ export function GroupRequests({ token, manage = false, hideEmpty = false }: { to
         </select>
       </label>
     </div>}
-    {!manage && groups && <FriendshipGroupMap groups={places} />}
+    {!manage && groups && <FriendshipGroupMap groups={places} selectedRegion={region} onSelectRegion={name => { setRegion(current => current === name ? "" : name); setPickedId(""); }} />}
     {message && <p role="status">{message}</p>}
     {fault && <p className={s.notice} role="alert">{fault} <button className={s.retry} onClick={() => setRevision(value => value + 1)}>Atualizar</button></p>}
     {manage && requests?.length === 0 && <p className={s.notice}>Nenhum pedido nos grupos que você lidera.</p>}
     {!manage && groups?.length === 0 && <p className={s.notice}>Nenhum grupo recebe pedidos neste momento.</p>}
-    {!manage && groups && groups.length > 0 && listed.length === 0 && <p className={s.notice}>Nenhum grupo neste filtro. <button type="button" className={s.retry} onClick={() => { setRegion(""); setSchedule(""); }}>Limpar filtro</button></p>}
-    <div className={s.groups}>
+    {!manage && groups && groups.length > 0 && deck.length === 0 && <p className={s.notice}>Nenhum grupo neste filtro. <button type="button" className={s.retry} onClick={() => { setRegion(""); setSchedule(""); setQuery(""); }}>Limpar filtro</button></p>}
+    <div className={manage ? s.requestQueue : s.groups}>
       {manage ? requests?.map(item => <article className={s.group} key={item.id} id={"pedido-" + item.id}>
         <h3>{item.person.displayName}</h3><p>{item.group.name}</p>
         <span className={s.groupState} data-status={item.status}>{statusLabel[item.status]}</span>
@@ -154,20 +167,26 @@ export function GroupRequests({ token, manage = false, hideEmpty = false }: { to
           <button className={s.primaryAction} type="button" disabled={Boolean(busy)} onClick={() => void decide(item, true)}>Aceitar</button>
           <button className={s.retry} type="button" disabled={Boolean(busy)} onClick={() => void decide(item, false)}>Recusar</button>
         </div>}
-      </article>) : listed.map(group => {
-        const anchor = safeGroupId(group.id);
-        return <article className={s.group} key={group.id} id={anchor ? "grupo-" + anchor : undefined}>
-        {group.photoUrl && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img className={s.groupPhoto} src={group.photoUrl} alt="" loading="lazy" />
-        )}
-        <h3>{group.name}</h3>{group.meetsAtHint && <p>{group.meetsAtHint}</p>}
-        {group.leaderName && <p>Liderança · {group.leaderName}</p>}
-        {group.approximateLabel && <p>{group.approximateLabel}</p>}
-        {group.meetingAddress && <p>{group.meetingAddress}</p>}
-        {group.status ? <span className={s.groupState} data-status={group.status}>{group.leads ? "Você lidera este grupo" : statusLabel[group.status]}</span> : <button className={s.retry} type="button" disabled={Boolean(busy)} onClick={() => void request(group)}>Pedir para participar</button>}
-      </article>;
-      })}
+      </article>) : currentGroup ? (
+        <article className={s.group} key={currentGroup.id} id={safeGroupId(currentGroup.id) ? "grupo-" + safeGroupId(currentGroup.id) : undefined} style={botanicalPalette(Math.max(cardIndex, 0))} data-group-ficha={currentGroup.id}>
+          {currentGroup.photoUrl && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img className={s.groupPhoto} src={currentGroup.photoUrl} alt="" loading="lazy" />
+          )}
+          <h3>{currentGroup.name}</h3>{currentGroup.meetsAtHint && <p>{currentGroup.meetsAtHint}</p>}
+          {currentGroup.leaderName && <p>Liderança · {currentGroup.leaderName}</p>}
+          {currentGroup.approximateLabel && <p>{currentGroup.approximateLabel}</p>}
+          {!currentGroup.regionName && <p>Este grupo não tem região no mapa e continua na lista.</p>}
+          <div className={s.requestActions}>
+            <button type="button" className={s.retry} onClick={() => setPickedId(deck[(Math.max(cardIndex, 0) - 1 + deck.length) % deck.length]?.id ?? "")}>Anterior</button>
+            <button type="button" className={s.retry} onClick={() => setPickedId(deck[(Math.max(cardIndex, 0) + 1) % deck.length]?.id ?? "")}>Próximo</button>
+          </div>
+          {currentGroup.status ? <span className={s.groupState} data-status={currentGroup.status}>{currentGroup.leads ? "Você lidera este grupo" : statusLabel[currentGroup.status]}</span> : <button className={s.retry} type="button" disabled={Boolean(busy)} onClick={() => void request(currentGroup)}>Pedir para participar</button>}
+        </article>
+      ) : null}
+      {!manage && deck.length > 1 && <div className={s.requestActions}>
+        {deck.map(group => <button key={group.id} type="button" className={s.retry} aria-current={group.id === currentGroup?.id ? "true" : undefined} onClick={() => setPickedId(group.id)}>{group.name}</button>)}
+      </div>}
     </div>
   </section>;
 }

@@ -1,4 +1,5 @@
 .page{width:100%;min-width:0;display:grid;gap:18px;color:var(--app-ink,#171717)}
+.page :global(h1){font-family:Georgia,"Times New Roman",serif;font-weight:500}
 .leaderNote{display:flex;gap:13px;align-items:flex-start;background:#ededed;border-left:3px solid #747474;padding:16px 18px}
 .leaderNote svg{color:#616161;flex:none}
 .leaderNote strong{font-size:1rem;color:#3f3f3f}.leaderNote p{font-size:.89rem;line-height:1.6;color:#5f5f5f;margin:7px 0 0}
@@ -104,7 +105,23 @@ a.retry { display:inline-flex; align-items:center; text-decoration:none; }
 }
 .steps li span { display: grid; place-items: center; flex: none; width: 29px; height: 29px; border-radius: 50%; background: #e7e7e7; color: #4b4b4b; }
 .steps li strong { align-self: center; overflow-wrap: anywhere; }
+.journeyBoard {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; min-width: 0; margin-bottom: 12px;
+}
+.journeyBoard section { min-width: 0; padding: 12px; border-radius: 14px; background: #f4f5f0; border: 1px solid #d8e0d9; }
+.journeyBoard h3 { margin: 0 0 4px; font-family: Georgia, "Times New Roman", serif; font-size: 22px; font-weight: 500; color: #102f2a; }
+.journeyBoard p, .journeyBoard span { margin: 0; color: #54665e; font-size: 13px; }
+.journeyBoard ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+.journeyBoard button { width: 100%; min-height: 44px; border: 0; border-radius: 12px; background: #163d36; color: #fff; font: inherit; font-weight: 700; cursor: pointer; overflow-wrap: anywhere; }
+.journeyBoard li { display: grid; gap: 4px; min-width: 0; }
 .groups { grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 12px; }
+.groups[data-botanical="true"] .group:nth-child(4n + 1) { background: #d5e1bb; color: #284433; }
+.groups[data-botanical="true"] .group:nth-child(4n + 2) { background: #f0dfb0; color: #514026; }
+.groups[data-botanical="true"] .group:nth-child(4n + 3) { background: #e3deed; color: #453956; }
+.groups[data-botanical="true"] .group:nth-child(4n + 4) { background: #dde8dc; color: #284433; }
+.groups[data-botanical="true"] .group { border: 0; border-radius: 16px; }
+.groups[data-botanical="true"] .group h3 { font-family: Georgia, "Times New Roman", serif; font-weight: 500; color: inherit; }
+@media (max-width: 900px) { .journeyBoard { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .group {
   align-content: start;
   padding: 15px;

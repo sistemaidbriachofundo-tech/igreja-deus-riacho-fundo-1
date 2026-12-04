@@ -1,6 +1,7 @@
 "use client";
 
 import { sortByName } from "@idbrf/shared";
+import { journeyColumns } from "../lib/rf1-layout";
 import { useEffect, useState } from "react";
 import { ApiRequestError, apiGet, apiPatch, apiPost } from "../lib/api";
 import { dasError } from "../lib/das-operations";
@@ -101,6 +102,7 @@ export function JourneyOperations({ token, trackId, initialPeople: people, initi
   const orderedPeople = sortByName(people, row => row.personName);
   const filteredPeople = filterRoster(orderedPeople, { query: rosterQuery, status: rosterStatus, mentor: rosterMentor, stageId: rosterStage });
   const roster = pageOf(filteredPeople, rosterPage);
+  const journeyBoard = journeyColumns(stages, roster.items);
   const activeEnrollments = orderedPeople.filter(row => row.status === "ACTIVE");
   const mentorMatches = (mentors ?? []).filter(mentor => mentor.displayName.toLocaleLowerCase("pt-BR").includes(mentorQuery.trim().toLocaleLowerCase("pt-BR")));
   const mentorRoster = pageOf(mentorMatches, mentorPage);
@@ -122,6 +124,15 @@ export function JourneyOperations({ token, trackId, initialPeople: people, initi
   useEffect(() => {
     if (focusAction) setAction(focusAction);
   }, [focusAction]);
+
+  function openWalk(row: { id: string; mentorPersonId: string | null }) {
+    setSelected(row.id);
+    setMentorId(row.mentorPersonId ?? "");
+    setProgress(undefined);
+    void operate(async () => {
+      setProgress(await apiGet<Progress>("/discipleship/enrollments/" + encodeURIComponent(row.id) + "/progress", token));
+    });
+  }
 
   async function operate(task: () => Promise<void>, success = "") {
     setBusy(true);
@@ -300,6 +311,27 @@ export function JourneyOperations({ token, trackId, initialPeople: people, initi
         </div>
         {people.length === 0 ? <p className={s.notice}>Nenhuma pessoa matriculada.</p> :
           filteredPeople.length === 0 ? <p className={s.notice}>Nenhuma pessoa com esses filtros.</p> :
+          <>
+            <div className={s.journeyBoard} data-journey-board="stages">
+              {journeyBoard.columns.map(column => <section key={column.stage.id} aria-label={column.stage.title}>
+                <h3>{column.stage.title}</h3>
+                <p>{column.people.length === 1 ? "1 pessoa nesta página" : `${column.people.length} pessoas nesta página`}</p>
+                {column.people.length === 0 ? <p>Nenhuma pessoa nesta página.</p> : <ul>
+                  {column.people.map(row => <li key={row.id}>
+                    <button type="button" onClick={() => openWalk(row)}>{row.personName || "Participante da trilha"}</button>
+                    <span>{row.mentorName || pendingGuide}</span>
+                    <span>{statusLabels[row.status] || "Situação não informada"}</span>
+                  </li>)}
+                </ul>}
+              </section>)}
+              {journeyBoard.loose.length > 0 && <section aria-label="Etapa a definir">
+                <h3>Etapa a definir</h3>
+                <ul>{journeyBoard.loose.map(row => <li key={row.id}>
+                  <button type="button" onClick={() => openWalk(row)}>{row.personName || "Participante da trilha"}</button>
+                  <span>{row.mentorName || pendingGuide}</span>
+                </li>)}</ul>
+              </section>}
+            </div>
           <div className={s.crmSplit}>
             <div>
               <table className={s.peopleTable}>
@@ -317,12 +349,7 @@ export function JourneyOperations({ token, trackId, initialPeople: people, initi
                     <td>{row.mentorName || pendingGuide}</td>
                     <td>{statusLabels[row.status] || "Situação não informada"}</td>
                     {roster.items.some(item => enrollmentUpdated(item.updatedAt)) && <td>{updated ?? ""}</td>}
-                    <td><button type="button" className={s.retry} aria-pressed={selected === row.id} disabled={busy} onClick={() => {
-                      setSelected(row.id); setMentorId(row.mentorPersonId ?? ""); setProgress(undefined);
-                      void operate(async () => {
-                        setProgress(await apiGet<Progress>("/discipleship/enrollments/" + encodeURIComponent(row.id) + "/progress", token));
-                      });
-                    }}>Acompanhar <span className={s.srOnly}>{row.personName}</span></button></td>
+                    <td><button type="button" className={s.retry} aria-pressed={selected === row.id} disabled={busy} onClick={() => openWalk(row)}>Acompanhar <span className={s.srOnly}>{row.personName}</span></button></td>
                   </tr>;
                 })}</tbody>
               </table>
@@ -341,7 +368,8 @@ export function JourneyOperations({ token, trackId, initialPeople: people, initi
                 })}
               </ul>}
             </aside>
-          </div>}
+          </div>
+          </>}
         <RosterPager page={roster.page} pages={roster.pages} total={roster.total} onPage={setRosterPage} />
         {current && <div className={s.operationPanel}>
           <h4>{current.personName || "Acompanhamento individual"}</h4>

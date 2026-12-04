@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type KeyboardEvent } from "react";
+import { cashMonthBars, cashMovement } from "../../lib/rf1-layout";
 import { MinistryEventScale } from "./MinistryEventScale";
 import { RosterShowcase } from "./RosterShowcase";
 import { withBasePath } from "../../lib/paths";
@@ -468,18 +469,31 @@ function kindLabel(kind: "entrada" | "despesa" | "transferencia" | "estorno") {
 }
 
 function MinistryCash({ finance }: { finance: FinancePanel }) {
+  const [month, setMonth] = useState("");
   const currency = new Intl.NumberFormat("pt-BR", {
     style: "currency",
     currency: "BRL",
   });
+  const movement = finance.kind === "ready"
+    ? cashMovement({ balanceCents: finance.balanceCents, incomeCents: finance.incomeCents, expenseCents: finance.expenseCents })
+    : null;
+  const bars = finance.kind === "ready" ? cashMonthBars(finance.entries) : [];
+  const entries = finance.kind === "ready"
+    ? finance.entries.filter(entry => !month || entry.entryDate.startsWith(month))
+    : [];
+  const peak = Math.max(1, ...bars.flatMap(bar => [bar.incomeCents, bar.expenseCents]));
   return (
     <section className={styles.cash} aria-labelledby="caixa-title">
       <h2 id="caixa-title"><UIIcon name="wallet" size={20} /> Caixa do ministério</h2>
-      {finance.kind === "ready" ? (
+      {finance.kind === "ready" && movement ? (
         <ul className={styles.stats}>
-          <li>
+          <li data-cash-net={movement.netCents} data-cash-reconciled="false">
+            <span>Movimento líquido</span>
+            <strong>{currency.format(movement.netCents / 100)}</strong>
+          </li>
+          <li data-cash-balance={movement.balanceCents}>
             <span>Saldo em caixa</span>
-            <strong>{currency.format(finance.balanceCents / 100)}</strong>
+            <strong>{currency.format(movement.balanceCents / 100)}</strong>
           </li>
           <li>
             <span>Entradas</span>
@@ -491,6 +505,14 @@ function MinistryCash({ finance }: { finance: FinancePanel }) {
           </li>
         </ul>
       ) : null}
+      {bars.length > 0 && <div className={styles.cashChart} aria-label="Receitas e despesas por mês">
+        {bars.map(bar => <button key={bar.month} type="button" aria-pressed={month === bar.month}
+          onClick={() => setMonth(current => current === bar.month ? "" : bar.month)}>
+          <span>{bar.month}</span>
+          <i style={{ width: `${Math.round((100 * bar.incomeCents) / peak)}%` }} data-kind="entrada" />
+          <i style={{ width: `${Math.round((100 * bar.expenseCents) / peak)}%` }} data-kind="despesa" />
+        </button>)}
+      </div>}
       {finance.kind === "ready" && finance.balanceCents !== finance.incomeCents - finance.expenseCents && (
         <p>
           O saldo em caixa soma só as contas 1.1 aprovadas neste centro de custo e neste período.
@@ -500,11 +522,11 @@ function MinistryCash({ finance }: { finance: FinancePanel }) {
       {finance.kind === "ready" ? (
         <div className={styles.statement}>
           <h3>Extrato</h3>
-          {finance.entries.length === 0 ? (
+          {entries.length === 0 ? (
             <p>Nenhum lançamento aprovado neste período.</p>
           ) : (
             <ul>
-              {finance.entries.map((entry) => (
+              {entries.map((entry) => (
                 <li key={entry.id}>
                   <span>{entry.entryDate.split("-").reverse().join("/")}</span>
                   <span>{entry.description}</span>

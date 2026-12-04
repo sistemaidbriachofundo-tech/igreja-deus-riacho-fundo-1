@@ -108,6 +108,17 @@ function MapWorkspace() {
       Não conseguimos consultar a distribuição por região.
       <button type="button" onClick={() => { setLoad({ kind: "loading" }); setAttempt(value => value + 1); }}>Tentar novamente</button>
     </div>}
-    {group && <MapCanvas regions={group.regions} statusLabel={labels[status].toLocaleLowerCase("pt-BR")} />}
+    {group && <div className={s.atlas}>
+      <div className={s.mapColumn}><MapCanvas regions={group.regions} statusLabel={labels[status].toLocaleLowerCase("pt-BR")} /></div>
+      <aside className={s.regionPanel} aria-label="Contagens por região" data-region-panel>
+        <h2>Regiões</h2>
+        {load.kind === "ready" && <p><strong>{format.format(load.data.PENDING_ADMISSION.located + load.data.PENDING_ADMISSION.unlocated)}</strong> em admissão</p>}
+        {group.regions.length === 0 ? <p>Nenhuma região com concentração suficiente neste filtro. O mapa não marca casa.</p> : <ul>
+          {group.regions.map(region => <li key={region.id}><span>{region.name}</span><strong>{format.format(region.count)}</strong></li>)}
+        </ul>}
+        {group.grouped > 0 && <p>{format.format(group.grouped)} em regiões com menos de 5 pessoas, sem ponto próprio.</p>}
+        {group.unlocated > 0 && <p>{format.format(group.unlocated)} sem região reconhecida. Nenhum endereço residencial é exibido.</p>}
+      </aside>
+    </div>}
   </>;
 }
