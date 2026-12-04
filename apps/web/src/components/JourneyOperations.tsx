@@ -93,6 +93,7 @@ export function JourneyOperations({ token, trackId, initialPeople: people, initi
   const [mentorPage, setMentorPage] = useState(1);
   const [assignMentorQuery, setAssignMentorQuery] = useState("");
   const [view, setView] = useState<PanelView>(initialView);
+  const [peopleLayout, setPeopleLayout] = useState<"board" | "table">("board");
   const [action, setAction] = useState<PanelAction | null>(null);
   const track = encodeURIComponent(trackId);
   const stagePath = "/discipleship/tracks/" + track + "/stages";
@@ -273,18 +274,6 @@ export function JourneyOperations({ token, trackId, initialPeople: people, initi
             <RosterPager page={mentorRoster.page} pages={mentorRoster.pages} total={mentorRoster.total} onPage={setMentorPage} />
           </>}
       </section> : <>
-        <div className={s.stageChoices} role="group" aria-label="Etapas em acompanhamento">
-          <button className={s.stageChoice} type="button" aria-pressed={rosterStage === ""} onClick={() => { setRosterStage(""); setRosterPage(1); }}>
-            <span>Todas as etapas</span><strong>{orderedPeople.length}</strong>
-          </button>
-          {stages.map(stage => {
-            const total = orderedPeople.filter(row => row.currentStageId === stage.id).length;
-            return <button className={s.stageChoice} key={stage.id} type="button" aria-pressed={rosterStage === stage.id}
-              onClick={() => { setRosterStage(stage.id); setRosterPage(1); }}>
-              <span>{stage.title}</span><strong>{total}</strong>
-            </button>;
-          })}
-        </div>
         <div className={s.rosterFilters}>
           <label className={s.rosterField}>Buscar pessoa ou discipulador
             <input value={rosterQuery} maxLength={80} onChange={event => { setRosterQuery(event.target.value); setRosterPage(1); }} />
@@ -309,18 +298,17 @@ export function JourneyOperations({ token, trackId, initialPeople: people, initi
             </select>
           </label>
         </div>
+        <div className={s.journeyViewActions}><span>{filteredPeople.length} {filteredPeople.length === 1 ? "pessoa encontrada" : "pessoas encontradas"}</span><div role="group" aria-label="Formato de visualização"><button type="button" aria-pressed={peopleLayout === "board"} onClick={() => setPeopleLayout("board")}>Jornada</button><button type="button" aria-pressed={peopleLayout === "table"} onClick={() => setPeopleLayout("table")}>Tabela</button></div></div>
         {people.length === 0 ? <p className={s.notice}>Nenhuma pessoa matriculada.</p> :
           filteredPeople.length === 0 ? <p className={s.notice}>Nenhuma pessoa com esses filtros.</p> :
           <>
-            <div className={s.journeyBoard} data-journey-board="stages">
+            {peopleLayout === "board" && <div className={s.journeyBoard} data-journey-board="stages">
               {journeyBoard.columns.map(column => <section key={column.stage.id} aria-label={column.stage.title}>
-                <h3>{column.stage.title}</h3>
-                <p>{column.people.length === 1 ? "1 pessoa nesta página" : `${column.people.length} pessoas nesta página`}</p>
-                {column.people.length === 0 ? <p>Nenhuma pessoa nesta página.</p> : <ul>
+                <header><h3>{column.stage.title}</h3><span>{filteredPeople.filter(row => row.currentStageId === column.stage.id).length}</span></header>
+                {column.people.length === 0 ? <p className={s.emptyStage}>Sem pessoas nesta página</p> : <ul>
                   {column.people.map(row => <li key={row.id}>
-                    <button type="button" onClick={() => openWalk(row)}>{row.personName || "Participante da trilha"}</button>
-                    <span>{row.mentorName || pendingGuide}</span>
-                    <span>{statusLabels[row.status] || "Situação não informada"}</span>
+                    <button type="button" disabled={busy} aria-pressed={selected === row.id} onClick={() => openWalk(row)}><span className={s.journeyAvatar} aria-hidden="true">{(row.personName || "P").split(/\s+/).slice(0,2).map(part => part[0]).join("")}</span><span><strong>{row.personName || "Participante da trilha"}</strong><small>{row.mentorName || pendingGuide}</small></span><span aria-hidden="true">›</span></button>
+                    <span className={s.journeyStatus} data-state={row.status}>{statusLabels[row.status] || "Situação não informada"}</span>
                   </li>)}
                 </ul>}
               </section>)}
@@ -331,9 +319,9 @@ export function JourneyOperations({ token, trackId, initialPeople: people, initi
                   <span>{row.mentorName || pendingGuide}</span>
                 </li>)}</ul>
               </section>}
-            </div>
-          <div className={s.crmSplit}>
-            <div>
+            </div>}
+          <div className={s.crmSplit} data-layout={peopleLayout}>
+            {peopleLayout === "table" && <div>
               <table className={s.peopleTable}>
                 <caption className={s.srOnly}>Pessoas da trilha</caption>
                 <thead><tr>
@@ -353,7 +341,7 @@ export function JourneyOperations({ token, trackId, initialPeople: people, initi
                   </tr>;
                 })}</tbody>
               </table>
-            </div>
+            </div>}
             <aside className={s.attention} aria-label="Pendências da caminhada">
               <h3>Pendências da caminhada</h3>
               <h4>Pendências</h4>
