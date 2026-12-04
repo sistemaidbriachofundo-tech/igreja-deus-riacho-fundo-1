@@ -46,6 +46,7 @@ describe("caderno RF1", () => {
     expect(dayRosterLabel(mark)).toBe("2 cultos e 3 escalas");
     const ids = ["celula-centro", "rf1qa3-group-9"];
     expect(anchoredGroupId("#grupo-rf1qa3-group-9", ids)).toBe("rf1qa3-group-9");
+    expect(anchoredGroupId("", ids, "?grupo=rf1qa3-group-9")).toBe("rf1qa3-group-9");
     expect(anchoredGroupId("", ids)).toBe("");
   });
 

@@ -100,11 +100,11 @@ export function atmosphereCalendarDay(input: { chosenDay: string; openedDay: str
 }
 
 /** A ficha pedida no endereço, se ela existir na lista carregada. */
-export function anchoredGroupId(hash: string, ids: readonly string[]): string {
+export function anchoredGroupId(hash: string, ids: readonly string[], search = ""): string {
   const anchor = hash.replace(/^#/, "");
-  if (!anchor.startsWith("grupo-")) return "";
-  const id = anchor.slice("grupo-".length);
-  return ids.includes(id) ? id : "";
+  const fromHash = anchor.startsWith("grupo-") ? anchor.slice("grupo-".length) : "";
+  const fromQuery = new URLSearchParams(search).get("grupo") ?? "";
+  return [fromHash, fromQuery].find(id => id && ids.includes(id)) ?? "";
 }
 
 export function stageBand(label: string): StageBand {

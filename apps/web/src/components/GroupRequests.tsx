@@ -53,6 +53,7 @@ export function GroupRequests({ token, manage = false, hideEmpty = false }: { to
   const [schedule, setSchedule] = useState("");
   const [query, setQuery] = useState("");
   const [pickedId, setPickedId] = useState("");
+  const [followAddress, setFollowAddress] = useState(true);
 
   useEffect(() => {
     let current = true;
@@ -119,15 +120,25 @@ export function GroupRequests({ token, manage = false, hideEmpty = false }: { to
 
   if (hideEmpty && manage && !fault && !requests?.length) return null;
 
-  const anchoredId = groups ? anchoredGroupId(typeof window === "undefined" ? "" : window.location.hash, groups.map(group => group.id)) : "";
-  const activeId = pickedId || anchoredId;
-  const deck = publicGroupDeck((groups ?? []).map(group => ({
+  const location = typeof window === "undefined" ? { hash: "", search: "" } : window.location;
+  const shaped = (groups ?? []).map(group => ({
     ...group,
     schedule: group.meetsAtHint ?? "",
     regionName: group.meetingRegion?.name ?? null,
-  })), { query, region, schedule });
-  const cardIndex = deck.findIndex(group => group.id === activeId);
-  const currentGroup = deck[cardIndex >= 0 ? cardIndex : 0];
+  }));
+  const anchoredId = groups ? anchoredGroupId(location.hash, shaped.map(group => group.id), location.search) : "";
+  const activeId = pickedId || (followAddress ? anchoredId : "");
+  const deck = publicGroupDeck(shaped, { query, region, schedule });
+  const requested = activeId ? shaped.find(group => group.id === activeId) : undefined;
+  const currentGroup = requested ?? (activeId ? undefined : deck[0]);
+  const cardIndex = Math.max(0, shaped.findIndex(group => group.id === currentGroup?.id));
+  const cycle = currentGroup && deck.some(group => group.id === currentGroup.id) ? deck : shaped;
+  function showGroup(offset: number) {
+    if (!cycle.length || !currentGroup) return;
+    const index = Math.max(0, cycle.findIndex(group => group.id === currentGroup.id));
+    setFollowAddress(false);
+    setPickedId(cycle[(index + offset + cycle.length) % cycle.length]?.id ?? "");
+  }
   const regions = [...new Set((groups ?? []).flatMap(group => group.meetingRegion?.name ? [group.meetingRegion.name] : []))];
   const schedules = [...new Set((groups ?? []).flatMap(group => group.meetsAtHint ? [group.meetsAtHint] : []))];
   const places: FriendshipPlace[] = [];
@@ -140,7 +151,7 @@ export function GroupRequests({ token, manage = false, hideEmpty = false }: { to
     <h2>{manage ? "Pedidos de entrada" : "Grupos de Amizade"}</h2>
     {!manage && groups && groups.length > 0 && <div className={s.requestActions}>
       <label className={s.rosterField}>Busca
-        <input value={query} aria-label="Buscar grupo" onChange={event => { setQuery(event.target.value); setPickedId(""); }} />
+        <input value={query} aria-label="Buscar grupo" onChange={event => { setQuery(event.target.value); setPickedId(""); setFollowAddress(false); }} />
       </label>
       <label className={s.rosterField}>Região
         <select value={region} aria-label="Filtrar por região" onChange={event => setRegion(event.target.value)}>
@@ -160,6 +171,7 @@ export function GroupRequests({ token, manage = false, hideEmpty = false }: { to
     {fault && <p className={s.notice} role="alert">{fault} <button className={s.retry} onClick={() => setRevision(value => value + 1)}>Atualizar</button></p>}
     {manage && requests?.length === 0 && <p className={s.notice}>Nenhum pedido nos grupos que você lidera.</p>}
     {!manage && groups?.length === 0 && <p className={s.notice}>Nenhum grupo recebe pedidos neste momento.</p>}
+    {!manage && activeId && !currentGroup && <p className={s.notice} role="status">O grupo indicado não está disponível para pedidos.</p>}
     {!manage && groups && groups.length > 0 && deck.length === 0 && <p className={s.notice}>Nenhum grupo neste filtro. <button type="button" className={s.retry} onClick={() => { setRegion(""); setSchedule(""); setQuery(""); }}>Limpar filtro</button></p>}
     <div className={manage ? s.requestQueue : s.groups}>
       {manage ? requests?.map(item => <article className={s.group} key={item.id} id={"pedido-" + item.id}>
@@ -180,14 +192,14 @@ export function GroupRequests({ token, manage = false, hideEmpty = false }: { to
           {currentGroup.approximateLabel && <p>{currentGroup.approximateLabel}</p>}
           {!currentGroup.regionName && <p>Este grupo não tem região no mapa e continua na lista.</p>}
           <div className={s.requestActions}>
-            <button type="button" className={s.retry} onClick={() => setPickedId(deck[(Math.max(cardIndex, 0) - 1 + deck.length) % deck.length]?.id ?? "")}>Anterior</button>
-            <button type="button" className={s.retry} onClick={() => setPickedId(deck[(Math.max(cardIndex, 0) + 1) % deck.length]?.id ?? "")}>Próximo</button>
+            <button type="button" className={s.retry} onClick={() => showGroup(-1)}>Anterior</button>
+            <button type="button" className={s.retry} onClick={() => showGroup(1)}>Próximo</button>
           </div>
           {currentGroup.status ? <span className={s.groupState} data-status={currentGroup.status}>{currentGroup.leads ? "Você lidera este grupo" : statusLabel[currentGroup.status]}</span> : <button className={s.retry} type="button" disabled={Boolean(busy)} onClick={() => void request(currentGroup)}>Pedir para participar</button>}
         </article>
       ) : null}
       {!manage && deck.length > 1 && <div className={s.requestActions}>
-        {deck.map(group => <button key={group.id} type="button" className={s.retry} aria-current={group.id === currentGroup?.id ? "true" : undefined} onClick={() => setPickedId(group.id)}>{group.name}</button>)}
+        {deck.map(group => <button key={group.id} type="button" className={s.retry} aria-current={group.id === currentGroup?.id ? "true" : undefined} onClick={() => { setFollowAddress(false); setPickedId(group.id); }}>{group.name}</button>)}
       </div>}
     </div>
   </section>;
