@@ -173,6 +173,22 @@
   background: var(--app-surface, #fff);
 }
 .stickyBar :is(button) { min-height: 44px; }
+.coverBand { position: relative; min-height: 132px; border-radius: 14px; overflow: hidden; color: #fff; }
+.coverBand img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.coverBand .heroHeading {
+  position: relative; z-index: 1; min-height: 132px; align-items: end;
+  padding: 16px 18px; background: linear-gradient(90deg, rgba(16, 47, 42, .86), rgba(22, 61, 54, .42));
+}
+.coverBand h2 { font-family: Georgia, "Times New Roman", serif; font-weight: 500; color: #fff; }
+.coverBand p, .coverBand .heroShortcut { color: #f4f5f0; }
+.mosaic { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 8px; min-width: 0; }
+.mosaicCard { align-content: start; min-width: 0; padding: 10px; border-radius: 14px; background: #f4f5f0; border: 1px solid #d8e0d9; }
+@media (max-width: 768px) { .mosaic { grid-template-columns: minmax(0, 1fr); } }
+@media print {
+  .coverBand img, .heroActions, .monthlyFilters, .toolbox, .stickyBar, .cultRail { display: none; }
+  .coverBand, .coverBand .heroHeading { background: #fff; color: #162d28; min-height: 0; }
+  .coverBand h2, .coverBand p { color: #162d28; }
+}
 @media (max-width: 880px) {
   .louvorMetrics { grid-template-columns: 1fr 1fr; }
   .louvorStage { grid-template-columns: minmax(0, 1fr); }

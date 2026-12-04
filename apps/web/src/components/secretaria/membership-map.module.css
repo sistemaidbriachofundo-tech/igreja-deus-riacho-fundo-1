@@ -179,6 +179,15 @@
 .placeholder { display: grid; place-items: center; min-height: 310px; border-radius: 13px; background: #edf3ee; color: var(--map-muted); }
 .notice { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 18px; }
 .empty { color: var(--map-muted); }
+.page :global(h1) { font-family: Georgia, "Times New Roman", serif; font-weight: 500; }
+.atlas { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(220px, 1fr); gap: 14px; align-items: start; min-width: 0; }
+.mapColumn, .regionPanel { min-width: 0; }
+.regionPanel { padding: 14px; border: 1px solid #d8e0d9; border-radius: 14px; background: #f4f5f0; color: #162d28; }
+.regionPanel h2 { margin: 0 0 8px; font-family: Georgia, "Times New Roman", serif; font-size: 28px; font-weight: 500; }
+.regionPanel ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.regionPanel li { display: flex; justify-content: space-between; gap: 8px; min-height: 44px; align-items: center; padding: 0 8px; border-radius: 10px; background: #fff; }
+.regionPanel p { margin: 0 0 8px; color: #54665e; }
+@media (max-width: 768px) { .atlas { grid-template-columns: minmax(0, 1fr); } }
 
 @media (max-width: 640px) {
   .map { height: 400px; }

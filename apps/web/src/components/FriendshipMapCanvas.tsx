@@ -8,8 +8,14 @@ import s from "./friendship-map.module.css";
 
 const temple: L.LatLngTuple = [-15.889280625, -48.016895451];
 
-export function FriendshipMapCanvas({ pins }: { pins: FriendshipPin[] }) {
+export function FriendshipMapCanvas({ pins, onSelectRegion, selectedRegion = "" }: {
+  pins: FriendshipPin[];
+  onSelectRegion?: (regionName: string) => void;
+  selectedRegion?: string;
+}) {
   const viewport = useRef<HTMLDivElement>(null);
+  const selectRef = useRef(onSelectRegion);
+  selectRef.current = onSelectRegion;
   const [tilesFailed, setTilesFailed] = useState(false);
 
   useEffect(() => {
@@ -33,8 +39,10 @@ export function FriendshipMapCanvas({ pins }: { pins: FriendshipPin[] }) {
       const button = document.createElement("button");
       button.type = "button";
       button.className = s.marker;
+      button.dataset.region = pin.name;
       button.textContent = String(pin.groups.length);
       button.setAttribute("aria-label", `${pin.name}: ${pin.groups.join(", ")}. Região do encontro, não é casa.`);
+      button.addEventListener("click", () => selectRef.current?.(pin.name));
       L.marker([pin.latitude, pin.longitude], {
         icon: L.divIcon({ className: s.markerAnchor, html: button, iconSize: [36, 36] }),
         keyboard: false,
@@ -42,6 +50,12 @@ export function FriendshipMapCanvas({ pins }: { pins: FriendshipPin[] }) {
     }
     return () => { map.remove(); };
   }, [pins]);
+
+  useEffect(() => {
+    viewport.current?.querySelectorAll<HTMLButtonElement>("[data-region]").forEach(button => {
+      button.setAttribute("aria-pressed", String(button.dataset.region === selectedRegion));
+    });
+  }, [pins, selectedRegion, tilesFailed]);
 
   return <div className={s.map} data-friendship-map="administrative-region">
     {tilesFailed && <p className={s.note} role="status">Os mapas externos não carregaram. As regiões continuam na lista.</p>}
