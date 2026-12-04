@@ -257,7 +257,7 @@ export function RosterActions(props: RosterActionsProps & { roster: MinistryEsca
           {coverable && covering === position.id && <RosterCoverVacancy key={position.id} slotId={position.id}
             requiresCouple={position.requiresCouple} previousId={replacing?.id} token={token} serviceAt={roster.serviceAt}
             onRefresh={onRefresh} manualForm={manualForm} />}
-          {open && !current.length && !replacing && !coverable && (!props.louvor || position.requiredQualification) && <details className={s.assignmentEditor}><summary>Selecionar integrante</summary>{manualForm}</details>}
+          {open && !current.length && !replacing && !coverable && (!props.louvor || position.requiredQualification) && (props.louvor ? <details className={s.assignmentEditor} data-position-action="assign"><summary>Selecionar integrante</summary>{manualForm}</details> : manualForm)}
         </section>
       ); })}
       {draft && !roster.capacity && (
@@ -280,13 +280,13 @@ function nameInitials(name: string) {
 }
 
 function LegacyFunctionReview({ busy, onSave }: { busy: boolean; onSave: (qualification: string) => void }) {
-  const [qualification, setQualification] = useState("ministro");
-  return <form className={s.form} onSubmit={event => { event.preventDefault(); onSave(qualification); }}>
+  const [qualification, setQualification] = useState("");
+  return <form className={s.form} onSubmit={event => { event.preventDefault(); if (qualification) onSave(qualification); }}>
     <p data-legacy-review="">Esta posição antiga não tem função definida. Defina a função antes de escalar; eventuais designações permanecem preservadas.</p>
     <Select label="Função desta vaga" value={qualification} disabled={busy}
       onChange={event => setQualification(event.target.value)}
-      options={Object.entries(LOUVOR_QUALIFICATION_LABELS).map(([value, label]) => ({ value, label }))} />
-    <button type="submit" className={ui.workspaceSecondary} disabled={busy}>Definir função</button>
+      options={[{value:"",label:"Selecione a função"},...Object.entries(LOUVOR_QUALIFICATION_LABELS).map(([value, label]) => ({ value, label }))]} />
+    <button type="submit" className={ui.workspaceSecondary} disabled={busy || !qualification}>Definir função</button>
   </form>;
 }
 
