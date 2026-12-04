@@ -40,7 +40,6 @@ export function EventAgenda({
   const [month, setMonth] = useState(() => initialMonth(events, today));
   const [allMonths, setAllMonths] = useState(false);
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
-  const [showAllCalendar, setShowAllCalendar] = useState(false);
   const [catalogPage, setCatalogPage] = useState(1);
 
   useEffect(() => {
@@ -65,7 +64,6 @@ export function EventAgenda({
     });
     setAllMonths(false);
     setSelectedDay(null);
-    setShowAllCalendar(false);
   }
   const monthFilter = mode === "lista" && allMonths ? undefined : month;
   const visible = useMemo(
@@ -80,7 +78,7 @@ export function EventAgenda({
   const catalogPages = Math.max(1, Math.ceil(dayResults.length / 8));
   const page = Math.min(catalogPage, catalogPages);
   useEffect(() => { setCatalogPage(1); }, [query, status, month, allMonths, mode, selectedDay]);
-  const results = mode === "lista" ? dayResults.slice((page - 1) * 8, page * 8) : !selectedDay && !showAllCalendar ? dayResults.slice(0, 5) : dayResults;
+  const results = dayResults.slice((page - 1) * 8, page * 8);
 
   return (
     <div className={s.agenda}>
@@ -145,7 +143,7 @@ export function EventAgenda({
                       disabled={cell.events.length === 0}
                       aria-pressed={selectedDay === cell.date}
                       aria-label={`${cell.day} de ${monthTitle(month)} · ${cell.events.length} ${cell.events.length === 1 ? "evento" : "eventos"}`}
-                      onClick={() => { setSelectedDay(current => current === cell.date ? null : cell.date); setShowAllCalendar(false); }}
+                      onClick={() => { setSelectedDay(current => current === cell.date ? null : cell.date); }}
                     >
                       <time dateTime={cell.date}>{cell.day}</time>
                       {cell.events.length > 0 && <span className={s.eventCount} aria-hidden="true">{cell.events.length}</span>}
@@ -160,7 +158,7 @@ export function EventAgenda({
       )}
       {visible.length > 0 && <div className={s.agendaResults}>
         <div className={s.agendaResultsHead}>
-          <h3>{selectedDay && mode === "calendario" ? "Eventos do dia" : "Eventos"}</h3>
+          <h3>{selectedDay && mode === "calendario" ? "Eventos do dia" : "Eventos do período"}</h3>
           <span role="status">{dayResults.length} {dayResults.length === 1 ? "evento encontrado" : "eventos encontrados"}</span>
         </div>
         <ul className={s.agendaList} data-catalog="true">
@@ -181,13 +179,11 @@ export function EventAgenda({
           </li>
         ))}
         </ul>
-        {mode === "lista" && catalogPages > 1 && <nav className={s.catalogPaging} aria-label="Páginas do catálogo de eventos">
+        {catalogPages > 1 && <nav className={s.catalogPaging} aria-label="Páginas do catálogo de eventos">
            <button type="button" className={ui.workspaceSecondary} disabled={page===1} onClick={()=>setCatalogPage(page-1)}>Anterior</button>
            <span role="status">{(page-1)*8+1}–{Math.min(page*8,dayResults.length)} de {dayResults.length} eventos · {page}/{catalogPages}</span>
            <button type="button" className={ui.workspaceSecondary} disabled={page===catalogPages} onClick={()=>setCatalogPage(page+1)}>Próxima</button>
          </nav>}
-         {mode === "calendario" && !selectedDay && visible.length > 5 && !showAllCalendar &&
-          <button className={s.moreCalendarEvents} type="button" onClick={() => setShowAllCalendar(true)}>Ver todos os {visible.length} eventos deste mês</button>}
         {mode === "calendario" && selectedDay &&
           <button className={s.moreCalendarEvents} type="button" onClick={() => setSelectedDay(null)}>Ver eventos do mês inteiro</button>}
       </div>}

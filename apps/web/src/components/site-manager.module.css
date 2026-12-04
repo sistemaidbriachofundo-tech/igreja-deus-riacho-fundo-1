@@ -187,3 +187,7 @@
 @media(max-width:1100px){.columns{grid-template-columns:minmax(0,1fr)}.preview{position:static;}}
 @container(max-width:340px){.previewVisit{grid-template-columns:repeat(2,minmax(0,1fr));}}
 @media(max-height:760px){.preview{position:static;}}
+
+/* A prévia deve permanecer navegável mesmo quando a página é maior que a janela. */
+@media(min-width:1101px) and (min-height:761px){.preview{max-height:calc(100dvh - 112px);overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;}.previewHead{position:sticky;top:0;z-index:4;background:#fff;border-bottom:1px solid #d8e0d9;}.previewCanvas{margin-bottom:14px;}}
+.previewHead>div:first-child{min-width:0;}.deviceSwitch{max-width:100%;}.previewLegend{max-width:65ch;}.controls .photoPreview img{object-fit:cover;}.previewHead button:focus-visible,.tabs button:focus-visible{outline:2px solid #296b56;outline-offset:2px;}
