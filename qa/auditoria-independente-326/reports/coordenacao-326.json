@@ -1,0 +1,19 @@
+{
+  "issue": "https://github.com/sistemaidbriachofundo-tech/igreja-deus-riacho-fundo-1/issues/326",
+  "shaAvaliado": "e0c7e415883e290b360b6424ea4b5e9c17e431fe",
+  "shaLouvorSeguinte": null,
+  "shaProduto": "e0c7e415883e290b360b6424ea4b5e9c17e431fe",
+  "shaAnterior": "759f2db5d403d5c5e47da20ab02c9538d65310c3",
+  "shaWeb": "e0c7e415883e290b360b6424ea4b5e9c17e431fe",
+  "shaApi": "e0c7e415883e290b360b6424ea4b5e9c17e431fe",
+  "observacao": "Reteste independente do SHA e0c7e415. Aceite publicado não declarado. Evidência local não substitui sessão autenticada no DEV. WhatsApp está fora de escopo. O PDF original do caderno não está no checkout; as telas novas foram comparadas às regras da #387.",
+  "integracaoObservada": null,
+  "comandoLocal": "DATABASE_URL=postgresql://qa:qa-local-only@127.0.0.1:5432/auditoria326 npm run local -- --product-root <checkout-e0c7e415> --sha e0c7e415883e290b360b6424ea4b5e9c17e431fe --web-url http://127.0.0.1:3000",
+  "bloqueios": [
+    "Sem credencial de DEV publicado",
+    "SSO da Vercel e MFA permanecem ligados",
+    "Os 21 avisos do QA publicado não foram lidos e nenhum push foi enviado",
+    "Geocódigo real, sandbox do Mercado Pago, e-mail real e push físico ficam registrados à parte",
+    "Nenhum banco de HML, produção ou QA compartilhado foi usado"
+  ]
+}
