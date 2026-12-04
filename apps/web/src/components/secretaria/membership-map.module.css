@@ -196,3 +196,5 @@
   .tools button, .layers button, .detail button { min-width: 44px; min-height: 44px; }
   .viewport :global(.leaflet-control-attribution) { text-align: right; }
 }
+
+.regionPanel ul{max-height:410px;overflow:auto;overscroll-behavior:contain;}.regionPanel li{padding:0;background:transparent;border:0;}.regionSelect{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:44px;text-align:left;padding:9px 12px;background:white;color:#163d36;border:1px solid #e0e7df;border-radius:9px;font:inherit;cursor:pointer;}.regionSelect[aria-pressed=true]{background:#e3efe5;border-color:#296b56;}.regionSelect strong{font-variant-numeric:tabular-nums;}.regionPanel h2{font:700 21px/1.2 var(--site-font);}.regionPanel>p{font-size:13px;line-height:1.4;}.geocode{padding:10px 13px;display:block;}.geocode summary{cursor:pointer;font-weight:650;color:#40594d;font-size:13px;}.geoDetails{display:flex;flex-wrap:wrap;gap:7px 14px;padding-top:8px;}.geoDetails>p{flex-basis:100%;margin:0;font-size:12px;}.geoDetails>span{font-size:12px;}
