@@ -52,6 +52,10 @@
   background: var(--portal-green);
   color: var(--portal-on-green);
 }
+.identity h2:focus,
+.agenda h2:focus,
+.friendship h2:focus,
+.purposes h2:focus { outline: 3px solid var(--portal-gold); outline-offset: 4px; }
 .agenda h2:focus-visible { outline-color: var(--portal-gold); }
 .agendaWrap { max-width: var(--portal-content); margin-inline: auto; }
 

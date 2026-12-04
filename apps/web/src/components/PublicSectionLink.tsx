@@ -119,26 +119,29 @@ export function useActivePublicSection(): PublicSectionId {
   return active;
 }
 
-/** Abre a âncora da URL e devolve o foco ao usar voltar do navegador. */
+/** Abre a âncora da URL, o hash seguinte e o voltar do navegador. */
 export function PublicHashFocus() {
   useEffect(() => {
-    const hash = window.location.hash.replace("#", "");
-    if (isPublicSectionId(hash)) {
-      window.requestAnimationFrame(() => revealPublicSection(hash, "none"));
-    }
-    const onPop = () => {
-      const next = window.location.hash.replace("#", "");
-      if (isPublicSectionId(next)) {
-        revealPublicSection(next, "none");
+    const apply = (reason: "load" | "change") => {
+      const hash = window.location.hash.replace("#", "");
+      if (isPublicSectionId(hash)) {
+        revealPublicSection(hash, "none");
         return;
       }
-      if (next) return;
+      if (reason === "load" || hash) return;
       const title = document.getElementById("hero-title");
       window.scrollTo({ top: 0, behavior: "auto" });
       title?.focus({ preventScroll: true });
     };
-    window.addEventListener("popstate", onPop);
-    return () => window.removeEventListener("popstate", onPop);
+    const frame = window.requestAnimationFrame(() => apply("load"));
+    const onChange = () => apply("change");
+    window.addEventListener("hashchange", onChange);
+    window.addEventListener("popstate", onChange);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener("hashchange", onChange);
+      window.removeEventListener("popstate", onChange);
+    };
   }, []);
   return null;
 }

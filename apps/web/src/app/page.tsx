@@ -21,7 +21,7 @@ const purposes = [
 
 export default function HomePage() {
   return (
-    <PublicPage>
+    <PublicPage home>
       <main id="conteudo" tabIndex={-1}>
         <PublishedSiteLayoutProvider>
           <PortalCinematicHero />

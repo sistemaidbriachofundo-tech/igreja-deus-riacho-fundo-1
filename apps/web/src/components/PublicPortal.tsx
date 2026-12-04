@@ -35,9 +35,9 @@ type AccountLink = { href: string; label: string };
 const defaultAccountLink: AccountLink = { href: "/login/", label: "Login" };
 
 export function PortalHeader({
-  light = false, overlay = false, section, accountLink = defaultAccountLink,
+  light = false, overlay = false, home = false, section, accountLink = defaultAccountLink,
 }: {
-  light?: boolean; overlay?: boolean; section?: PublicSectionId; accountLink?: AccountLink;
+  light?: boolean; overlay?: boolean; home?: boolean; section?: PublicSectionId; accountLink?: AccountLink;
 }) {
   return (
     <header className={d.masthead} id="topo" data-appearance={light ? "light" : "dark"} data-overlay={overlay || undefined}>
@@ -45,7 +45,7 @@ export function PortalHeader({
         <Logo inverse />
         <PortalDesktopNavigation section={section} />
         <div className={d.headerControls}>
-          {!light && <PortalBroadcastHeaderLink home={overlay} />}
+          {!light && <PortalBroadcastHeaderLink home={home} />}
           <Link href={accountLink.href} className={d.headerLogin}>
             {!light && <UIIcon name="badge" size={17} />}{accountLink.label}
           </Link>
@@ -84,16 +84,16 @@ export function PortalFooter({ accountLink }: { accountLink?: AccountLink } = {}
 }
 
 export function PublicPage({
-  children, lightHeader = false, overlayHeader = false, section, accountLink,
+  children, lightHeader = false, overlayHeader = false, home = false, section, accountLink,
 }: {
-  children: ReactNode; lightHeader?: boolean; overlayHeader?: boolean;
+  children: ReactNode; lightHeader?: boolean; overlayHeader?: boolean; home?: boolean;
   section?: PublicSectionId; accountLink?: AccountLink;
 }) {
   return (
     <PortalBroadcastProvider>
       <div className={`${s.portal} ${d.theme}`}>
         <a className={s.skipLink} href="#conteudo">Pular para o conteúdo</a>
-        <PortalHeader light={lightHeader} overlay={overlayHeader} section={section} accountLink={accountLink} />
+        <PortalHeader light={lightHeader} overlay={overlayHeader} home={home} section={section} accountLink={accountLink} />
         <PublicHashFocus />
         {children}
         <PortalFooter accountLink={accountLink} />

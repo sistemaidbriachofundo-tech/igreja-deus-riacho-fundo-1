@@ -16,6 +16,17 @@ describe("portal V1: Início, Quem somos, Agenda e Login", () => {
     expect(home).toContain('id="quem-somos"');
     expect(home).toContain('id="agenda"');
     expect(home).toContain("<PublishedFriendshipGroups");
+    const agenda = home.indexOf('id="agenda"');
+    const groups = home.indexOf("<PublishedFriendshipGroups");
+    const gallery = home.indexOf("<PortalFaithGallery");
+    const purposes = home.indexOf('id="propositos"');
+    const videos = home.indexOf("<PortalVideoShowcase");
+    expect(agenda).toBeGreaterThan(-1);
+    expect(agenda).toBeLessThan(groups);
+    expect(groups).toBeLessThan(gallery);
+    expect(gallery).toBeLessThan(purposes);
+    expect(purposes).toBeLessThan(videos);
+    expect(home).toContain("<PublicPage home");
     expect(read("components/PublicSectionLink.tsx")).toContain('id: "grupos-de-amizade"');
     expect(read("components/PortalCinematicHero.tsx")).toContain('id="inicio"');
     expect(shell).toContain('href="/login/"');

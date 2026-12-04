@@ -187,6 +187,11 @@
 .textButton { border: 0; padding-inline: 0; color: #245440; }
 .textButton:hover { text-decoration: underline; }
 
+@media (max-width: 960px) {
+  .desktopNav { display: none; }
+  .mobileMenu { display: block; }
+}
+
 @media (max-width: 690px) {
   .theme { --portal-header: 63px; }
   .mastheadInner { gap: 8px; justify-content: space-between; }
