@@ -8,6 +8,7 @@ import {
 import { canManageMemberships, type EcclesiasticalRole } from "@idbrf/shared";
 import type { AuthUser } from "../auth/types/auth-user";
 import { BusinessException } from "../common/business.exception";
+import { civilDateKey, civilDateNoon } from "../common/civil-date";
 import { PrismaService } from "../prisma/prisma.service";
 import { PilotService } from "../pilot/pilot.service";
 import {
@@ -42,10 +43,10 @@ export interface RegisterMembershipInput {
 export function calendarDay(value: string | undefined, label: string): Date | undefined {
   if (!value) return undefined;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) throw new BadRequestException(label + ": informe DD/MM/AAAA no formulário.");
-  const date = new Date(value + "T00:00:00.000Z");
-  if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0,10) !== value)
+  const date = civilDateNoon(value);
+  if (!Number.isFinite(date.getTime()) || civilDateKey(date) !== value)
     throw new BadRequestException(label + ": data inválida.");
-  if (date.getTime() > Date.now()) throw new BadRequestException(label + ": a data não pode ser futura.");
+  if (civilDateKey(date) > civilDateKey(new Date())) throw new BadRequestException(label + ": a data não pode ser futura.");
   return date;
 }
 

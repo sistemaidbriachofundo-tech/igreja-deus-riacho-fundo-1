@@ -226,6 +226,29 @@ async function expectHttp(work: Promise<unknown>, status: number, code?: string)
     expect(Date.now() - started).toBeLessThan(8_000);
     expect(preview.rosters).toHaveLength(14);
     expect(preview.rosters.every(roster => roster.positions.length === 7)).toBe(true);
+    const tally = (rows: Preview["rosters"]) => {
+      const functions = new Map<string, { filled: number; open: number; reasons: Record<string, number> }>();
+      for (const roster of rows) {
+        for (const position of roster.positions) {
+          const bucket = functions.get(position.roleLabel) ?? { filled: 0, open: 0, reasons: {} };
+          if (position.personId) bucket.filled += 1;
+          else {
+            bucket.open += 1;
+            for (const reason of position.reasons) bucket.reasons[reason] = (bucket.reasons[reason] ?? 0) + 1;
+          }
+          functions.set(position.roleLabel, bucket);
+        }
+      }
+      return Object.fromEntries(functions);
+    };
+    const january = tally(preview.rosters);
+    expect(Object.keys(january).sort()).toEqual(["Back vocal", "Baixo", "Bateria", "Guitarra", "Ministro de louvor", "Teclado", "Violão"].sort());
+    const decemberPreview = await rosters.monthlySimulation(louvorLeader, "rf1iso_min_louvor", { month: "2026-12" }) as Preview;
+    const december = tally(decemberPreview.rosters);
+    expect(decemberPreview.rosters.length).toBeGreaterThan(0);
+    expect(Object.keys(december)).toEqual(Object.keys(january));
+    // Evidência local. Não grava designação nesta prévia de dezembro.
+    console.log(JSON.stringify({ january, december, januaryCults: preview.rosters.length, decemberCults: decemberPreview.rosters.length }));
     expect(preview.rosters.every(roster => roster.positions.some(position => position.personId))).toBe(true);
     const sundays = new Map<string, string[]>();
     for (const roster of preview.rosters) {

@@ -17,10 +17,15 @@ export function assertDistinctRosterPartners(personId: string, partnerPersonId?:
 export async function writeRosterAssignment<T>(
   prisma: PrismaService,
   write: (tx: Prisma.TransactionClient) => Promise<T>,
+  options?: { timeoutMs?: number },
 ): Promise<T> {
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
     try {
-      return await prisma.$transaction(write, { isolationLevel: "Serializable" });
+      return await prisma.$transaction(write, {
+        isolationLevel: "Serializable",
+        maxWait: 5_000,
+        timeout: options?.timeoutMs ?? 5_000,
+      });
     } catch (error) {
       if (!error || typeof error !== "object" || !("code" in error) || error.code !== "P2034") {
         throw error;

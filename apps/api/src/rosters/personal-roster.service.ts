@@ -645,7 +645,7 @@ export class PersonalRosterService {
         }
       }
       return { savedRosters: touched.size };
-    });
+    }, { timeoutMs: 20_000 });
   }
 
   private async monthState(actor: AuthUser, ministryId: string, month: string, pilot: Pilot, db: Pick<Prisma.TransactionClient, "ministry"> = this.prisma) {

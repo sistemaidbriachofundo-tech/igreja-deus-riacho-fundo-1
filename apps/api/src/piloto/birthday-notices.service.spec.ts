@@ -44,7 +44,7 @@ describe("avisos de aniversário", () => {
     expect(first.date).toBe("2026-12-04");
     expect(first.created).toBe(2);
     expect(notices.map(item => item.recipientPersonId).sort()).toEqual(["pastor", "sec"]);
-    expect(notices.every(item => item.occasionDate.toISOString() === "2026-12-04T00:00:00.000Z")).toBe(true);
+    expect(notices.every(item => item.occasionDate.toISOString() === "2026-12-04T12:00:00.000Z")).toBe(true);
     expect(subjects.filter(item => item.noticeId === "n-sec").map(item => item.subjectPersonId).sort()).toEqual(["membro", "pastor"]);
     expect(subjects.filter(item => item.noticeId === "n-pastor").map(item => item.subjectPersonId)).toEqual(["membro"]);
     expect(subjects).toHaveLength(3);

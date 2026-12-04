@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 import { isBeforeConfiguredHour, ROLE_CODES, zonedCivilParts } from "@idbrf/shared";
+import { civilDateNoon } from "../common/civil-date";
 import type { AuthUser } from "../auth/types/auth-user";
 import { PrismaService } from "../prisma/prisma.service";
 import { PilotService } from "../pilot/pilot.service";
@@ -164,7 +165,7 @@ export class BirthdayNoticesService {
       subjectsByRecipient.set(delivery.recipientPersonId, subjects);
     }
     const recipients = [...subjectsByRecipient.keys()];
-    const occasionDate = new Date(`${today}T00:00:00.000Z`);
+    const occasionDate = civilDateNoon(today);
     const existing = await this.prisma.birthdayNotice.findMany({
       where: { churchId: pilot.churchId, occasionDate, recipientPersonId: { in: recipients } },
       select: { id: true, recipientPersonId: true },
