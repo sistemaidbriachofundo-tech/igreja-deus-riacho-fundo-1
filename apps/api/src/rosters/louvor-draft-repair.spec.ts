@@ -125,4 +125,51 @@ describe("preparação do Louvor com módulo legado", () => {
     expect(audits).toEqual(["roster.louvor.draft_functions"]);
     expect(JSON.stringify(rules.qualifications)).toContain("ana");
   });
+
+  it("demoMinistry01 só regrava rascunho vazio de dezembro ou janeiro", async () => {
+    const removed: string[] = [];
+    const created: string[] = [];
+    const blank = (prefix: string) => Array.from({ length: 7 }, (_, index) => ({
+      id: `${prefix}-${index}`, roleLabel: "Equipe de Louvor", requiredQualification: null, sortOrder: index,
+      assignments: [], slotInvitations: [],
+    }));
+    const db = {
+      ministry: { findFirst: async () => ({ id: "demoMinistry01", name: "Louvor", slug: "louvor", leaderPersonId: "lider", organizationId: "org", churchId: "riacho" }) },
+      $transaction: async (fn: (tx: unknown) => Promise<unknown>) => fn(db),
+      $executeRaw: async () => 1,
+      ministryRosterModule: {
+        findFirst: async () => ({ id: "mod", rules: { positions: { sunday_morning: [{ label: "Equipe de Louvor", count: 7, couple: false }] }, qualifications: { ministro: ["ana"] } } }),
+        update: async () => ({ id: "mod" }),
+      },
+      roster: { findMany: async () => [
+        { id: "nov", status: "DRAFT", serviceAt: new Date("2026-11-12T23:00:00.000Z"), slots: blank("nov") },
+        { id: "dez", status: "DRAFT", serviceAt: new Date("2026-12-10T23:00:00.000Z"), slots: [
+          { id: "dez-hist", roleLabel: "Equipe de Louvor", requiredQualification: null, sortOrder: 0, assignments: [{ id: "declined" }], slotInvitations: [] },
+          ...blank("dez").slice(1),
+        ] },
+        { id: "vazio", status: "DRAFT", serviceAt: new Date("2027-01-07T23:00:00.000Z"), slots: blank("vazio") },
+      ] },
+      rosterSlot: {
+        deleteMany: async ({ where }: { where: { id: { in: string[] } } }) => {
+          removed.push(...where.id.in);
+          return { count: where.id.in.length };
+        },
+        create: async ({ data }: { data: { rosterId: string } }) => {
+          created.push(data.rosterId);
+          return { id: "novo" };
+        },
+      },
+      auditLog: { create: async () => ({}) },
+    };
+    const leader: AuthUser = {
+      userId: "lider", personId: "lider", email: "lider@example.test",
+      grants: [{ roleCode: "LIDER_MINISTERIO", organizationId: "org", churchId: "riacho", ministryId: "demoMinistry01" }],
+    };
+    const service = new PersonalRosterService(db as never, { getPilotChurch: async () => ({ organizationId: "org", churchId: "riacho" }) } as never);
+    const result = await service.prepareLouvorMonth(leader, "demoMinistry01");
+    expect(removed.every(id => id.startsWith("vazio-"))).toBe(true);
+    expect(removed).toHaveLength(7);
+    expect(new Set(created)).toEqual(new Set(["vazio"]));
+    expect(result).toMatchObject({ slotsRemoved: 7, slotsCreated: 7 });
+  });
 });

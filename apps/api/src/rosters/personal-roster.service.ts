@@ -22,7 +22,7 @@ import { PilotService } from "../pilot/pilot.service";
 import { SystemSettingsService } from "../piloto/system-settings.service";
 import { churchDayKey, churchMonthRange } from "./church-day";
 import { assertDistinctRosterPartners, assertNoRosterDayConflict, writeRosterAssignment } from "./roster-assignment-transaction";
-import { planLouvorDraftRepair } from "./louvor-draft-repair";
+import { planLouvorDraftRepair, planPresentationLouvorRepair } from "./louvor-draft-repair";
 import { previewSlots } from "./preview-domain/scheduler";
 import { DEFAULT_RULES, type Candidate, type ExistingAssignment } from "./preview-domain/types";
 import { utcWeeklyWindowsToRiachoLocal } from "./preview-domain/timezone-availability";
@@ -477,25 +477,29 @@ export class PersonalRosterService {
     const rosters = await tx.roster.findMany({
       where: { ministryId, churchId: pilot.churchId, organizationId: pilot.organizationId },
       select: {
-        id: true, status: true,
+        id: true, status: true, serviceAt: true,
         slots: {
           select: {
             id: true, roleLabel: true, requiredQualification: true, sortOrder: true,
             assignments: { select: { id: true } },
+            slotInvitations: { select: { id: true } },
           },
         },
       },
     });
-    const plan = planLouvorDraftRepair(rosters.map(roster => ({
+    const mapped = rosters.map(roster => ({
+      ministryId,
       id: roster.id,
       status: roster.status,
+      serviceAt: roster.serviceAt instanceof Date ? roster.serviceAt.toISOString() : String(roster.serviceAt ?? ""),
       slots: roster.slots.map(slot => ({
         id: slot.id,
         roleLabel: slot.roleLabel,
         requiredQualification: slot.requiredQualification,
-        assigned: slot.assignments.length > 0,
+        assigned: slot.assignments.length > 0 || (slot.slotInvitations?.length ?? 0) > 0,
       })),
-    })));
+    }));
+    const plan = ministryId === "demoMinistry01" ? planPresentationLouvorRepair(mapped) : planLouvorDraftRepair(mapped);
     let removed = 0;
     let createdSlots = 0;
     for (const write of plan.writes) {
@@ -505,6 +509,7 @@ export class PersonalRosterService {
             id: { in: write.removeIds },
             rosterId: write.rosterId,
             assignments: { none: {} },
+            slotInvitations: { none: {} },
           },
         });
         removed += deleted.count;

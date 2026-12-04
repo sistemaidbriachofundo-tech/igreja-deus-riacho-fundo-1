@@ -4,9 +4,9 @@ Frontend em espera. Este passo não altera `apps/web`. Nada foi publicado. Nenhu
 
 ## Louvor
 
-`planLouvorDraftRepair` troca só a vaga genérica vazia de rascunho pelas sete funções. Designação existente e escala publicada ficam como estão. O script `scripts/qa/repair-louvor-drafts.mjs` imprime o plano sem banco. `--apply` só segue se o guard do QA confirmar o ramo; esta rodada não executou `--apply`.
+Não há `DATABASE_URL` neste ambiente. O ramo `br-twilight-bonus-b6moawk7` do projeto `flat-tree-17047178`, database `idriacho1_hml`, não foi contactado e nada foi gravado. A simulação real fica no SQL `scripts/qa/repair-demo-ministry-01.sql`: a leitura lista contagens e, na transação, os IDs saem das tabelas temporárias. Só entra rascunho de `demoMinistry01` entre 2026-12-01 e 2027-02-01 sem nenhuma designação e sem convite. O arquivo termina em `ROLLBACK`.
 
-No exemplo de 13 rascunhos com 7 vagas genéricas cada, o plano remove 91 vagas vazias e grava as sete funções, sem designação e sem publicação.
+`prepare-louvor` de `demoMinistry01` usa o mesmo recorte. Outro mês, escala publicada e rascunho com histórico não são regravados. O exemplo seco de 13 rascunhos continua em 91 vagas, mas esse número não saiu do banco.
 
 ## Carteirinha
 
