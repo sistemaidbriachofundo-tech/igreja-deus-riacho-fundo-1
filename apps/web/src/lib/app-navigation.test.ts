@@ -34,13 +34,26 @@ describe("navegação do painel sem recarga", () => {
     registerAppRouter({ push: () => undefined, replace: href => replaced.push(href) });
     expect(openAuthenticatedArea("/app/secretaria/")).toBe("client");
     expect(replaced).toEqual(["/app/secretaria/"]);
-    expect(openAuthenticatedArea("/app/convidado/#grupo-qa-legado-6")).toBe("full-load");
-    expect(replaced).toEqual(["/app/secretaria/"]);
     const sample = finishClientNavigation("/igreja-deus-riacho-fundo-1/app/secretaria/");
     expect(sample).toMatchObject({ href: "/app/secretaria/", client: true });
     expect(sample?.durationMs).toBeGreaterThanOrEqual(0);
     expect(summarizeNavigationTimings().count).toBe(1);
     expect(finishClientNavigation("/app/membros/")).toBeNull();
+  });
+
+  it("preserva o fragmento de grupo após o login sem interferência do roteador", () => {
+    process.env.NEXT_PUBLIC_BASE_PATH = "/igreja-deus-riacho-fundo-1";
+    const assigned: string[] = [];
+    const replaced: string[] = [];
+    vi.stubGlobal("window", { location: { assign: (url: string) => assigned.push(url) } });
+    registerAppRouter({ push: () => undefined, replace: href => replaced.push(href) });
+    expect(openAuthenticatedArea("/app/convidado/#grupo-qa-legado-6")).toBe("full-load");
+    expect(openAuthenticatedArea("/app/#grupo-qa-legado-6")).toBe("full-load");
+    expect(assigned).toEqual([
+      "/igreja-deus-riacho-fundo-1/app/convidado/#grupo-qa-legado-6",
+      "/igreja-deus-riacho-fundo-1/app/#grupo-qa-legado-6",
+    ]);
+    expect(replaced).toEqual([]);
   });
 
   it("preserva o basePath do GitHub Pages quando o roteador ainda não hidratou", () => {
