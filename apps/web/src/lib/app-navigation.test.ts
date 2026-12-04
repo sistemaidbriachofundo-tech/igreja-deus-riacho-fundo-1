@@ -34,6 +34,8 @@ describe("navegação do painel sem recarga", () => {
     registerAppRouter({ push: () => undefined, replace: href => replaced.push(href) });
     expect(openAuthenticatedArea("/app/secretaria/")).toBe("client");
     expect(replaced).toEqual(["/app/secretaria/"]);
+    expect(openAuthenticatedArea("/app/convidado/#grupo-qa-legado-6")).toBe("full-load");
+    expect(replaced).toEqual(["/app/secretaria/"]);
     const sample = finishClientNavigation("/igreja-deus-riacho-fundo-1/app/secretaria/");
     expect(sample).toMatchObject({ href: "/app/secretaria/", client: true });
     expect(sample?.durationMs).toBeGreaterThanOrEqual(0);
