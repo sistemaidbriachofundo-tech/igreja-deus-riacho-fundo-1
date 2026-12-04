@@ -321,7 +321,7 @@ export function RosterShowcase({ ministryId, ministryName, panel, escalaId, shor
           <UIIcon name="download" size={16} /> {download === "list-xlsx" ? "Gerando…" : "Exportar"}
         </button>}
         {access && canGenerateMonth && <button type="button" className={s.lime} disabled={Boolean(publishing)}
-          onClick={() => setTool(louvor || modules.length ? "draw" : "modules")}>
+          onClick={() => setTool(modules.length ? "draw" : "modules")}>
           <UIIcon name="spark" size={17} /> {louvor ? "Sortear mês" : modules.length ? "Gerar escala do mês" : "Configurar e gerar escala"}
         </button>}
         {!louvor && access && canPublishMonth && <button type="button" className={s.secondary} disabled={Boolean(publishing) || !monthDrafts.length}
@@ -343,8 +343,8 @@ export function RosterShowcase({ ministryId, ministryName, panel, escalaId, shor
     </dl>}
     {louvor && !modules.length && canEditModules && <div className={s.empty} role="status">
       <strong>Sorteio automático de todo o mês</strong>
-      <p>O primeiro sorteio prepara uma equipe genérica com os integrantes ativos do Louvor e monta todos os cultos de quinta-feira e domingo. Depois você pode configurar instrumentos, vozes e habilitações em “Módulos e regras” para sortear por função.</p>
-      <button type="button" className={s.secondary} onClick={() => setTool("draw")}>Preparar e sortear o mês inteiro</button>
+      <p>Configure primeiro as funções, os instrumentos, as habilitações e as quantidades por culto. O sorteio deve usar esses critérios, e não uma equipe genérica.</p>
+      <button type="button" className={s.secondary} onClick={() => setTool("modules")}>Configurar funções do Louvor</button>
     </div>}
     <section className={s.monthlyFilters} aria-label="Filtros de escala">
       <div><span id="month-label">Mês</span>
@@ -492,7 +492,7 @@ export function RosterShowcase({ ministryId, ministryName, panel, escalaId, shor
       })}
     </div>}
     {louvor && <div className={s.stickyBar}>
-      {access && canPublishMonth && <button type="button" className={s.secondary} onClick={() => setTool("draw")}>Salvar rascunho</button>}
+      {access && canPublishMonth && <button type="button" className={s.secondary} onClick={() => setTool("draw")}>Revisar e salvar rascunho</button>}
       {access && canPublishMonth && <button type="button" className={s.lime} disabled={Boolean(publishing) || !monthDrafts.length}
         title={!monthDrafts.length ? "Este mês não tem rascunhos com vagas para publicar" : undefined}
         onClick={() => void publishMonth()}>
