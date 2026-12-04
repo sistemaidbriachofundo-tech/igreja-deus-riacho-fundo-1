@@ -298,8 +298,10 @@ export function RosterShowcase({ ministryId, ministryName, panel, escalaId, shor
     const anchor = "posto-" + positionId;
     window.requestAnimationFrame(() => {
       const node = document.getElementById(anchor);
-      if (node instanceof HTMLDetailsElement) node.open = true;
-      node?.focus();
+      const action = node?.querySelector<HTMLDetailsElement>('details[data-position-action="assign"]') ?? node?.querySelector<HTMLDetailsElement>('details[id^="trocar-"]');
+      if (action) action.open = true;
+      node?.focus({preventScroll:true});
+      node?.scrollIntoView({block:"center", behavior:"auto"});
     });
   }
 
