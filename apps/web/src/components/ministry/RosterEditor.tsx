@@ -247,7 +247,7 @@ export function RosterActions(props: RosterActionsProps & { roster: MinistryEsca
               : props.louvor && position.requiredQualification
                 ? `${LOUVOR_QUALIFICATION_LABELS[position.requiredQualification] ?? position.label}: falta integrante habilitado`
                 : "Vaga aberta"}</p>}
-          {draft && props.louvor && current.length > 0 && !position.requiredQualification && <LegacyFunctionReview busy={busy}
+          {draft && props.louvor && !position.requiredQualification && <LegacyFunctionReview busy={busy}
             onSave={qualification => {
               const roleLabel = LOUVOR_QUALIFICATION_LABELS[qualification] ?? position.label;
               void mutate(base + "/slots/" + encodeURIComponent(position.id), { roleLabel, qualification }, "PATCH", "Função definida. A pessoa escalada permanece.");
@@ -257,7 +257,7 @@ export function RosterActions(props: RosterActionsProps & { roster: MinistryEsca
           {coverable && covering === position.id && <RosterCoverVacancy key={position.id} slotId={position.id}
             requiresCouple={position.requiresCouple} previousId={replacing?.id} token={token} serviceAt={roster.serviceAt}
             onRefresh={onRefresh} manualForm={manualForm} />}
-          {open && !current.length && !replacing && !coverable && manualForm}
+          {open && !current.length && !replacing && !coverable && (!props.louvor || position.requiredQualification) && <details className={s.assignmentEditor}><summary>Selecionar integrante</summary>{manualForm}</details>}
         </section>
       ); })}
       {draft && !roster.capacity && (
@@ -282,7 +282,7 @@ function nameInitials(name: string) {
 function LegacyFunctionReview({ busy, onSave }: { busy: boolean; onSave: (qualification: string) => void }) {
   const [qualification, setQualification] = useState("ministro");
   return <form className={s.form} onSubmit={event => { event.preventDefault(); onSave(qualification); }}>
-    <p data-legacy-review="">Esta vaga antiga está ocupada e não tem função. A pessoa permanece até você definir a função.</p>
+    <p data-legacy-review="">Esta posição antiga não tem função definida. Defina a função antes de escalar; eventuais designações permanecem preservadas.</p>
     <Select label="Função desta vaga" value={qualification} disabled={busy}
       onChange={event => setQualification(event.target.value)}
       options={Object.entries(LOUVOR_QUALIFICATION_LABELS).map(([value, label]) => ({ value, label }))} />
