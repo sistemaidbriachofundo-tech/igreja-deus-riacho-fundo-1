@@ -75,6 +75,38 @@ export function nextCultOnDay<T extends { id: string }>(cults: readonly T[], cur
   return cults[(index + 1) % cults.length];
 }
 
+/** Culto é o horário. Escala é o registro da equipe naquele horário. */
+export function dayRosterMark(rosters: readonly { serviceAt: string; open?: number }[]): { cults: number; escalas: number; open: number } {
+  const times = new Set(rosters.map(roster => new Date(roster.serviceAt).toISOString()));
+  return {
+    cults: times.size,
+    escalas: rosters.length,
+    open: rosters.reduce((sum, roster) => sum + (roster.open ?? 0), 0),
+  };
+}
+
+export function dayRosterLabel(mark: { cults: number; escalas: number }): string {
+  const cults = mark.cults === 1 ? "1 culto" : `${mark.cults} cultos`;
+  const escalas = mark.escalas === 1 ? "1 escala" : `${mark.escalas} escalas`;
+  return `${cults} e ${escalas}`;
+}
+
+/** O dia tocado no calendário manda no destaque e nos cartões. */
+export function atmosphereCalendarDay(input: { chosenDay: string; openedDay: string | null }): { markedDay: string; closeDetail: boolean } {
+  return {
+    markedDay: input.chosenDay,
+    closeDetail: Boolean(input.openedDay && input.openedDay !== input.chosenDay),
+  };
+}
+
+/** A ficha pedida no endereço, se ela existir na lista carregada. */
+export function anchoredGroupId(hash: string, ids: readonly string[]): string {
+  const anchor = hash.replace(/^#/, "");
+  if (!anchor.startsWith("grupo-")) return "";
+  const id = anchor.slice("grupo-".length);
+  return ids.includes(id) ? id : "";
+}
+
 export function stageBand(label: string): StageBand {
   if (FRONT.test(label)) return "front";
   if (SIDE.test(label)) return "side";

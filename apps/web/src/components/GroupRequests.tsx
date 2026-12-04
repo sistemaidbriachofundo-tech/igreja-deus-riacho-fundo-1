@@ -2,7 +2,7 @@
 
 import { safeGroupId, sortByName } from "@idbrf/shared";
 import { useEffect, useState } from "react";
-import { botanicalPalette, publicGroupDeck } from "../lib/rf1-layout";
+import { botanicalPalette, publicGroupDeck, anchoredGroupId } from "../lib/rf1-layout";
 import { FriendshipGroupMap } from "./FriendshipGroupMap";
 import type { FriendshipPlace } from "../lib/friendship-map";
 import { apiGet, apiPost } from "../lib/api";
@@ -119,12 +119,14 @@ export function GroupRequests({ token, manage = false, hideEmpty = false }: { to
 
   if (hideEmpty && manage && !fault && !requests?.length) return null;
 
+  const anchoredId = groups ? anchoredGroupId(typeof window === "undefined" ? "" : window.location.hash, groups.map(group => group.id)) : "";
+  const activeId = pickedId || anchoredId;
   const deck = publicGroupDeck((groups ?? []).map(group => ({
     ...group,
     schedule: group.meetsAtHint ?? "",
     regionName: group.meetingRegion?.name ?? null,
   })), { query, region, schedule });
-  const cardIndex = deck.findIndex(group => group.id === pickedId);
+  const cardIndex = deck.findIndex(group => group.id === activeId);
   const currentGroup = deck[cardIndex >= 0 ? cardIndex : 0];
   const regions = [...new Set((groups ?? []).flatMap(group => group.meetingRegion?.name ? [group.meetingRegion.name] : []))];
   const schedules = [...new Set((groups ?? []).flatMap(group => group.meetsAtHint ? [group.meetsAtHint] : []))];

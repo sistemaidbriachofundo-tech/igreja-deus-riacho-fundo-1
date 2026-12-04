@@ -5,6 +5,10 @@ import {
   journeyColumns,
   monthGrid,
   nextCultOnDay,
+  atmosphereCalendarDay,
+  dayRosterLabel,
+  dayRosterMark,
+  anchoredGroupId,
   publicGroupDeck,
   stageBand,
   stageSeats,
@@ -26,6 +30,23 @@ describe("caderno RF1", () => {
     expect(nextCultOnDay(cults, "manha")?.id).toBe("noite");
     expect(nextCultOnDay(cults, "noite")?.id).toBe("manha");
     expect(nextCultOnDay([], "manha")).toBeUndefined();
+  });
+
+  it("ao trocar o dia, o destaque acompanha os cartões e conta cultos pelo horário", () => {
+    const opened = atmosphereCalendarDay({ chosenDay: "2026-12-06", openedDay: null });
+    expect(opened).toEqual({ markedDay: "2026-12-06", closeDetail: false });
+    const moved = atmosphereCalendarDay({ chosenDay: "2026-12-13", openedDay: "2026-12-06" });
+    expect(moved).toEqual({ markedDay: "2026-12-13", closeDetail: true });
+    const mark = dayRosterMark([
+      { serviceAt: "2026-12-06T13:00:00.000Z" },
+      { serviceAt: "2026-12-06T13:00:00.000Z" },
+      { serviceAt: "2026-12-06T22:00:00.000Z" },
+    ]);
+    expect(mark).toMatchObject({ cults: 2, escalas: 3 });
+    expect(dayRosterLabel(mark)).toBe("2 cultos e 3 escalas");
+    const ids = ["celula-centro", "rf1qa3-group-9"];
+    expect(anchoredGroupId("#grupo-rf1qa3-group-9", ids)).toBe("rf1qa3-group-9");
+    expect(anchoredGroupId("", ids)).toBe("");
   });
 
   it("coloca ministro à frente, vocais ao lado e músicos atrás, sem inventar nome", () => {

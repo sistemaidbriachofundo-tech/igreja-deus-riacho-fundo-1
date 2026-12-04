@@ -1,6 +1,6 @@
 "use client";
 
-import { monthGrid, seatsByBand, stageSeats, type StageSeat } from "../../lib/rf1-layout";
+import { monthGrid, nextCultOnDay, seatsByBand, stageSeats, dayRosterLabel, type StageSeat } from "../../lib/rf1-layout";
 import s from "./rf1-roster.module.css";
 
 const WEEKDAY = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
@@ -12,7 +12,7 @@ export function Rf1MonthCalendar({
   onSelectDay,
 }: {
   month: string;
-  marks: ReadonlyMap<string, { cults: number; open: number }>;
+  marks: ReadonlyMap<string, { cults: number; escalas?: number; open: number }>;
   selectedDay?: string;
   onSelectDay: (iso: string) => void;
 }) {
@@ -22,7 +22,7 @@ export function Rf1MonthCalendar({
     {weeks.map(week => <div className={s.week} key={week.map(cell => cell.iso ?? "x").join("")} role="row">
       {week.map((cell, index) => cell.iso ? (
         <button key={cell.iso} type="button" className={s.day} aria-pressed={selectedDay === cell.iso}
-          aria-label={`${cell.date}${marks.get(cell.iso) ? `, ${marks.get(cell.iso)?.cults} culto(s)` : ""}`}
+          aria-label={`${cell.date}${marks.get(cell.iso) ? `, ${dayRosterLabel({ cults: marks.get(cell.iso)!.cults, escalas: marks.get(cell.iso)!.escalas ?? marks.get(cell.iso)!.cults })}` : ""}`}
           onClick={() => onSelectDay(cell.iso!)}>
           <span>{cell.date}</span>
           {marks.has(cell.iso) && <i data-open={marks.get(cell.iso)!.open > 0 ? "true" : "false"} />}

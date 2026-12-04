@@ -41,7 +41,7 @@ function html(options: { token?: string; manage?: boolean; volunteer?: boolean }
 describe("Salvar rascunho do Louvor", () => {
   it("não sorteia de novo a partir da barra e grava a simulação revisada", () => {
     const bar = showcase.slice(showcase.indexOf("stickyBar"), showcase.indexOf("stickyBar") + 700);
-    expect(bar).toContain("Salvar rascunho");
+    expect(bar).toContain("Revisar e salvar rascunho");
     expect(bar).not.toContain("persistRosterDraft");
     expect(bar).not.toContain("simulateRosterMonth");
     const save = preview.slice(preview.indexOf("async function save"), preview.indexOf("async function applyLegacy"));
@@ -52,10 +52,10 @@ describe("Salvar rascunho do Louvor", () => {
   });
 
   it("mostra o botão só para quem pode gravar o mês", () => {
-    expect(html({ token: "sessao", manage: true })).toContain("Salvar rascunho");
-    expect(html({ token: "sessao", manage: false })).not.toContain("Salvar rascunho");
-    expect(html({ manage: true })).not.toContain("Salvar rascunho");
-    expect(html({ token: "sessao", manage: false, volunteer: true })).not.toContain("Salvar rascunho");
+    expect(html({ token: "sessao", manage: true })).toContain("Revisar e salvar rascunho");
+    expect(html({ token: "sessao", manage: false })).not.toContain("Revisar e salvar rascunho");
+    expect(html({ manage: true })).not.toContain("Revisar e salvar rascunho");
+    expect(html({ token: "sessao", manage: false, volunteer: true })).not.toContain("Revisar e salvar rascunho");
   });
 
   it("não oferece a gravação quando a escala foi negada", () => {
