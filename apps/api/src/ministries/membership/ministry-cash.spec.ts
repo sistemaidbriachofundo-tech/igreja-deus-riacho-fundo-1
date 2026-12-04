@@ -1,4 +1,4 @@
-import { cashPeriodError, ministryCashStatement, type MinistryCashEntryInput } from "./ministry-cash";
+import { cashPeriodError, isMinistryCashAccount, ministryCashStatement, type MinistryCashEntryInput } from "./ministry-cash";
 
 const ministry = { id: "min-homens", slug: "homens" };
 const centers = [
@@ -183,7 +183,7 @@ describe("caixa do ministério", () => {
     const debits = Array.from({ length: 6 }, (_, index) => entry({
       id: `entrada-${index}`,
       lines: [
-        { side: "DEBIT", amountCents: 93800, accountType: "ASSET", accountCode: "QA.1.1.01" },
+        { side: "DEBIT", amountCents: 93800, accountType: "ASSET", accountCode: "QA-CAIXA" },
         { side: "CREDIT", amountCents: 93800, accountType: "REVENUE", accountCode: "QA.4.1.01" },
       ],
     }));
@@ -201,7 +201,7 @@ describe("caixa do ministério", () => {
         { side: "CREDIT", amountCents: 900, accountType: "LIABILITY", accountCode: "2.1.01" },
       ],
     });
-    const statement = ministryCashStatement({ ministry, centers, entries: [...debits, ...credits, otherAsset] });
+    const statement = ministryCashStatement({ ministry, centers, entries: [...debits, ...credits, otherAsset], allowDemonstrationCash: true });
     expect(statement).toMatchObject({
       configured: true,
       balanceCents: 355800,
@@ -218,5 +218,19 @@ describe("caixa do ministério", () => {
     });
     expect(statement.balanceCents).toBe(355800);
     expect(statement.balanceCents).not.toBe(statement.assetMovementCents);
+    expect(ministryCashStatement({ ministry, centers, entries: [...debits, ...credits] }).balanceCents).toBe(0);
+  });
+
+  it("only accepts the canonical cash hierarchy and explicitly scoped QA accounts", () => {
+    for (const code of ["1.1", "1.1.01", "1.1.10.933"]) {
+      expect(isMinistryCashAccount(code)).toBe(true);
+    }
+    for (const code of ["QA-CAIXA", "QA.1.1.01"]) {
+      expect(isMinistryCashAccount(code)).toBe(false);
+      expect(isMinistryCashAccount(code, true)).toBe(true);
+    }
+    for (const code of ["1.2.1.1", "2.1.1", "FAKE.1.1", "QA.2.1.1", "1.10", "1.1.invalid"]) {
+      expect(isMinistryCashAccount(code, true)).toBe(false);
+    }
   });
 });

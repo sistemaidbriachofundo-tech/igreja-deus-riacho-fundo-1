@@ -53,6 +53,7 @@ export type MinistryCashStatement = {
   scope: {
     costCenterCodes: string[];
     cashAccountPrefix: "1.1";
+    demonstrationCashAccountCodes?: string[];
     status: "APPROVED";
     from: string | null;
     to: string | null;
@@ -82,11 +83,13 @@ export function ministryCashStatement(input: {
   entries: readonly MinistryCashEntryInput[];
   from?: string;
   to?: string;
+  allowDemonstrationCash?: boolean;
 }): MinistryCashStatement {
   const linked = linkedMinistryCenters(input.ministry, input.centers);
   const scope = {
     costCenterCodes: linked.map((center) => center.code),
     cashAccountPrefix: "1.1" as const,
+    ...(input.allowDemonstrationCash ? { demonstrationCashAccountCodes: ["QA-CAIXA", "QA.1.1"] } : {}),
     status: "APPROVED" as const,
     from: input.from ?? null,
     to: input.to ?? null,
@@ -114,7 +117,7 @@ export function ministryCashStatement(input: {
     const window = competenceWindow(entry);
     if (input.from && window.end < input.from) continue;
     if (input.to && window.start > input.to) continue;
-    const totals = lineTotals(entry.lines);
+    const totals = lineTotals(entry.lines, input.allowDemonstrationCash === true);
     balanceCents += totals.cash;
     incomeCents += totals.income;
     expenseCents += totals.expense;
@@ -133,7 +136,14 @@ export function ministryCashStatement(input: {
   };
 }
 
-function lineTotals(lines: readonly MinistryCashLine[]) {
+/** Only canonical 1.1 accounts, plus explicitly named test accounts in QA. */
+export function isMinistryCashAccount(value: string, allowDemonstrationCash = false): boolean {
+  const code = value.trim().toUpperCase();
+  if (/^1\.1(?:\.\d+)*$/.test(code)) return true;
+  return allowDemonstrationCash && (code === "QA-CAIXA" || /^QA\.1\.1(?:\.\d+)*$/.test(code));
+}
+
+function lineTotals(lines: readonly MinistryCashLine[], allowDemonstrationCash: boolean) {
   let cash = 0;
   let asset = 0;
   let income = 0;
@@ -144,9 +154,7 @@ function lineTotals(lines: readonly MinistryCashLine[]) {
     const type = line.accountType.trim().toUpperCase();
     if (type === "ASSET") {
       asset += signed;
-      const parts = line.accountCode.trim().split(".").filter(Boolean);
-      const cashAccount = parts.some((part, index) => part === "1" && parts[index + 1] === "1");
-      if (cashAccount) cash += signed;
+      if (isMinistryCashAccount(line.accountCode, allowDemonstrationCash)) cash += signed;
     }
     if (type === "REVENUE") income += -signed;
     if (type === "EXPENSE") expense += signed;
