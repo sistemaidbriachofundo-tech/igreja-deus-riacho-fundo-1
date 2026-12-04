@@ -224,7 +224,7 @@ export function AccessDirectory() {
         </button>}
       />
 
-      {isQaFrontend && <div className={s.qaTesters}>
+      {isQaFrontend && <details className={s.qaTesters}><summary><UIIcon name="shield" size={18}/> Ferramentas de demonstração <span>8 perfis de teste</span></summary><div className={s.qaBody}>
         <div><strong>Ambiente de demonstração · oito perfis</strong>
           <p>Pastoral, Secretaria, Louvor, Atmosfera, Homens, Discipulado e Mídia. Contas fictícias; administrador continua com MFA.</p>
         </div>
@@ -239,7 +239,7 @@ export function AccessDirectory() {
           </div>)}
           <small>Os links são de uso único, expiram em 24 horas e não são guardados no painel. Não compartilhe com terceiros.</small>
         </div>}
-      </div>}
+      </div></details>}
       {creating && token && <AccessForm token={token} canInviteAdministrator={accounts?.canInviteAdministrator === true} onCreated={(name, delivery) => {
         setCreating(false);
         setPreviewUrl(delivery.previewUrl ?? "");
@@ -251,7 +251,7 @@ export function AccessDirectory() {
       <div className={s.panel}>
         <form className={s.filter} aria-label="Buscar e filtrar contas" onSubmit={event => { event.preventDefault(); setPage(1); setFilter(search.trim()); }}>
           <div className={s.searchGroup}>
-            <WorkspaceSearch aria-label="Buscar conta" maxLength={100} placeholder="Nome ou e-mail"
+            <WorkspaceSearch className={s.searchInput} aria-label="Buscar conta" maxLength={100} placeholder="Nome ou e-mail"
               value={search} onChange={event => setSearch(event.target.value)} />
             <button className={ui.workspaceSecondary} type="submit">Buscar</button>
           </div>

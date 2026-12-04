@@ -41,6 +41,7 @@ export function EventAgenda({
   const [allMonths, setAllMonths] = useState(false);
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
   const [showAllCalendar, setShowAllCalendar] = useState(false);
+  const [catalogPage, setCatalogPage] = useState(1);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -76,7 +77,10 @@ export function EventAgenda({
   const dayResults = mode === "calendario" && selectedDay
     ? visible.filter(event => eventDayKey(event.startsAt) === selectedDay)
     : visible;
-  const results = mode === "calendario" && !selectedDay && !showAllCalendar ? dayResults.slice(0, 5) : dayResults;
+  const catalogPages = Math.max(1, Math.ceil(dayResults.length / 8));
+  const page = Math.min(catalogPage, catalogPages);
+  useEffect(() => { setCatalogPage(1); }, [query, status, month, allMonths, mode, selectedDay]);
+  const results = mode === "lista" ? dayResults.slice((page - 1) * 8, page * 8) : !selectedDay && !showAllCalendar ? dayResults.slice(0, 5) : dayResults;
 
   return (
     <div className={s.agenda}>
@@ -177,7 +181,12 @@ export function EventAgenda({
           </li>
         ))}
         </ul>
-        {mode === "calendario" && !selectedDay && visible.length > 5 && !showAllCalendar &&
+        {mode === "lista" && catalogPages > 1 && <nav className={s.catalogPaging} aria-label="Páginas do catálogo de eventos">
+           <button type="button" className={ui.workspaceSecondary} disabled={page===1} onClick={()=>setCatalogPage(page-1)}>Anterior</button>
+           <span role="status">{(page-1)*8+1}–{Math.min(page*8,dayResults.length)} de {dayResults.length} eventos · {page}/{catalogPages}</span>
+           <button type="button" className={ui.workspaceSecondary} disabled={page===catalogPages} onClick={()=>setCatalogPage(page+1)}>Próxima</button>
+         </nav>}
+         {mode === "calendario" && !selectedDay && visible.length > 5 && !showAllCalendar &&
           <button className={s.moreCalendarEvents} type="button" onClick={() => setShowAllCalendar(true)}>Ver todos os {visible.length} eventos deste mês</button>}
         {mode === "calendario" && selectedDay &&
           <button className={s.moreCalendarEvents} type="button" onClick={() => setSelectedDay(null)}>Ver eventos do mês inteiro</button>}

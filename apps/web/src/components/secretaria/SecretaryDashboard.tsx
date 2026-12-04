@@ -98,8 +98,8 @@ export function SecretaryDashboard({ token, revision, households, credentials, c
   const [activity, setActivity] = useState<Activity>("birth");
   const [upcoming, setUpcoming] = useState(true);
   const [annual, setAnnual] = useState(false);
-  const [limit, setLimit] = useState(6);
-  const [groupLimit, setGroupLimit] = useState(8);
+  const [activityPage, setActivityPage] = useState(1);
+  const [groupPage, setGroupPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [retry, setRetry] = useState(0);
@@ -123,7 +123,7 @@ export function SecretaryDashboard({ token, revision, households, credentials, c
   function selectGroup(next: Group) {
     setGroup(previous => previous === next ? null : next);
     setQuery("");
-    setGroupLimit(8);
+    setGroupPage(1);
   }
   if (!overview && loading) return <section className={s.loadingPanel} role="status">
     <span className={s.loader} aria-hidden="true"/>
@@ -143,6 +143,10 @@ export function SecretaryDashboard({ token, revision, households, credentials, c
     : overview.recent[activity];
   const matchingPeople = group ? overview.people.filter(row => row.group === group
     && row.name.toLocaleLowerCase("pt-BR").includes(query.trim().toLocaleLowerCase("pt-BR"))) : [];
+  const groupPages = Math.max(1, Math.ceil(matchingPeople.length / 8));
+  const safeGroupPage = Math.min(groupPage, groupPages);
+  const activityPages = Math.max(1, Math.ceil(activityRows.length / 6));
+  const safeActivityPage = Math.min(activityPage, activityPages);
   const { demographics, movements } = overview;
   const series = Object.entries(annual ? movements.byYear : movements.byMonth).sort(([a], [b]) => a.localeCompare(b));
   const maxSeries = Math.max(1, ...series.map(([, p]) => Math.max(p.admissoes, p.transferenciasEntrada, p.transferenciasSaida)));
@@ -229,15 +233,15 @@ export function SecretaryDashboard({ token, revision, households, credentials, c
             <div><strong>{selectedGroup?.[1]}</strong><p>{counts.format(matchingPeople.length)} pessoa(s) encontrada(s)</p></div>
             <button type="button" className={s.secondary} onClick={() => setGroup(null)}>Fechar lista</button>
           </div>
-          <label>Buscar no grupo<input type="search" value={query} placeholder="Nome da pessoa" onChange={event => { setQuery(event.target.value); setGroupLimit(8); }}/></label>
-          <ul className={s.personList}>{matchingPeople.slice(0,groupLimit).map(row => <li key={row.id}>
+          <label>Buscar no grupo<input type="search" value={query} placeholder="Nome da pessoa" onChange={event => { setQuery(event.target.value); setGroupPage(1); }}/></label>
+          <ul className={s.personList}>{matchingPeople.slice((safeGroupPage - 1) * 8,safeGroupPage * 8).map(row => <li key={row.id}>
             <button type="button" onClick={() => onOpenPerson(row.id)}>
               <span className={s.personAvatar} aria-hidden="true">{row.name.trim().charAt(0)}</span>
               <strong>{row.name}</strong><UIIcon name="arrow" size={16}/>
             </button>
           </li>)}</ul>
           {matchingPeople.length === 0 && <p className={s.empty}>Nenhuma pessoa encontrada com esse filtro.</p>}
-          {groupLimit < matchingPeople.length && <button className={s.secondary} type="button" onClick={() => setGroupLimit(value => value + 8)}>Mostrar mais pessoas</button>}
+          {matchingPeople.length > 8 && <nav className={s.paging} aria-label="Páginas de pessoas"><button type="button" disabled={safeGroupPage === 1} onClick={() => setGroupPage(safeGroupPage-1)}>Anterior</button><span>{safeGroupPage} de {groupPages}</span><button type="button" disabled={safeGroupPage >= groupPages} onClick={() => setGroupPage(safeGroupPage+1)}>Próxima</button></nav>}
         </div>}
       </section>
 
@@ -248,15 +252,15 @@ export function SecretaryDashboard({ token, revision, households, credentials, c
         </header>
         <div className={s.activityPicker} role="group" aria-label="Tipo de acompanhamento">
           {activities.map(([key, label, icon]) => <button key={key} type="button" aria-pressed={activity === key}
-            onClick={() => { setActivity(key); setLimit(6); }}><UIIcon name={icon} size={16}/>{label}</button>)}
+            onClick={() => { setActivity(key); setActivityPage(1); }}><UIIcon name={icon} size={16}/>{label}</button>)}
         </div>
         {celebrations && <div className={`${ui.workspaceChoices} ${s.activityPeriod}`} role="group" aria-label="Período das comemorações">
-          <button type="button" aria-pressed={!upcoming} onClick={() => setUpcoming(false)}>Hoje</button>
-          <button type="button" aria-pressed={upcoming} onClick={() => setUpcoming(true)}>Próximos 7 dias</button>
+          <button type="button" aria-pressed={!upcoming} onClick={() => { setUpcoming(false); setActivityPage(1); }}>Hoje</button>
+          <button type="button" aria-pressed={upcoming} onClick={() => { setUpcoming(true); setActivityPage(1); }}>Próximos 7 dias</button>
         </div>}
         <div className={s.activityCount}><strong>{counts.format(activityRows.length)}</strong>
           <span>{activityRows.length === 1 ? "registro" : "registros"} {celebrations ? "para acompanhar" : "nos últimos 30 dias"}</span></div>
-        {activityRows.length ? <ul className={s.personList}>{activityRows.slice(0, limit).map((row, index) => <li key={row.id+"-"+row.date+"-"+index}>
+        {activityRows.length ? <ul className={s.personList}>{activityRows.slice((safeActivityPage - 1) * 6, safeActivityPage * 6).map((row, index) => <li key={row.id+"-"+row.date+"-"+index}>
           <button type="button" onClick={() => onOpenPerson(row.id)}>
             <span className={s.personAvatar} aria-hidden="true">{row.name.trim().charAt(0)}</span>
             <strong>{row.name}</strong>
@@ -264,7 +268,7 @@ export function SecretaryDashboard({ token, revision, households, credentials, c
           </button>
         </li>)}</ul> : <div className={s.emptyActivity}><UIIcon name="calendar" size={23}/><strong>Sem acontecimentos para exibir</strong>
           <p>Quando houver registros nesse período, eles aparecerão aqui.</p></div>}
-        {limit < activityRows.length && <button className={s.secondary} type="button" onClick={() => setLimit(value => value + 6)}>Mostrar mais registros</button>}
+        {activityRows.length > 6 && <nav className={s.paging} aria-label="Páginas de datas especiais"><button type="button" disabled={safeActivityPage === 1} onClick={() => setActivityPage(safeActivityPage-1)}>Anterior</button><span>{safeActivityPage} de {activityPages}</span><button type="button" disabled={safeActivityPage >= activityPages} onClick={() => setActivityPage(safeActivityPage+1)}>Próxima</button></nav>}
       </section>
     </div>
 
