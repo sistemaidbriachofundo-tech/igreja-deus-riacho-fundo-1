@@ -28,6 +28,7 @@ const navigation = [
   { href: "/#inicio", label: "Início" },
   { href: "/#quem-somos", label: "Quem somos" },
   { href: "/#agenda", label: "Agenda" },
+  { href: "/#grupos-de-amizade", label: "Grupos de Amizade" },
 ];
 
 type AccountLink = { href: string; label: string };
@@ -68,6 +69,7 @@ export function PortalFooter({ accountLink }: { accountLink?: AccountLink } = {}
             <PortalSectionLink sectionId="inicio">Início</PortalSectionLink>
             <PortalSectionLink sectionId="quem-somos">Quem somos</PortalSectionLink>
             <PortalSectionLink sectionId="agenda">Agenda</PortalSectionLink>
+            <PortalSectionLink sectionId="grupos-de-amizade">Grupos de Amizade</PortalSectionLink>
             {accountLink ? <Link href={accountLink.href}>{accountLink.label}</Link> : <Link href="/login/">Login</Link>}
           </div>
           <div><span className={s.footerLabel}>Redes sociais</span>
@@ -148,5 +150,5 @@ export function EventCard({ event }: { event: PortalEvent }) {
 }
 
 export function ContactCTA({ title = "Sua história também tem lugar aqui.", text = "Quer conhecer a igreja ou encontrar um lugar para fazer parte? Comece por aqui." }: { title?: string; text?: string }) {
-  return <section className={s.contactCta}><div className={s.contactCtaHalo} /><div><Eyebrow light>VOCÊ É BEM-VINDO</Eyebrow><h2>{title}</h2><p>{text}</p></div><PortalButton href="/visita/" variant="gold">Quero conhecer a igreja</PortalButton></section>;
+  return <section className={s.contactCta}><div className={s.contactCtaHalo} /><div><Eyebrow light>VOCÊ É BEM-VINDO</Eyebrow><h2>{title}</h2><p>{text}</p></div><PortalButton href="/#quem-somos" variant="gold">Quero conhecer a igreja</PortalButton></section>;
 }

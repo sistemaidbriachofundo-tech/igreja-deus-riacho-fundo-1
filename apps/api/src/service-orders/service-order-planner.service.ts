@@ -4,16 +4,19 @@ import type { AuthUser } from "../auth/types/auth-user";
 import { PrismaService } from "../prisma/prisma.service";
 import { PilotService } from "../pilot/pilot.service";
 import {
-  RF1_SERVICE_ORDER_DEFAULTS, buildServiceMoments, chooseRoleCandidate, exceptionFor, monthServiceDates,
-  parseOrderRules, validateOcTeamRoles, type OcTeamMember, type Candidate, type ServiceOrderRules, type ServingHistory,
+  RF1_SERVICE_ORDER_DEFAULTS, buildOperationalFloor, buildServiceMoments, chooseRoleCandidate, exceptionFor,
+  liturgySchedule, monthServiceDates, parseOrderRules, validateOcTeamRoles,
+  type OcTeamMember, type Candidate, type ServiceOrderRules, type ServingHistory,
 } from "./service-order-planning.domain";
 
 const DAY_MS = 86_400_000;
 type Scope = { churchId: string; organizationId: string };
 type MonthInput = { year: number; month: number };
 type PreviewRow = {
-  serviceAt: string; title: string; alreadyExists: boolean; skipped: boolean; sourceRosterIds: string[];
+  serviceAt: string; officialAt: string; liturgyStartsAt: string; preludeBeforeOfficial: boolean;
+  title: string; alreadyExists: boolean; skipped: boolean; sourceRosterIds: string[];
   items: ReturnType<typeof buildServiceMoments>; warnings: string[];
+  floor: ReturnType<typeof buildOperationalFloor>;
 };
 
 @Injectable()
@@ -209,10 +212,18 @@ export class ServiceOrderPlannerService {
     const [rosters, existing, oldMoments, people] = await Promise.all([
       this.prisma.roster.findMany({
         where: { churchId: scope.churchId, status: "PUBLISHED", serviceAt: range },
-        include: { slots: { include: { assignments: {
-          where: { status: { in: config.rules.requireConfirmedRoster ? ["CONFIRMED"] : ["CONFIRMED", "PENDING"] } },
-          include: { person: { select: { id: true, displayName: true } } },
-        } } } },
+        select: {
+          id: true, serviceAt: true, title: true, locationName: true,
+          ministry: { select: { name: true } },
+          module: { select: { name: true } },
+          slots: { select: {
+            roleLabel: true, sector: true, zone: true, side: true,
+            assignments: {
+              where: { status: { in: config.rules.requireConfirmedRoster ? ["CONFIRMED"] : ["CONFIRMED", "PENDING"] } },
+              select: { status: true, personId: true, person: { select: { id: true, displayName: true } } },
+            },
+          } },
+        },
       }),
       this.prisma.serviceOrder.findMany({ where: { churchId: scope.churchId, serviceAt: range },
         select: { id: true, serviceAt: true } }),
@@ -277,8 +288,9 @@ export class ServiceOrderPlannerService {
       const exception = exceptionFor(config.rules, item.serviceAt);
       const alreadyExists = existing.some(order=>+order.serviceAt===time);
       if (exception?.kind === "SKIP") {
-        return { serviceAt: item.serviceAt, title: exception.title || item.title, alreadyExists, skipped: true,
-          sourceRosterIds: [], items: [], warnings: [`Culto excluído pela exceção registrada: ${exception.note}`] };
+        const skippedClock = liturgySchedule(item.serviceAt, []);
+        return { serviceAt: item.serviceAt, ...skippedClock, title: exception.title || item.title, alreadyExists, skipped: true,
+          sourceRosterIds: [], items: [], floor: [], warnings: [`Culto excluído pela exceção registrada: ${exception.note}`] };
       }
       const matched = rosters.filter(r=>Math.abs(+r.serviceAt-time)<=90*60*1000);
       const rosterCandidates: Candidate[] = matched.flatMap(r=>r.slots.flatMap(slot=>slot.assignments.map(a=>({
@@ -310,6 +322,8 @@ export class ServiceOrderPlannerService {
       const prayer = chooseRoleCandidate("prayer",item.serviceAt,candidates,historical,new Set(),config.rules,isEligible);
       const instrumental = chooseRoleCandidate("instrumental",item.serviceAt,candidates,historical,new Set(),config.rules,isEligible);
       const items = buildServiceMoments(director,preacher,praise,welcome,config.rules,{media,generosity,prayer,instrumental});
+      const clock = liturgySchedule(item.serviceAt, items);
+      const floor = buildOperationalFloor(matched);
       const warnings: string[] = exception ? [`Exceção registrada: ${exception.note}`] : [];
       if (!matched.length) warnings.push("Nenhuma escala publicada compatível com este horário.");
       if (!matched.length && config.rules.requireConfirmedRoster) warnings.push("Há pessoas no cadastro, mas ainda não há escala confirmada: utilize o editor para designar e validar os responsáveis.");
@@ -327,8 +341,8 @@ export class ServiceOrderPlannerService {
       for (const id of new Set(items.map(x=>x.responsiblePersonId).filter((x):x is string=>Boolean(x)))) {
         if (!alreadyExists) historical.push({personId:id,serviceAt:item.serviceAt,role:"OC planejada"});
       }
-      return {serviceAt:item.serviceAt,title:exception?.title||item.title,alreadyExists,skipped:false,
-        sourceRosterIds:matched.map(r=>r.id),items,warnings};
+      return {serviceAt:item.serviceAt,...clock,title:exception?.title||item.title,alreadyExists,skipped:false,
+        sourceRosterIds:matched.map(r=>r.id),items,floor,warnings};
     });
     return {churchId:scope.churchId,year:input.year,month:input.month,policy:config,
       rows,summary:{total:rows.length,existing:rows.filter(r=>r.alreadyExists).length,

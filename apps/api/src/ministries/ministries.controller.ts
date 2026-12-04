@@ -212,6 +212,11 @@ class EditRosterSlotBody extends RosterSlotLocationBody {
   @MinLength(1)
   @MaxLength(100)
   roleLabel!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  qualification?: string;
 }
 
 class CreateSlotBody extends RosterSlotLocationBody {
@@ -566,20 +571,33 @@ export class RostersController {
 
   @Roles(...LEAD_ROLES)
   @Get("by-event/:eventId")
-  eventRoster(@CurrentUser() user: AuthUser, @Param("eventId") eventId: string) {
-    return this.ministries.listEventRoster(user, eventId);
+  eventRoster(
+    @CurrentUser() user: AuthUser,
+    @Param("eventId") eventId: string,
+    @Query("ministryId") ministryId?: string,
+  ) {
+    return this.ministries.listEventRoster(user, eventId, ministryId);
   }
 
   @Roles(...LEAD_ROLES)
   @Post("by-event/:eventId")
-  createEventRoster(@CurrentUser() user: AuthUser, @Param("eventId") eventId: string) {
-    return this.ministries.createEventRoster(user, eventId);
+  createEventRoster(
+    @CurrentUser() user: AuthUser,
+    @Param("eventId") eventId: string,
+    @Query("ministryId") ministryId?: string,
+  ) {
+    return this.ministries.createEventRoster(user, eventId, ministryId);
   }
 
   @Roles(...LEAD_ROLES)
   @Get("by-event/:eventId/people")
-  eventRosterPeople(@CurrentUser() user: AuthUser, @Param("eventId") eventId: string, @Query("q") query = "") {
-    return this.ministries.searchEventRosterPeople(user, eventId, query);
+  eventRosterPeople(
+    @CurrentUser() user: AuthUser,
+    @Param("eventId") eventId: string,
+    @Query("q") query = "",
+    @Query("ministryId") ministryId?: string,
+  ) {
+    return this.ministries.searchEventRosterPeople(user, eventId, query, ministryId);
   }
 
   @Roles(...LEAD_ROLES)

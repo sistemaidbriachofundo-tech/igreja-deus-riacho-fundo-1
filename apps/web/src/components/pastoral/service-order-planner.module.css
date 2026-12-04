@@ -18,7 +18,8 @@
 .dateBlock{display:grid;place-items:center;gap:0;background:#f4f5f6;padding:10px 4px;border-radius:10px}
 .dateBlock strong{font-size:23px;letter-spacing:-.04em}.dateBlock span{font-size:10px;text-transform:uppercase;color:#59616b}
 .scheduleText{min-width:0;display:grid;gap:6px}
-.scheduleText>strong{font-size:14px}.scheduleText>span{font-size:12px;color:#59616b}
+.scheduleText>strong{font-size:14px}.scheduleText>span,.clockNote{font-size:12px;color:#59616b}
+.floor{display:grid;gap:6px;margin-top:8px}.floor ul{margin:0;padding-left:18px}.floor li{padding:3px 0}
 .scheduleText details{font-size:12px;color:#38434d}
 .scheduleText summary{cursor:pointer;font-weight:700;min-height:34px;display:flex;align-items:center}
 .scheduleText ol{padding-left:20px;margin:6px 0 10px}
@@ -80,3 +81,5 @@
 .personnelGroup>p{font-size:11px;color:#6a737c;margin:10px 0 0;line-height:1.5}
 @media(max-width:1050px){.personnelGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:550px){.personnelGrid{grid-template-columns:1fr}}
+
+.cultPicker{display:flex;gap:6px;overflow-x:auto;padding:5px 0 12px;scrollbar-width:thin}.cultPicker button{display:grid;flex:0 0 105px;gap:2px;text-align:left;min-height:72px;padding:8px 11px;border:1px solid #d8e0d9;border-radius:10px;background:#fff;color:#172d27;cursor:pointer;font:inherit}.cultPicker button strong{font-size:14px}.cultPicker button span,.cultPicker button small{font-size:12px}.cultPicker button[aria-pressed=true]{background:#163d36;border-color:#163d36;color:#fff}.timeline{display:grid;gap:0;margin-top:9px;border:1px solid #d8e0d9;border-radius:11px;overflow:hidden}.moment{display:grid;grid-template-columns:62px minmax(0,1fr) 56px;gap:4px 10px;align-items:center;padding:10px 11px;border-bottom:1px solid #e6ebe5;background:#fff;min-width:0}.moment:last-child{border-bottom:0}.moment time{font-weight:700;color:#296b56;font-variant-numeric:tabular-nums;font-size:14px}.moment div{display:grid;gap:2px;min-width:0}.moment strong{font-size:14px;color:#172d27}.moment div span{font-size:12px;color:#56645d}.momentDuration{text-align:right;color:#54665e;font-size:12px}.moment small{grid-column:2/-1;font-size:12px;color:#58645e;overflow-wrap:break-word}.scheduleRow{grid-template-columns:50px minmax(0,1fr) auto;}.scheduleText>strong{font-size:17px}.scheduleText details{padding:6px 0}.floor ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:6px;list-style:none;padding:0}.floor li{border:1px solid #e0e6df;padding:8px;border-radius:7px;font-size:12px}.personnelGrid{max-height:340px;overflow:auto;overscroll-behavior:contain}@media(max-width:600px){.scheduleRow{grid-template-columns:40px minmax(0,1fr)}.rowRight{grid-column:2}.moment{grid-template-columns:43px minmax(0,1fr);gap:4px 7px}.momentDuration{grid-column:2;text-align:left}.moment small{grid-column:2}.personnelGrid{max-height:270px}}

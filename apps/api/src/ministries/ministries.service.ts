@@ -13,6 +13,9 @@ import {
   canAdministerMinistries,
   canLeadMinistry,
   canManageSpecificMinistry,
+  displayRosterTitle,
+  LOUVOR_QUALIFICATION_LABELS,
+  louvorMinistrySlug,
   ROLE_CODES,
   hasAccess,
 } from "@idbrf/shared";
@@ -357,54 +360,110 @@ export class MinistriesService {
   }
 
   private async requireRosterEvent(
-    actor: AuthUser,
     eventId: string,
     pilot: { organizationId: string; churchId: string },
     db: Pick<Prisma.TransactionClient, "portalEvent"> = this.prisma,
   ) {
     const event = await db.portalEvent.findFirst({ where: { ...pilot, id: eventId } });
     if (!event) throw new NotFoundException("Evento não encontrado.");
-    await this.assertRosterScope(actor, event, pilot);
     return event;
   }
 
-  async createEventRoster(actor: AuthUser, eventId: string) {
+  private async resolveEventRosterMinistry(
+    actor: AuthUser,
+    event: { ministryId: string | null },
+    pilot: { organizationId: string; churchId: string },
+    requested?: string | null,
+  ) {
+    const asked = requested?.trim() || "";
+    if (canAdministerMinistries(actor.grants, pilot)) {
+      const ministryId = asked || event.ministryId || "";
+      if (!ministryId) throw new BadRequestException("Informe o ministério da escala.");
+      await this.requireMinistry(ministryId, pilot);
+      return ministryId;
+    }
+    const granted = actor.grants
+      .filter(grant => grant.roleCode === ROLE_CODES.LIDER_MINISTERIO &&
+        grant.organizationId === pilot.organizationId &&
+        grant.churchId === pilot.churchId &&
+        Boolean(grant.ministryId))
+      .map(grant => grant.ministryId as string);
+    if (asked) {
+      const ministry = await this.requireMinistry(asked, pilot);
+      this.assertManageMinistry(actor, ministry);
+      return ministry.id;
+    }
+    if (granted.length === 1) return granted[0];
+    if (actor.personId) {
+      const led = await this.prisma.ministry.findMany({
+        where: { ...pilot, leaderPersonId: actor.personId },
+        select: { id: true },
+      });
+      if (led.length === 1) return led[0].id;
+    }
+    throw new ForbiddenException({
+      code: "EVENT_ROSTER_FORBIDDEN",
+      message: "A escala deste evento fica no ministério autorizado.",
+    });
+  }
+
+  async createEventRoster(actor: AuthUser, eventId: string, ministryId?: string) {
     const { organizationId, churchId } = await this.pilot.getPilotChurch();
     const scope = { organizationId, churchId };
     try {
       return await this.prisma.$transaction(async tx => {
-        const event = await this.requireRosterEvent(actor, eventId, scope, tx);
+        const event = await this.requireRosterEvent(eventId, scope, tx);
+        const targetMinistryId = await this.resolveEventRosterMinistry(actor, event, scope, ministryId);
         if (event.status === "CANCELLED" || event.status === "ARCHIVED") {
           throw new ConflictException("Este evento está encerrado.");
         }
-        const existing = await tx.roster.findUnique({ where: { portalEventId: event.id } });
+        const existing = await tx.roster.findFirst({
+          where: { ...scope, portalEventId: event.id, ministryId: targetMinistryId },
+        });
         if (existing) return this.toRosterDto(existing);
         const roster = await tx.roster.create({ data: {
-          ...scope, portalEventId: event.id, ministryId: event.ministryId,
+          ...scope, portalEventId: event.id, ministryId: targetMinistryId,
           title: event.name, serviceAt: event.startsAt, serviceType: "special_event",
         } });
         await tx.auditLog.create({ data: {
           ...scope, actorUserId: actor.userId, action: "roster.event.create",
-          resourceType: "roster", resourceId: roster.id, metadata: { eventId },
+          resourceType: "roster", resourceId: roster.id, metadata: { eventId, ministryId: targetMinistryId },
         } });
         return this.toRosterDto(roster);
       }, { isolationLevel: "Serializable" });
     } catch (error) {
       if (error && typeof error === "object" && "code" in error && ["P2002", "P2034"].includes(String(error.code))) {
-        const loaded = await this.listEventRoster(actor, eventId);
-        if (loaded.rosters[0]) return loaded.rosters[0];
+        const loaded = await this.listEventRoster(actor, eventId, ministryId);
+        const own = loaded.rosters.find(roster => !ministryId || roster.ministryId === ministryId);
+        if (own) return own;
         throw new ConflictException("O evento mudou. Atualize a tela e tente novamente.");
       }
       throw error;
     }
   }
 
-  async listEventRoster(actor: AuthUser, eventId: string) {
+  async listEventRoster(actor: AuthUser, eventId: string, ministryId?: string) {
     const { organizationId, churchId } = await this.pilot.getPilotChurch();
     const scope = { organizationId, churchId };
-    const event = await this.requireRosterEvent(actor, eventId, scope);
-    const roster = await this.prisma.roster.findFirst({
-      where: { ...scope, portalEventId: event.id },
+    const event = await this.requireRosterEvent(eventId, scope);
+    const admin = canAdministerMinistries(actor.grants, scope);
+    const target = ministryId?.trim()
+      ? await this.resolveEventRosterMinistry(actor, event, scope, ministryId)
+      : null;
+    const leaderIds = admin ? [] : await this.leaderMinistryIds(actor, scope);
+    if (!admin && !target && leaderIds.length === 0) {
+      throw new ForbiddenException({
+        code: "EVENT_ROSTER_FORBIDDEN",
+        message: "A escala deste evento fica no ministério autorizado.",
+      });
+    }
+    const rosters = await this.prisma.roster.findMany({
+      where: {
+        ...scope,
+        portalEventId: event.id,
+        ...(target ? { ministryId: target } : admin ? {} : { ministryId: { in: leaderIds } }),
+      },
+      orderBy: [{ ministryId: "asc" }, { id: "asc" }],
       include: {
         slots: {
           orderBy: { sortOrder: "asc" },
@@ -417,28 +476,24 @@ export class MinistriesService {
         },
       },
     });
-    return { canCreate: !roster && event.status !== "CANCELLED" && event.status !== "ARCHIVED",
-      rosters: roster ? [{
-        ...this.toRosterDto(roster),
-        slots: roster.slots.map(slot => ({
-          ...this.toSlotDto(slot),
-          assignments: slot.assignments.map(assignment => ({
-            ...this.toAssignmentDto(assignment),
-            personName: assignment.person.displayName,
-            partnerName: assignment.partner?.displayName ?? null,
-          })),
-        })),
-      }] : [] };
+    const open = event.status !== "CANCELLED" && event.status !== "ARCHIVED";
+    const createFor = target ?? (admin ? event.ministryId : leaderIds.length === 1 ? leaderIds[0] : null);
+    return {
+      canCreate: Boolean(createFor) && open && !rosters.some(roster => roster.ministryId === createFor),
+      rosters: rosters.map(roster => this.presentEventRoster(roster)),
+    };
   }
 
-  async searchEventRosterPeople(actor: AuthUser, eventId: string, query: string) {
+  async searchEventRosterPeople(actor: AuthUser, eventId: string, query: string, ministryId?: string) {
     const { organizationId, churchId } = await this.pilot.getPilotChurch();
-    const event = await this.requireRosterEvent(actor, eventId, { organizationId, churchId });
+    const scope = { organizationId, churchId };
+    const event = await this.requireRosterEvent(eventId, scope);
+    const targetMinistryId = await this.resolveEventRosterMinistry(actor, event, scope, ministryId);
     const term = typeof query === "string" ? query.trim().slice(0, 100) : "";
     if (term.length < 2) return { hits: [] };
     const people = await this.prisma.person.findMany({
       where: {
-        ...eventRosterPeople({ organizationId, churchId, ministryId: event.ministryId }),
+        ...eventRosterPeople({ organizationId, churchId, ministryId: targetMinistryId }),
         displayName: { contains: term, mode: "insensitive" },
       },
       select: { id: true, displayName: true },
@@ -446,6 +501,61 @@ export class MinistriesService {
       take: 8,
     });
     return { hits: people.map(person => ({ person })) };
+  }
+
+  private async leaderMinistryIds(
+    actor: AuthUser,
+    pilot: { organizationId: string; churchId: string },
+  ) {
+    const granted = actor.grants
+      .filter(grant => grant.roleCode === ROLE_CODES.LIDER_MINISTERIO &&
+        grant.organizationId === pilot.organizationId &&
+        grant.churchId === pilot.churchId &&
+        Boolean(grant.ministryId))
+      .map(grant => grant.ministryId as string);
+    if (granted.length || !actor.personId) return [...new Set(granted)];
+    const led = await this.prisma.ministry.findMany({
+      where: { ...pilot, leaderPersonId: actor.personId },
+      select: { id: true },
+    });
+    return led.map(ministry => ministry.id);
+  }
+
+  private presentEventRoster(roster: {
+    id: string;
+    organizationId: string;
+    churchId: string;
+    ministryId: string | null;
+    moduleId?: string | null;
+    portalEventId?: string | null;
+    title: string;
+    serviceAt: Date;
+    status: string;
+    createdAt: Date;
+    updatedAt: Date;
+    slots: Array<PositionLocation & {
+      id: string;
+      rosterId: string;
+      roleLabel: string;
+      requiresCouple: boolean;
+      sortOrder: number;
+      assignments: Array<{
+        person: { displayName: string };
+        partner: { displayName: string } | null;
+      } & Parameters<MinistriesService["toAssignmentDto"]>[0]>;
+    }>;
+  }) {
+    return {
+      ...this.toRosterDto(roster),
+      slots: roster.slots.map(slot => ({
+        ...this.toSlotDto(slot),
+        assignments: slot.assignments.map(assignment => ({
+          ...this.toAssignmentDto(assignment),
+          personName: assignment.person.displayName,
+          partnerName: assignment.partner?.displayName ?? null,
+        })),
+      })),
+    };
   }
 
   private async assertEventRosterPeople(
@@ -473,8 +583,10 @@ export class MinistriesService {
       throw new BadRequestException("serviceAt inválido");
     }
 
+    let louvor = false;
     if (input.ministryId) {
       const ministry = await this.requireMinistry(input.ministryId, pilot);
+      louvor = louvorMinistrySlug(ministry.slug);
       this.assertManageMinistry(actor, ministry);
       await assertRosterModuleAllowed(this.prisma as never, actor, ministry, input.moduleId, pilot);
     } else {
@@ -486,7 +598,7 @@ export class MinistriesService {
       const module = await this.assertRosterModule(tx, input.ministryId, input.moduleId);
       const type = input.serviceType ?? cultTypeAt(serviceAt);
       if (!CULT_TYPES.includes(type)) throw new BadRequestException("Tipo de culto inválido.");
-      const slots = positionsForModule(module?.name, type, module?.rules).flatMap(position => Array.from({ length: position.count }, () => ({
+      const slots = positionsForModule(module?.name, type, module?.rules, { louvor }).flatMap(position => Array.from({ length: position.count }, () => ({
         ...readPositionLocation(position), roleLabel: position.label, requiresCouple: position.couple, requiredQualification: position.qualification,
       })));
       const roster = await tx.roster.create({
@@ -496,7 +608,7 @@ export class MinistriesService {
           ministryId: input.ministryId ?? null,
           ...(input.moduleId ? { moduleId: input.moduleId } : {}),
           ...(slots.length ? { slots: { create: slots.map((slot, sortOrder) => ({ ...slot, sortOrder })) } } : {}),
-          title,
+          title: displayRosterTitle(title),
           serviceAt,
           serviceType: type,
         },
@@ -597,18 +709,25 @@ export class MinistriesService {
     return module;
   }
 
-  async editRosterSlot(actor: AuthUser, rosterId: string, slotId: string, label: string, location: PositionLocation = {}) {
+  async editRosterSlot(actor: AuthUser, rosterId: string, slotId: string, label: string, location: PositionLocation & { qualification?: string | null } = {}) {
     const pilot = await this.pilot.getPilotChurch();
     const roster = await this.requireRoster(rosterId, pilot);
     await this.assertRosterScope(actor, roster, pilot);
     this.assertRosterDraft(roster);
     const roleLabel = label.trim();
     if (!roleLabel) throw new BadRequestException("Informe o nome da posição.");
+    const qualification = typeof location.qualification === "string" ? location.qualification.trim().toLowerCase() : undefined;
+    if (qualification && !/^[a-z0-9_-]{1,40}$/.test(qualification)) throw new BadRequestException("Habilitação inválida.");
+    const functionLabel = qualification ? LOUVOR_QUALIFICATION_LABELS[qualification] : undefined;
 
     return this.prisma.$transaction(async tx => {
       const result = await tx.rosterSlot.updateMany({
         where: { id: slotId, rosterId, roster: { status: "DRAFT" } },
-        data: { roleLabel, ...readPositionLocation(location) },
+        data: {
+          roleLabel: functionLabel ?? roleLabel,
+          ...readPositionLocation(location),
+          ...(qualification !== undefined ? { requiredQualification: qualification || null } : {}),
+        },
       });
       if (result.count !== 1) throw new NotFoundException("Posição não encontrada em uma escala editável.");
       await tx.auditLog.create({ data: {
@@ -741,7 +860,7 @@ export class MinistriesService {
     await this.assertRosterScope(actor, roster, pilot);
     if (roster.ministryId && !canAdministerMinistries(actor.grants, pilot)) {
       const ministry = await this.requireMinistry(roster.ministryId, pilot);
-      if (ministry.slug === "atmosfera") assertCanManageRosterMonth(actor, ministry, pilot);
+      if (ministry.slug === "atmosfera" || louvorMinistrySlug(ministry.slug)) assertCanManageRosterMonth(actor, ministry, pilot);
     }
 
     if (roster.status !== "DRAFT") {
@@ -1150,6 +1269,7 @@ export class MinistriesService {
     const dto = await writeRosterAssignment(this.prisma, async (tx) => {
       const current = await this.requireAssignmentInChurch(assignmentId, pilot, tx);
       this.assertRosterNotClosed(current.roster);
+      if (current.assignment.status === status) return this.toAssignmentDto(current.assignment);
       if (isOwn && current.roster.status === "DRAFT") throw new ForbiddenException("A escala ainda não foi publicada.");
       this.assertNotSubstituted(current.assignment);
       if (status === "CONFIRMED") {
@@ -2369,6 +2489,7 @@ export class MinistriesService {
     roleLabel: string;
     requiresCouple: boolean;
     sortOrder: number;
+    requiredQualification?: string | null;
   }) {
     return {
       id: slot.id,
@@ -2378,6 +2499,7 @@ export class MinistriesService {
       zone: slot.zone ?? null,
       side: slot.side ?? null,
       requiresCouple: slot.requiresCouple,
+      requiredQualification: slot.requiredQualification ?? null,
       sortOrder: slot.sortOrder,
     };
   }

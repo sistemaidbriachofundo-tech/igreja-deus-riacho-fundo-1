@@ -23,7 +23,8 @@ import { AdminSessionContext } from "./AdminAccessGate";
 import {
   SHELL_RAIL_STORAGE_KEY,
   accountInitials, areaAllowed, canListMinistries,
-  filterShellAreasByMinistries, isGuestOnly, isMemberOnly, isMinistryGroupKey, landingForRoles,
+  exclusiveNavGroup, filterShellAreasByMinistries, guestShellRedirect, isGuestOnly, isMemberOnly,
+  isMinistryGroupKey, isUnaffiliatedAccount, landingForRoles, navGroupForRoute,
   ministryContextHref, ministrySubmenu, parseMinistryNav, personaLabel, readRailPreference, shellAreasForRoles,
   type AppNavKey, type MinistryNavItem, type MinistrySubmenuEntry, type PersonaArea,
 } from "../lib/persona-navigation";
@@ -98,7 +99,7 @@ export function AppNavLink({
   }}>{children}</a>;
 }
 
-function SidebarGroup({ section, label, href, icon, active, current = active, compact, onNavigate, children }: {
+function SidebarGroup({ section, label, href, icon, active, current = active, compact, expanded, onToggle, onNavigate, children }: {
   section: AppNavKey;
   label: string;
   href: string;
@@ -106,28 +107,22 @@ function SidebarGroup({ section, label, href, icon, active, current = active, co
   active: boolean;
   current?: boolean;
   compact: boolean;
+  expanded: boolean;
+  onToggle: () => void;
   onNavigate: () => void;
   children: ReactNode;
 }) {
   const id = useId();
-  const key = "idbrf-menu:" + href;
-  const [expanded, setExpanded] = useState(active);
-  useEffect(() => {
-    const value = window.localStorage.getItem(key);
-    setExpanded(active || value === "open");
-  }, [key, active]);
-  return <div data-section={section}>
+  const submenuLabel = label === "Tesouraria" || label === "Secretaria" || label === "Pastoral" ? "Submenu da " + label : "Submenu de " + label;
+  return <div data-section={section} data-open={expanded ? "true" : "false"}>
     <div className={s.groupHeading}>
       <AppNavLink href={href} className={active ? s.menuActive : s.menuItem} aria-current={current ? "page" : undefined} title={compact ? label : undefined} onNavigate={onNavigate}>
         <UIIcon name={icon} size={19} /><span className={s.menuLabel}>{label}</span>
       </AppNavLink>
-      {!compact && <button className={s.groupChevron} type="button" aria-label={label === "Tesouraria" || label === "Secretaria" || label === "Pastoral" ? "Submenu da " + label : "Submenu de " + label}
-        aria-expanded={expanded} aria-controls={id} onClick={() => {
-          setExpanded(!expanded);
-          window.localStorage.setItem(key, expanded ? "closed" : "open");
-        }}><UIIcon name="chevron" size={15} /></button>}
+      {!compact && <button className={s.groupChevron} type="button" aria-label={submenuLabel}
+        aria-expanded={expanded} aria-controls={id} onClick={onToggle}><UIIcon name="chevron" size={15} /></button>}
     </div>
-    <div className={s.subList} id={id} role="group" aria-label={label === "Tesouraria" || label === "Secretaria" || label === "Pastoral" ? "Submenu da " + label : "Submenu de " + label} hidden={compact || !expanded}>
+    <div className={s.subList} id={id} role="group" aria-label={submenuLabel} hidden={compact || !expanded}>
       {children}
     </div>
   </div>;
@@ -206,7 +201,8 @@ export function AppShell({
   const [viewport, setViewport] = useState<"unknown" | "desktop" | "mobile">("unknown");
   const [collapsed, setCollapsed] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [ministryOpen, setMinistryOpen] = useState(false);
+  const [openGroup, setOpenGroup] = useState<string | null>(() => navGroupForRoute(active));
+  const [ministryOpen, setMinistryOpen] = useState(() => navGroupForRoute(active) === "ministerios");
   const [treasurySection, setTreasurySection] = useState<TreasurySection>("visao");
   const [ministries, setMinistries] = useState<MinistryNavItem[] | null>(null);
   const [ministryNote, setMinistryNote] = useState("");
@@ -267,17 +263,20 @@ export function AppShell({
           ? "held"
           : "pending";
   const guestShell = !preview && accessKind === "ready" && isGuestOnly(roles);
+  const unaffiliated = !preview && accessKind === "ready" && isUnaffiliatedAccount(roles);
+  const guestRedirect = accessKind === "ready" && guestShellRedirect(roles, active);
+  const unaffiliatedHome = unaffiliated && (active === "convidado" || !active);
   const memberShell = !preview && accessKind === "ready" && (isMemberOnly(roles) || guestShell);
   const baseMenu = preview
     ? shellAreasForRoles(roles, true)
     : accessKind === "ready"
       ? shellAreasForRoles(roles).filter(item => item.key !== "conexao" || readyUser?.canManageConnection === true)
       : [];
-  const menu = filterShellAreasByMinistries(baseMenu, preview ? null : ministries);
-  const allowed = areaAllowed(roles, active, preview) &&
-    (preview || active !== "conexao" || readyUser?.canManageConnection === true);
-  const showModule = preview || (accessKind === "ready" && allowed);
-  const denied = accessKind === "ready" && !allowed && !(guestShell && active === "visao");
+  const menu = filterShellAreasByMinistries(baseMenu, preview ? null : ministries, preview ? undefined : readyUser?.grants);
+  const allowed = unaffiliatedHome || (areaAllowed(roles, active, preview) &&
+    (preview || active !== "conexao" || readyUser?.canManageConnection === true));
+  const showModule = !guestRedirect && (preview || (accessKind === "ready" && allowed));
+  const denied = accessKind === "ready" && !allowed && !guestRedirect;
   const query = searchable(term);
   const matches = (label: string) => searchable(label).includes(query);
   const filtered = menu.filter(item => matches(item.label + " " + item.hint));
@@ -417,7 +416,10 @@ export function AppShell({
     if (viewport === "desktop") {
       setCollapsed(value => {
         const next = !value;
-        if (next) setMinistryOpen(false);
+        if (next) {
+          setMinistryOpen(false);
+          setOpenGroup(null);
+        }
         window.localStorage.setItem(SHELL_RAIL_STORAGE_KEY, next ? "collapsed" : "expanded");
         return next;
       });
@@ -425,8 +427,13 @@ export function AppShell({
     }
     setDrawerOpen(open => !open);
   }
+  function toggleGroup(section: string) {
+    const next = exclusiveNavGroup(openGroup, section);
+    setOpenGroup(next);
+    setMinistryOpen(next === "ministerios");
+  }
   function toggleMinistries() {
-    setMinistryOpen(open => !open);
+    toggleGroup("ministerios");
   }
   async function askLogout() {
     const accepted = await confirm({
@@ -456,7 +463,11 @@ export function AppShell({
     setCollapsed(rail === "collapsed");
     setRailReady(true);
   }, []);
-  useEffect(() => setMinistryOpen(false), [active]);
+  useEffect(() => {
+    const group = navGroupForRoute(active);
+    setOpenGroup(group);
+    setMinistryOpen(group === "ministerios");
+  }, [active]);
   useEffect(() => {
     function onLost() {
       setLoaded({ kind: "anonymous" });
@@ -495,12 +506,12 @@ export function AppShell({
       });
     return () => { cancelled = true; };
   }, [preview, roleKey, showMinistries, accessKind]);
+  const guestDestination = guestRedirect ? landingForRoles(roles) : null;
   useEffect(() => {
-    if (!guestShell || active !== "visao") return;
-    const dest = landingForRoles(roles);
+    if (!guestDestination) return;
     // Hard navigation: guest must leave /app/ even if the client router is still hydrating.
-    window.location.replace(withBasePath(dest));
-  }, [guestShell, active, roleKey]);
+    window.location.replace(withBasePath(guestDestination));
+  }, [guestDestination]);
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
       if (event.defaultPrevented || event.target instanceof HTMLElement && event.target.closest('dialog[open], [role="dialog"]')) return;
@@ -602,7 +613,7 @@ export function AppShell({
             if (block.kind === "divider") return <span key="supporting-separator" className={s.menuDivider}>GESTÃO E CONTEÚDO</span>;
             if (block.kind === "secretary") return (
               <SidebarGroup key="secretaria" section="secretaria" label="Secretaria" href="/app/secretaria/" icon="layers"
-                active={active === "secretaria" || active === "carteirinha"} current={active === "secretaria" && (!secretarySection || secretarySection === "resumo")} compact={railCollapsed} onNavigate={afterNavigate}>
+                active={active === "secretaria" || active === "carteirinha"} current={active === "secretaria" && (!secretarySection || secretarySection === "resumo")} compact={railCollapsed} expanded={openGroup === "secretaria"} onToggle={() => toggleGroup("secretaria")} onNavigate={afterNavigate}>
                 {secretaryChildren.map(item => {
                   const selected = active === "carteirinha" ? item.key === active : active === "secretaria" && item.key === secretarySection;
                   return <AppNavLink key={item.key} href={item.href} className={selected ? s.subSelected : s.subItem}
@@ -614,7 +625,7 @@ export function AppShell({
             );
             if (block.kind === "treasury") return (
               <SidebarGroup key="tesouraria" section="tesouraria" label="Tesouraria" href="/app/tesouraria/" icon="wallet"
-                active={active === "tesouraria"} current={false} compact={railCollapsed} onNavigate={afterNavigate}>
+                active={active === "tesouraria"} current={false} compact={railCollapsed} expanded={openGroup === "tesouraria"} onToggle={() => toggleGroup("tesouraria")} onNavigate={afterNavigate}>
                 {treasuryChildren.map(item => {
                   const selected = active === "tesouraria" && treasurySection === item.section;
                   return <a key={item.section} href={withBasePath(treasurySectionHref(item.section))}
@@ -630,7 +641,7 @@ export function AppShell({
               if (item.key === "pastoral") return (
                 <SidebarGroup key={item.key} section={item.key} label={item.label} href={item.href} icon={item.icon}
                   active={active === item.key} current={active === item.key && !pastoralSection}
-                  compact={railCollapsed} onNavigate={afterNavigate}>
+                  compact={railCollapsed} expanded={openGroup === item.key} onToggle={() => toggleGroup(item.key)} onNavigate={afterNavigate}>
                   {pastoralChildren.map(child => {
                     const selected = active === item.key && pastoralSection === child.id;
                     return <AppNavLink key={child.id} href={child.href} className={selected ? s.subSelected : s.subItem}
@@ -644,7 +655,7 @@ export function AppShell({
               if (children.length) return (
                 <SidebarGroup key={item.key} section={item.key} label={item.label} href={item.href} icon={item.icon}
                   active={active === item.key} current={active === item.key && !children.some(child => child.id === sectionId)}
-                  compact={railCollapsed} onNavigate={afterNavigate}>
+                  compact={railCollapsed} expanded={openGroup === item.key} onToggle={() => toggleGroup(item.key)} onNavigate={afterNavigate}>
                   {children.map(child => {
                     const selected = active === item.key && sectionId === child.id;
                     return <a key={child.id} href={withBasePath(item.href + "#" + child.id)}
@@ -716,8 +727,9 @@ export function AppShell({
           <div className={s.workspace}>
           {showModule && children}
           {accessKind === "pending" && <div className={s.accessLoading} role="status" aria-label="Carregando painel"><span className={s.accessSpinner} aria-hidden="true" /><span className={s.screenReaderOnly}>Carregando painel</span></div>}
-          {guestShell && active === "visao" && !showModule && <div className={s.accessLoading} role="status" data-nav-redirect="convidado" aria-label="Abrindo área de convidado">
+          {guestRedirect && <div className={s.accessLoading} role="status" data-nav-redirect="convidado" aria-label="Abrindo área de convidado">
             <span className={s.accessSpinner} aria-hidden="true" /><span>Abrindo sua área de convidado…</span>
+            <AppNavLink href="/app/convidado/">Continuar</AppNavLink>
           </div>}
           {denied && <section className={s.denied} role="alert" data-nav-denied={active ?? "rota"}>
             <h1 tabIndex={-1} ref={deniedRef}>Seu perfil não tem acesso a esta página</h1>

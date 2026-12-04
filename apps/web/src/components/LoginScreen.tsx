@@ -1,5 +1,6 @@
 "use client";
 
+import { safeGroupId } from "@idbrf/shared";
 import { isAdminEnabled } from "../lib/admin-environment";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -12,7 +13,7 @@ import { openAuthenticatedArea, publishPerfProbe } from "../lib/app-navigation";
 import { useAppRouterBridge } from "../lib/use-app-router-bridge";
 import { withBasePath } from "../lib/paths";
 import { officialLogoAsset } from "../lib/brand";
-import { authenticatedLanding } from "../lib/auth-destination";
+import { authenticatedLandingFromSearch } from "../lib/auth-destination";
 import { eventAuthHref, validEventSlug } from "../lib/public-event-registration";
 import { generateAuthenticatorQr } from "../lib/authenticator-qr";
 import { Alert } from "./ui/Alert";
@@ -31,6 +32,7 @@ export function LoginScreen({ onAuthenticated }: Props) {
   const [checking, setChecking] = useState(false);
   const [passwordChanged, setPasswordChanged] = useState(false);
   const [eventSlug, setEventSlug] = useState<string | null>(null);
+  const [groupId, setGroupId] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [challenge, setChallenge] = useState<LoginChallenge["mfa"] | null>(null);
   const [enrollment, setEnrollment] = useState<MfaEnrollment | null>(null);
@@ -40,7 +42,7 @@ export function LoginScreen({ onAuthenticated }: Props) {
   const [expired, setExpired] = useState(false);
   const codeInput = useRef<HTMLInputElement>(null);
   const needsSetup = Boolean(challenge?.enrollmentRequired && !enrollment);
-  const submitLabel = eventSlug && validEventSlug(eventSlug) ? "Entrar para se inscrever" : "Entrar no painel";
+  const submitLabel = eventSlug && validEventSlug(eventSlug) ? "Entrar para se inscrever" : groupId ? "Entrar para encontrar um grupo" : "Entrar no painel";
 
   useEffect(() => {
     publishPerfProbe();
@@ -48,6 +50,7 @@ export function LoginScreen({ onAuthenticated }: Props) {
       const params = new URLSearchParams(window.location.search);
       setPasswordChanged(params.get("senha") === "alterada");
       setEventSlug(params.get("evento"));
+      setGroupId(safeGroupId(params.get("grupo")));
     }
   }, [onAuthenticated]);
 
@@ -57,17 +60,17 @@ export function LoginScreen({ onAuthenticated }: Props) {
     if (onAuthenticated || !enabled) return;
     const token = loadStoredToken();
     if (!token) return;
-    const event = new URLSearchParams(window.location.search).get("evento");
+    const search = window.location.search;
     const cached = readValidatedSession(token);
     if (cached) {
-      openAuthenticatedArea(authenticatedLanding(cached, event));
+      openAuthenticatedArea(authenticatedLandingFromSearch(cached, search));
       return;
     }
     let cancelled = false;
     setChecking(true);
     void apiGet<Me>("/auth/me", token)
       .then(user => {
-        if (!cancelled) openAuthenticatedArea(authenticatedLanding(user, event));
+        if (!cancelled) openAuthenticatedArea(authenticatedLandingFromSearch(user, search));
       })
       .catch((problem: unknown) => {
         if (isInvalidSession(problem)) clearToken();
@@ -113,7 +116,7 @@ export function LoginScreen({ onAuthenticated }: Props) {
     setCode("");
     setPassword("");
     if (onAuthenticated) onAuthenticated(login.user);
-    else openAuthenticatedArea(authenticatedLanding(login.user, new URLSearchParams(window.location.search).get("evento")));
+    else openAuthenticatedArea(authenticatedLandingFromSearch(login.user, window.location.search));
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -248,8 +251,8 @@ export function LoginScreen({ onAuthenticated }: Props) {
               </button>
             </form>}
             {!challenge && <p className={styles.bottom}>
-              {enabled && <><Link className={styles.gateLink} href={eventAuthHref("/cadastro/", eventSlug)}>Criar conta como convidado</Link><br /></>}
-              <Link className={styles.gateLink} href={eventAuthHref("/recuperar-senha/", eventSlug)}>Esqueci minha senha</Link>
+              {enabled && <><Link className={styles.gateLink} href={eventAuthHref("/cadastro/", eventSlug, groupId)}>Criar conta como convidado</Link><br /></>}
+              <Link className={styles.gateLink} href={eventAuthHref("/recuperar-senha/", eventSlug, groupId)}>Esqueci minha senha</Link>
             </p>}
           </div>
         </section>

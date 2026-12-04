@@ -1,5 +1,33 @@
-import { apiGet, apiGetPublic, apiPost } from "./api";
+import { safeGroupId } from "@idbrf/shared";
+import { ApiRequestError, apiGet, apiGetPublic, apiPost } from "./api";
 import { parsePublishedEvent } from "./portal-live-data";
+
+export const REGISTRATION_MISSING_TITLE = "Selecione um evento publicado na agenda.";
+export const REGISTRATION_MISSING_DETAIL = "A inscrição abre no evento publicado que você escolher.";
+export const REGISTRATION_INVALID_TITLE = "Este evento não está disponível para inscrição.";
+export const REGISTRATION_INVALID_DETAIL = "Volte à agenda e escolha um evento publicado.";
+export const REGISTRATION_TIMEOUT_TITLE = "A consulta do evento demorou demais. Tente novamente.";
+
+export type RegistrationSlugKind = "missing" | "invalid" | "ready";
+
+/** A URL sem `evento` não é uma consulta. Só um slug publicado segue para a API. */
+export function registrationSlug(value: string | null | undefined): { kind: RegistrationSlugKind; slug: string } {
+  const slug = (value ?? "").trim();
+  if (!slug) return { kind: "missing", slug: "" };
+  if (!validEventSlug(slug)) return { kind: "invalid", slug };
+  return { kind: "ready", slug };
+}
+
+export function registrationFailureMessage(error: unknown): string {
+  if (error instanceof ApiRequestError && error.kind === "timeout") return REGISTRATION_TIMEOUT_TITLE;
+  if (error instanceof ApiRequestError && error.kind === "network") return "Não foi possível consultar o evento. Tente novamente.";
+  const status = error instanceof ApiRequestError ? error.status : null;
+  if (status === 401) return "Sua sessão expirou. Entre novamente para se inscrever.";
+  if (status === 404) return REGISTRATION_INVALID_TITLE;
+  if (status === 400 || status === 409) return "Confira os dados e as vagas disponíveis antes de tentar novamente.";
+  if (status === 429) return "Aguarde alguns instantes antes de tentar novamente.";
+  return "Não foi possível concluir agora. Tente novamente em instantes.";
+}
 
 type Choice = { id: string; name: string; remaining: number | null };
 type Modality = Choice & { minPartySize: number; maxPartySize: number };
@@ -33,8 +61,10 @@ export type MemberRegistrationSummary = {
   event: { name: string; slug: string; startsAt: string; status: string };
 };
 
-export function eventAuthHref(path: "/login/" | "/cadastro/" | "/recuperar-senha/", slug?: string | null) {
-  return path + eventQuery(slug);
+export function eventAuthHref(path: "/login/" | "/cadastro/" | "/recuperar-senha/", slug?: string | null, groupId?: string | null) {
+  if (slug && validEventSlug(slug)) return path + eventQuery(slug);
+  const id = safeGroupId(groupId);
+  return id ? path + "?" + new URLSearchParams({ grupo: id }) : path;
 }
 
 export function memberEventsHref(slug?: string | null): `/app/eventos/${string}` {

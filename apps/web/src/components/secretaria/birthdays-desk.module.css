@@ -14,6 +14,15 @@
   padding-bottom: 12px;
   border-bottom: 1px solid #dedede;
 }
+.directoryBar label { display: grid; gap: 4px; font-size: .84rem; min-width: min(100%, 180px); }
+.directoryBar input, .directoryBar select, .directoryBar button {
+  min-height: 44px;
+  border: 1px solid #d0d0d0;
+  border-radius: 8px;
+  background: #fff;
+  padding: 6px 10px;
+  font: inherit;
+}
 .resultCount, .contactNote { color: #5d5d5d; font-size: .79rem; }
 .people { display: grid; list-style: none; margin: 0; padding: 0; }
 .person {
@@ -41,7 +50,7 @@
   font: 750 .79rem/1 var(--site-font);
 }
 .personActions { flex-wrap: wrap; gap: 5px; }
-.whatsapp {
+.appNotice {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -56,9 +65,9 @@
   text-align: center;
   cursor: pointer;
 }
-.whatsapp:hover { background: #dfdfdf; }
-.whatsapp svg { flex: none; }
-.whatsapp:focus-visible { outline: 2px solid #666666; outline-offset: 2px; }
+.appNotice:hover { background: #dfdfdf; }
+.appNotice svg { flex: none; }
+.appNotice:focus-visible { outline: 2px solid #666666; outline-offset: 2px; }
 .empty, .notice { color: #5d5d5d; margin: 0; padding: 20px 0; font-size: .92rem; }
 .empty { display: flex; gap: 10px; align-items: center; }
 .empty p { margin: 0; }
@@ -92,3 +101,7 @@
   .directoryTitle { width: 100%; }
   .directoryBar { gap: 8px; }
 }
+
+.directory{container-type:inline-size;display:grid;gap:12px;padding:18px;}.directoryBar{background:transparent;padding:3px 0 12px;border-bottom:1px solid #e8ebe7;border-radius:0;justify-content:flex-start;}.directoryBar:first-child{justify-content:space-between;}.directoryBar label{flex:1 1 160px;min-width:0;max-width:320px;}.directoryBar label input,.directoryBar label select{width:100%;}.sourceControl{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap;}.sourceControl button{font-size:12px;min-height:40px;}.sourceControl button[aria-pressed=true]{background:#e8f1e9;color:#163d36;border-color:#b4ccbd;}.people{grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr));gap:12px;align-items:stretch;}.person{display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;padding:13px;border:1px solid #dfe7df;border-radius:12px;background:#fff;gap:12px;min-width:0;}.personIdentity{align-items:center;min-height:52px;overflow-wrap:break-word;}.personIdentity strong{font-size:15px;line-height:1.3;}.avatar{background:#e8efe6;color:#1b5948;}.personIdentity[data-today=true] .avatar{background:#163d36;color:white;}.personActions{display:flex;gap:5px;flex-wrap:wrap;align-items:center;border-top:1px solid #edf0eb;padding-top:8px;}.personActions button{font-size:12px;min-height:44px;flex:1 1 auto;padding:7px;}.appNotice{background:#e4efe7;color:#245843;border-radius:8px;}.appNotice:hover{background:#d4e8da;}.directoryTitle{font-size:20px;}.page{gap:18px;}@container(max-width:520px){.directoryBar label{max-width:none;}.sourceControl{margin-left:0;}.people{grid-template-columns:1fr;}}
+
+.whatsappAction{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:9px 12px;border:1px solid #c3dfcc;border-radius:8px;background:#e7f4eb;color:#17653e;font:700 .84rem/1.2 var(--site-font,system-ui);cursor:pointer;}.whatsappAction svg{flex:none;}.whatsappAction:hover{background:#d5ebdc;}.whatsappAction:disabled{opacity:.5;cursor:default;}.whatsappAction:focus-visible{outline:2px solid #17653e;outline-offset:2px;}.birthdayGreeting .confirmLine{display:flex;align-items:center;gap:8px;}.birthdayGreeting .confirmLine input{flex:none;}

@@ -10,11 +10,13 @@ import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } fr
 import { nextDualApprovalStage } from "@idbrf/shared";
 import { ApiRequestError, apiGet, apiGetBlob, apiPost, apiPostForm, loadStoredToken } from "../lib/api";
 import { dasError, formatBRL, parseAmountCents, readDasRows, type DasRecord } from "../lib/das-operations";
-import { ledgerChannel, statementCashEffect, summarizeTreasury, treasuryChannels, type TreasuryAccount as Account, type TreasuryEntry as EntryView } from "../lib/treasury-overview";
+import { ledgerChannel, statementCashEffect, statementExportQuery, summarizeTreasury, treasuryChannels, type TreasuryAccount as Account, type TreasuryEntry as EntryView } from "../lib/treasury-overview";
 import { TreasuryOverview } from "./TreasuryOverview";
 import { TreasuryIntegrations } from "./TreasuryIntegrations";
 import { TreasuryBankStatements } from "./TreasuryBankStatements";
+import { TreasuryReconciliation } from "./TreasuryReconciliation";
 import { treasuryMovementFromHash, treasuryMovementHash, treasurySectionFromHash, type TreasurySection } from "../lib/treasury-navigation";
+import { Disclosure } from "./ui/Disclosure";
 import { ExpenseApprovals } from "./ExpenseApprovals";
 import { PageHeader } from "./ui/PageHeader";
 import { FilterDisclosure } from "./ui/FilterDisclosure";
@@ -286,17 +288,25 @@ export function TreasuryPanel() {
   const [revision, setRevision] = useState(0);
   const [busy, setBusy] = useState(false);
   const intent = useRef("");
+  const returnReason = useRef("");
   async function downloadStatement(format: "pdf" | "xls") {
     if (!token) return;
+    if (!validPeriod) {
+      showFeedback({ tone: "error", title: "Período inválido", message: "A data final precisa ser igual ou posterior à inicial. Nada foi exportado." });
+      return;
+    }
     setBusy(true);
     try {
-      const blob = await apiGetBlob("/ledger/statements/export?format=" + format, token);
+      const blob = await apiGetBlob(statementExportQuery(format, {
+        from, to, accountId: bankFilter, channel: channelFilter,
+      }), token);
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
       anchor.href = url;
       anchor.download = format === "pdf" ? "extrato.pdf" : "extrato.xls";
       anchor.click();
       URL.revokeObjectURL(url);
+      showFeedback({ tone: "success", title: format === "pdf" ? "PDF gerado" : "Planilha gerada", message: "O arquivo usa o período, a conta e o canal desta tela. Nenhum banco foi consultado." });
     } catch (error) {
       showFeedback({ tone: "error", title: "Exportação não concluída", message: dasError(error) });
     } finally {
@@ -331,13 +341,26 @@ export function TreasuryPanel() {
     let cancelled = false;
     setData(null);
     setFailure("");
-    void loadTreasury(token, center ?? "").then(result => {
+    void loadTreasury(token, center ?? "", to).then(result => {
       if (cancelled) return;
       // Em nenhuma congregação escolhemos automaticamente um centro de custo fictício.
       setData(result);
     }).catch(error => { if (!cancelled) setFailure(dasError(error)); });
     return () => { cancelled = true; };
   }, [enabled, token, center, revision, isPastorOnly]);
+
+  useEffect(() => {
+    if (!enabled || !token || isPastorOnly || (to && !/^\d{4}-\d{2}-\d{2}$/.test(to))) return;
+    let cancelled = false;
+    const query = to ? "?asOf=" + encodeURIComponent(to) : "";
+    void apiGet<unknown>("/ledger/balances" + query, token).then(payload => {
+      if (cancelled) return;
+      const balances = readBalances(payload);
+      if (!balances) return;
+      setData(current => current ? { ...current, balances } : current);
+    }).catch(() => undefined);
+    return () => { cancelled = true; };
+  }, [enabled, token, to, revision, isPastorOnly]);
 
   useEffect(() => {
     if (data && view === "despesas" && targetExpense) {
@@ -408,18 +431,37 @@ export function TreasuryPanel() {
     openView("lancar", next);
   }
 
-  async function runEntryAction(entry: EntryView, action: "submit" | "approve") {
+  async function runEntryAction(entry: EntryView, action: "submit" | "approve" | "return") {
     if (!token || busy || !canWrite) return;
     setBusy(true);
     try {
+      returnReason.current = "";
+      const copy = action === "return"
+        ? { title: "Devolver este lançamento?", description: "O motivo fica no histórico e o lançamento volta para correção.", action: "Devolver", tone: "danger" as const }
+        : action === "submit"
+          ? { title: "Enviar para aprovação?", description: "Duas pessoas autorizadas precisam aprovar para o movimento entrar nos saldos.", action: "Enviar para aprovação", tone: "normal" as const }
+          : { title: "Registrar aprovação?", description: "A aprovação será registrada no histórico deste lançamento.", action: "Registrar aprovação", tone: "normal" as const };
       if (!(await confirm({
-        title: action === "submit" ? "Enviar para aprovação?" : "Registrar aprovação?",
+        title: copy.title,
         subject: entry.description,
-        description: action === "submit" ? "Duas pessoas autorizadas precisam aprovar para o movimento entrar nos saldos." : "A aprovação será registrada no histórico deste lançamento.",
-        action: action === "submit" ? "Enviar para aprovação" : "Registrar aprovação",
+        description: copy.description,
+        action: copy.action,
+        tone: copy.tone,
+        content: action === "return" ? <label>Motivo da devolução
+          <textarea maxLength={500} required onChange={event => { returnReason.current = event.currentTarget.value; }} />
+        </label> : undefined,
       }))) return;
-      await apiPost("/ledger/entries/" + encodeURIComponent(entry.id) + "/" + action, token);
-      showFeedback({ tone: "success", title: action === "submit" ? "Enviado para aprovação" : "Aprovação registrada", message: action === "submit" ? "O lançamento seguirá o fluxo de aprovação." : "A decisão foi registrada no histórico." });
+      if (action === "return" && returnReason.current.trim().length < 6) {
+        showFeedback({ tone: "error", title: "Informe o motivo", message: "A devolução precisa de um motivo com pelo menos 6 caracteres. Nada foi registrado." });
+        return;
+      }
+      await apiPost("/ledger/entries/" + encodeURIComponent(entry.id) + "/" + (action === "return" ? "reject" : action), token,
+        action === "return" ? { reason: returnReason.current.trim() } : undefined);
+      showFeedback({
+        tone: "success",
+        title: action === "return" ? "Lançamento devolvido" : action === "submit" ? "Enviado para aprovação" : "Aprovação registrada",
+        message: action === "return" ? "O motivo ficou registrado para quem vai corrigir o lançamento." : action === "submit" ? "O lançamento seguirá o fluxo de aprovação." : "A decisão foi registrada no histórico.",
+      });
       setRevision(value => value + 1);
     } catch (error) {
       showFeedback({ tone: "error", title: "Operação não concluída", message: dasError(error) });
@@ -508,7 +550,10 @@ export function TreasuryPanel() {
       showFeedback({ tone: "error", title: "Confira o valor em aberto", message: "Revise a conta de origem e o valor em aberto antes de registrar a baixa." });
       return;
     }
-    if (receiving && !revenue) return;
+    if (receiving && !revenue) {
+      showFeedback({ tone: "error", title: "Conta de receita indisponível", message: "Não há conta de receita deste canal no plano de contas. Nada foi gravado." });
+      return;
+    }
     const common = { entryDate, description, ...(activeCenter ? { costCenterId: activeCenter } : {}) };
     setBusy(true);
     try {
@@ -594,7 +639,11 @@ export function TreasuryPanel() {
   );
   const statementFilterCount = [activeCenter, from || to, bankFilter, channelFilter, statementStatus].filter(Boolean).length;
 
-  if (isPastorOnly) return <ExpenseApprovals />;
+  if (isPastorOnly) return <section className={styles.panel} aria-label="Tesouraria">
+    <PageHeader appearance="workspace" heading="h1" title="Aprovações da tesouraria"
+      description="Aprovação e devolução de despesas. O extrato e os saldos ficam com a Tesouraria." />
+    <ExpenseApprovals />
+  </section>;
 
   return (
     <section className={styles.panel} aria-label="Tesouraria">
@@ -608,6 +657,9 @@ export function TreasuryPanel() {
           {canWrite && <button type="button" className={`${ui.workspaceQuiet} ${styles.headerShortcut}`} aria-label="Novo lançamento" onClick={() => openMovement("pix")}>
             <UIIcon name="wallet" size={17} /> <span className={styles.actionFull}>Novo lançamento</span><span className={styles.actionShort}>Lançamento</span>
           </button>}
+          {canImportStatement && <button type="button" className={`${ui.workspaceSecondary} ${styles.headerShortcut}`} onClick={() => openView("extrato")}>
+            <UIIcon name="book" size={17} /> Importar extrato
+          </button>}
           {canWrite && <AppNavLink className={`${ui.workspaceQuiet} ${styles.headerShortcut}`} aria-label="Pix de eventos" href="/app/eventos-gestao/">
             <UIIcon name="calendar" size={17} /> <span className={styles.actionFull}>Pix de eventos</span><span className={styles.actionShort}>Pix</span>
           </AppNavLink>}
@@ -616,10 +668,11 @@ export function TreasuryPanel() {
       <nav className={`${ui.workspaceTabs} ${styles.sectionNavigation}`} aria-label="Áreas da Tesouraria">
         <button type="button" aria-current={view === "visao" ? "page" : undefined} onClick={() => openView("visao")}><UIIcon name="grid" size={17} /> Visão geral</button>
         <button type="button" aria-current={view === "despesas" ? "page" : undefined} onClick={() => openView("despesas")}><UIIcon name="wallet" size={17} /> Despesas</button>
+        {canCreateExpense && <button type="button" aria-current={view === "lancar" ? "page" : undefined} onClick={() => openMovement(canWrite ? "pix" : "despesa")}><UIIcon name="plus" size={17} /> Incluir</button>}
         <button type="button" aria-current={view === "extrato" ? "page" : undefined} onClick={() => openView("extrato")}><UIIcon name="book" size={17} /> Extrato</button>
         <button type="button" aria-current={view === "conciliacao" ? "page" : undefined} onClick={() => openView("conciliacao")}><UIIcon name="check" size={17} /> Conciliações</button>
         {canWrite && <button type="button" aria-current={view === "integracoes" ? "page" : undefined} onClick={() => openView("integracoes")}><UIIcon name="wallet" size={17} /> Contas e integrações</button>}
-        {canReviewApprovals && <button type="button" aria-current={view === "aprovacoes" ? "page" : undefined} onClick={() => openView("aprovacoes")}><UIIcon name="shield" size={17} /> Aprovações</button>}
+        {canReviewApprovals && <button type="button" aria-label="Aprovações" aria-current={view === "aprovacoes" ? "page" : undefined} onClick={() => openView("aprovacoes")}><UIIcon name="shield" size={17} /> Aprovações</button>}
       </nav>
       {view !== "aprovacoes" && view !== "extrato" && view !== "despesas" && view !== "integracoes" && view !== "visao" && scopeFilters}
       {view !== "lancar" && view !== "aprovacoes" && view !== "integracoes" && !validPeriod && <p className={styles.unavailable} role="alert">Escolha uma data final posterior ou igual à inicial.</p>}
@@ -629,6 +682,15 @@ export function TreasuryPanel() {
         {view === "visao" && <FilterDisclosure count={[activeCenter, from || to].filter(Boolean).length}>{scopeFilters}</FilterDisclosure>}
         {view === "visao" && (summary && cards.kind === "ready" && validPeriod ? (
           <TreasuryOverview position={cards.position} summary={summary}
+            movements={(data?.entries ?? []).slice(0, 8).map(entry => ({
+              id: entry.id,
+              description: entry.description,
+              entryDate: entry.entryDate,
+              amountLabel: entry.amountCents === null ? "—" : formatBRL(entry.amountCents),
+              status: statusLabel(entry.status),
+            }))}
+            pendingApprovals={(data?.entries ?? []).filter(entry => entry.status === "PENDING_APPROVAL").length}
+            onApprovals={() => openView(canReviewApprovals ? "aprovacoes" : "despesas")}
             onBank={id => { clearStatementFilters(); setBankFilter(id); openView("extrato"); }}
             onDeposits={() => { clearStatementFilters(); setChannelFilter("dinheiro"); openView("extrato"); }}
             onReconciliation={() => openView("conciliacao")} />
@@ -636,7 +698,10 @@ export function TreasuryPanel() {
 
         {view === "visao" && data?.balances && <section className={styles.card} aria-label="Saldos por banco e centro de custo">
           <h2>Saldos por banco e centro de custo</h2>
-          <p>Posição aprovada do razão. BRB e Sicoob continuam sem API automática.</p>
+          <p>Posição aprovada do razão até {to || "hoje"}. BRB e Sicoob continuam sem API automática.</p>
+          {data.balances.channels && data.balances.channels.length > 0 && <ul>
+            {data.balances.channels.map(channel => <li key={channel.id}>{channel.name}: {formatBRL(channel.balanceCents)}</li>)}
+          </ul>}
           {!data.balances.banks.length && <p>Nenhum saldo de caixa aprovado nesta consulta.</p>}
           {data.balances.banks.map(bank => <article key={bank.accountId}>
             <strong>{bank.name}</strong> <span>{formatBRL(bank.balanceCents)}</span>
@@ -682,16 +747,16 @@ export function TreasuryPanel() {
               </div>
               </div>
               <strong className={styles.amount}>{entry.amountCents === null ? "—" : formatBRL(entry.amountCents)}</strong>
-              {token && <details className={styles.receiptUpload}>
-                <summary>Comprovantes</summary>
+              {token && <Disclosure className={styles.receiptUpload} label="Comprovantes">
                 <LedgerReceipts key={`${entry.id}-${receiptRevision}`} token={token} entryId={entry.id} />
                 {canWrite && entry.status === "PENDING_APPROVAL" && <form onSubmit={event => void attachReceipt(event, entry)}>
                   <label>Arquivo (PDF, JPG ou PNG)<input type="file" name="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" required /></label>
                   <button type="submit" className={ui.workspaceSecondary} disabled={busy}>Anexar</button>
                 </form>}
                 {attachment?.id === entry.id && <p role="alert">{attachment.message}</p>}
-              </details>}
+              </Disclosure>}
               {canApproveExpense && <button type="button" className={`${ui.workspaceSecondary} ${styles.entryAction}`} disabled={busy} onClick={() => void runEntryAction(entry, "approve")}>Registrar conferência</button>}
+              {canApproveExpense && <button type="button" className={`${ui.workspaceSecondary} ${styles.entryAction}`} disabled={busy} onClick={() => void runEntryAction(entry, "return")}>Devolver</button>}
             </article>;
           })}
           </div> : null)}
@@ -701,10 +766,11 @@ export function TreasuryPanel() {
           <FinancialHeading icon="book" title="Extrato" statement>
             {data?.entries && <span className={styles.statementCount}>{rows.length} {rows.length === 1 ? "movimento" : "movimentos"}</span>}
             {token && canCreateExpense && <>
-              <button type="button" className={ui.workspaceSecondary} disabled={busy} onClick={() => void downloadStatement("pdf")}>PDF</button>
-              <button type="button" className={ui.workspaceSecondary} disabled={busy} onClick={() => void downloadStatement("xls")}>Excel</button>
+              <button type="button" className={ui.workspaceSecondary} disabled={busy || !validPeriod} onClick={() => void downloadStatement("pdf")}>PDF</button>
+              <button type="button" className={ui.workspaceSecondary} disabled={busy || !validPeriod} onClick={() => void downloadStatement("xls")}>Excel</button>
             </>}
           </FinancialHeading>
+          {token && canCreateExpense && <p className={styles.note}>PDF e Excel seguem o período, a conta e o canal desta tela. A busca por texto fica só na lista.</p>}
           {canImportStatement && token && <TreasuryBankStatements token={token}
             accounts={banks}
             entries={entries}
@@ -727,7 +793,7 @@ export function TreasuryPanel() {
             </div>
           </FilterDisclosure>
           {!data && <TreasuryPositionCards state={cards} />}
-          {data?.entriesNote && <p role="status">{data.entriesNote}</p>}
+          {data?.entriesNote && <p role="alert">{data.entriesNote}</p>}
           {(statementFilterCount > 0 || query) && <button className={`${ui.workspaceQuiet} ${styles.clearStatement}`}
             type="button" onClick={() => { clearStatementFilters(); setCenter(""); setFrom(""); setTo(""); }}><UIIcon name="close" size={16} /> Limpar filtros do extrato</button>}
           {data?.entries && rows.length === 0 && <p className={styles.expenseEmpty}>Nenhum movimento no período e nos filtros selecionados.</p>}
@@ -751,6 +817,7 @@ export function TreasuryPanel() {
             </>} actions={<>
               {canWrite && (entry.status === "DRAFT" || entry.status === "REJECTED") && <button type="button" className={ui.workspaceSecondary} disabled={busy} onClick={() => void runEntryAction(entry, "submit")}>Enviar para aprovação</button>}
               {canWrite && approval.canApprove && <button type="button" className={ui.workspaceSecondary} disabled={busy} onClick={() => void runEntryAction(entry, "approve")}>Registrar aprovação</button>}
+              {canWrite && approval.canApprove && <button type="button" className={ui.workspaceSecondary} disabled={busy} onClick={() => void runEntryAction(entry, "return")}>Devolver</button>}
               {canWrite && entry.payableAccountId && !entry.payment && (paymentEntryId === entry.id
                 ? <PayablePaymentForm
                     accounts={banks} busy={busy} today={churchDate}
@@ -787,18 +854,12 @@ export function TreasuryPanel() {
           </div>}
         </section>}
 
-        {view === "conciliacao" && <section className={`${styles.card} ${styles.financialSurface}`} aria-label="Conciliações">
-          <FinancialHeading icon="check" title="Conciliações" />
-          <p>Compare os lançamentos com o extrato da conta. Registre a conferência antes de fechar o período.</p>
-          {!data && <TreasuryPositionCards state={cards} />}
-          {data?.reconciliationNote && <p role="status">{data.reconciliationNote}</p>}
-          {data?.reconciliations && !reconciliations.length && <p>Nenhuma conciliação registrada.</p>}
-          {reconciliations.map(item => <article key={item.id} className={styles.row}>
-            <div className={styles.reconcileIdentity}><span className={styles.movementIcon}><UIIcon name={item.status === "CLOSED" ? "check" : "clock"} size={17} /></span>
-              <div><strong>{item.title || "Conciliação"}</strong><small>{displayDate(item.periodStart)} a {displayDate(item.periodEnd)}</small></div>
-            </div>
-            <span className={styles.reconcileState} data-closed={item.status === "CLOSED"}>{item.status === "CLOSED" ? "Fechada" : "Em conferência"}</span>
-          </article>)}
+        {view === "conciliacao" && token && <TreasuryReconciliation token={token} from={from} to={to} canWrite={canWrite}
+          items={reconciliations} note={data?.reconciliationNote ?? ""} loading={!data && !failure}
+          onChanged={() => setRevision(value => value + 1)} />}
+        {view === "conciliacao" && !token && <section className={`${styles.card} ${styles.financialSurface}`} aria-label="Conciliações">
+          <h2>Conciliações</h2>
+          <p role="status">Entre com a Tesouraria para conferir o período. Nenhum banco é consultado.</p>
         </section>}
 
         {view === "lancar" && canCreateExpense && <section className={styles.card} aria-label="Registrar lançamento">
@@ -976,7 +1037,8 @@ function MinistryCostCenterSetup({ token, onConfigured }: { token: string; onCon
   </details>;
 }
 
-async function loadTreasury(token: string, centerId: string) {
+async function loadTreasury(token: string, centerId: string, asOf = "") {
+  const balanceQuery = /^\d{4}-\d{2}-\d{2}$/.test(asOf) ? "?asOf=" + encodeURIComponent(asOf) : "";
   const [me, positionResult, accountResult, entryResult, reconciliationResult, centerResult, balanceResult] = await Promise.allSettled([
     apiGet<{ userId?: string }>("/auth/me", token),
     apiGet<unknown>(`/treasury/position${centerId ? `?costCenterId=${encodeURIComponent(centerId)}` : ""}`, token),
@@ -984,7 +1046,7 @@ async function loadTreasury(token: string, centerId: string) {
     apiGet<unknown>("/ledger/entries", token),
     apiGet<unknown>("/ledger/reconciliations", token),
     apiGet<unknown>("/ledger/cost-centers", token),
-    apiGet<unknown>("/ledger/balances", token),
+    apiGet<unknown>("/ledger/balances" + balanceQuery, token),
   ]);
   const actorId = me.status === "fulfilled" && typeof me.value.userId === "string" ? me.value.userId : null;
   const cards = positionResult.status === "fulfilled"
@@ -1021,9 +1083,13 @@ async function loadTreasury(token: string, centerId: string) {
   return { actorId, cards, accounts, accountsNote, entries, entriesNote, reconciliations, reconciliationNote, centers, balances };
 }
 
-function readBalances(payload: unknown): { banks: Array<{ accountId: string; code: string; name: string; balanceCents: number; centers: Array<{ costCenterId: string | null; balanceCents: number }> }>; openPayablesCents: number } | null {
+function readBalances(payload: unknown): {
+  banks: Array<{ accountId: string; code: string; name: string; balanceCents: number; centers: Array<{ costCenterId: string | null; balanceCents: number }> }>;
+  channels: Array<{ id: string; name: string; balanceCents: number }>;
+  openPayablesCents: number;
+} | null {
   if (!payload || typeof payload !== "object") return null;
-  const body = payload as { banks?: unknown; openPayablesCents?: unknown };
+  const body = payload as { banks?: unknown; channels?: unknown; openPayablesCents?: unknown };
   if (!Array.isArray(body.banks) || typeof body.openPayablesCents !== "number") return null;
   const banks = body.banks.flatMap(item => {
     if (!item || typeof item !== "object") return [];
@@ -1042,7 +1108,13 @@ function readBalances(payload: unknown): { banks: Array<{ accountId: string; cod
       }),
     }];
   });
-  return { banks, openPayablesCents: body.openPayablesCents };
+  const channels = Array.isArray(body.channels) ? body.channels.flatMap(item => {
+    if (!item || typeof item !== "object") return [];
+    const channel = item as { id?: unknown; name?: unknown; balanceCents?: unknown };
+    if (typeof channel.id !== "string" || typeof channel.balanceCents !== "number") return [];
+    return [{ id: channel.id, name: typeof channel.name === "string" ? channel.name : "Canal", balanceCents: channel.balanceCents }];
+  }) : [];
+  return { banks, channels, openPayablesCents: body.openPayablesCents };
 }
 
 function readEntries(payload: unknown): EntryView[] | null {

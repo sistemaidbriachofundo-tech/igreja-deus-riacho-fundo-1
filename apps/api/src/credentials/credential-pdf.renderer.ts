@@ -17,6 +17,8 @@ export interface CredentialPdfInput {
   membershipId?: string;
   status?: string;
   ministryName?: string | null;
+  baptismDate?: string | null;
+  officeLabel?: string | null;
   photo?: Buffer;
   verificationBaseUrl?: string;
 }
@@ -66,6 +68,10 @@ export async function renderCredentialPdf(
   assertPdfTextSafe(input.churchName, "churchName");
   const ministry = input.ministryName?.trim() ?? "";
   if (ministry) assertPdfTextSafe(ministry, "ministryName");
+  const baptism = input.baptismDate?.trim() || "-";
+  const office = input.officeLabel?.trim() || "-";
+  assertPdfTextSafe(baptism, "baptismDate");
+  assertPdfTextSafe(office, "officeLabel");
 
   const qrPng = await QRCode.toBuffer(credentialPdfQrPayload(input.opaqueToken, input.verificationBaseUrl), {
     type: "png",
@@ -150,7 +156,15 @@ export async function renderCredentialPdf(
   doc.font("Helvetica").fontSize(8).fillColor("#59616B")
     .text("VERIFICACAO", 24, 28, { width: 160, lineBreak: false });
   doc.font("Helvetica-Bold").fontSize(12).fillColor("#171717")
-    .text(input.churchName, 24, 42, { width: 200, height: 36, ellipsis: true });
+    .text(input.churchName, 24, 42, { width: 200, height: 28, ellipsis: true });
+  doc.font("Helvetica").fontSize(8).fillColor("#59616B")
+    .text("BATISMO", 24, 78, { width: 180, lineBreak: false });
+  doc.font("Helvetica-Bold").fontSize(8).fillColor("#171717")
+    .text(baptism, 24, 90, { width: 180, lineBreak: false });
+  doc.font("Helvetica").fontSize(8).fillColor("#59616B")
+    .text("CARGO", 24, 108, { width: 180, lineBreak: false });
+  doc.font("Helvetica-Bold").fontSize(8).fillColor("#171717")
+    .text(office, 24, 120, { width: 190, height: 24, ellipsis: true });
   doc.image(qrPng, 236, 28, { width: 96, height: 96 });
   doc.font("Helvetica").fontSize(7).fillColor("#59616B")
     .text("VERIFICAR QR", 236, 128, { width: 96, align: "center", lineBreak: false });
@@ -174,6 +188,8 @@ export async function renderCredentialPdf(
     input.displayName,
     input.churchName,
     ministry,
+    baptism,
+    office,
     input.opaqueToken,
     registration,
     "Carteirinha de Membro",

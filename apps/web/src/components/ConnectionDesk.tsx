@@ -2,8 +2,10 @@
 
 import { sortByName } from "@idbrf/shared";
 import { useEffect, useState, type FormEvent } from "react";
-import { AppShell, AppNavLink, usePersonaAccess, UIIcon } from "./AppShell";
+import { AppShell, usePersonaAccess, UIIcon } from "./AppShell";
 import { Button, PageHeader } from "./ui";
+import ui from "./ui/ui.module.css";
+import { FriendshipGroupMap } from "./FriendshipGroupMap";
 import { GroupRequests } from "./GroupRequests";
 import { apiGet, apiPatch, apiPost, loadStoredToken } from "../lib/api";
 import { dasError } from "../lib/das-operations";
@@ -17,7 +19,7 @@ type Group = {
   leader?: ConnectionPerson; meetingAddress?: string; photoUrl?: string; contactWhatsApp?: string; publicListed?: boolean;
 };
 type Stage = { id: string; title: string; sortOrder: number; description?: string | null };
-type Walk = { id: string; personId: string; personName: string | null; mentorPersonId: string | null; mentorName: string | null; status: string; currentStageId?: string | null; groups: Array<{ id: string; name: string }> };
+type Walk = { id: string; personId: string; personName: string | null; mentorPersonId: string | null; mentorName: string | null; status: string; currentStageId?: string | null; updatedAt?: string; groups: Array<{ id: string; name: string }> };
 type Read<T> = { status: "loading" } | { status: "error" } | { status: "ready"; data: T };
 type Journey = { track: Track; stages: Stage[] | null; enrollments: Walk[] | null };
 
@@ -33,6 +35,7 @@ function ConnectionContent() {
   const access = usePersonaAccess();
   const roles = access.kind === "ready" ? access.roles : [];
   const permitted = access.canManageConnection === true;
+  const canLeadGroups = roles.some(role => role === "PASTOR" || role === "PLATFORM_ADMIN" || role === "LIDER_MINISTERIO");
   const [token, setToken] = useState("");
   const [journey, setJourney] = useState<Read<Journey | null>>({ status: "loading" });
   const [groups, setGroups] = useState<Read<Group[]>>({ status: "loading" });
@@ -43,7 +46,7 @@ function ConnectionContent() {
   const [groupFeedback, setGroupFeedback] = useState("");
   const [groupError, setGroupError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [selectedStageId, setSelectedStageId] = useState("");
+  const [request, setRequest] = useState<"enroll" | "stages" | null>(null);
   const roleKey = roles.join("|");
 
   useEffect(() => {
@@ -55,9 +58,11 @@ function ConnectionContent() {
     const read = (path: string) => readPanel(token, path, () => apiGet<unknown>(path, token), { fresh: attempt > 0 });
     setJourney({ status: "loading" });
     setGroups({ status: "loading" });
-    void read("/small-groups").then(payload => {
-      if (active) setGroups({ status: "ready", data: parseGroups(payload) });
-    }).catch(() => { if (active) setGroups({ status: "error" }); });
+    if (canLeadGroups) {
+      void read("/small-groups").then(payload => {
+        if (active) setGroups({ status: "ready", data: parseGroups(payload) });
+      }).catch(() => { if (active) setGroups({ status: "error" }); });
+    } else if (active) setGroups({ status: "ready", data: [] });
     void read("/discipleship/tracks").then(async payload => {
       if (!active) return;
       const tracks = parseTracks(payload);
@@ -79,13 +84,24 @@ function ConnectionContent() {
       } });
     }).catch(() => { if (active) setJourney({ status: "error" }); });
     return () => { active = false; };
-  }, [access.kind, permitted, roleKey, attempt]);
+  }, [access.kind, permitted, canLeadGroups, roleKey, attempt]);
 
   useEffect(() => {
     if (access.kind !== "ready" || !permitted) return;
     const id = window.location.hash.slice(1);
     if (["trilha", "grupos", "pedidos"].includes(id)) document.getElementById(id)?.scrollIntoView({ block: "start" });
   }, [access.kind, permitted]);
+
+  const [pane, setPane] = useState<"trilha" | "grupos" | "pedidos">("trilha");
+  useEffect(() => {
+    const sync = () => {
+      const id = window.location.hash.replace(/^#/, "");
+      if (id === "trilha" || id === "grupos" || id === "pedidos") setPane(id);
+    };
+    sync();
+    window.addEventListener("hashchange", sync);
+    return () => window.removeEventListener("hashchange", sync);
+  }, []);
 
   if (access.kind !== "ready" || !permitted) return null;
   const tracking = journey.status === "ready" ? journey.data : null;
@@ -141,14 +157,27 @@ function ConnectionContent() {
     setGroupError("");
   }
 
+  function openPane(id: "trilha" | "grupos" | "pedidos") {
+    setPane(id);
+    const url = new URL(window.location.href);
+    url.hash = id;
+    window.history.replaceState(null, "", url);
+  }
   return <div className={s.page}>
-    <PageHeader appearance="workspace" heading="h1" title="Conexão e caminhada"
+    <nav className={s.sectionNav} aria-label="Partes da Conexão">
+      <button type="button" aria-current={pane === "trilha" ? "page" : undefined} onClick={() => openPane("trilha")}>Trilha da Conexão</button>
+      <button type="button" aria-current={pane === "grupos" ? "page" : undefined} onClick={() => openPane("grupos")}>Grupos de Amizade</button>
+      <button type="button" aria-current={pane === "pedidos" ? "page" : undefined} onClick={() => openPane("pedidos")}>Pedidos de entrada</button>
+    </nav>
+    <PageHeader appearance="workspace" heading="h1" title="Conexão e Trilhas"
       description="Acompanhe a integração e organize os Grupos de Amizade."
-      actions={canRetry ? <Button variant="secondary" onClick={() => setAttempt(value => value + 1)}>
-        Tentar novamente
-      </Button> : undefined} />
+      actions={<>
+        {canLeadGroups && token && tracking?.stages && tracking.enrollments && <button type="button" className={ui.workspaceSecondary} onClick={() => { setRequest("stages"); openPane("trilha"); }}>Gerenciar trilhas</button>}
+        {token && tracking?.stages && tracking.enrollments && <button type="button" className={ui.workspacePrimary} onClick={() => { setRequest("enroll"); openPane("trilha"); }}>Matricular</button>}
+        {canRetry ? <Button variant="secondary" onClick={() => setAttempt(value => value + 1)}>Tentar novamente</Button> : null}
+      </>} />
 
-    <section id="trilha" className={s.section} aria-labelledby="trilha-conexao">
+    <section id="trilha" hidden={pane !== "trilha"} className={s.section} aria-labelledby="trilha-conexao">
       <div className={s.sectionTitle}>
         <h2 id="trilha-conexao"><span className={s.sectionIcon}><UIIcon name="layers" size={22} /></span>Trilha da Conexão</h2>
       </div>
@@ -158,52 +187,35 @@ function ConnectionContent() {
         {tracking.track.description && <p className={s.note}>{tracking.track.description}</p>}
         {tracking.enrollments ? <div className={s.progressRow}>
           <div><strong>{tracking.enrollments.length}</strong><span>Pessoas acompanhadas</span></div>
-          <div><strong>{tracking.enrollments.filter(w => w.mentorPersonId).length}</strong><span>Com mentor registrado</span></div>
+          <div><strong>{tracking.enrollments.filter(w => w.mentorPersonId).length}</strong><span>Com discipulador</span></div>
           <div><strong>{tracking.enrollments.filter(w => w.status === "COMPLETED").length}</strong><span>Trilhas concluídas</span></div>
         </div> : <p className={s.notice} role="alert">A lista de acompanhamentos está indisponível.</p>}
-        {tracking.stages && tracking.enrollments && <section className={s.stageBoard} aria-labelledby="conexao-por-etapa">
-          <h3 id="conexao-por-etapa">Pessoas por etapa</h3>
-          <div className={s.stageChoices} role="group" aria-label="Etapas em acompanhamento">
-            {tracking.stages.map(stage => {
-              const total = tracking.enrollments?.filter(walk => walk.currentStageId === stage.id).length ?? 0;
-              return <button className={s.stageChoice} key={stage.id} type="button" aria-pressed={selectedStageId === stage.id}
-                onClick={() => setSelectedStageId(stage.id)}>
-                <span>{stage.title}</span><strong>{total}</strong>
-              </button>;
-            })}
-          </div>
-          {selectedStageId && <div className={s.stagePeople} aria-live="polite">
-            <h4>{tracking.stages.find(stage => stage.id === selectedStageId)?.title}</h4>
-            {tracking.enrollments.some(walk => walk.currentStageId === selectedStageId)
-              ? <ul className={s.operationList}>{sortByName(tracking.enrollments.filter(walk => walk.currentStageId === selectedStageId), walk => walk.personName).map(walk =>
-                <li key={walk.id}><strong>{walk.personName ?? "Pessoa matriculada"}</strong>
-                  <span>{walk.mentorName ?? "Mentor a definir"}</span></li>,
-              )}</ul>
-              : <p>Nenhuma pessoa nesta etapa.</p>}
-          </div>}
-        </section>}
         {tracking.stages === null && <p className={s.notice} role="alert">As etapas da trilha estão indisponíveis.</p>}
         {tracking.stages?.length === 0 && <p className={s.notice}>Nenhuma etapa cadastrada.</p>}
         {token && tracking.stages && tracking.enrollments && <JourneyOperations
           token={token} trackId={tracking.track.id} initialPeople={tracking.enrollments} initialStages={tracking.stages}
+          canStructure={canLeadGroups}
+          focusAction={request}
           groups={groups.status === "ready" ? groups.data : []}
           onPeopleChange={enrollments => setJourney({ status: "ready", data: { ...tracking, enrollments } })}
           onStagesChange={stages => setJourney({ status: "ready", data: { ...tracking, stages } })}
         />}
       </> : <div>
         <p className={s.notice}>A Trilha Conexão aguarda cadastro pela liderança.</p>
-        {token && journey.status === "ready" && <button type="button" className={s.retry} disabled={busy} onClick={() => void createConnection()}>Criar Trilha da Conexão</button>}
+        {token && canLeadGroups && journey.status === "ready" && <button type="button" className={s.retry} disabled={busy} onClick={() => void createConnection()}>Criar Trilha da Conexão</button>}
         {fault && <p role="alert">{fault}</p>}
       </div>}
     </section>
 
-    <section id="grupos" className={s.section} aria-labelledby="grupos-amizade">
+    <section id="grupos" hidden={pane !== "grupos"} className={s.section} aria-labelledby="grupos-amizade">
       <div className={s.sectionTitle}>
         <h2 id="grupos-amizade"><span className={s.sectionIcon}><UIIcon name="people" size={22} /></span>Grupos de Amizade</h2>
-        {token && <button className={s.primaryAction} type="button" onClick={() => editGroup("new")}>
+        {token && canLeadGroups && <button className={s.primaryAction} type="button" onClick={() => editGroup("new")}>
           <UIIcon name="plus" size={17} /> Novo grupo
         </button>}
       </div>
+      {!canLeadGroups && <p className={s.notice}>O cadastro e a edição dos grupos continuam com a liderança da Conexão. A secretaria acompanha as trilhas desta congregação.</p>}
+      {canLeadGroups && groups.status === "ready" && <FriendshipGroupMap groups={groups.data.flatMap(group => group.meetingAddress ? [{ id: group.id, name: group.name, address: group.meetingAddress }] : [])} />}
       {groupFeedback && <p className={s.notice} role="status">{groupFeedback}</p>}
       {groupError && <p className={s.notice} role="alert">{groupError}</p>}
       {groupEditor && <div className={s.groupEdit} key={groupEditor === "new" ? "new" : groupEditor.id}>
@@ -216,7 +228,7 @@ function ConnectionContent() {
         <label>URL da foto (HTTPS)<input name="photo" type="url" maxLength={500} defaultValue={groupEditor === "new" ? "" : groupEditor.photoUrl} /></label>
         <label className={s.groupPublish}>
           <input name="publicListed" type="checkbox" defaultChecked={groupEditor !== "new" && groupEditor.publicListed} />
-          <span>Publicar este grupo no site com o endereço e o WhatsApp autorizados</span>
+          <span>Publicar no site. O mapa mostra só a região aproximada. O WhatsApp fica no cadastro interno e não aparece no site nem no catálogo.</span>
         </label>
         </form>
         <p><strong>Responsável</strong> · {groupLeader === undefined && groupEditor !== "new" ? groupEditor.leader?.displayName ?? "A definir" : groupLeader?.displayName ?? "A definir"}</p>
@@ -226,9 +238,9 @@ function ConnectionContent() {
           <button type="button" className={s.retry} disabled={busy} onClick={() => { setGroupEditor(null); setGroupError(""); }}>Cancelar</button>
         </div>
       </div>}
-      {groups.status === "loading" ? <div className={s.load} role="status" aria-label="Carregando grupos"><span/></div> :
+      {canLeadGroups && (groups.status === "loading" ? <div className={s.load} role="status" aria-label="Carregando grupos"><span/></div> :
       groups.status === "error" ? <p className={s.notice} role="alert">Não foi possível consultar os grupos agora.</p> :
-      groups.data.length ? <div className={s.groups}>{groups.data.map(group => <article key={group.id} className={s.group}>
+      groups.data.length ? <div className={s.groups} data-botanical="true">{groups.data.map(group => <article key={group.id} className={s.group}>
         {group.photoUrl && (
           // eslint-disable-next-line @next/next/no-img-element
           <img className={s.groupPhoto} src={group.photoUrl} alt="" loading="lazy" />
@@ -243,10 +255,9 @@ function ConnectionContent() {
         </div>
         {token && <button className={s.retry} type="button" onClick={() => editGroup(group)}>Editar grupo <UIIcon name="arrow" size={15} /><span className={s.srOnly}> {group.name}</span></button>}
       </article>)}</div> :
-      <p className={s.notice}>Nenhum Grupo de Amizade cadastrado nesta congregação.</p>}
+      <p className={s.notice}>Nenhum Grupo de Amizade cadastrado nesta congregação.</p>)}
     </section>
-    {token && <div id="pedidos"><GroupRequests manage token={token} /></div>}
-    <AppNavLink href="/app/ministerios/" className={s.back}><UIIcon name="arrow" size={16}/> Voltar aos ministérios</AppNavLink>
+    {token && <div id="pedidos" hidden={pane !== "pedidos"}><GroupRequests manage token={token} /></div>}
   </div>;
 }
 
@@ -297,6 +308,7 @@ export function parseWalks(value: unknown): Walk[] {
       mentorPersonId: valueText(d?.mentorPersonId) || null, mentorName: valueText(d?.mentorName) || null,
       currentStageId: valueText(d?.currentStageId) || null,
       status: valueText(d?.status),
+      ...(typeof d?.updatedAt === "string" && d.updatedAt ? { updatedAt: d.updatedAt } : {}),
       groups: Array.isArray(d?.groups) ? d.groups.flatMap(item => {
         const group = record(item);
         const groupId = valueText(group?.id);

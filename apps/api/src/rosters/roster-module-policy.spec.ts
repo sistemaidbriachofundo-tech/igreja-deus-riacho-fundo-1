@@ -94,6 +94,14 @@ describe("escalas do Atmosfera", () => {
 
   it("aplica as quantidades dos cultos e preserva exceção já cadastrada", () => {
     expect(standardPositions("Recepção", "thursday_evening", {}).map(item => [item.count, item.qualification ?? ""])).toEqual([[2, ""], [1, "diaconia"]]);
+    expect(positionsForModule("Louvor", "thursday_evening", {
+      positions: { thursday_evening: [{ label: "Equipe de Louvor", count: 7, couple: false }] },
+    }).map(item => item.qualification)).toEqual(["ministro", "bateria", "guitarra", "baixo", "teclado", "violao", "back_vocal"]);
+    expect(positionsForModule("Recepção", "thursday_evening", {}).every(item => item.label === "Recepção")).toBe(true);
+    expect(positionsForModule("Banda", "sunday_morning", {
+      positions: { sunday_morning: [{ label: "Equipe de Louvor", count: 7, couple: false }, { label: "Guitarra", count: 2, couple: false, qualification: "guitarra" }] },
+      qualifications: { ministro_soprano: ["ana"] },
+    }, { louvor: true }).find(item => item.qualification === "guitarra")?.count).toBe(2);
     expect(standardPositions("Recepção", "sunday_morning", {}).reduce((sum, item) => sum + item.count, 0)).toBe(3);
     expect(standardPositions("Recepção", "sunday_evening", {}).reduce((sum, item) => sum + (item.qualification === "diaconia" ? item.count : 0), 0)).toBe(2);
     expect(standardPositions("Apoio Interno", "sunday_morning", {})).toMatchObject([{ count: 1 }]);
@@ -289,6 +297,19 @@ describe("escalas do Atmosfera", () => {
     expect(captured).toMatchObject([{ nameKey: "ceia", name: "Santa Ceia", keepId: "diaconos", dropIds: ["barra"] }]);
     expect(standardPositions("Recepcao", "sunday_morning", {}).length).toBeGreaterThan(0);
     expect(standardPositions("Diaconia", "sunday_morning", { communionStages: 1 })).toHaveLength(1);
+    expect(standardPositions("Maquininhas", "sunday_morning", {})).toEqual([
+      expect.objectContaining({ label: "Maquininhas", count: 2 }),
+    ]);
+    expect(standardPositions("Diáconos", "thursday_evening", {})).toEqual([
+      expect.objectContaining({ label: "Diáconos", count: 2 }),
+    ]);
+    expect(standardPositions("Ofertas e Maquininhas", "sunday_morning", {})[0]).toMatchObject({ label: "Ofertas" });
+    const configured = planModuleConsolidation([
+      { id: "ofertas", ministryId: "atmosfera", name: "Ofertas", nameKey: "ofertas", rules: {}, rosterCount: 1 },
+      { id: "maq", ministryId: "atmosfera", name: "Maquininhas", nameKey: "maquininhas", rules: { positions: { sunday_morning: [{ label: "Maquininhas", count: 2 }] } }, rosterCount: 1 },
+      { id: "dia", ministryId: "atmosfera", name: "Diáconos", nameKey: "diaconos", rules: {}, rosterCount: 1 },
+    ]);
+    expect(configured).toEqual([]);
   });
 
   it("ajusta a quantidade futura sem apagar habilitação, casal ou outra regra", () => {

@@ -3,9 +3,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AppNavLink, UIIcon, usePersonaAccess } from "./AppShell";
 import { ApiRequestError, apiGet, apiGetBlob, apiPost, loadStoredToken } from "../lib/api";
-import { formatBRL } from "../lib/das-operations";
+import { dasError, formatBRL } from "../lib/das-operations";
 import { useActionConfirmation } from "./ui/ActionConfirmation";
 import { useFeedback } from "./ui/FeedbackProvider";
+import { Disclosure } from "./ui/Disclosure";
 import { PageHeader } from "./ui/PageHeader";
 import { Modal } from "./ui/Modal";
 import { receiptLoadErrorMessage } from "./expense-receipt-errors";
@@ -234,8 +235,13 @@ export function ExpenseApprovals({ embedded = false, pastoral = false, onApprove
         content: <><strong>Comprovantes</strong>{receiptLinks(row.id, files)}
           {reject && <label className={s.reason}>Motivo da devolução <textarea maxLength={500} defaultValue={reasons.current[row.id] ?? ""} onChange={event => { reasons.current[row.id] = event.currentTarget.value; }} /></label>}</>,
       }))) return;
+      const reason = (reasons.current[row.id] ?? "").trim();
+      if (reject && reason.length < 6) {
+        setDecisionError({ id: row.id, text: "Informe o motivo da devolução com pelo menos 6 caracteres. Nada foi registrado." });
+        return;
+      }
       const endpoint = "/ledger/entries/" + encodeURIComponent(row.id);
-      if (reject) await apiPost(endpoint + "/reject", token, { reason: (reasons.current[row.id] ?? "").trim() });
+      if (reject) await apiPost(endpoint + "/reject", token, { reason });
       else await apiPost(endpoint + "/approve", token);
       showFeedback({ tone: "success", title: reject ? "Despesa devolvida" : required === "PASTOR" ? "Despesa aprovada" : "Conferência registrada", message: reject ? "A decisão foi registrada e está disponível para a Tesouraria." : required === "PASTOR" ? "A despesa foi registrada no saldo e no histórico." : "A conferência da Tesouraria foi registrada. Agora a despesa aguarda aprovação pastoral." });
       delete reasons.current[row.id];
@@ -249,7 +255,9 @@ export function ExpenseApprovals({ embedded = false, pastoral = false, onApprove
     } catch (error) {
       setDecisionError({ id: row.id, text: error instanceof ApiRequestError && error.status === 409
         ? "Outra pessoa já decidiu ou a despesa mudou de etapa. Atualize a lista."
-        : "Não foi possível registrar a decisão. Tente novamente." });
+        : error instanceof ApiRequestError && error.status === 400
+          ? dasError(error)
+          : "Não foi possível registrar a decisão. Tente novamente." });
     } finally {
       setBusyId("");
     }
@@ -304,10 +312,13 @@ export function ExpenseApprovals({ embedded = false, pastoral = false, onApprove
           <span data-done={Boolean(row.firstApprovedByUserId)}><UIIcon name="check" size={15}/> {recordedByTreasury ? "Registrada pela Tesouraria" : "Conferência da Tesouraria"}</span>
           <span data-done={showHistory}><UIIcon name="shield" size={15}/> {showHistory ? historyLabel(row) : "Pastor"}</span>
         </div>
-        <details onToggle={event => { if (event.currentTarget.open && !receipts[row.id]) void listReceipts(row.id); }}>
-          <summary>Comprovantes</summary>
-          {Object.prototype.hasOwnProperty.call(receipts, row.id) && receiptLinks(row.id, receipts[row.id] ?? null)}
-        </details>
+        <Disclosure className={s.receiptDisclosure} label="Comprovantes" onOpen={() => {
+          if (!Object.prototype.hasOwnProperty.call(receipts, row.id)) void listReceipts(row.id);
+        }}>
+          {Object.prototype.hasOwnProperty.call(receipts, row.id)
+            ? receiptLinks(row.id, receipts[row.id] ?? null)
+            : <p role="status">Consultando comprovantes…</p>}
+        </Disclosure>
         {showHistory && row.rejectionReason && <p>Motivo da devolução: {row.rejectionReason}</p>}
         {decisionError?.id === row.id && <p className={s.error} role="alert">{decisionError.text}</p>}
         <div className={s.itemBottom}>

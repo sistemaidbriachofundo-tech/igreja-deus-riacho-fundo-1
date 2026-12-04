@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  canOpenEventAdministration,
   canRecordPresence,
   countLines,
   eventSlugFromName,
@@ -13,6 +14,13 @@ import {
 } from "./event-management";
 
 describe("gestão de eventos", () => {
+  it("reserva a gestão ao gestor e deixa o líder na escala do ministério", () => {
+    expect(canOpenEventAdministration(["LIDER_MINISTERIO"])).toBe(false);
+    expect(canOpenEventAdministration(["LIDER_MINISTERIO", "SECRETARIA"])).toBe(true);
+    expect(canOpenEventAdministration(["TESOURARIA"])).toBe(true);
+    expect(canOpenEventAdministration(["MEMBRO"])).toBe(false);
+  });
+
   it("gera um endereço válido a partir do nome do evento", () => {
     expect(eventSlugFromName("  Celebração & Comunhão ")).toBe("celebracao-comunhao");
     expect(eventSlugFromName("palavra ".repeat(20))).toMatch(/^[a-z0-9-]{3,80}$/);

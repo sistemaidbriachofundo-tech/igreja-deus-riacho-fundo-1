@@ -15,6 +15,14 @@ import {
   isOpaqueCredentialToken,
 } from "@idbrf/shared";
 import QRCode from "qrcode";
+import { credentialPdfDate } from "./credential-pdf.renderer";
+
+const OFFICE_LABELS: Record<string, string> = {
+  PASTOR: "Pastor",
+  EVANGELIST: "Evangelista",
+  DEACON: "Diacono",
+  MINISTRY_LEADER: "Lider de ministerio",
+};
 import type { AuthUser } from "../auth/types/auth-user";
 import { BusinessException } from "../common/business.exception";
 import { PrismaService } from "../prisma/prisma.service";
@@ -243,11 +251,7 @@ export class CredentialsService {
       throw new ForbiddenException("Carteirinha de outra pessoa");
     }
 
-    const card = this.toPublicCard(
-      credential,
-      credential.person.displayName,
-      pilot.churchName,
-    );
+    const card = await this.authorizedCard(credential, pilot.churchName);
     return {
       card: await this.withPresentation(card, pilot),
       church: { name: pilot.churchName, slug: pilot.churchSlug },
@@ -258,12 +262,7 @@ export class CredentialsService {
   async getById(actor: AuthUser, credentialId: string) {
     const pilot = await this.pilot.getPilotChurch();
     const credential = await this.loadCredentialForPdf(actor, credentialId, pilot);
-    const card = this.toPublicCard(
-      credential,
-      credential.person.displayName,
-      pilot.churchName,
-    );
-    return this.withPresentation(card, pilot);
+    return this.withPresentation(await this.authorizedCard(credential, pilot.churchName), pilot);
   }
 
   /**
@@ -302,12 +301,7 @@ export class CredentialsService {
     if (!credential) {
       throw new NotFoundException("Carteirinha não encontrada no piloto");
     }
-    const card = this.toPublicCard(
-      credential,
-      credential.person.displayName,
-      pilot.churchName,
-    );
-    return this.withPresentation(card, pilot);
+    return this.withPresentation(await this.authorizedCard(credential, pilot.churchName), pilot);
   }
 
   /**
@@ -321,7 +315,8 @@ export class CredentialsService {
     const portrait = await this.getPhoto(credential.personId);
     const photo = jpegPortrait(portrait?.jpeg);
     const ministryName = await this.optionalMinistryName(credential.personId, pilot);
-    const pdfPortraitHash = this.pdfPresentationHash(photo, ministryName);
+    const profile = await this.authorizedProfile(credential.personId, credential.membershipId);
+    const pdfPortraitHash = this.pdfPresentationHash(photo, ministryName, profile);
     const pdfBytes = await renderCredentialPdf({
       displayName: credential.person.displayName,
       churchName: pilot.churchName,
@@ -333,6 +328,8 @@ export class CredentialsService {
       membershipId: credential.membershipId,
       status: credential.status,
       ministryName,
+      baptismDate: profile.baptismDate,
+      officeLabel: profile.officeLabel,
       photo,
     });
 
@@ -391,11 +388,17 @@ export class CredentialsService {
     );
   }
 
-  private pdfPresentationHash(photo?: Buffer, ministryName?: string | null) {
+  private pdfPresentationHash(
+    photo?: Buffer,
+    ministryName?: string | null,
+    profile?: { baptismDate: string | null; officeLabel: string | null },
+  ) {
     const parts = [
-      Buffer.from("credential-pb-dourado-2026-11-22", "utf8"),
+      Buffer.from("credential-pb-dourado-2026-12-04", "utf8"),
       ...(photo ? [Buffer.from(photo)] : []),
       ...(ministryName ? [Buffer.from(ministryName, "utf8")] : []),
+      Buffer.from(profile?.baptismDate ?? "-", "utf8"),
+      Buffer.from(profile?.officeLabel ?? "-", "utf8"),
     ];
     return this.storage.contentSha256(Buffer.concat(parts));
   }
@@ -416,7 +419,8 @@ export class CredentialsService {
     let credential = await this.loadCredentialForPdf(actor, credentialId, pilot);
     const photo = jpegPortrait((await this.getPhoto(credential.personId))?.jpeg);
     const ministryName = await this.optionalMinistryName(credential.personId, pilot);
-    const currentHash = this.pdfPresentationHash(photo, ministryName);
+    const profile = await this.authorizedProfile(credential.personId, credential.membershipId);
+    const currentHash = this.pdfPresentationHash(photo, ministryName, profile);
     if (credential.pdfStorageKey && (credential.pdfPortraitHash ?? null) !== currentHash) {
       await this.generatePdf(actor, credentialId);
       credential = await this.loadCredentialForPdf(actor, credentialId, pilot);
@@ -592,6 +596,48 @@ export class CredentialsService {
     ) {
       throw new ForbiddenException("Sem permissão para esta carteirinha");
     }
+  }
+
+  /** Leitura autenticada. O QR público não recebe estes campos. Ausência não inventa data nem cargo. */
+  private async authorizedCard(
+    credential: {
+      id: string;
+      status: string;
+      opaqueToken: string;
+      issuedAt: Date;
+      revokedAt: Date | null;
+      personId: string;
+      membershipId: string;
+      person: { displayName: string };
+      pdfStorageKey?: string | null;
+      pdfContentType?: string | null;
+      pdfByteSize?: number | null;
+      pdfGeneratedAt?: Date | null;
+    },
+    churchName: string,
+  ) {
+    const profile = await this.authorizedProfile(credential.personId, credential.membershipId);
+    return {
+      ...this.toPublicCard(credential, credential.person.displayName, churchName),
+      baptismDate: profile.baptismDate,
+      ecclesiasticalRoles: profile.ecclesiasticalRoles,
+      officeLabel: profile.officeLabel,
+    };
+  }
+
+  private async authorizedProfile(personId: string, membershipId: string) {
+    const personTable = this.prisma.person as { findFirst?: (args: unknown) => Promise<{ baptismDate?: Date | null } | null> } | undefined;
+    const membershipTable = this.prisma.churchMembership as { findFirst?: (args: unknown) => Promise<{ ecclesiasticalRoles?: string[] } | null> } | undefined;
+    const [person, membership] = await Promise.all([
+      personTable?.findFirst?.({ where: { id: personId }, select: { baptismDate: true } }) ?? null,
+      membershipTable?.findFirst?.({ where: { id: membershipId }, select: { ecclesiasticalRoles: true } }) ?? null,
+    ]);
+    const roles = (membership?.ecclesiasticalRoles ?? []).filter(role => role in OFFICE_LABELS);
+    return {
+      baptismDate: person?.baptismDate ? credentialPdfDate(person.baptismDate) : null,
+      ecclesiasticalRoles: roles,
+      officeLabel: roles.length ? roles.map(role => OFFICE_LABELS[role]).join(", ") : null,
+    };
   }
 
   /** Ministério formal ativo, se existir. Ausência não inventa nome. */

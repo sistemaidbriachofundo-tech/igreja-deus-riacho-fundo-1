@@ -32,6 +32,30 @@
 .assignmentStatus[data-status="PENDING"] { background: var(--app-warning-bg); color: var(--app-warning); }
 .assignmentStatus[data-status="CONFIRMED"] { background: var(--app-success-bg); color: var(--app-success); }
 .assignmentStatus[data-status="DECLINED"] { background: var(--app-danger-bg); color: var(--app-danger); }
+.initials {
+  display: inline-grid; place-items: center; width: 28px; height: 28px; margin-right: 8px;
+  border-radius: 50%; background: #e8f3ee; color: #184f43; font-size: 11px; font-weight: 700; vertical-align: middle;
+}
+.editor[data-layout="louvor"] .position {
+  display: grid; grid-template-columns: minmax(110px, .7fr) minmax(0, 1.4fr) auto;
+  align-items: center; gap: 8px 12px; min-height: 48px; padding: 8px 10px; border-radius: 0;
+  border: 0; border-bottom: 1px solid var(--app-border, #dfe3e7);
+}
+.editor[data-layout="louvor"] .positionHeading { margin: 0; }
+.editor[data-layout="louvor"] .positionHeading h4 { font-size: 14px; }
+.editor[data-layout="louvor"] .person { border: 0; padding: 0; font-size: 14px; }
+.editor[data-layout="louvor"] .vacancy { margin: 0; font-size: 13px; }
+@media (max-width: 880px) {
+  .editor[data-layout="louvor"] .position {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    min-height: 0;
+  }
+  .editor[data-layout="louvor"] .positionHeading,
+  .editor[data-layout="louvor"] .assignmentStatus { align-self: flex-start; }
+}
 .success { color: var(--app-success); margin: 0; font-size: 13px; }
 .error { color: var(--app-danger); }
 @media (min-width: 760px) {
@@ -115,6 +139,11 @@
 .ruleField { display: grid; gap: 7px; font: 650 .85rem var(--site-font); color: #30363d; }
 .ruleField select { width: 100%; min-height: 44px; min-width: 0; background: #fff; color: #171717; padding: 10px; border-radius: 10px; border: 1px solid #bdc4cc; font: 500 .88rem var(--site-font); }
 .ruleField select[multiple] { min-height: 145px; }
+.qualification { margin: 0; padding: 10px 12px; border: 1px solid var(--app-border, #dfe3e7); border-radius: 12px; }
+.qualification legend { padding: 0 6px; font-weight: 750; }
+.checks { list-style: none; display: grid; gap: 2px; margin: 8px 0 0; padding: 0; }
+.checks label { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 650; }
+.checks input { width: 1.15rem; height: 1.15rem; accent-color: #184f43; }
 .ruleSaveBar {
   display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
   gap: 10px; border-top: 1px solid var(--app-border,#dfe3e7); padding-top: 13px;
@@ -129,3 +158,9 @@
   .ruleSaveBar { align-items: stretch; flex-direction: column; }
   .ruleSaveBar button { margin: 0; width: 100%; }
 }
+
+.editor[data-layout=louvor]{container-type:inline-size;}.editor[data-layout=louvor] .position{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:7px;padding:11px 12px;border:1px solid #e0e6df;border-radius:10px;min-width:0;}.editor[data-layout=louvor] .positionHeading{display:flex;gap:5px 10px;align-items:center;justify-content:space-between;min-width:0;}.editor[data-layout=louvor] .positionHeading h4{font-size:15px;}.editor[data-layout=louvor] .position>details,.editor[data-layout=louvor] .position>form,.editor[data-layout=louvor] .position>.person{grid-column:1/-1;min-width:0;max-width:100%;}.editor[data-layout=louvor] .position .form{width:100%;display:flex;align-items:end;flex-wrap:wrap;gap:7px;}.editor[data-layout=louvor] .position .form label{flex:1 1 140px;min-width:0;}.editor[data-layout=louvor] .position .form select{width:100%;max-width:100%;}.editor[data-layout=louvor] .position .person{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;}.editor[data-layout=louvor] .position .person>div{flex:1 1 160px;}.editor[data-layout=louvor] .position .person>details{flex:1 1 100%;}.editor[data-layout=louvor] .position .vacancy{line-height:1.35;overflow-wrap:break-word;}
+
+.assignmentEditor{min-width:0;max-width:100%;width:100%;margin-top:5px;}
+.assignmentEditor summary{cursor:pointer;min-height:36px;padding:7px 10px;border:1px solid #d9e0dc;border-radius:8px;font-size:13px;font-weight:700;color:#33453c;background:#f8faf9;}
+.assignmentEditor[open] summary{margin-bottom:9px;}

@@ -5,11 +5,14 @@ import { RosterCoverVacancy } from "./RosterCoverVacancy";
 import { apiPatch, apiPost } from "../../lib/api";
 import { dasError } from "../../lib/das-operations";
 import type { FormalMember } from "../../lib/ministry-desk";
+import { LOUVOR_QUALIFICATION_LABELS } from "@idbrf/shared";
 import { ROSTER_LOCATION_LABELS, ROSTER_SERVICE_TYPES, type RosterLocation, rosterPositionSummary, type EscalaAssignment, type EscalaModule, type EscalaModuleRules, type EscalaPosition, type MinistryEscala } from "../../lib/ministry-presentation";
+import { publicRosterName } from "../../lib/roster-person-name";
 import { assignmentStatusLabel } from "../../lib/serving-rosters";
 import { UIIcon } from "../AppShell";
 import { RosterPreviewPanel } from "../serving/RosterPreviewPanel";
 import { useActionConfirmation } from "../ui/ActionConfirmation";
+import { Select } from "../ui/Input";
 import ui from "../ui/ui.module.css";
 import s from "./roster-editor.module.css";
 
@@ -27,6 +30,7 @@ export type RosterActionsProps = {
   requireModuleMembership?: boolean;
   managedModuleMemberships?: boolean;
   hideMembershipLinks?: boolean;
+  louvor?: boolean;
 };
 
 const churchDateTime = new Intl.DateTimeFormat("sv-SE", {
@@ -163,9 +167,12 @@ export function RosterActions(props: RosterActionsProps & { roster: MinistryEsca
     }
   }
 
-  const names = new Map(members.map(member => [member.personId, member.displayName]));
+  const names = new Map(members.flatMap(member => {
+    const label = publicRosterName(member.displayName);
+    return label ? [[member.personId, label] as const] : [];
+  }));
   return (
-    <div className={s.editor}>
+    <div className={s.editor} data-layout={props.louvor ? "louvor" : undefined}>
       {confirmation}
       {notice && <p className={s.success} role="status">{notice}</p>}
       {open && new Date(roster.serviceAt).getTime() > Date.now() && <RosterEditor {...props} />}
@@ -200,8 +207,9 @@ export function RosterActions(props: RosterActionsProps & { roster: MinistryEsca
           <header className={s.positionHeading}>
             <h4>{position.label}</h4>
             {(position.requiresCouple || position.requiredQualification) && <span>
-              {[position.requiresCouple && "Casal", position.requiredQualification === "diaconia"
-                ? "Diaconia" : position.requiredQualification].filter(Boolean).join(" · ")}
+              {[position.requiresCouple && "Casal", position.requiredQualification
+                ? LOUVOR_QUALIFICATION_LABELS[position.requiredQualification] ?? (position.requiredQualification === "diaconia" ? "Diaconia" : position.requiredQualification)
+                : ""].filter(Boolean).join(" · ")}
             </span>}
           </header>
           <div className={s.location}>{Object.entries(ROSTER_LOCATION_LABELS).map(([field, label]) => {
@@ -214,10 +222,10 @@ export function RosterActions(props: RosterActionsProps & { roster: MinistryEsca
           </form></details>}
           {listed.map(assignment => (
             <div key={assignment.id} className={s.person}>
-              <div><strong>{names.get(assignment.personId) ?? (assignment.personName || "Integrante escalado")}</strong>
+              <div><strong>{props.louvor && <span className={s.initials} aria-hidden="true">{nameInitials(names.get(assignment.personId) ?? publicRosterName(assignment.personName) ?? "")}</span>}{names.get(assignment.personId) ?? publicRosterName(assignment.personName) ?? "Integrante escalado"}</strong>
                 {assignment.personResponseStatus && <small>{assignmentStatusLabel[assignment.personResponseStatus]}</small>}
                 {assignment.partnerPersonId && <span className={s.partner}>
-                  <strong>{names.get(assignment.partnerPersonId) ?? (assignment.partnerName || "Parceiro escalado")}</strong>
+                  <strong>{names.get(assignment.partnerPersonId) ?? publicRosterName(assignment.partnerName) ?? "Parceiro escalado"}</strong>
                   {assignment.partnerResponseStatus && <small>{assignmentStatusLabel[assignment.partnerResponseStatus]}</small>}
                 </span>}
                 {assignment.declinedAt && assignment.status === "SUBSTITUTED" && <small>Recusou antes da substituição</small>}
@@ -232,13 +240,24 @@ export function RosterActions(props: RosterActionsProps & { roster: MinistryEsca
               </details>}
             </div>
           ))}
-          {!current.length && <p className={s.vacancy}>{replacing ? "Vaga aberta após recusa" : "Vaga aberta"}</p>}
+          {!current.length && <p className={s.vacancy}>{replacing
+            ? "Vaga aberta após recusa"
+            : props.louvor && !position.requiredQualification
+              ? `${position.label}: a vaga precisa de uma função específica`
+              : props.louvor && position.requiredQualification
+                ? `${LOUVOR_QUALIFICATION_LABELS[position.requiredQualification] ?? position.label}: falta integrante habilitado`
+                : "Vaga aberta"}</p>}
+          {draft && props.louvor && !position.requiredQualification && <LegacyFunctionReview busy={busy}
+            onSave={qualification => {
+              const roleLabel = LOUVOR_QUALIFICATION_LABELS[qualification] ?? position.label;
+              void mutate(base + "/slots/" + encodeURIComponent(position.id), { roleLabel, qualification }, "PATCH", "Função definida. A pessoa escalada permanece.");
+            }} />}
           {coverable && <button type="button" className={ui.workspaceSecondary} aria-expanded={covering === position.id}
             onClick={() => setCovering(value => value === position.id ? "" : position.id)}>Cobrir vaga</button>}
           {coverable && covering === position.id && <RosterCoverVacancy key={position.id} slotId={position.id}
             requiresCouple={position.requiresCouple} previousId={replacing?.id} token={token} serviceAt={roster.serviceAt}
             onRefresh={onRefresh} manualForm={manualForm} />}
-          {open && !current.length && !replacing && !coverable && manualForm}
+          {open && !current.length && !replacing && !coverable && (!props.louvor || position.requiredQualification) && (props.louvor ? <details className={s.assignmentEditor} data-position-action="assign"><summary>Selecionar integrante</summary>{manualForm}</details> : manualForm)}
         </section>
       ); })}
       {draft && !roster.capacity && (
@@ -252,6 +271,23 @@ export function RosterActions(props: RosterActionsProps & { roster: MinistryEsca
       {error && <p className={s.error} role="alert">{error}</p>}
     </div>
   );
+}
+
+function nameInitials(name: string) {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  const letters = (parts[0]?.[0] ?? "") + (parts.length > 1 ? parts.at(-1)?.[0] ?? "" : "");
+  return letters.toLocaleUpperCase("pt-BR") || "•";
+}
+
+function LegacyFunctionReview({ busy, onSave }: { busy: boolean; onSave: (qualification: string) => void }) {
+  const [qualification, setQualification] = useState("");
+  return <form className={s.form} onSubmit={event => { event.preventDefault(); if (qualification) onSave(qualification); }}>
+    <p data-legacy-review="">Esta posição antiga não tem função definida. Defina a função antes de escalar; eventuais designações permanecem preservadas.</p>
+    <Select label="Função desta vaga" value={qualification} disabled={busy}
+      onChange={event => setQualification(event.target.value)}
+      options={[{value:"",label:"Selecione a função"},...Object.entries(LOUVOR_QUALIFICATION_LABELS).map(([value, label]) => ({ value, label }))]} />
+    <button type="submit" className={ui.workspaceSecondary} disabled={busy || !qualification}>Definir função</button>
+  </form>;
 }
 
 function CapacityEditor({ groups, busy, onSave }: {
@@ -295,10 +331,10 @@ function PersonForm({ members, busy, couple, pairs, label, onSubmit }: {
   return (
     <form className={s.form} onSubmit={onSubmit}>
       <label>Integrante<select name="personId" value={person} onChange={event => setPerson(event.target.value)} required>
-        <option value="">Selecionar</option>{people.map(member => <option key={member.personId} value={member.personId}>{member.displayName}</option>)}
+        <option value="">Selecionar</option>{people.map(member => <option key={member.personId} value={member.personId}>{publicRosterName(member.displayName) ?? "Integrante"}</option>)}
       </select></label>
       {couple && <label>Par<select key={person} name="partnerPersonId" required disabled={!person}>
-        <option value="">Selecionar</option>{partners.map(member => <option key={member.personId} value={member.personId}>{member.displayName}</option>)}
+        <option value="">Selecionar</option>{partners.map(member => <option key={member.personId} value={member.personId}>{publicRosterName(member.displayName) ?? "Integrante"}</option>)}
       </select></label>}
       <button type="submit" className={ui.workspaceSecondary} disabled={busy || !person || (couple && !partners.length)}>{label}</button>
     </form>
@@ -310,7 +346,10 @@ function CoupleForm({ members, busy, pairs, label, onSubmit }: {
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
 }) {
   const [selected, setSelected] = useState("");
-  const names = new Map(members.map(member => [member.personId, member.displayName]));
+  const names = new Map(members.flatMap(member => {
+    const label = publicRosterName(member.displayName);
+    return label ? [[member.personId, label] as const] : [];
+  }));
   const eligible = pairs.filter(pair => pair.every(id => names.has(id)));
   const selectedPair = eligible.find(([first]) => first === selected);
   if (!eligible.length) return <p className={s.vacancy}>Nenhum casal elegível disponível para esta vaga.</p>;

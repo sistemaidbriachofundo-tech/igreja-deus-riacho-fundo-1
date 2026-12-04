@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, type KeyboardEvent } from "react";
+import { cashMonthBars, cashMovement } from "../../lib/rf1-layout";
+import { MinistryEventScale } from "./MinistryEventScale";
 import { RosterShowcase } from "./RosterShowcase";
 import { withBasePath } from "../../lib/paths";
 import { SERVING_SURFACES } from "../../lib/serving-rosters";
@@ -46,6 +48,7 @@ type Props = {
   activities: ActivityPanel;
   tab: MinistryTabId;
   escalaId?: string;
+  eventId?: string;
   conversion: ConversionResult | null;
   convertingId: string | null;
   change: MembershipChange | null;
@@ -118,6 +121,7 @@ function ReadyExperience({
   activities,
   tab: requestedTab,
   escalaId,
+  eventId,
   conversion,
   convertingId,
   change,
@@ -324,6 +328,17 @@ function ReadyExperience({
           ) : null}
 
           {tab === "escalas" ? (
+            <>
+            {token && eventId ? (
+              <MinistryEventScale
+                token={token}
+                ministryId={desk.ministry.id}
+                ministryName={desk.ministry.name}
+                eventId={eventId}
+                roles={roles ?? []}
+                actorPersonId=""
+              />
+            ) : null}
             <RosterShowcase
               key={desk.ministry.id}
               ministryId={desk.ministry.id}
@@ -333,6 +348,7 @@ function ReadyExperience({
               shortcut={shortcut}
               volunteerPortal={isAtmosfera}
               louvor={SERVING_SURFACES.louvor.slugs.some(slug => slug === desk.ministry.slug)}
+              memberCount={count}
               onOpen={onOpenEscala}
               actions={token ? {
                 token,
@@ -342,10 +358,11 @@ function ReadyExperience({
                 onOpen: onOpenEscala,
               } : undefined}
             />
+            </>
           ) : null}
 
           {tab === "atividades" ? (
-            <ActivityList panel={activities} schedule={schedule} />
+            <ActivityList panel={activities} schedule={schedule} ministryId={desk.ministry.id} />
           ) : null}
 
           {tab === "recursos" ? (
@@ -410,7 +427,7 @@ function leadershipOf(desk: DeskReady): Array<{ name: string; role: string }> {
   }));
 }
 
-function ActivityList({ panel, schedule }: { panel: ActivityPanel; schedule: string | null }) {
+function ActivityList({ panel, schedule, ministryId }: { panel: ActivityPanel; schedule: string | null; ministryId: string }) {
   return (
     <div className={styles.stack}>
       <article className={styles.escala}>
@@ -429,8 +446,8 @@ function ActivityList({ panel, schedule }: { panel: ActivityPanel; schedule: str
               </header>
               <p>{formatChurchWhen(activity.startsAt)}</p>
               {activity.locationText ? <p>{activity.locationText}</p> : null}
-              <a className={ui.workspaceSecondary} href={withBasePath("/app/eventos-gestao/?evento=" + encodeURIComponent(activity.id))}>
-                Abrir na Gestão de eventos
+              <a className={ui.workspaceSecondary} href={withBasePath(ministryHref(ministryId, "escalas", undefined, activity.id))}>
+                Escala deste ministério no evento
               </a>
             </article>
           ))
@@ -444,19 +461,39 @@ function ActivityList({ panel, schedule }: { panel: ActivityPanel; schedule: str
   );
 }
 
+function kindLabel(kind: "entrada" | "despesa" | "transferencia" | "estorno") {
+  if (kind === "entrada") return "Entrada";
+  if (kind === "despesa") return "Despesa";
+  if (kind === "estorno") return "Estorno";
+  return "Transferência";
+}
+
 function MinistryCash({ finance }: { finance: FinancePanel }) {
+  const [month, setMonth] = useState("");
   const currency = new Intl.NumberFormat("pt-BR", {
     style: "currency",
     currency: "BRL",
   });
+  const movement = finance.kind === "ready"
+    ? cashMovement({ balanceCents: finance.balanceCents, incomeCents: finance.incomeCents, expenseCents: finance.expenseCents })
+    : null;
+  const bars = finance.kind === "ready" ? cashMonthBars(finance.entries) : [];
+  const entries = finance.kind === "ready"
+    ? finance.entries.filter(entry => !month || entry.entryDate.startsWith(month))
+    : [];
+  const peak = Math.max(1, ...bars.flatMap(bar => [bar.incomeCents, bar.expenseCents]));
   return (
     <section className={styles.cash} aria-labelledby="caixa-title">
       <h2 id="caixa-title"><UIIcon name="wallet" size={20} /> Caixa do ministério</h2>
-      {finance.kind === "ready" ? (
+      {finance.kind === "ready" && movement ? (
         <ul className={styles.stats}>
-          <li>
+          <li data-cash-net={movement.netCents} data-cash-reconciled="false">
+            <span>Movimento líquido</span>
+            <strong>{currency.format(movement.netCents / 100)}</strong>
+          </li>
+          <li data-cash-balance={movement.balanceCents}>
             <span>Saldo em caixa</span>
-            <strong>{currency.format(finance.balanceCents / 100)}</strong>
+            <strong>{currency.format(movement.balanceCents / 100)}</strong>
           </li>
           <li>
             <span>Entradas</span>
@@ -467,6 +504,39 @@ function MinistryCash({ finance }: { finance: FinancePanel }) {
             <strong>{currency.format(finance.expenseCents / 100)}</strong>
           </li>
         </ul>
+      ) : null}
+      {bars.length > 0 && <div className={styles.cashChart} aria-label="Receitas e despesas por mês">
+        {bars.map(bar => <button key={bar.month} type="button" aria-pressed={month === bar.month}
+          onClick={() => setMonth(current => current === bar.month ? "" : bar.month)}>
+          <span>{bar.month}</span>
+          <i style={{ width: `${Math.round((100 * bar.incomeCents) / peak)}%` }} data-kind="entrada" />
+          <i style={{ width: `${Math.round((100 * bar.expenseCents) / peak)}%` }} data-kind="despesa" />
+        </button>)}
+      </div>}
+      {finance.kind === "ready" && finance.balanceCents !== finance.incomeCents - finance.expenseCents && (
+        <p>
+          O saldo em caixa soma só as contas 1.1 aprovadas neste centro de custo e neste período.
+          Entradas e despesas vêm das contas de receita e despesa. A diferença não foi transformada em saldo.
+        </p>
+      )}
+      {finance.kind === "ready" ? (
+        <div className={styles.statement}>
+          <h3>Extrato</h3>
+          {entries.length === 0 ? (
+            <p>Nenhum lançamento aprovado neste período.</p>
+          ) : (
+            <ul>
+              {entries.map((entry) => (
+                <li key={entry.id}>
+                  <span>{entry.entryDate.split("-").reverse().join("/")}</span>
+                  <span>{entry.description}</span>
+                  <span>{kindLabel(entry.kind)}</span>
+                  <strong>{currency.format(entry.amountCents / 100)}</strong>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       ) : (
         <p>
           {finance.kind === "denied"

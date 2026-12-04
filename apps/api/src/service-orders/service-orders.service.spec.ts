@@ -152,6 +152,43 @@ describe("ServiceOrdersService", () => {
     await expect(api.publish(pastor, created.id)).rejects.toMatchObject({ response: { code: "SERVICE_ORDER_STATE" } });
   });
 
+  it("recusa secretaria, tesouraria, membro e líder na consulta e na gravação", async () => {
+    const { api, orders } = service();
+    const created = await api.create(pastor, morning);
+    const before = orders.length;
+    for (const roleCode of ["SECRETARIA", "TESOURARIA", "MEMBRO", "LIDER_MINISTERIO"]) {
+      const actor: AuthUser = {
+        ...pastor,
+        userId: "u-" + roleCode,
+        grants: [{ roleCode, organizationId: "org1", churchId: "church-rf1" }],
+      };
+      await expect(api.list(actor)).rejects.toBeInstanceOf(ForbiddenException);
+      await expect(api.getById(actor, created.id)).rejects.toBeInstanceOf(ForbiddenException);
+      await expect(api.create(actor, { ...morning, serviceAt: "2027-02-07T10:00:00-03:00", title: "Culto indevido" }))
+        .rejects.toBeInstanceOf(ForbiddenException);
+      await expect(api.approve(actor, created.id)).rejects.toBeInstanceOf(ForbiddenException);
+      await expect(api.publish(actor, created.id)).rejects.toBeInstanceOf(ForbiddenException);
+      await expect(api.update(actor, created.id, morning)).rejects.toBeInstanceOf(ForbiddenException);
+      await expect(api.floor(actor, created.id)).rejects.toBeInstanceOf(ForbiddenException);
+    }
+    expect(orders).toHaveLength(before);
+    expect(orders.map(order => order.title)).not.toContain("Culto indevido");
+  });
+
+  it("grava microfone, equipamento e orientação da etapa e devolve os mesmos campos", async () => {
+    const { api } = service();
+    const created = await api.create(pastor, {
+      ...morning,
+      items: [{
+        title: "Louvor", minutes: 12, responsible: "Equipe fictícia",
+        microphone: "Sem fio 2", equipment: "Retorno de palco", notes: "Ensaio às 9h",
+      }],
+    });
+    expect(created.items[0]).toMatchObject({
+      microphone: "Sem fio 2", equipment: "Retorno de palco", notes: "Ensaio às 9h", responsible: "Equipe fictícia",
+    });
+  });
+
   it("permite consulta do administrador e recusa edição fora do pastor da congregação", async () => {
     const { api } = service();
     const created = await api.create(pastor, morning);
@@ -162,6 +199,32 @@ describe("ServiceOrdersService", () => {
     await expect(api.publish(admin, created.id)).rejects.toBeInstanceOf(ForbiddenException);
     await expect(api.list(otherPastor)).rejects.toBeInstanceOf(ForbiddenException);
     await expect(api.revise(admin, created.id)).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it("lê o mapa da escala sem pedir contato e recusa papel alheio na mesma consulta", async () => {
+    const { api, prisma } = service();
+    const created = await api.create(pastor, {
+      ...morning,
+      items: [{ title: "Vídeo Prelúdio", minutes: 10, responsible: "A definir" }, ...morning.items],
+    });
+    const findMany = jest.fn(async (query: { select: Record<string, unknown> }) => {
+      expect(JSON.stringify(query.select)).not.toMatch(/phone|whatsapp|arrival/i);
+      return [{
+        locationName: "Templo QA", title: "Escala fictícia",
+        ministry: { name: "Atmosfera" }, module: { name: "Recepção" },
+        slots: [{ roleLabel: "Recepção", sector: "Entrada", zone: "Norte", side: null, assignments: [
+          { status: "CONFIRMED", person: { displayName: "Pessoa QA WhatsApp https://wa.me/5561999998888" } },
+        ] }],
+      }];
+    });
+    (prisma as unknown as { roster: { findMany: typeof findMany } }).roster = { findMany };
+    const floor = await api.floor(pastor, created.id);
+    expect(floor.posts[0]).toMatchObject({ team: "recepcao", zone: "Norte", sector: "Entrada", status: "CONFIRMED" });
+    expect(floor.posts[0].name).not.toMatch(/wa\.me|99999/);
+    expect(floor.officialAt).toBe("2027-01-03T13:00:00.000Z");
+    expect(floor.liturgyStartsAt).toBe("2027-01-03T12:50:00.000Z");
+    expect(floor.preludeBeforeOfficial).toBe(true);
+    await expect(api.floor(admin, created.id)).resolves.toMatchObject({ orderId: created.id });
   });
 
   it("devolve a ordem publicada para rascunho com revisão auditada", async () => {

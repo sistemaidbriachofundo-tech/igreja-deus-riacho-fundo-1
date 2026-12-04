@@ -128,8 +128,8 @@ export function DiscipleshipBoard({rows,token,roles,refresh}:Shared){
     finally{setBusy(false);}
   }
   return <section className={styles.board} aria-labelledby="discipleship-heading">
-    <div className={styles.intro}><h2 id="discipleship-heading">Trilhas e mentorias</h2>
-      <p>Acompanhe trilhas existentes e vincule pessoas fictícias a um mentor, com histórico gerenciado no servidor.</p></div>
+    <div className={styles.intro}><h2 id="discipleship-heading">Trilhas e discipulado</h2>
+      <p>Acompanhe trilhas existentes e vincule pessoas fictícias a um discipulador, com histórico gerenciado no servidor.</p></div>
     {notice&&<p role="status" className={styles.notice}>{notice}</p>}
     <div className={styles.split}>
       <form className={styles.form} onSubmit={e=>{e.preventDefault();if(newName.trim().length>2)void submit(
@@ -150,7 +150,7 @@ export function DiscipleshipBoard({rows,token,roles,refresh}:Shared){
           <option value="">Selecione uma trilha</option>{rows.map((row,i)=><option key={value(row.id)||i} value={value(row.id)}>{value(row.name)||"Trilha sem nome"}</option>)}
         </select></label>
         <PersonPicker token={token} roles={roles} label="Pessoa fictícia" value={personId} onChange={setPersonId} required/>
-        <PersonPicker token={token} roles={roles} label="Mentor (opcional)" value={mentorId} onChange={setMentorId}/>
+        <PersonPicker token={token} roles={roles} label="Discipulador (opcional)" value={mentorId} onChange={setMentorId}/>
         <button type="submit" disabled={busy||!trackId||!personId.trim()}>Registrar matrícula</button>
       </form>
     </div>

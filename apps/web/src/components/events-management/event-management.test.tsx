@@ -6,6 +6,7 @@ vi.mock("../AppShell", () => ({
   AppShell: ({ children }: { children: ReactNode }) => <div>{children}</div>,
 }));
 
+import { EventAgenda } from "./EventAgenda";
 import { EventManagementView } from "./EventManagementJourney";
 import { EventReceipt } from "./PublicEventRegistration";
 import { EventPaymentField } from "./EventRegistrationDesk";
@@ -14,6 +15,23 @@ import { ReportsView } from "../reports/ManagementReports";
 const noop = () => undefined;
 
 describe("telas de eventos e relatórios", () => {
+  it("abre a agenda em dezembro e deixa setembro só no histórico", () => {
+    const html = renderToStaticMarkup(<EventAgenda
+      today={new Date("2026-12-02T15:00:00.000Z")}
+      selectedId=""
+      onChoose={() => undefined}
+      events={[
+        { id: "set", name: "Conferência de setembro", status: "PUBLISHED", startsAt: "2026-09-12T15:00:00.000Z" },
+        { id: "dez", name: "Culto de dezembro", status: "PUBLISHED", startsAt: "2026-12-06T19:00:00.000Z" },
+      ]}
+    />);
+    expect(html).toContain("Dezembro de 2026");
+    expect(html).toContain("Culto de dezembro");
+    expect(html).toContain("1 evento encontrado");
+    expect(html).not.toContain("Conferência de setembro");
+    expect(html).toContain("Mostrar todos os meses");
+  });
+
   it("não publica texto com e-mail e não mostra o menor", () => {
     const html = renderToStaticMarkup(<EventManagementView
       phase="ready"
@@ -87,6 +105,27 @@ describe("telas de eventos e relatórios", () => {
     const revoked = renderToStaticMarkup(<EventReceipt receipt={{ ...receipt, guardianAuthStatus: "REVOKED" }} memberToken="fixture" />);
     expect(revoked).not.toContain(first);
     expect(revoked).not.toContain(second);
+  });
+
+  it("url direta do líder não abre inscrição nem pagamento", () => {
+    const html = renderToStaticMarkup(<EventManagementView
+      phase="ministry-scale" notice="" events={[]} selected={null}
+      creating={{ name: "", slug: "", description: "", locationText: "", startsAt: "" }}
+      editing={{ name: "", slug: "", description: "", locationText: "", startsAt: "" }}
+      registrations={[{ id: "r1", status: "CONFIRMED", partySize: 1, isMinor: false, displayName: "Pessoa oculta", checkInCode: "ABCDEFGH12345678", paymentStatus: "PENDING" }]}
+      report={null} statusFilter="" from="" to="" participant="" partySize={1}
+      checkCode="" issuedCode="" busy={false} blockReason={null}
+      onCreating={noop} onEditing={noop} onCreate={noop} onSave={noop} onPublish={noop} onChoose={noop}
+      onParticipant={noop} onPartySize={noop} onRegister={noop} onCheckCode={noop}
+      onPresence={noop} onStatus={noop} onFrom={noop} onTo={noop} onReport={noop} onDownload={noop}
+    />);
+    expect(html).toContain('data-event-admin="denied"');
+    expect(html).toContain("Abrir escalas do ministério");
+    expect(html).toContain("/app/ministerios/?aba=escalas");
+    expect(html).not.toContain("Pessoa oculta");
+    expect(html).not.toContain("ABCDEFGH12345678");
+    expect(html).not.toContain("Cadastrar evento");
+    expect(html).not.toContain("Confirmar pagamento");
   });
 
   it("estado sem homologação não finge contagem", () => {

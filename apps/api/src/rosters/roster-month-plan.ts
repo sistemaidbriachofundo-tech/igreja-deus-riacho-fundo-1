@@ -1,9 +1,12 @@
 import { createHash } from "node:crypto";
+import { displayRosterTitle, replaceGenericLouvorPositions, rosterDraftTitle } from "@idbrf/shared";
 import { evaluateCandidate } from "./preview-domain/eligibility";
 import { previewSlots } from "./preview-domain/scheduler";
 import type { Candidate, ExistingAssignment, Rules } from "./preview-domain/types";
 import { DEFAULT_RULES } from "./preview-domain/types";
+import { churchDayKey } from "./church-day";
 import { buildCapacityGroups, capacityGroupId, cultsInMonth, moduleLookupKey, openVacancyText } from "./roster-module-policy";
+import { publicRosterName } from "./roster-person-name";
 import type { CultType, PositionRule } from "./roster-operating-rules";
 
 export const MONTH_SIMULATION_VERSION = 1;
@@ -144,6 +147,8 @@ const REASON_TEXT: Record<string, string> = {
   EMPTY_TEAM: "O módulo não tem integrante ativo.",
   MANUAL_SUBSTITUTION: "A Santa Ceia fica para substituição manual.",
   LOUVOR_WEEK: "Louvor bloqueia a pessoa de segunda a domingo do culto em que ela já está.",
+  LOUVOR_FUNCTION_REQUIRED: "A vaga de Louvor precisa de uma função específica. Ela permanece aberta até a liderança configurar a habilitação.",
+  LOUVOR_LEGACY_REVIEW: "Vaga antiga ocupada, sem função. A pessoa permanece até a liderança definir a função.",
 };
 
 export function reasonText(codes: readonly string[]): string {
@@ -160,7 +165,9 @@ export function mergeChurchCalendar(month: string, configured: readonly MonthCal
   }));
   const byInstant = new Map<string, MonthCalendarItem>(standard.map(item => [item.serviceAt, item]));
   for (const item of configured) {
-    byInstant.set(item.serviceAt, { ...item, serviceAt: new Date(item.serviceAt).toISOString() });
+    const serviceAt = new Date(item.serviceAt).toISOString();
+    if (!churchDayKey(new Date(serviceAt)).startsWith(month)) continue;
+    byInstant.set(serviceAt, { ...item, serviceAt });
   }
   return [...byInstant.values()].sort((left, right) => left.serviceAt.localeCompare(right.serviceAt));
 }
@@ -201,19 +208,21 @@ export function planMonth(state: MonthState, options: { pins?: readonly MonthPin
   }
   const services: PlannedService[] = [];
   for (const cult of mergeChurchCalendar(state.month, state.calendar)) {
-    for (const module of [...state.modules].sort((left, right) => left.name.localeCompare(right.name, "pt-BR") || left.id.localeCompare(right.id))) {
+    for (const source of [...state.modules].sort((left, right) => left.name.localeCompare(right.name, "pt-BR") || left.id.localeCompare(right.id))) {
+      const module = reconcileLouvorModule(source);
       const matches = state.rosters.filter(item => item.moduleId === module.id && item.serviceAt === cult.serviceAt);
       const roster = matches.find(item => item.status !== "CLOSED") ?? matches[0];
       const key = `${module.id}:${cult.serviceAt}`;
       const cancelled = cult.status === "CANCELLED";
       const status: ServiceStatus = cancelled ? "CANCELLED" : roster?.status ?? "MISSING";
       const locked = status === "PUBLISHED" || status === "CLOSED" || status === "CANCELLED";
-      const slots = applyRequestedCapacity(roster ? slotsFromRoster(roster) : slotsFromPositions(module, cult.serviceType, key), module, cult.serviceType, key, roster?.id ?? null, options.capacities ?? []);
+      const slots = applyRequestedCapacity(slotsForService(module, cult.serviceType, key, roster), module, cult.serviceType, key, roster?.id ?? null, options.capacities ?? []);
       const candidates = candidatesFor(module, state);
       const planned = slots.map(slot => placeSlot(slot, key, pins, names, locked));
       validatePins(planned, candidates, history, module, state, cult.serviceAt);
+      if (!locked) withholdLouvorWithoutFunction(planned, module);
       for (const slot of planned.filter(item => item.pinned && item.personId)) history.push(assignmentFrom(slot, cult.serviceAt, state, module.id, roster?.id ?? key));
-      const free = planned.filter(slot => !slot.locked && !slot.pinned && !heldOpen.has(slot.key) && !module.manual && status !== "CANCELLED");
+      const free = planned.filter(slot => !slot.locked && !slot.pinned && !heldOpen.has(slot.key) && !module.manual && status !== "CANCELLED" && !slot.reasonCodes.includes("LOUVOR_FUNCTION_REQUIRED"));
       if (recalculate && free.length && module.volunteerIds.length) {
         const rules = rulesFor(module, state.monthlySurveyRequired !== false);
         const plan = previewSlots(free.map(slot => ({
@@ -254,7 +263,7 @@ export function planMonth(state: MonthState, options: { pins?: readonly MonthPin
       }
       services.push({
         key, rosterId: roster?.id ?? null, persisted: Boolean(roster), status, serviceAt: cult.serviceAt, serviceType: cult.serviceType,
-        title: roster?.title ?? `${module.name}`, moduleId: module.id, moduleName: module.name, manual: module.manual,
+        title: roster?.title?.trim() ? displayRosterTitle(roster.title) : rosterDraftTitle(module.name, cult.serviceType), moduleId: module.id, moduleName: module.name, manual: module.manual,
         minIntervalDays: module.minIntervalDays, maxMonthlyAssignments: module.maxMonthlyAssignments, slots: planned,
       });
     }
@@ -304,6 +313,57 @@ function replayMatches(simulation: MonthSimulation, state: MonthState): boolean 
   });
 }
 
+const LOUVOR_CULTS = ["thursday_evening", "sunday_morning", "sunday_evening", "special_event"] as const;
+
+export function reconcileLouvorModule(module: MonthModule): MonthModule {
+  if (!isLouvorModule(module)) return module;
+  const enabled = Object.entries(module.qualifications).filter(([, ids]) => ids.length > 0).map(([tag]) => tag);
+  let changed = false;
+  const positions = { ...module.positions };
+  for (const cult of LOUVOR_CULTS) {
+    const current = positions[cult];
+    if (!current?.length || !current.some(row => !row.qualification?.trim())) continue;
+    positions[cult] = replaceGenericLouvorPositions(current, { enabledQualifications: enabled });
+    changed = true;
+  }
+  return changed ? { ...module, positions } : module;
+}
+
+function slotsForService(module: MonthModule, cult: CultType, serviceKey: string, roster: MonthRosterState | undefined): PlannedSlot[] {
+  const desired = slotsFromPositions(module, cult, serviceKey);
+  if (!roster) return desired;
+  const stored = slotsFromRoster(roster);
+  if (!isLouvorModule(module) || roster.status !== "DRAFT") return stored;
+  if (!desired.some(slot => slot.requiredQualification)) return stored;
+  const emptyGeneric = stored.filter(slot => !slot.personId && !slot.requiredQualification);
+  if (!emptyGeneric.length) return stored;
+  const kept = stored.filter(slot => slot.personId || slot.requiredQualification).map(slot => {
+    if (!slot.personId || slot.requiredQualification) return slot;
+    return {
+      ...slot,
+      reasonCodes: ["LOUVOR_LEGACY_REVIEW"],
+      openVacancy: reasonText(["LOUVOR_LEGACY_REVIEW"]),
+    };
+  });
+  const have = new Map<string, number>();
+  for (const slot of kept) {
+    if (!slot.requiredQualification) continue;
+    const id = groupId(slot);
+    have.set(id, (have.get(id) ?? 0) + 1);
+  }
+  const grouped = new Map<string, PlannedSlot[]>();
+  for (const slot of desired) {
+    const id = groupId(slot);
+    grouped.set(id, [...(grouped.get(id) ?? []), slot]);
+  }
+  const additions: PlannedSlot[] = [];
+  for (const [id, rows] of grouped) {
+    const missing = rows.length - (have.get(id) ?? 0);
+    if (missing > 0) additions.push(...rows.slice(0, missing));
+  }
+  return [...kept, ...additions];
+}
+
 function slotsFromRoster(roster: MonthRosterState): PlannedSlot[] {
   return roster.slots.map(slot => ({
     key: slot.id, id: slot.id, roleLabel: slot.roleLabel, requiresCouple: slot.requiresCouple,
@@ -344,6 +404,7 @@ function groupId(slot: { roleLabel: string; requiresCouple: boolean; requiredQua
 }
 
 function slotsFromPositions(module: MonthModule, cult: CultType, serviceKey: string): PlannedSlot[] {
+  // Cada função configurada vira as próprias vagas, na quantidade daquele culto. Louvor não usa um bloco de vagas idênticas.
   const positions = module.positions[cult] ?? [];
   return positions.flatMap(position => Array.from({ length: position.count }, (_, index) => ({
     key: `${serviceKey}:${position.label}:${position.couple ? "casal" : "pessoa"}:${position.qualification ?? ""}:${index}`,
@@ -353,18 +414,43 @@ function slotsFromPositions(module: MonthModule, cult: CultType, serviceKey: str
 }
 
 function placeSlot(slot: PlannedSlot, serviceKey: string, pins: ReadonlyMap<string, MonthPin>, names: ReadonlyMap<string, string>, blockPin: boolean): PlannedSlot {
-  if (slot.locked) return { ...slot, personName: slot.personId ? names.get(slot.personId) ?? null : null, partnerName: slot.partnerPersonId ? names.get(slot.partnerPersonId) ?? null : null };
+  if (slot.locked) return { ...slot, personName: publicRosterName(slot.personId ? names.get(slot.personId) : null), partnerName: publicRosterName(slot.partnerPersonId ? names.get(slot.partnerPersonId) : null) };
   const pin = pins.get(`${serviceKey}:${slot.key}`) ?? pins.get(slot.key);
   if (!pin || blockPin) return { ...slot };
-  return { ...slot, pinned: true, personId: pin.personId, partnerPersonId: pin.partnerPersonId ?? null, personName: names.get(pin.personId) ?? null, partnerName: pin.partnerPersonId ? names.get(pin.partnerPersonId) ?? null : null };
+  return { ...slot, pinned: true, personId: pin.personId, partnerPersonId: pin.partnerPersonId ?? null, personName: publicRosterName(names.get(pin.personId)), partnerName: publicRosterName(pin.partnerPersonId ? names.get(pin.partnerPersonId) : null) };
+}
+
+function isLouvorModule(module: MonthModule): boolean {
+  return module.louvor === true || (module.louvor !== false && /louvor/i.test(module.name));
+}
+
+function labelsForPerson(module: MonthModule, personId: string): string[] {
+  const positions = Object.values(module.positions).flat();
+  if (!isLouvorModule(module)) return [...new Set(positions.map(position => position.label))];
+  return [...new Set(positions.flatMap(position => {
+    if (!position.qualification) return [];
+    return (module.qualifications[position.qualification] ?? []).includes(personId) ? [position.label] : [];
+  }))];
+}
+
+function withholdLouvorWithoutFunction(slots: PlannedSlot[], module: MonthModule) {
+  if (!isLouvorModule(module)) return;
+  for (const slot of slots) {
+    if (slot.requiredQualification || slot.locked) continue;
+    slot.personId = undefined;
+    slot.partnerPersonId = undefined;
+    slot.personName = null;
+    slot.partnerName = null;
+    slot.reasonCodes = ["LOUVOR_FUNCTION_REQUIRED"];
+    slot.openVacancy = reasonText(slot.reasonCodes);
+  }
 }
 
 function candidatesFor(module: MonthModule, state: MonthState): Candidate[] {
   const partners = new Map(module.couples.flatMap(([left, right]) => [[left, right], [right, left]] as const));
-  const labels = [...new Set(Object.values(module.positions).flat().map(position => position.label))];
   return state.people.filter(person => module.volunteerIds.includes(person.personId)).map(person => ({
     personId: person.personId, active: true, churchIds: [state.churchId], ministryIds: person.ministryIds,
-    qualifiedPositionIds: labels, spousePersonId: partners.get(person.personId) ?? null,
+    qualifiedPositionIds: labelsForPerson(module, person.personId), spousePersonId: partners.get(person.personId) ?? null,
     approvedRoleTags: Object.keys(module.qualifications).filter(tag => module.qualifications[tag].includes(person.personId)),
     availability: person.availability, impediments: person.impediments,
     ...(person.availableDates ? { monthlyAvailableDays: person.availableDates } : {}),
@@ -410,18 +496,17 @@ function assignmentFrom(slot: PlannedSlot, serviceAt: string, state: MonthState,
 export function presentMonthlySimulation(state: MonthState, options: { moduleId?: string; pins?: readonly MonthPin[]; decisions?: readonly MonthDecision[]; capacities?: readonly MonthCapacityRequest[]; recalculate?: boolean; fillOnlyOpen?: boolean } = {}) {
   const scoped = options.moduleId ? { ...state, modules: state.modules.filter(module => module.id === options.moduleId) } : state;
   const simulation = planMonth(scoped, options);
-  // As vagas equivalentes de um mesmo culto têm a mesma elegibilidade.
-  // Evita recalcular avaliações para cada uma das sete vagas idênticas do Louvor.
+  // Vagas da mesma função compartilham a lista enquanto o culto não ocupou outra pessoa.
+  // Quem já saiu em outra função deste culto sai da lista, para a pessoa multifunção aparecer uma vez.
   const candidateCache = new Map<string, ReturnType<typeof listSlotCandidates>>();
   const savedHistorySlotIds = new Set(scoped.history.map(item => item.slotId));
-  const candidatesForPosition = (module: MonthModule, serviceAt: string, slot: PlannedSlot) => {
-    // Histórico da própria vaga precisa ser excluído em uma substituição manual.
+  const candidatesForPosition = (module: MonthModule, serviceAt: string, slot: PlannedSlot, occupied: readonly string[]) => {
     const ownHistorySlot = savedHistorySlotIds.has(slot.key) ? slot.key : "";
     const key = JSON.stringify([module.id, serviceAt, slot.roleLabel, slot.requiredQualification,
-      slot.requiresCouple, ownHistorySlot]);
+      slot.requiresCouple, ownHistorySlot, [...occupied].sort()]);
     const known = candidateCache.get(key);
     if (known) return known;
-    const eligible = listSlotCandidates(scoped, module, serviceAt, slot);
+    const eligible = listSlotCandidates(scoped, module, serviceAt, slot, occupied);
     candidateCache.set(key, eligible);
     return eligible;
   };
@@ -433,6 +518,7 @@ export function presentMonthlySimulation(state: MonthState, options: { moduleId?
     limitScope: simulation.limitScope,
     rosters: simulation.services.map(service => {
       const module = scoped.modules.find(item => item.id === service.moduleId);
+      const reconciled = module ? reconcileLouvorModule(module) : undefined;
       const readOnly = service.status === "PUBLISHED" || service.status === "CLOSED" || service.status === "CANCELLED";
       return {
         id: service.rosterId ?? service.key,
@@ -442,8 +528,8 @@ export function presentMonthlySimulation(state: MonthState, options: { moduleId?
         serviceAt: service.serviceAt,
         status: service.status,
         readOnly,
-        capacity: module ? buildCapacityGroups({
-          positions: module.positions[service.serviceType as CultType] ?? [],
+        capacity: reconciled ? buildCapacityGroups({
+          positions: reconciled.positions[service.serviceType as CultType] ?? [],
           overrides: new Map(),
           slots: service.slots.map(slot => ({ id: slot.key, roleLabel: slot.roleLabel, requiresCouple: slot.requiresCouple, requiredQualification: slot.requiredQualification, active: Boolean(slot.personId && (slot.locked || slot.pinned)) })),
         }).map(group => ({ id: group.id, label: group.label, count: service.slots.filter(slot => groupId(slot) === group.id).length, minimumCount: group.minimumCount })) : [],
@@ -462,7 +548,8 @@ export function presentMonthlySimulation(state: MonthState, options: { moduleId?
             partnerName: slot.partnerName ?? null,
             reasons: slot.reasonCodes,
             openVacancy: slot.openVacancy ?? null,
-            candidates: positionReadOnly || !module ? [] : candidatesForPosition(module, service.serviceAt, slot),
+            candidates: positionReadOnly || !reconciled ? [] : candidatesForPosition(reconciled, service.serviceAt, slot,
+              service.slots.filter(other => other.key !== slot.key && other.personId).map(other => other.personId as string)),
           };
         }),
       };
@@ -470,10 +557,16 @@ export function presentMonthlySimulation(state: MonthState, options: { moduleId?
   };
 }
 
-function listSlotCandidates(state: MonthState, module: MonthModule, serviceAt: string, slot: PlannedSlot) {
+function listSlotCandidates(state: MonthState, module: MonthModule, serviceAt: string, slot: PlannedSlot, occupied: readonly string[] = []) {
   const people = candidatesFor(module, state);
   const names = new Map(state.people.map(item => [item.personId, item.name]));
-  const history = state.history.filter(item => item.slotId !== slot.key);
+  const history = [
+    ...state.history.filter(item => item.slotId !== slot.key),
+    ...occupied.map(personId => ({
+      assignmentId: `planned:${personId}`, churchId: state.churchId, ministryId: state.ministryId, positionId: slot.roleLabel,
+      rosterId: state.ministryId, slotId: `planned:${personId}`, serviceAt, status: "PENDING" as const, personId,
+    })),
+  ];
   return people.flatMap(person => {
     const decision = evaluateCandidate(person, {
       slotId: slot.key, rosterId: state.ministryId, churchId: state.churchId, ministryId: state.ministryId,
@@ -482,7 +575,9 @@ function listSlotCandidates(state: MonthState, module: MonthModule, serviceAt: s
     }, people, history, rulesFor(module, state.monthlySurveyRequired !== false));
     if (!decision.eligible) return [];
     const partnerPersonId = decision.personIds[1] ?? null;
-    return [{ personId: person.personId, personName: names.get(person.personId) ?? person.personId, partnerPersonId, partnerName: partnerPersonId ? names.get(partnerPersonId) ?? null : null }];
+    const personName = publicRosterName(names.get(person.personId));
+    if (!personName) return [];
+    return [{ personId: person.personId, personName, partnerPersonId, partnerName: publicRosterName(partnerPersonId ? names.get(partnerPersonId) : null) }];
   }).slice(0, 40);
 }
 

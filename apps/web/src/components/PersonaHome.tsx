@@ -1,6 +1,7 @@
 "use client";
 
 import { ConnectionJourney } from "./serving/ConnectionJourney";
+import { GroupRequests } from "./GroupRequests";
 import { PersonPortrait } from "./PersonPortrait";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { AppNavLink, AppShell, UIIcon, usePersonaAccess } from "./AppShell";
@@ -86,6 +87,7 @@ const TASK_LABEL: Partial<Record<AppNavKey, string>> = {
   atmosfera: "Atmosfera",
   "meu-espaco": "Minha escala",
   "eventos-membro": "Ver eventos",
+  "grupos-amizade": "Grupos de Amizade",
   tesouraria: "Abrir tesouraria",
   site: "Editar o portal",
 };
@@ -98,7 +100,7 @@ const PRIMARY_TASKS: Record<DeskKey, readonly AppNavKey[]> = {
   LIDER_MINISTERIO: ["ministerios"],
   EDITOR_SITE: ["site"],
   PUBLICADOR_SITE: ["site"],
-  MEMBRO: ["carteirinha", "meu-espaco", "eventos-membro"],
+  MEMBRO: ["meu-espaco", "carteirinha", "eventos-membro", "grupos-amizade"],
 };
 
 const STATUS_LABEL: Record<string, string> = {
@@ -557,9 +559,9 @@ function RowList({ rows, hrefFor, empty }: {
   );
 }
 
-function Panel({ title, action, children, id }: { title: string; action?: ReactNode; children: ReactNode; id?: string }) {
+function Panel({ title, action, children, id, featured = false }: { title: string; action?: ReactNode; children: ReactNode; id?: string; featured?: boolean }) {
   return (
-    <section className={s.panel} id={id} aria-labelledby={id ? `${id}-titulo` : undefined}>
+    <section className={s.panel} id={id} data-featured={featured ? "minha-escala" : undefined} aria-labelledby={id ? `${id}-titulo` : undefined}>
       <header className={s.panelHead}>
         <h2 id={id ? `${id}-titulo` : undefined}>{title}</h2>
         {action}
@@ -735,7 +737,7 @@ export function PersonaBoard() {
       );
     }
     if (leader && !staff && (summaryReady || loading)) {
-      metrics.push({ label: "Confirmações pendentes", value: summaryReady ? counts.rosterAssignmentsPending : null, href: "/app/ministerios/", hint: "Escalas aguardando resposta" });
+      metrics.push({ label: "Confirmações pendentes", value: summaryReady ? counts.rosterAssignmentsPending : null, href: "/app/ministerios/", hint: "No seu ministério" });
     }
   }
   if (treasury) {
@@ -765,12 +767,43 @@ export function PersonaBoard() {
       {mesa.partial && <p className={s.note} role="status">Algumas informações não carregaram. Use Atualizar para tentar novamente.</p>}
       {mesa.phase === "signed-out" && <p className={s.note} role="status">Entre novamente para ver os registros da sua conta.</p>}
 
+      {memberView && <div className={s.memberStack} data-member-focus="escala">
+        <Panel id="avisos" title="Minha escala" featured action={<AppNavLink href="/app/servir/meu-espaco/">Ver todas</AppNavLink>}>
+          {mesa.assignments === null ? <p className={s.empty} role="status">{loading ? "Carregando sua escala…" : "Não foi possível consultar sua escala."}</p>
+            : <>
+              <div className={s.memberNext} data-member-next={nextAssignment ? "scheduled" : "empty"}>
+                <span className={s.memberIcon}><UIIcon name="calendar" size={24} /></span>
+                <div className={s.memberNextCopy}>
+                  <small>PRÓXIMO COMPROMISSO</small>
+                  <strong>{nextAssignment?.title ?? "Nenhuma escala publicada para você"}</strong>
+                  {nextAssignment ? <>
+                    <span>{nextAssignment.when ? formatPortalDate(nextAssignment.when).dayAndTime : ""}</span>
+                    <span>{nextAssignment.detail}</span>
+                    <span className={s.memberResponse} data-response={nextAssignment.response}>{nextAssignment.response ? assignmentStatusLabel[nextAssignment.response] : ""}</span>
+                  </> : <span>Quando sua liderança publicar uma escala, você poderá acompanhá-la aqui.</span>}
+                </div>
+              </div>
+              {nextAssignment && <AppNavLink className={s.memberPrimary} href={`/app/servir/meu-espaco/#escala-${encodeURIComponent(nextAssignment.id)}`}>
+                {nextAssignment.response === "PENDING" ? "Responder à escala" : "Ver meu compromisso"} <UIIcon name="chevron" size={16} />
+              </AppNavLink>}
+              {pendingAssignments.length > 0 && <p className={s.memberPending}><UIIcon name="calendar" size={17} /> {pendingAssignments.length} {pendingAssignments.length === 1 ? "escala aguardando sua resposta" : "escalas aguardando sua resposta"} <AppNavLink href="/app/servir/meu-espaco/">Consultar</AppNavLink></p>}
+            </>}
+        </Panel>
+        <AppNavLink className={s.memberAvailability} href="/app/servir/meu-espaco/#pesquisa-de-servico">
+          <span className={s.memberIcon}><UIIcon name="calendar" size={22} /></span>
+          <span><strong>Disponibilidade para servir</strong><small>Consulte o período da pesquisa e informe seus dias.</small></span>
+          <UIIcon name="chevron" size={18} />
+        </AppNavLink>
+        {mesa.card && <Panel title="Minha carteirinha" action={<AppNavLink href="/app/membros/carteirinha/">Abrir</AppNavLink>}>
+          {mesa.card.state !== "absent" ? <p className={s.cardLine}><PersonPortrait name={mesa.card.name} photoUrl={mesa.card.photoUrl} size="small" /><span className={s.rowText}><strong>{mesa.card.name}</strong><small>{mesa.card.state === "active" ? "Carteirinha ativa" : "Carteirinha revogada"}</small></span></p> : <p className={s.empty}>Ainda não há carteirinha emitida para você.</p>}
+        </Panel>}
+      </div>}
+
       <nav className={s.actions} aria-label="Ações rápidas">
           {tasks.map(task => (
             <AppNavLink key={task.key} href={task.href}><UIIcon name={task.icon} size={17} />{TASK_LABEL[task.key]}</AppNavLink>
           ))}
           {memberView && <AppNavLink href="/app/servir/meu-espaco/#pesquisa-de-servico"><UIIcon name="calendar" size={17} /> Disponibilidade</AppNavLink>}
-          {memberView && <a href="#trilha-da-conexao"><UIIcon name="layers" size={17} /> Trilha da Conexão</a>}
       </nav>
 
       {(staff || leader) && <WorkspacePriorities showService={leader} showDecisions={staff} revision={reload} />}
@@ -782,38 +815,6 @@ export function PersonaBoard() {
       )}
 
       <div className={s.columns}>
-        {memberView && <div className={s.memberStack}>
-          <Panel id="avisos" title="Minha escala" action={<AppNavLink href="/app/servir/meu-espaco/">Ver todas</AppNavLink>}>
-            {mesa.assignments === null ? <p className={s.empty} role="status">{loading ? "Carregando sua escala…" : "Não foi possível consultar sua escala."}</p>
-              : <>
-                <div className={s.memberNext} data-member-next={nextAssignment ? "scheduled" : "empty"}>
-                  <span className={s.memberIcon}><UIIcon name="calendar" size={24} /></span>
-                  <div className={s.memberNextCopy}>
-                    <small>PRÓXIMO COMPROMISSO</small>
-                    <strong>{nextAssignment?.title ?? "Nenhuma escala publicada para você"}</strong>
-                    {nextAssignment ? <>
-                      <span>{nextAssignment.when ? formatPortalDate(nextAssignment.when).dayAndTime : ""}</span>
-                      <span>{nextAssignment.detail}</span>
-                      <span className={s.memberResponse} data-response={nextAssignment.response}>{nextAssignment.response ? assignmentStatusLabel[nextAssignment.response] : ""}</span>
-                    </> : <span>Quando sua liderança publicar uma escala, você poderá acompanhá-la aqui.</span>}
-                  </div>
-                </div>
-                {nextAssignment && <AppNavLink className={s.memberPrimary} href={`/app/servir/meu-espaco/#escala-${encodeURIComponent(nextAssignment.id)}`}>
-                  {nextAssignment.response === "PENDING" ? "Responder à escala" : "Ver meu compromisso"} <UIIcon name="chevron" size={16} />
-                </AppNavLink>}
-                {pendingAssignments.length > 0 && <p className={s.memberPending}><UIIcon name="calendar" size={17} /> {pendingAssignments.length} {pendingAssignments.length === 1 ? "escala aguardando sua resposta" : "escalas aguardando sua resposta"} <AppNavLink href="/app/servir/meu-espaco/">Consultar</AppNavLink></p>}
-              </>}
-          </Panel>
-          <AppNavLink className={s.memberAvailability} href="/app/servir/meu-espaco/#pesquisa-de-servico">
-            <span className={s.memberIcon}><UIIcon name="calendar" size={22} /></span>
-            <span><strong>Disponibilidade para servir</strong><small>Consulte o período da pesquisa e informe seus dias.</small></span>
-            <UIIcon name="chevron" size={18} />
-          </AppNavLink>
-          {mesa.card && <Panel title="Minha carteirinha" action={<AppNavLink href="/app/membros/carteirinha/">Abrir</AppNavLink>}>
-            {mesa.card.state !== "absent" ? <p className={s.cardLine}><PersonPortrait name={mesa.card.name} photoUrl={mesa.card.photoUrl} size="small" /><span className={s.rowText}><strong>{mesa.card.name}</strong><small>{mesa.card.state === "active" ? "Carteirinha ativa" : "Carteirinha revogada"}</small></span></p> : <p className={s.empty}>Ainda não há carteirinha emitida para você.</p>}
-          </Panel>}
-        </div>}
-
         <Panel title="Agenda" action={<AppNavLink href={memberView ? "/app/eventos/" : "/#agenda"}>Ver agenda</AppNavLink>}>
           <WeekStrip marks={marks} />
           {agenda === null && <p className={s.empty}>{loading || showPublicAgenda ? "Carregando a agenda…" : "Agenda indisponível no momento."}</p>}
@@ -891,7 +892,11 @@ export function PersonaBoard() {
           </Panel>
         )}
       </div>}
-      {memberView && <ConnectionJourney compact />}
+      {loadStoredToken() && <GroupRequests token={loadStoredToken() ?? ""} />}
+      {memberView && <details className={s.memberTrail}>
+        <summary>Trilha da Conexão</summary>
+        <ConnectionJourney compact />
+      </details>}
     </div>
   );
 }

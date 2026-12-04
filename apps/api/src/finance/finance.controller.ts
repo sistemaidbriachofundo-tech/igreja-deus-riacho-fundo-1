@@ -137,10 +137,10 @@ class CreateEntryBody {
 }
 
 class RejectEntryBody {
-  @IsOptional()
   @IsString()
+  @MinLength(6)
   @MaxLength(500)
-  reason?: string;
+  reason!: string;
 }
 
 class CreateExpenseBody {
@@ -427,8 +427,8 @@ export class FinanceController {
 
   @Roles(ROLE_CODES.TESOURARIA, ROLE_CODES.PLATFORM_ADMIN)
   @Get("balances")
-  balances(@CurrentUser() user: AuthUser) {
-    return this.finance.balances(user);
+  balances(@CurrentUser() user: AuthUser, @Query("asOf") asOf?: string) {
+    return this.finance.balances(user, asOf);
   }
 
   @Roles(ROLE_CODES.TESOURARIA, ROLE_CODES.PLATFORM_ADMIN)
@@ -436,12 +436,16 @@ export class FinanceController {
   async exportStatement(
     @CurrentUser() user: AuthUser,
     @Query("format") format: string | undefined,
+    @Query("from") from: string | undefined,
+    @Query("to") to: string | undefined,
+    @Query("accountId") accountId: string | undefined,
+    @Query("channel") channel: string | undefined,
     @Res({ passthrough: true }) res: Response,
   ) {
     if (format !== "pdf" && format !== "xls") {
       throw new BadRequestException("Informe o formato pdf ou xls.");
     }
-    const file = await this.finance.exportStatement(user, format);
+    const file = await this.finance.exportStatement(user, format, { from, to, accountId, channel });
     res.setHeader("Content-Type", file.contentType);
     res.setHeader("Content-Disposition", `attachment; filename="${file.filename}"`);
     res.setHeader("Cache-Control", "private, no-store");
@@ -454,12 +458,16 @@ export class FinanceController {
     @CurrentUser() user: AuthUser,
     @Query("status") status?: string,
     @Query("bucket") bucket?: string,
+    @Query("from") from?: string,
+    @Query("to") to?: string,
+    @Query("accountId") accountId?: string,
+    @Query("channel") channel?: string,
   ) {
     const view = bucket === "payables" || bucket === "settled" ? bucket : undefined;
     if (bucket && !view) {
       throw new BadRequestException("O recorte do extrato deve ser payables ou settled.");
     }
-    return this.finance.listEntries(user, status, view);
+    return this.finance.listEntries(user, status, view, { from, to, accountId, channel });
   }
 
   @Post("entries/:entryId/mark-paid")
@@ -743,6 +751,16 @@ export class FinanceController {
     @Param("reconciliationId") reconciliationId: string,
   ) {
     return this.finance.closeReconciliation(user, reconciliationId);
+  }
+
+  @Roles(ROLE_CODES.TESOURARIA, ROLE_CODES.PLATFORM_ADMIN)
+  @Get("bank-lines/suggestions")
+  suggestBankMatches(
+    @CurrentUser() user: AuthUser,
+    @Query("from") from?: string,
+    @Query("to") to?: string,
+  ) {
+    return this.finance.suggestBankMatches(user, { from, to });
   }
 
   @Post("bank-lines/:lineId/match")

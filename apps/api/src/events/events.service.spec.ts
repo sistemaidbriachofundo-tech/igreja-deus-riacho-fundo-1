@@ -125,18 +125,13 @@ describe("EventsService", () => {
     ).rejects.toBeInstanceOf(ForbiddenException);
   });
 
-  it("LIDER can create for own ministry only", async () => {
+  it("LIDER não administra evento do próprio ministério nem de outro", async () => {
     const tx = {
       portalEvent: { create: jest.fn().mockResolvedValue(eventRow) },
       auditLog: { create: jest.fn() },
     };
     const prisma = {
-      ministry: {
-        findFirst: jest
-          .fn()
-          .mockResolvedValueOnce({ id: "m-jovens" })
-          .mockResolvedValueOnce({ id: "m-homens" }),
-      },
+      ministry: { findFirst: jest.fn() },
       ...withTx(tx),
     };
     const service = new EventsService(
@@ -151,8 +146,7 @@ describe("EventsService", () => {
         startsAt: startsAt.toISOString(),
         ministryId: "m-jovens",
       }),
-    ).resolves.toMatchObject({ id: "e1" });
-
+    ).rejects.toBeInstanceOf(ForbiddenException);
     await expect(
       service.create(lider, {
         name: "Homens",
@@ -161,6 +155,8 @@ describe("EventsService", () => {
         ministryId: "m-homens",
       }),
     ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(tx.portalEvent.create).not.toHaveBeenCalled();
+    expect(prisma.ministry.findFirst).not.toHaveBeenCalled();
   });
 
   it("rejects invalid startsAt and missing event", async () => {
@@ -245,8 +241,8 @@ describe("EventsService", () => {
       listPrisma as never,
       { getPilotChurch: jest.fn().mockResolvedValue(pilot) } as never,
     );
-    const listed = await listService.list(lider);
-    expect(listed.events.map((e) => e.id)).toEqual(["e1"]);
+    await expect(listService.list(lider)).rejects.toBeInstanceOf(ForbiddenException);
+    expect(listPrisma.portalEvent.findMany).not.toHaveBeenCalled();
 
     const membro: AuthUser = {
       userId: "u-m",

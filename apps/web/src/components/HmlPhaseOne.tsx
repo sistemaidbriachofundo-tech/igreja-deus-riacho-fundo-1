@@ -17,6 +17,7 @@ import { NewPersonIntake, type NewPersonProfile } from "./secretaria/NewPersonIn
 import { personUnder18 } from "./secretaria/new-person-intake-model";
 import { AdmissionDocuments } from "./secretaria/AdmissionDocuments";
 import { AdmissionRequirements } from "./secretaria/AdmissionRequirements";
+import { PeopleDirectoryFrame } from "./secretaria/PeopleDirectoryFrame";
 import { SecretaryDashboard } from "./secretaria/SecretaryDashboard";
 import { apiGet, apiPost, clearToken, isInvalidSession, loadStoredToken, type LoginResult } from "../lib/api";
 import { LoginScreen } from "./LoginScreen";
@@ -27,6 +28,7 @@ import { useFeedback } from "./ui/FeedbackProvider";
 import { PageHeader } from "./ui/PageHeader";
 import ui from "./ui/ui.module.css";
 import s from "./hml-phase-one.module.css";
+import { directoryTextIncludes, peopleDirectorySearch, readPeopleDirectoryQuery, writePeopleDirectoryQuery, type PeopleDirectoryQuery } from "../lib/people-directory-query";
 import { withBasePath } from "../lib/paths";
 
 type View = "overview" | "members" | "secretary" | "cards" | "pastoral";
@@ -197,6 +199,7 @@ export function HmlPhaseOne({ view, CredentialPreview, initialSecretarySection =
   const [familiesLoaded, setFamiliesLoaded] = useState(false);
   const [loadedGroups, setLoadedGroups] = useState({ people: false, admissions: false });
   const [query, setQuery] = useState("");
+  const [advancedFiltersOpen, setAdvancedFiltersOpen] = useState(false);
   const [listPage, setListPage] = useState(0);
   const [membershipStatus, setMembershipStatus] = useState("");
   const [churchFunction, setChurchFunction] = useState<EcclesiasticalRole | null>(null);
@@ -239,15 +242,20 @@ export function HmlPhaseOne({ view, CredentialPreview, initialSecretarySection =
       setFichaId(params.get("pessoa"));
       setAdmissionStage(params.get("etapa") ?? "");
       setAdmissionProtocol(params.get("protocolo") ?? "");
-      const role = params.get("funcao");
-      setChurchFunction(ECCLESIASTICAL_ROLES.find(option => option === role) ?? null);
-      const status = params.get("situacao") ?? "";
-      setMembershipStatus(["ACTIVE", "INACTIVE", "PENDING_ADMISSION", "TRANSFERRED"].includes(status) ? status : "");
+      const directory = readPeopleDirectoryQuery(params);
+      setQuery(directory.q);
+      setFamilyFilter(directory.familia);
+      setMembershipStatus(directory.situacao);
+      setChurchFunction(ECCLESIASTICAL_ROLES.find(option => option === directory.funcao) ?? null);
     };
     readSection();
     window.addEventListener("popstate", readSection);
     return () => window.removeEventListener("popstate", readSection);
   }, [view, initialSecretarySection]);
+
+  useEffect(() => {
+    if (familyFilter || membershipStatus || churchFunction) setAdvancedFiltersOpen(true);
+  }, [familyFilter, membershipStatus, churchFunction]);
 
   useEffect(() => {
     if (!pastoralView) return;
@@ -360,7 +368,7 @@ export function HmlPhaseOne({ view, CredentialPreview, initialSecretarySection =
     (!churchFunction || (membership.status === "ACTIVE" && membership.person.status === "ACTIVE" && memberHasFunction(membership, churchFunction))) &&
     (!familyFilter || membership.person.householdId === familyFilter) &&
     (!membershipStatus || membership.status === membershipStatus) &&
-    [membership.person.displayName, membership.person.email ?? "", label(membership.status)].join(" ").toLocaleLowerCase("pt-BR").includes(q)
+    directoryTextIncludes([membership.person.displayName, membership.person.email ?? "", label(membership.status)], query)
   ), membership => membership.person.displayName);
   const selectedFamily = households.find(household => household.id === familyFilter);
 
@@ -378,9 +386,26 @@ export function HmlPhaseOne({ view, CredentialPreview, initialSecretarySection =
   const visiblePage = Math.min(listPage, Math.max(0, Math.ceil(resultCount / PAGE_SIZE) - 1));
   const firstRow = visiblePage * PAGE_SIZE;
 
+  function publishDirectory(next: Partial<PeopleDirectoryQuery>) {
+    if (view !== "secretary") return;
+    const url = new URL(window.location.href);
+    const params = writePeopleDirectoryQuery(url.searchParams, next);
+    window.history.replaceState(null, "", peopleDirectorySearch(url.pathname, params) + url.hash);
+  }
+
   function updateQuery(value: string) {
     setQuery(value);
     setListPage(0);
+    publishDirectory({ q: value });
+  }
+
+  function clearDirectory() {
+    setFamilyFilter("");
+    setMembershipStatus("");
+    setChurchFunction(null);
+    setQuery("");
+    setListPage(0);
+    publishDirectory({ q: "", situacao: "", familia: "", funcao: "" });
   }
 
   function startSecretaryAction(next: "new" | "existing") {
@@ -726,44 +751,18 @@ export function HmlPhaseOne({ view, CredentialPreview, initialSecretarySection =
             )}
             {showsPeople && (
               <div className={s.peopleWorkspace}>
-                <section className={`${s.panel} ${s.directoryPanel}`} aria-busy={checking}>
-                  <div className={s.panelHeading}>
-                    <div className={s.panelHeadingCopy}><span className={s.sectionMark}><UIIcon name="people" size={22} /></span><div><h2>Cadastro de pessoas</h2><span role="status">{loadedGroups.people ? `${filtered.length.toLocaleString("pt-BR")} ${filtered.length === 1 ? "pessoa encontrada" : "pessoas encontradas"}` : "Cadastros da congregação"}{selectedFamily ? ` · ${selectedFamily.label}` : ""}</span></div></div>
-                    <WorkspaceSearch className={s.directorySearch} value={query} onChange={event => updateQuery(event.target.value)} placeholder="Buscar por nome ou e-mail" aria-label="Buscar pessoas por nome ou e-mail" />
-                  </div>
-
-                  {secretary && <div className={s.peopleFilters} role="group" aria-label="Filtrar cadastro de pessoas">
-                    <div className={ui.workspaceChoices} role="group" aria-label="Situação das pessoas">
-                      {[["", "Todas"], ["ACTIVE", "Ativas"], ["INACTIVE", "Inativas"], ["PENDING_ADMISSION", "Em admissão"], ["TRANSFERRED", "Transferidos"]].map(([status, title]) =>
-                        <button key={status} type="button" aria-pressed={membershipStatus === status}
-                          onClick={() => { setMembershipStatus(status); setChurchFunction(null); setListPage(0); }}><UIIcon name={status === "ACTIVE" ? "check" : status === "PENDING_ADMISSION" ? "clock" : status === "TRANSFERRED" ? "arrow" : status === "INACTIVE" ? "close" : "people"} size={15} />{title}</button>
-                      )}
-                    </div>
-                    <label className={s.familySelect}>Família
-                      <select aria-label="Filtrar pessoas por família" value={familyFilter} onChange={event => { setFamilyFilter(event.target.value); setListPage(0); }}>
-                        <option value="">Todas as famílias</option>
-                        {households.map(family => <option key={family.id} value={family.id}>{family.label}</option>)}
-                      </select>
-                    </label>
-                  </div>}
-                  {secretary && (familyFilter || query || membershipStatus || churchFunction) && <div className={s.activeFilters}>
-                    <span>{churchFunction ? ECCLESIASTICAL_ROLE_TOTAL_LABELS[churchFunction] : selectedFamily ? `Família: ${selectedFamily.label}` : "Filtros ativos"}</span>
-                    <button type="button" onClick={() => { setFamilyFilter(""); setMembershipStatus(""); setChurchFunction(null); updateQuery(""); }}>Limpar filtros</button>
-                  </div>}
-                  {secretary && <section className={s.churchFunctionSummary} aria-labelledby="church-functions-title">
-                    <h3 id="church-functions-title">Funções eclesiásticas</h3>
-                    <p>Totais de membros ativos nesta congregação.</p>
-                    <div className={s.churchFunctionCards}>
-                      {churchFunctionCounts.map(({ role, total }) => (
-                        <button type="button" key={role} aria-pressed={churchFunction === role} disabled={!loadedGroups.people}
-                          onClick={() => { setChurchFunction(churchFunction === role ? null : role); setMembershipStatus(""); setListPage(0); }}>
-                          <span>{ECCLESIASTICAL_ROLE_TOTAL_LABELS[role]}</span>
-                          <strong>{total === null ? "—" : total.toLocaleString("pt-BR")}</strong>
-                        </button>
-                      ))}
-                    </div>
-                  </section>}
-                  {!secretary ? <p className={s.empty}>Use a busca acima para consultar uma ficha.</p> : !loadedGroups.people ? (
+                <PeopleDirectoryFrame
+                  busy={checking}
+                  marker="pessoas"
+                  advancedOpen={advancedFiltersOpen}
+                  onAdvancedToggle={setAdvancedFiltersOpen}
+                  heading={<div className={s.panelHeadingCopy}><span className={s.sectionMark}><UIIcon name="people" size={22} /></span><div><h2>Cadastro de pessoas</h2><span role="status">{loadedGroups.people ? `${filtered.length.toLocaleString("pt-BR")} ${filtered.length === 1 ? "pessoa encontrada" : "pessoas encontradas"}` : "Cadastros da congregação"}{selectedFamily ? ` · ${selectedFamily.label}` : ""}</span></div></div>}
+                  search={<WorkspaceSearch className={s.directorySearch} value={query} onChange={event => updateQuery(event.target.value)} placeholder="Buscar por nome ou e-mail" aria-label="Buscar pessoas por nome ou e-mail" />}
+                  activeFilters={secretary && (familyFilter || query || membershipStatus || churchFunction) ? <div className={s.activeFilters}>
+                    <span>{churchFunction ? ECCLESIASTICAL_ROLE_TOTAL_LABELS[churchFunction] : selectedFamily ? `Família: ${selectedFamily.label}` : membershipStatus ? "Situação filtrada" : "Busca ativa"}</span>
+                    <button type="button" onClick={clearDirectory}>Limpar busca e filtros</button>
+                  </div> : null}
+                  list={!secretary ? <p className={s.empty}>Use a busca acima para consultar uma ficha.</p> : !loadedGroups.people ? (
                     <p className={s.empty} role="status">{checking ? "Carregando cadastros…" : "Não foi possível carregar os cadastros. Use Atualizar para tentar novamente."}</p>
                   ) : (
                     <div>
@@ -788,11 +787,50 @@ export function HmlPhaseOne({ view, CredentialPreview, initialSecretarySection =
                           </li>;
                         })}
                       </ul>
-                      {filtered.length === 0 && !error && <p className={s.empty}>Nenhuma pessoa encontrada.</p>}
+                      {filtered.length === 0 && !error && <div className={s.emptyState} role="status">
+                        <strong>Nenhuma pessoa encontrada.</strong>
+                        <p>Tente outro nome ou limpe a busca e os filtros avançados.</p>
+                        <button type="button" onClick={clearDirectory}>Limpar busca e filtros</button>
+                      </div>}
                       <ListPager total={filtered.length} page={visiblePage} onChange={setListPage} />
                     </div>
                   )}
-                  {staff && (
+                  advanced={secretary ? <>
+                    <div className={s.peopleFilters} role="group" aria-label="Filtrar cadastro de pessoas">
+                      <div className={ui.workspaceChoices} role="group" aria-label="Situação das pessoas">
+                        {[["", "Todas"], ["ACTIVE", "Ativas"], ["INACTIVE", "Inativas"], ["PENDING_ADMISSION", "Em admissão"], ["TRANSFERRED", "Transferidos"]].map(([status, title]) =>
+                          <button key={status} type="button" aria-pressed={membershipStatus === status}
+                            onClick={() => { setMembershipStatus(status); setChurchFunction(null); setListPage(0); publishDirectory({ situacao: status as PeopleDirectoryQuery["situacao"], funcao: "" }); }}><UIIcon name={status === "ACTIVE" ? "check" : status === "PENDING_ADMISSION" ? "clock" : status === "TRANSFERRED" ? "arrow" : status === "INACTIVE" ? "close" : "people"} size={15} />{title}</button>
+                        )}
+                      </div>
+                      <label className={s.familySelect}>Família
+                        <select aria-label="Filtrar pessoas por família" value={familyFilter} onChange={event => { setFamilyFilter(event.target.value); setListPage(0); publishDirectory({ familia: event.target.value }); }}>
+                          <option value="">Todas as famílias</option>
+                          {households.map(family => <option key={family.id} value={family.id}>{family.label}</option>)}
+                        </select>
+                      </label>
+                    </div>
+                    <section className={s.churchFunctionSummary} aria-labelledby="church-functions-title">
+                      <h3 id="church-functions-title">Funções eclesiásticas</h3>
+                      <p>Totais de membros ativos nesta congregação.</p>
+                      <div className={s.churchFunctionCards}>
+                        {churchFunctionCounts.map(({ role, total }) => (
+                          <button type="button" key={role} aria-pressed={churchFunction === role} disabled={!loadedGroups.people}
+                            onClick={() => {
+                              const next = churchFunction === role ? null : role;
+                              setChurchFunction(next);
+                              setMembershipStatus("");
+                              setListPage(0);
+                              publishDirectory({ funcao: next ?? "", situacao: "" });
+                            }}>
+                            <span>{ECCLESIASTICAL_ROLE_TOTAL_LABELS[role]}</span>
+                            <strong>{total === null ? "—" : total.toLocaleString("pt-BR")}</strong>
+                          </button>
+                        ))}
+                      </div>
+                    </section>
+                  </> : <p className={s.empty}>Os filtros por situação e função ficam com a Secretaria.</p>}
+                  lookup={staff ? (
                     <details className={s.personLookup}>
                       <summary>Não encontrou na lista? Buscar em todos os cadastros</summary>
                       <div className={s.personLookupContent}>
@@ -800,8 +838,8 @@ export function HmlPhaseOne({ view, CredentialPreview, initialSecretarySection =
                         <button type="button" className={s.openFicha} disabled={!searchedPerson} onClick={() => { setFichaId(searchedPerson); setSearchedPerson(""); }}>Abrir ficha selecionada</button>
                       </div>
                     </details>
-                  )}
-                </section>
+                  ) : null}
+                />
               </div>
             )}
             {showsAdmissions && (

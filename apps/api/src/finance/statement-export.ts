@@ -22,7 +22,7 @@ function xml(value: string) {
     .replace(/"/g, "&quot;");
 }
 
-export function renderStatementPdf(rows: readonly StatementExportRow[]): Promise<Buffer> {
+export function renderStatementPdf(rows: readonly StatementExportRow[], note?: string): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({ margin: 48, size: "A4" });
     const chunks: Buffer[] = [];
@@ -31,7 +31,7 @@ export function renderStatementPdf(rows: readonly StatementExportRow[]): Promise
     doc.on("error", reject);
     doc.fontSize(16).text("Extrato da tesouraria");
     doc.moveDown(0.4);
-    doc.fontSize(10).text("Lançamentos da congregação. Nenhuma conta bancária foi consultada.");
+    doc.fontSize(10).text(note ?? "Lançamentos da congregação. Nenhuma conta bancária foi consultada.");
     doc.moveDown();
     if (!rows.length) doc.text("Nenhum lançamento no extrato.");
     for (const row of rows) {
@@ -41,7 +41,10 @@ export function renderStatementPdf(rows: readonly StatementExportRow[]): Promise
   });
 }
 
-export function renderStatementSheet(rows: readonly StatementExportRow[]): string {
+export function renderStatementSheet(rows: readonly StatementExportRow[], note?: string): string {
+  const caption = note
+    ? `<Row><Cell><Data ss:Type="String">${xml(note)}</Data></Cell></Row>`
+    : "";
   const body = rows.map(row => `<Row>
     <Cell><Data ss:Type="String">${xml(row.date)}</Data></Cell>
     <Cell><Data ss:Type="String">${xml(row.description)}</Data></Cell>
@@ -53,6 +56,7 @@ export function renderStatementSheet(rows: readonly StatementExportRow[]): strin
 <?mso-application progid="Excel.Sheet"?>
 <Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
 <Worksheet ss:Name="Extrato"><Table>
+${caption}
 <Row>
   <Cell><Data ss:Type="String">Data</Data></Cell>
   <Cell><Data ss:Type="String">Descricao</Data></Cell>

@@ -6,12 +6,13 @@ import { GroupRequestsService } from "../groups/group-requests.service";
 import { PilotService, type PilotChurch } from "../pilot/pilot.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { RosterNoticesService } from "../rosters/roster-notices.service";
+import type { OfficialKind } from "./official-notice";
 import { pastoralExpenseLines } from "../finance/pastoral-expense";
 
 type Scope = Pick<PilotChurch, "churchId" | "organizationId">;
 type Notice = {
   id: string;
-  category: "Escalas" | "Tesouraria" | "Admissões" | "Grupos de Amizade" | "Pastoral" | "Aniversariantes" | "Louvor";
+  category: "Escalas" | "Tesouraria" | "Admissões" | "Grupos de Amizade" | "Pastoral" | "Aniversariantes" | "Louvor" | "Eventos";
   title: string;
   detail: string;
   action: string;
@@ -98,7 +99,7 @@ export class NotificationsService {
     const since = new Date(+now - 30 * 86_400_000);
     const groups = await Promise.all([
       this.volunteer(actor, now), this.declines(actor, scope, since, now), this.finance(actor, scope, since),
-      this.admissions(actor, scope, since), this.groupRequests(actor, since), this.prayerBells(actor, scope), this.birthdayBells(actor, scope, now), this.worshipBells(actor, scope, now),
+      this.admissions(actor, scope, since), this.groupRequests(actor, since), this.prayerBells(actor, scope), this.birthdayBells(actor, scope, now), this.worshipBells(actor, scope, now), this.appBells(actor, scope, now),
     ]);
     return groups.flat().sort((a, b) => +b.createdAt - +a.createdAt || a.id.localeCompare(b.id)).slice(0, LIMIT);
   }
@@ -114,7 +115,7 @@ export class NotificationsService {
           id: row.id, category: "Escalas", title: row.title,
           detail: row.body,
           createdAt: row.createdAt, href: assignmentId ? `${PORTAL}#escala-${encodeURIComponent(assignmentId)}` : invitation ? PORTAL + "#convite-" + encodeURIComponent(row.id.split(":")[1]) : row.path,
-          action: invitation && status === "open" ? "Responder ao convite" : row.kind === "survey" ? "Ver pesquisa" : "Ver escala",
+          action: invitation && status === "open" ? "Responder ao convite" : row.kind === "survey" ? "Ver pesquisa" : row.kind === "confirmed" ? "Ver confirmação" : row.kind === "reminder" ? "Ver lembrete" : "Ver escala",
           state: status === "accepted" ? "Substituição confirmada" : status === "closed" ? "Convite encerrado" :
             status === "expired" ? "Prazo encerrado" : status === "declined" ? "Convite recusado" : undefined,
         };
@@ -279,8 +280,8 @@ export class NotificationsService {
   }
 
   private async birthdayBells(actor: AuthUser, scope: Scope, now: Date): Promise<Notice[]> {
-    if (!this.db.birthdayNotice?.findMany) return [];
-    const date = new Date(`${new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" }).format(now)}T00:00:00.000Z`);
+    if (!this.db.birthdayNotice?.findMany || !actor.personId) return [];
+    const date = new Date(`${new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" }).format(now)}T12:00:00.000Z`);
     const rows = await this.db.birthdayNotice.findMany({
       where: { churchId: scope.churchId, recipientPersonId: actor.personId, occasionDate: date },
       select: { id: true, createdAt: true },
@@ -318,4 +319,34 @@ export class NotificationsService {
     }));
   }
 
+  private async appBells(actor: AuthUser, scope: Scope, now: Date): Promise<Notice[]> {
+    if (!this.db.appNotice?.findMany || !actor.personId) return [];
+    const rows = await this.db.appNotice.findMany({
+      where: { churchId: scope.churchId, recipientPersonId: actor.personId, createdAt: { gte: new Date(+now - 30 * 86_400_000) } },
+      select: { id: true, kind: true, title: true, body: true, path: true, createdAt: true },
+      orderBy: { createdAt: "desc" },
+      take: LIMIT,
+    });
+    return rows.map(row => ({
+      id: `app:${row.id}`,
+      category: appCategory(row.kind),
+      title: row.title,
+      detail: row.body,
+      action: "Abrir",
+      href: row.path,
+      createdAt: row.createdAt,
+    }));
+  }
+
+}
+
+function appCategory(kind: string): Notice["category"] {
+  const known: Record<OfficialKind, Notice["category"]> = {
+    birthday: "Aniversariantes",
+    "birthday-care": "Aniversariantes",
+    event: "Eventos",
+    confirmation: "Escalas",
+    notice: "Pastoral",
+  };
+  return known[kind as OfficialKind] ?? "Pastoral";
 }

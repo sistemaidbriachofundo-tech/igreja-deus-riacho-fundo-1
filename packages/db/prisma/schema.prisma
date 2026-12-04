@@ -184,6 +184,7 @@ model Church {
   rosterAvailabilityResponses RosterAvailabilityResponse[]
   rosterNotices RosterNotice[]
   rosterPushSubscriptions RosterPushSubscription[]
+  appNotices AppNotice[]
   workspaceNotificationReads WorkspaceNotificationRead[]
 
   @@unique([organizationId, slug])
@@ -289,6 +290,7 @@ model Person {
   rosterAvailabilityResponses RosterAvailabilityResponse[]
   rosterNotices RosterNotice[]
   rosterPushSubscriptions RosterPushSubscription[]
+  appNotices AppNotice[]
   rosterModuleLeaders MinistryRosterModuleLeader[]
   rosterModuleMemberships MinistryRosterModuleMembership[]
   rosterMemberInvitations MinistryRosterMemberInvitation[]
@@ -998,7 +1000,7 @@ model PortalEvent {
   lodgingOptions   EventLodgingOption[]
   mealOptions      EventMealOption[]
   transportOptions EventTransportOption[]
-  teamRoster Roster?
+  ministryRosters Roster[]
 
   @@unique([churchId, slug])
   @@index([organizationId, churchId])
@@ -1608,7 +1610,7 @@ model Roster {
   churchId       String       @map("church_id")
   ministryId     String?      @map("ministry_id")
   moduleId       String?      @map("module_id")
-  portalEventId  String?      @unique @map("portal_event_id")
+  portalEventId  String?      @map("portal_event_id")
   title          String
   serviceAt      DateTime     @map("service_at")
   locationName   String?      @map("location_name")
@@ -1627,6 +1629,7 @@ model Roster {
   slots        RosterSlot[]
   capacityOverrides RosterCapacityOverride[]
 
+  @@unique([portalEventId, ministryId])
   @@index([churchId, serviceAt])
   @@index([ministryId])
   @@index([moduleId])
@@ -3181,8 +3184,44 @@ model BirthdayNotice {
   occasionDate       DateTime @map("occasion_date") @db.Date
   createdAt          DateTime @default(now()) @map("created_at")
 
+  subjects BirthdayNoticeSubject[]
+
   @@unique([churchId, recipientPersonId, occasionDate])
   @@map("birthday_notices")
+}
+
+/// Assuntos do aviso diário. O destinatário não entra como assunto de si mesmo.
+model BirthdayNoticeSubject {
+  noticeId        String @map("notice_id")
+  subjectPersonId String @map("subject_person_id")
+
+  notice BirthdayNotice @relation(fields: [noticeId], references: [id], onDelete: Cascade)
+
+  @@id([noticeId, subjectPersonId])
+  @@index([subjectPersonId])
+  @@map("birthday_notice_subjects")
+}
+
+/// Canal oficial do aplicativo. O texto completo fica aqui; o push leva só o aviso genérico.
+model AppNotice {
+  id                String   @id
+  organizationId    String   @map("organization_id")
+  churchId          String   @map("church_id")
+  recipientPersonId String   @map("recipient_person_id")
+  kind              String
+  title             String
+  body              String
+  path              String
+  sentAt            DateTime? @map("sent_at")
+  claimedAt         DateTime? @map("claimed_at")
+  pushReceipts      String[] @default([]) @map("push_receipts")
+  createdAt         DateTime @default(now()) @map("created_at")
+
+  church    Church @relation(fields: [churchId], references: [id], onDelete: Cascade)
+  recipient Person @relation(fields: [recipientPersonId], references: [id], onDelete: Cascade)
+
+  @@index([churchId, recipientPersonId, createdAt])
+  @@map("app_notices")
 }
 
 enum VocalClassification {

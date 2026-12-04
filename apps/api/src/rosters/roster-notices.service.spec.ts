@@ -3,7 +3,7 @@ import webPush from "web-push";
 import type { AuthUser } from "../auth/types/auth-user";
 import type { PilotService } from "../pilot/pilot.service";
 import type { PrismaService } from "../prisma/prisma.service";
-import { RosterNoticesService } from "./roster-notices.service";
+import { RosterNoticesService, scaleReminderDue } from "./roster-notices.service";
 import * as invites from "./roster-substitution-invites";
 
 const now = new Date("2026-11-25T13:00:00Z");
@@ -42,6 +42,14 @@ function fixture() {
 }
 
 afterEach(() => jest.restoreAllMocks());
+
+it("emite o lembrete uma vez dentro das 24 h e não antes", () => {
+  const serviceAt = new Date("2026-12-06T13:00:00.000Z");
+  expect(scaleReminderDue(serviceAt, new Date(+serviceAt - 25 * 3_600_000))).toBe(false);
+  expect(scaleReminderDue(serviceAt, new Date(+serviceAt - 24 * 3_600_000))).toBe(true);
+  expect(scaleReminderDue(serviceAt, new Date(+serviceAt - 6 * 3_600_000))).toBe(true);
+  expect(scaleReminderDue(serviceAt, serviceAt)).toBe(false);
+});
 
 it("abre a pesquisa no dia 25, gera o lembrete de 24 h e avança a rodada após o vencimento", async () => {
   const { service, history, write } = fixture();
@@ -88,7 +96,11 @@ it("envia push de teste somente à inscrição do próprio voluntário", async (
     db.rosterPushSubscription.findFirst.mockResolvedValue({ churchId, personId: "p1", endpoint, p256dh: "key", auth: "auth" });
     await expect(service.testDevice(actor, endpoint)).resolves.toEqual({ accepted: true });
     expect(db.rosterPushSubscription.findFirst).toHaveBeenLastCalledWith({ where: { churchId, personId: "p1", endpoint } });
-    expect(send).toHaveBeenCalledWith(expect.objectContaining({ endpoint }), expect.stringContaining("Teste de notificação"), expect.objectContaining({ TTL: 120 }));
+    const payload = JSON.parse(String(send.mock.calls[0][1]));
+    expect(payload.lockBody).toBe("Você tem um aviso no aplicativo.");
+    expect(payload.lockTitle).toBe("ID Riacho 1");
+    expect(JSON.stringify(payload)).not.toMatch(/Teste de notificação|escala|Ana|telefone/i);
+    expect(send).toHaveBeenCalledWith(expect.objectContaining({ endpoint }), expect.any(String), expect.objectContaining({ TTL: 120 }));
   } finally {
     process.env = saved;
   }

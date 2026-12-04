@@ -3,7 +3,7 @@
  * Só roda com RUN_RF1_ISOLATED_DB=1 e banco local idbrf_rf1_isolated (ou o Postgres efêmero do CI, usuário idbrf_ci).
  * Não usa Neon, QA compartilhada, HML nem produção. Não envia e-mail nem WhatsApp.
  */
-import { PILOT_CHURCH_SLUG, PILOT_ORG_SLUG, ROLE_CODES } from "@idbrf/shared";
+import { PILOT_CHURCH_SLUG, PILOT_ORG_SLUG, ROLE_CODES, louvorPositionRules } from "@idbrf/shared";
 import type { AuthUser } from "../auth/types/auth-user";
 import { MinistriesService } from "../ministries/ministries.service";
 import { PrismaService } from "../prisma/prisma.service";
@@ -157,13 +157,21 @@ async function expectHttp(work: Promise<unknown>, status: number, code?: string)
       { id: "rf1iso_min_atm", organizationId: "rf1iso_org", churchId: "rf1iso_church", name: "Atmosfera sintética", slug: "atmosfera", leaderPersonId: "rf1iso_p_atm_lider" },
     ] });
 
-    const equipe = [{ label: "Equipe de Louvor", count: 7, couple: false }];
-    const manha = [{ label: "Bateria", count: 1, couple: false, qualification: "bateria" }, { label: "Equipe de Louvor", count: 6, couple: false }];
+    const funcoes = louvorPositionRules();
+    const porFuncao: Record<string, string[]> = {
+      bateria: ["rf1iso_p_l01"],
+      ministro: ["rf1iso_p_l02", "rf1iso_p_l03", "rf1iso_p_l04", "rf1iso_p_l05"],
+      guitarra: ["rf1iso_p_l02", "rf1iso_p_l06", "rf1iso_p_l07", "rf1iso_p_l08"],
+      baixo: ["rf1iso_p_l09", "rf1iso_p_l10", "rf1iso_p_l11", "rf1iso_p_l12"],
+      teclado: ["rf1iso_p_l13", "rf1iso_p_l14", "rf1iso_p_l15", "rf1iso_p_l16"],
+      violao: ["rf1iso_p_l17", "rf1iso_p_l18", "rf1iso_p_l19", "rf1iso_p_l20"],
+      back_vocal: ["rf1iso_p_l21", "rf1iso_p_l22", "rf1iso_p_l23", "rf1iso_p_l34"],
+    };
     await prisma.ministryRosterModule.create({ data: {
       id: "rf1iso_mod_louvor", ministryId: "rf1iso_min_louvor", name: "Louvor", nameKey: "louvor",
       rules: {
-        positions: { thursday_evening: equipe, sunday_morning: manha, sunday_evening: equipe },
-        qualifications: { bateria: ["rf1iso_p_l01"] }, couples: [],
+        positions: { thursday_evening: funcoes, sunday_morning: funcoes, sunday_evening: funcoes },
+        qualifications: porFuncao, couples: [],
         minIntervalDays: 7, maxMonthlyAssignments: 4, substituteInviteLimit: 0,
       },
     } });
@@ -218,6 +226,29 @@ async function expectHttp(work: Promise<unknown>, status: number, code?: string)
     expect(Date.now() - started).toBeLessThan(8_000);
     expect(preview.rosters).toHaveLength(14);
     expect(preview.rosters.every(roster => roster.positions.length === 7)).toBe(true);
+    const tally = (rows: Preview["rosters"]) => {
+      const functions = new Map<string, { filled: number; open: number; reasons: Record<string, number> }>();
+      for (const roster of rows) {
+        for (const position of roster.positions) {
+          const bucket = functions.get(position.roleLabel) ?? { filled: 0, open: 0, reasons: {} };
+          if (position.personId) bucket.filled += 1;
+          else {
+            bucket.open += 1;
+            for (const reason of position.reasons) bucket.reasons[reason] = (bucket.reasons[reason] ?? 0) + 1;
+          }
+          functions.set(position.roleLabel, bucket);
+        }
+      }
+      return Object.fromEntries(functions);
+    };
+    const january = tally(preview.rosters);
+    expect(Object.keys(january).sort()).toEqual(["Back vocal", "Baixo", "Bateria", "Guitarra", "Ministro de louvor", "Teclado", "Violão"].sort());
+    const decemberPreview = await rosters.monthlySimulation(louvorLeader, "rf1iso_min_louvor", { month: "2026-12" }) as Preview;
+    const december = tally(decemberPreview.rosters);
+    expect(decemberPreview.rosters.length).toBeGreaterThan(0);
+    expect(Object.keys(december)).toEqual(Object.keys(january));
+    // Evidência local. Não grava designação nesta prévia de dezembro.
+    console.log(JSON.stringify({ january, december, januaryCults: preview.rosters.length, decemberCults: decemberPreview.rosters.length }));
     expect(preview.rosters.every(roster => roster.positions.some(position => position.personId))).toBe(true);
     const sundays = new Map<string, string[]>();
     for (const roster of preview.rosters) {
@@ -226,8 +257,8 @@ async function expectHttp(work: Promise<unknown>, status: number, code?: string)
         const ids = roster.positions.flatMap(position => position.personId ? [position.personId] : []);
         sundays.set(day, [...(sundays.get(day) ?? []), ...ids]);
       }
-      for (const position of roster.positions.filter(item => item.roleLabel === "Bateria" && item.personId)) {
-        expect(position.personId).toBe("rf1iso_p_l01");
+      for (const position of roster.positions.filter(item => item.roleLabel === "Bateria")) {
+        expect(!position.personId || position.personId === "rf1iso_p_l01").toBe(true);
       }
     }
     expect(preview.rosters.some(roster => roster.positions.some(position => position.roleLabel === "Bateria" && position.personId === "rf1iso_p_l01"))).toBe(true);

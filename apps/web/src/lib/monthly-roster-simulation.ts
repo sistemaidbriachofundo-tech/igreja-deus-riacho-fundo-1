@@ -109,6 +109,14 @@ export function saveRosterMonth(ministryId: string, token: string, input: Monthl
   return apiPost<{ savedRosters: number }>(endpoint(ministryId) + "/monthly-simulation/save", token, input, { timeoutMs: MONTHLY_ROSTER_TIMEOUT_MS });
 }
 
+/** Grava a simulação que o líder já revisou. Não sorteia de novo, não publica e não inventa a contagem. */
+export async function persistRosterDraft(ministryId: string, token: string, input: MonthlyRequest & { revision: string }) {
+  if (!input.revision) throw new Error("A simulação revisada não tem revisão. O rascunho não foi gravado.");
+  const saved = await saveRosterMonth(ministryId, token, input);
+  if (typeof saved?.savedRosters !== "number") throw new Error("A API não confirmou a gravação do rascunho.");
+  return saved;
+}
+
 const explanations: Record<string, string> = {
   EMPTY_TEAM: "Equipe sem integrantes ativos",
   MONTHLY_UNANSWERED: "Disponibilidade do mês ainda não informada",
@@ -126,7 +134,9 @@ const explanations: Record<string, string> = {
   MORNING_ONLY: "Disponível somente pela manhã",
   EVENING_ONLY: "Disponível somente à noite",
   FIRST_SUNDAY_ONLY: "Disponível somente no primeiro domingo",
-  ROTATION_LIMIT: "Limite de rodízio desta função",
+  LOUVOR_WEEK: "Bloqueio semanal do Louvor",
+  LOUVOR_FUNCTION_REQUIRED: "A vaga precisa de uma função específica",
+  LOUVOR_LEGACY_REVIEW: "Vaga antiga ocupada, sem função. A pessoa permanece até a liderança definir a função.",
 };
 
 export function monthlyVacancyMessage(position: MonthlyPosition) {

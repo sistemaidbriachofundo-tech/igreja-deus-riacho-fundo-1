@@ -10,6 +10,9 @@ import {
 import {
   canAdministerMinistries,
   canManageSpecificMinistry,
+  displayRosterTitle,
+  louvorMinistrySlug,
+  louvorPositionRules,
   type RosterPreviewDto,
 } from "@idbrf/shared";
 import type { Prisma } from "@prisma/client";
@@ -19,6 +22,7 @@ import { PilotService } from "../pilot/pilot.service";
 import { SystemSettingsService } from "../piloto/system-settings.service";
 import { churchDayKey, churchMonthRange } from "./church-day";
 import { assertDistinctRosterPartners, assertNoRosterDayConflict, writeRosterAssignment } from "./roster-assignment-transaction";
+import { planLouvorDraftRepair, planPresentationLouvorRepair } from "./louvor-draft-repair";
 import { previewSlots } from "./preview-domain/scheduler";
 import { DEFAULT_RULES, type Candidate, type ExistingAssignment } from "./preview-domain/types";
 import { utcWeeklyWindowsToRiachoLocal } from "./preview-domain/timezone-availability";
@@ -27,6 +31,7 @@ import { assertOpenModuleSlot, assertSlotEligibility, cultTypeAt, CULT_TYPES, is
 import { loadMonthState } from "./roster-month-load";
 import { capacitySlotChanges, decideMonthSave, draftsToPersist, monthFingerprint, presentMonthlySimulation, type MonthCapacityRequest, type MonthDecision, type MonthPin } from "./roster-month-plan";
 import { openVacancyText, responseStatuses, rosterInScope, surveyIsOpen } from "./roster-module-policy";
+import { publicRosterName } from "./roster-person-name";
 import { inviteSlotCandidate, listMyRosterMemberInvitations, listSlotCandidates, respondRosterMemberInvitation } from "./roster-team";
 import {
   appendParticipantResponse,
@@ -36,6 +41,7 @@ import {
   capacityView,
   describePermissions,
   loadRosterAccess,
+  reconciledLouvorRules,
   responseHistory,
   rulesWithTeam,
   volunteerIdsByModule,
@@ -199,6 +205,12 @@ export class PersonalRosterService {
       }
 
       for (const draft of drafts) {
+        const current = await tx.rosterSlot.findFirst({
+          where: { id: draft.slotId, rosterId },
+          include: { roster: { include: { ministry: { select: { slug: true } } } } },
+        });
+        if (!current) throw new ConflictException({ code: "ROSTER_PREVIEW_STALE", message: "A vaga mudou. Atualize a prévia." });
+        await assertSlotEligibility(tx, current, [draft.personId, draft.partnerPersonId].filter((id): id is string => Boolean(id)));
         const assignment = await tx.rosterAssignment.create({ data: {
           slotId: draft.slotId, personId: draft.personId, partnerPersonId: draft.partnerPersonId, status: "PENDING",
         } });
@@ -236,7 +248,10 @@ export class PersonalRosterService {
     if (roster.status === "CLOSED") throw new ConflictException("A escala já foi encerrada.");
 
     const openSlots = roster.slots.filter(slot => !slot.assignments.length);
-    if (!openSlots.length) return { dto: { rosterId, positions: [] } as RosterPreviewDto, drafts: [] };
+    const louvor = louvorMinistrySlug(roster.ministry.slug);
+    const drawable = louvor ? openSlots.filter(slot => Boolean(slot.requiredQualification)) : openSlots;
+    const withheld = louvor ? openSlots.filter(slot => !slot.requiredQualification) : [];
+    if (!drawable.length && !withheld.length) return { dto: { rosterId, positions: [] } as RosterPreviewDto, drafts: [] };
 
     const scope = { organizationId: pilot.organizationId, churchId: pilot.churchId };
     const ministryId = roster.ministry.id;
@@ -257,7 +272,12 @@ export class PersonalRosterService {
     const [year, month] = churchDayKey(roster.serviceAt).slice(0, 7).split("-").map(Number);
     const firstOfMonth = new Date(Date.UTC(year, month - 1, 1, 3));
     const nextMonth = new Date(Date.UTC(year, month, 1, 3));
-    const rules = { ...DEFAULT_RULES, minIntervalDays: configured.minIntervalDays, maxMonthlyAssignments: configured.maxMonthlyAssignments };
+    const rules = {
+      ...DEFAULT_RULES,
+      minIntervalDays: configured.minIntervalDays,
+      maxMonthlyAssignments: configured.maxMonthlyAssignments,
+      ...(louvor ? { louvorWeekBlock: true, familySameDayBlock: true } : {}),
+    };
     const interval = rules.minIntervalDays * 86_400_000;
     const [history, availability, impediments] = await Promise.all([
       db.rosterAssignment.findMany({
@@ -293,14 +313,16 @@ export class PersonalRosterService {
       active: true,
       churchIds: [pilot.churchId],
       ministryIds: [ministryId],
-      qualifiedPositionIds: openSlots.map(slot => slot.id),
+      qualifiedPositionIds: louvor
+        ? drawable.filter(slot => slot.requiredQualification && configured.qualifications[slot.requiredQualification]?.includes(member.personId)).map(slot => slot.id)
+        : openSlots.map(slot => slot.id),
       approvedRoleTags: Object.keys(configured.qualifications).filter(tag => configured.qualifications[tag].includes(member.personId)),
       spousePersonId: partners.get(member.personId),
       availability: utcWeeklyWindowsToRiachoLocal(availability.filter(window => window.personId === member.personId)),
       impediments: impediments.filter(item => item.personId === member.personId)
         .map(item => ({ startsAt: item.startsAt.toISOString(), endsAt: item.endsAt.toISOString() })),
     }));
-    const plan = previewSlots(openSlots.map(slot => ({
+    const plan = previewSlots(drawable.map(slot => ({
       slotId: slot.id, rosterId, churchId: pilot.churchId, ministryId,
       positionId: slot.id, roleLabel: slot.roleLabel, requiresCouple: slot.requiresCouple,
       requiredRoleTags: slot.requiredQualification ? [slot.requiredQualification] : [],
@@ -316,6 +338,12 @@ export class PersonalRosterService {
       rosterId,
       ...(fingerprint ? { fingerprint } : {}),
       positions: openSlots.map(slot => {
+        if (withheld.some(item => item.id === slot.id)) {
+          return {
+            slotId: slot.id, roleLabel: slot.roleLabel, personName: null, partnerName: null,
+            reasons: ["LOUVOR_FUNCTION_REQUIRED"], openVacancy: openVacancyText(["LOUVOR_FUNCTION_REQUIRED"]),
+          };
+        }
         const suggestion = suggestions.get(slot.id);
         return {
           slotId: slot.id, roleLabel: slot.roleLabel,
@@ -377,10 +405,9 @@ export class PersonalRosterService {
   }
 
   /**
-   * Primeiro uso do sorteio mensal do Louvor: prepara UMA equipe com vagas genéricas.
-   * Não presume quem é baterista, tecladista ou ministro sem habilitação documentada.
-   * O responsável pode depois personalizar funções/habilitações em Módulos e regras.
-   * Só é executado mediante clique autorizado; não publica nem emite convites.
+   * Primeiro uso do sorteio mensal do Louvor.
+   * Grava as funções configuráveis do culto e a equipe ativa. Não habilita ninguém,
+   * não preenche vaga genérica e não publica.
    */
   async prepareLouvorMonth(actor: AuthUser, ministryId: string) {
     const pilot = await this.pilot.getPilotChurch();
@@ -392,9 +419,9 @@ export class PersonalRosterService {
     return this.prisma.$transaction(async tx => {
       await tx.$executeRaw`SELECT id FROM ministries WHERE id = ${ministryId} FOR UPDATE`;
       const existing = await tx.ministryRosterModule.findFirst({
-        where: { ministryId }, select: { id: true, name: true },
+        where: { ministryId }, select: { id: true, name: true, rules: true },
       });
-      if (existing) return { moduleId: existing.id, created: false, people: 0 };
+      if (existing) return this.repairExistingLouvor(tx, actor, pilot, ministryId, existing);
       const members = await tx.ministryMembership.findMany({
         where: { ministryId, churchId: pilot.churchId, organizationId: pilot.organizationId,
           status: "ATIVO", endedAt: null, person: { status: "ACTIVE" } },
@@ -403,11 +430,13 @@ export class PersonalRosterService {
       if (!members.length) {
         throw new ConflictException("Cadastre integrantes ativos no Louvor antes de gerar o mês.");
       }
-      // Início seguro: posições genéricas. Cargos específicos exigem habilitação prévia.
-      const genericPositions = [{ label: "Equipe de Louvor", count: 7, couple: false }];
+      const functionPositions = () => louvorPositionRules().map(position => ({ ...position }));
       const rules = {
-        positions: { thursday_evening: genericPositions, sunday_morning: genericPositions,
-          sunday_evening: genericPositions },
+        positions: {
+          thursday_evening: functionPositions(),
+          sunday_morning: functionPositions(),
+          sunday_evening: functionPositions(),
+        },
         qualifications: {}, couples: [], minIntervalDays: 7, maxMonthlyAssignments: 4,
         substituteInviteLimit: 0, substituteInviteHours: 12,
         volunteerIds: members.map(member => member.personId),
@@ -427,10 +456,98 @@ export class PersonalRosterService {
         actorUserId: actor.userId, action: "roster.louvor.month_bootstrap",
         resourceType: "ministry_roster_module", resourceId: module.id,
         churchId: pilot.churchId, organizationId: pilot.organizationId,
-        metadata: { ministryId, activePeople: members.length, positions: "generic", published: false },
+        metadata: { ministryId, activePeople: members.length, positions: "functions", qualificationsInferred: false, published: false },
       } });
       return { moduleId: module.id, created: true, people: members.length };
+    }, { isolationLevel: "Serializable", maxWait: 5_000, timeout: 20_000 });
+  }
+
+  /** Grava as sete funções nos rascunhos vazios. Não mexe em designação nem em escala publicada. */
+  private async repairExistingLouvor(
+    tx: Prisma.TransactionClient,
+    actor: AuthUser,
+    pilot: Pilot,
+    ministryId: string,
+    existing: { id: string; rules: unknown },
+  ) {
+    const next = reconciledLouvorRules(existing.rules);
+    if (next.changed) {
+      await tx.ministryRosterModule.update({ where: { id: existing.id }, data: { rules: next.rules as never } });
+    }
+    const rosters = await tx.roster.findMany({
+      where: { ministryId, churchId: pilot.churchId, organizationId: pilot.organizationId },
+      select: {
+        id: true, status: true, serviceAt: true,
+        slots: {
+          select: {
+            id: true, roleLabel: true, requiredQualification: true, sortOrder: true,
+            assignments: { select: { id: true } },
+            slotInvitations: { select: { id: true } },
+          },
+        },
+      },
     });
+    const mapped = rosters.map(roster => ({
+      ministryId,
+      id: roster.id,
+      status: roster.status,
+      serviceAt: roster.serviceAt instanceof Date ? roster.serviceAt.toISOString() : String(roster.serviceAt ?? ""),
+      slots: roster.slots.map(slot => ({
+        id: slot.id,
+        roleLabel: slot.roleLabel,
+        requiredQualification: slot.requiredQualification,
+        assigned: slot.assignments.length > 0 || (slot.slotInvitations?.length ?? 0) > 0,
+      })),
+    }));
+    const plan = ministryId === "demoMinistry01" ? planPresentationLouvorRepair(mapped) : planLouvorDraftRepair(mapped);
+    let removed = 0;
+    let createdSlots = 0;
+    for (const write of plan.writes) {
+      if (write.removeIds.length) {
+        const deleted = await tx.rosterSlot.deleteMany({
+          where: {
+            id: { in: write.removeIds },
+            rosterId: write.rosterId,
+            assignments: { none: {} },
+            slotInvitations: { none: {} },
+          },
+        });
+        removed += deleted.count;
+      }
+      const roster = rosters.find(item => item.id === write.rosterId);
+      let sortOrder = roster?.slots.reduce((max, slot) => Math.max(max, slot.sortOrder), -1) ?? -1;
+      for (const position of write.create) {
+        sortOrder += 1;
+        await tx.rosterSlot.create({
+          data: {
+            rosterId: write.rosterId,
+            roleLabel: position.label,
+            requiresCouple: false,
+            requiredQualification: position.qualification,
+            sortOrder,
+          },
+        });
+        createdSlots += 1;
+      }
+    }
+    if (next.changed || removed > 0 || createdSlots > 0) {
+      await tx.auditLog.create({ data: {
+        actorUserId: actor.userId, action: "roster.louvor.draft_functions",
+        resourceType: "ministry_roster_module", resourceId: existing.id,
+        churchId: pilot.churchId, organizationId: pilot.organizationId,
+        metadata: {
+          ministryId, rulesUpdated: next.changed, removed, createdSlots,
+          occupiedKept: plan.occupiedKept, publishedGeneric: plan.publishedGeneric,
+          assignmentsWritten: 0, published: false, notified: false,
+        },
+      } });
+    }
+    return {
+      moduleId: existing.id, created: false, people: 0,
+      rulesUpdated: next.changed, emptyGeneric: plan.emptyGeneric,
+      slotsRemoved: removed, slotsCreated: createdSlots,
+      occupiedKept: plan.occupiedKept, publishedGeneric: plan.publishedGeneric,
+    };
   }
 
   async monthlySimulation(actor: AuthUser, ministryId: string, request: { month: string; moduleId?: string; revision?: string; decisions?: MonthDecision[]; capacities?: MonthCapacityRequest[]; fillOnlyOpen?: boolean }) {
@@ -472,6 +589,7 @@ export class PersonalRosterService {
       if (again.action !== "write") throw new ConflictException(again);
       const touched = new Set<string>();
       for (const service of again.simulation.services) {
+        if (!churchDayKey(new Date(service.serviceAt)).startsWith(month)) continue;
         if (service.status === "CANCELLED" || service.status === "PUBLISHED" || service.status === "CLOSED") continue;
         if (!service.persisted) {
           const created = await tx.roster.create({
@@ -489,9 +607,14 @@ export class PersonalRosterService {
         }
         if (service.status !== "DRAFT" || !service.rosterId) continue;
         const existing = fresh.rosters.find(roster => roster.id === service.rosterId);
+        const nextTitle = displayRosterTitle(existing?.title ?? "");
+        if (existing && nextTitle !== existing.title.trim()) {
+          await tx.roster.updateMany({ where: { id: service.rosterId, status: "DRAFT" }, data: { title: nextTitle } });
+          touched.add(service.rosterId);
+        }
         const changes = capacitySlotChanges(service, existing?.slots.map(slot => slot.id) ?? []);
         if (changes.removeIds.length) {
-          await tx.rosterSlot.deleteMany({ where: { id: { in: changes.removeIds }, rosterId: service.rosterId, assignments: { none: { status: { in: ["PENDING", "CONFIRMED"] } } } } });
+          await tx.rosterSlot.deleteMany({ where: { id: { in: changes.removeIds }, rosterId: service.rosterId, assignments: { none: {} } } });
           touched.add(service.rosterId);
         }
         let sortOrder = existing?.slots.length ?? 0;
@@ -512,14 +635,23 @@ export class PersonalRosterService {
         await tx.rosterAssignment.create({ data: { slotId, personId: item.slot.personId, partnerPersonId: item.slot.partnerPersonId ?? null, status: "PENDING" } });
         touched.add(rosterId);
       }
+      if (louvorMinistrySlug(ministry.slug)) {
+        const modules = await tx.ministryRosterModule.findMany({ where: { ministryId }, select: { id: true, rules: true } });
+        for (const row of modules) {
+          const next = reconciledLouvorRules(row.rules);
+          if (!next.changed) continue;
+          await tx.ministryRosterModule.update({ where: { id: row.id }, data: { rules: next.rules as never } });
+          touched.add(row.id);
+        }
+      }
       return { savedRosters: touched.size };
-    });
+    }, { timeoutMs: 20_000 });
   }
 
   private async monthState(actor: AuthUser, ministryId: string, month: string, pilot: Pilot, db: Pick<Prisma.TransactionClient, "ministry"> = this.prisma) {
     const ministry = await this.requireMinistry(ministryId, pilot, db);
     this.assertCanOperateMinistry(actor, ministry, pilot);
-    if (ministry.slug === "atmosfera") assertCanManageRosterMonth(actor, ministry, pilot);
+    if (ministry.slug === "atmosfera" || louvorMinistrySlug(ministry.slug)) assertCanManageRosterMonth(actor, ministry, pilot);
     const access = await loadRosterAccess(db as never, actor, ministry, pilot);
     const state = await loadMonthState(db as never, pilot, ministryId, month, ministry.slug);
     if (state && /^louvor(?:-|$)/i.test(ministry.slug)) {
@@ -585,7 +717,7 @@ export class PersonalRosterService {
         id: row.id,
         ministryId: row.ministryId,
         moduleId: row.moduleId,
-        title: row.title,
+        title: displayRosterTitle(row.title),
         serviceAt: row.serviceAt.toISOString(),
         status: row.status,
         ...(capacity ? { capacity } : {}),
@@ -600,8 +732,8 @@ export class PersonalRosterService {
           sortOrder: slot.sortOrder,
           assignments: slot.assignments.map(assignment => ({
             ...this.toAssignmentDto(assignment),
-            personName: assignment.person?.displayName ?? null,
-            partnerName: assignment.partner?.displayName ?? null,
+            personName: publicRosterName(assignment.person?.displayName),
+            partnerName: publicRosterName(assignment.partner?.displayName),
           })),
         })),
         };
@@ -848,6 +980,7 @@ export class PersonalRosterService {
       this.assertCanRespond(actor, loaded, pilot);
       this.assertRosterOpen(loaded.slot.roster);
       this.assertNotSubstituted(loaded);
+      if (loaded.status === status) return loaded;
       if (status === "CONFIRMED") {
         await assertOpenModuleSlot(tx, loaded.slot, assignmentId);
         await assertSlotEligibility(tx, loaded.slot, [loaded.personId, loaded.partnerPersonId].filter((id): id is string => Boolean(id)));
@@ -1147,7 +1280,7 @@ export class PersonalRosterService {
     };
     const named = row as AssignmentRow & { person?: { displayName?: string | null } | null; partner?: { displayName?: string | null } | null };
     const companionName = row.partnerPersonId
-      ? (row.personId === actorPersonId ? named.partner?.displayName : named.person?.displayName) ?? undefined
+      ? publicRosterName(row.personId === actorPersonId ? named.partner?.displayName : named.person?.displayName) ?? undefined
       : undefined;
     const responses = responseStatuses({
       actorId: actorPersonId, personId: row.personId, partnerPersonId: row.partnerPersonId,

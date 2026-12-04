@@ -139,6 +139,8 @@ const STANDARD: Record<string, Partial<Record<CultType, PositionRule[]>>> = {
   "apoio interno": weekly(() => [people("Apoio Interno", 1)]),
   conexao: weekly(() => [people("Conexão", 2)]),
   estacionamento: weekly(() => [people("Estacionamento", 2)]),
+  maquininhas: weekly(() => [people("Maquininhas", 2)]),
+  diaconos: weekly(() => [people("Diáconos", 2)]),
   ofertas: weekly(type => type === "thursday_evening"
     ? [{ label: "Ofertas", count: 1, couple: true }, people("Ofertas", 1, "diaconia")]
     : [{ label: "Ofertas", count: 2, couple: true }]),
@@ -307,6 +309,7 @@ export function responseStatuses(input: {
 }
 
 export function openVacancyText(reasons: readonly string[]): string {
+  if (reasons.includes("LOUVOR_FUNCTION_REQUIRED")) return "A vaga ficou aberta: Louvor exige uma função específica antes do sorteio.";
   if (reasons.includes("EMPTY_TEAM")) return "A vaga ficou aberta: o módulo não tem integrante ativo.";
   if (reasons.includes("MONTHLY_UNANSWERED")) return "A vaga ficou aberta: a equipe não informou disponibilidade nesta pesquisa.";
   if (reasons.includes("COUPLE_REQUIRED") || reasons.includes("COUPLE_NOT_ELIGIBLE")) return "A vaga ficou aberta: os dois integrantes do casal precisam ser elegíveis.";

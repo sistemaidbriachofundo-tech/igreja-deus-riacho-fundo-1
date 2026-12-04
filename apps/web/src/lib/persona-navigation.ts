@@ -38,6 +38,8 @@ export type AppNavKey =
   | "meu-espaco"
   | "eventos-gestao"
   | "eventos-membro"
+  | "grupos-amizade"
+  | "grupos-convidado"
   | "convidado"
   | "demo";
 
@@ -155,10 +157,13 @@ export const PERSONA_AREAS: readonly PersonaArea[] = [
     short: "Conexão",
     icon: "family",
     hint: "Acolhimento, acompanhamento e Grupos de Amizade",
-    ribbon: { code: "Conexão", title: "Caminhos de pertencimento.", detail: "Trilhas e grupos são acessados apenas por líderes autorizados." },
-    roles: ["PLATFORM_ADMIN", "PASTOR", "LIDER_MINISTERIO"],
+    ribbon: { code: "Conexão", title: "Caminhos de pertencimento.", detail: "A secretaria opera as trilhas da própria congregação. O cadastro de grupos continua com a liderança." },
+    roles: ["PLATFORM_ADMIN", "PASTOR", "LIDER_MINISTERIO", "SECRETARIA"],
     probe: { method: "GET", path: "/discipleship/tracks", source: "apps/api/src/discipleship/discipleship.controller.ts", marker: '@Get("tracks")' },
-    additionalProbes: [{ method: "GET", path: "/small-groups", source: "apps/api/src/groups/groups.controller.ts", marker: '@Get()' }],
+    additionalProbes: [{
+      method: "GET", path: "/small-groups", source: "apps/api/src/groups/groups.controller.ts", marker: '@Get()',
+      roles: ["PLATFORM_ADMIN", "PASTOR", "LIDER_MINISTERIO"],
+    }],
     surface: "admin",
   },
   {
@@ -251,11 +256,12 @@ export const PERSONA_AREAS: readonly PersonaArea[] = [
     icon: "calendar",
     hint: "Cadastro, inscrições e presença",
     ribbon: { code: "Eventos", title: "Gestão de eventos", detail: "Cadastro, inscrições e presença." },
-    roles: OPERATION,
+    roles: ["SECRETARIA", "PASTOR", "PLATFORM_ADMIN", "TESOURARIA"],
+    menuRoles: ["SECRETARIA", "PASTOR", "PLATFORM_ADMIN", "TESOURARIA"],
     probe: {
       method: "GET",
       path: "/events",
-      roles: MINISTRY_LEAD,
+      roles: ["SECRETARIA", "PASTOR", "PLATFORM_ADMIN"],
       source: "apps/api/src/events/events.controller.ts",
       marker: "return this.events.list",
     },
@@ -277,6 +283,18 @@ export const PERSONA_AREAS: readonly PersonaArea[] = [
     surface: "guest",
   },
   {
+    key: "grupos-convidado",
+    href: "/app/convidado/#grupos-de-amizade",
+    label: "Grupos de Amizade",
+    short: "Grupos",
+    icon: "people",
+    hint: "Encontrar um grupo e pedir participação",
+    ribbon: { code: "Grupos", title: "Grupos de Amizade", detail: "Mapa aproximado, horário e pedido de participação." },
+    roles: ["CONVIDADO"],
+    probe: null,
+    surface: "guest",
+  },
+  {
     key: "eventos-membro",
     href: "/app/eventos/",
     label: "Eventos",
@@ -286,6 +304,18 @@ export const PERSONA_AREAS: readonly PersonaArea[] = [
     ribbon: { code: "Eventos", title: "Eventos", detail: "Agenda e minhas inscrições" },
     roles: ["MEMBRO", "CONVIDADO"],
     probe: { method: "GET", path: "/member-events/registrations", source: "apps/api/src/events/member-events.controller.ts", marker: '@Get("registrations")' },
+    surface: "member",
+  },
+  {
+    key: "grupos-amizade",
+    href: "/app/#grupos-de-amizade",
+    label: "Grupos de Amizade",
+    short: "Grupos",
+    icon: "people",
+    hint: "Encontrar um grupo e pedir participação",
+    ribbon: { code: "Grupos", title: "Grupos de Amizade", detail: "Mapa aproximado, horário e pedido de participação." },
+    roles: ["MEMBRO"],
+    probe: null,
     surface: "member",
   },
   {
@@ -420,6 +450,20 @@ export function isMinistryGroupKey(key: string): key is MinistryGroupKey {
   return (MINISTRY_GROUP_KEYS as readonly string[]).includes(key);
 }
 
+/** Só o grupo da rota ativa começa aberto. Os demais ficam recolhidos. */
+export function navGroupForRoute(active: string | null | undefined): string | null {
+  if (!active) return null;
+  if (active === "secretaria" || active === "carteirinha") return "secretaria";
+  if (active === "tesouraria" || active === "pastoral" || active === "conexao" || active === "eventos-gestao") return active;
+  if (isMinistryGroupKey(active)) return "ministerios";
+  return null;
+}
+
+/** Abrir um grupo fecha o que estava aberto. Clicar de novo recolhe. */
+export function exclusiveNavGroup(current: string | null, section: string): string | null {
+  return current === section ? null : section;
+}
+
 /** Abre o ministério pelo id retornado pela API, inclusive Louvor e Atmosfera. */
 export function ministryContextHref(item: Pick<MinistryNavItem, "id">): string {
   return `/app/ministerios/?ministry=${encodeURIComponent(item.id)}`;
@@ -485,11 +529,28 @@ const ADMIN_SHELL_ROLES = [
   "PUBLICADOR_SITE",
 ] as const satisfies readonly BuiltinRole[];
 
-const MEMBER_SHELL_KEYS = ["visao", "carteirinha", "meu-espaco", "eventos-membro"] as const;
+const MEMBER_SHELL_KEYS = ["visao", "carteirinha", "meu-espaco", "eventos-membro", "grupos-amizade"] as const;
 
 /** Membro sem papel administrativo usa outra navegação. A rota de escala continua existindo. */
 export function isGuestOnly(roles: readonly string[]): boolean {
   return roles.length > 0 && roles.every(role => role === "CONVIDADO");
+}
+
+/** Conta autenticada sem nenhum papel publicado. Não herda a mesa administrativa. */
+export function isUnaffiliatedAccount(roles: readonly string[]): boolean {
+  return !roles.some(role => (BUILTIN_ROLES as readonly string[]).includes(role));
+}
+
+const STAFF_MENU_ROLES = ["SECRETARIA", "PASTOR", "PLATFORM_ADMIN"] as const;
+
+/**
+ * /app/ do convidado e de quem não tem papel interno sai para a área de convidado.
+ * O papel CONVIDADO continua nas rotas da própria área, inclusive eventos.
+ */
+export function guestShellRedirect(roles: readonly string[], active: string | null | undefined): boolean {
+  if (isGuestOnly(roles)) return active === "visao";
+  if (isUnaffiliatedAccount(roles)) return Boolean(active) && active !== "convidado";
+  return false;
 }
 
 export function isMemberOnly(roles: readonly string[]): boolean {
@@ -513,12 +574,22 @@ export function shellAreasForRoles(roles: readonly string[], preview = false): P
   );
 }
 
-/** Atalhos Louvor/Atmosfera só aparecem quando o ministério correspondente está autorizado. */
+/**
+ * Atalhos Louvor/Atmosfera só aparecem quando o ministério correspondente está autorizado.
+ * Sem a lista, um grant de liderança já limitado a um ministério não mostra o outro atalho.
+ * Secretaria, pastor e administração continuam com os dois até a lista chegar.
+ */
 export function filterShellAreasByMinistries(
   areas: readonly PersonaArea[],
   ministries: readonly MinistryNavItem[] | null,
+  grants?: readonly { roleCode: string; ministryId?: string | null }[],
 ): PersonaArea[] {
-  if (!ministries) return [...areas];
+  if (!ministries) {
+    if (grants && hideServingShortcutsUntilMinistriesLoad(grants)) {
+      return areas.filter(area => area.key !== "escalas" && area.key !== "atmosfera");
+    }
+    return [...areas];
+  }
   const slugs = new Set(ministries.map(item => item.slug));
   const hasLouvor = [...slugs].some(slug => slug === "louvor" || slug === "louvor-demo");
   const hasAtmosfera = slugs.has("atmosfera");
@@ -529,8 +600,19 @@ export function filterShellAreasByMinistries(
   });
 }
 
+function hideServingShortcutsUntilMinistriesLoad(
+  grants: readonly { roleCode: string; ministryId?: string | null }[],
+): boolean {
+  const roles = grants.map(grant => grant.roleCode);
+  if (roles.some(role => (STAFF_MENU_ROLES as readonly string[]).includes(role))) return false;
+  if (!roles.includes("LIDER_MINISTERIO")) return false;
+  const leaderGrants = grants.filter(grant => grant.roleCode === "LIDER_MINISTERIO");
+  const scoped = leaderGrants.filter(grant => Boolean(grant.ministryId));
+  return leaderGrants.length > 0 && scoped.length === leaderGrants.length;
+}
+
 export function landingForRoles(roles: readonly string[]): AppDestination {
-  if (isGuestOnly(roles)) return "/app/convidado/";
+  if (isGuestOnly(roles) || isUnaffiliatedAccount(roles)) return "/app/convidado/";
   const has = (role: string) => roles.includes(role);
   if (has("LIDER_MINISTERIO") && !has("SECRETARIA") && !has("PASTOR") && !has("TESOURARIA")) {
     return "/app/";
@@ -560,6 +642,10 @@ export function areaAllowed(roles: readonly string[], key: string | null | undef
   if (preview) return true;
   if (!key) return roles.length > 0;
   if (key === "demo") return false;
+  if (key === "eventos-gestao" && roles.includes("LIDER_MINISTERIO")
+    && !roles.some(role => role === "SECRETARIA" || role === "PASTOR" || role === "PLATFORM_ADMIN" || role === "TESOURARIA")) {
+    return false;
+  }
   return areasForRoles(roles).some(area => area.key === key);
 }
 

@@ -2,8 +2,10 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { apiGet, apiPatch, apiPost, ApiRequestError } from "../../lib/api";
+import { Disclosure } from "../ui/Disclosure";
 import { AppNavLink } from "../AppShell";
 import s from "./service-order-planner.module.css";
+import { FLOOR_STATUS, liturgyCaption, momentStart, type FloorPost } from "./service-order-liturgy";
 
 type CultWindow = { weekday: number; time: string; title: string };
 type ServiceException = { serviceAt: string; kind: "SKIP" | "SPECIAL"; note: string; title?: string };
@@ -13,14 +15,19 @@ type Rules = {
   requireConfirmedRoster: boolean; blessing: "LEADERSHIP" | "PREACHER" | "DESIGNATED";
   exceptions?: ServiceException[];
 };
-type Moment = { title: string; minutes: number; responsible: string | null; responsiblePersonId: string | null; notes?: string | null };
-type Planned = { serviceAt: string; title: string; alreadyExists: boolean; skipped?: boolean; warnings: string[]; sourceRosterIds: string[]; items: Moment[] };
+type Moment = { title: string; minutes: number; responsible: string | null; responsiblePersonId: string | null; microphone?: string | null; equipment?: string | null; notes?: string | null };
+type Planned = {
+  serviceAt: string; officialAt?: string; liturgyStartsAt?: string; preludeBeforeOfficial?: boolean;
+  title: string; alreadyExists: boolean; skipped?: boolean; warnings: string[]; sourceRosterIds: string[];
+  items: Moment[]; floor?: FloorPost[];
+};
 type Preview = { year: number; month: number; rows: Planned[]; summary: { total: number; proposed: number; existing: number; withWarnings: number }; policy: { updatedAt: string | null; rules: Rules } };
 type PolicyResponse = { rules: Rules; updatedAt: string | null };
 type EligiblePerson = { id: string; displayName: string; roles: string[]; sources: string[]; isMinor: boolean };
 type PeopleResponse = { people: EligiblePerson[]; qualified: number; notice: string };
-type Order = { id:string; title:string; serviceAt:string; status:"DRAFT"|"APPROVED"|"PUBLISHED";items:Array<{title:string;minutes?:number|null;responsible?:string|null}> };
+type Order = { id:string; title:string; serviceAt:string; status:"DRAFT"|"APPROVED"|"PUBLISHED"; items:Array<{title:string;minutes?:number|null;responsible?:string|null;microphone?:string|null;equipment?:string|null;notes?:string|null}> };
 type View = "calendar" | "rules" | "live";
+const NO_FLOORS: Record<string, FloorPost[]> = {};
 const weekdays = ["Domingo","Segunda","Terça","Quarta","Quinta","Sexta","Sábado"];
 const local = new Intl.DateTimeFormat("pt-BR",{ timeZone:"America/Sao_Paulo",dateStyle:"short",timeStyle:"short" });
 const monthName = new Intl.DateTimeFormat("pt-BR",{ timeZone:"America/Sao_Paulo",month:"long",year:"numeric" });
@@ -38,20 +45,25 @@ function currentMonth() {
   const p = new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit"}).formatToParts(new Date());
   const v=Object.fromEntries(p.map(x=>[x.type,x.value])); return v.year+"-"+v.month;
 }
-function totalMinutes(rows: Moment[]) { return rows.reduce((n,x)=>n+(x.minutes||0),0); }
-function timelineStart(serviceAt: string, items: Moment[]) {
-  const minus=items[0]?.title.toLowerCase().includes("prel")?Math.max(0,items[0].minutes):0;
-  return Date.parse(serviceAt)-minus*60_000;
-}
 function displayTime(epoch:number){return new Intl.DateTimeFormat("pt-BR",{timeZone:"America/Sao_Paulo",hour:"2-digit",minute:"2-digit"}).format(new Date(epoch));}
+function rowCaption(row: Planned) {
+  if (row.officialAt && row.liturgyStartsAt) {
+    return `Horário oficial: ${displayTime(Date.parse(row.officialAt))} · Início do roteiro: ${displayTime(Date.parse(row.liturgyStartsAt))}`;
+  }
+  return liturgyCaption(row.serviceAt, row.items);
+}
 
-export function ServiceOrderPlannerPanel({ token, canEdit, view, orders, onGenerated }:{
-  token:string;canEdit:boolean;view:View;orders:Order[];onGenerated:()=>void;
+export function ServiceOrderPlannerPanel({ token, canEdit, view, orders, onGenerated, preferredLiveId = null, floors }:{
+  token:string;canEdit:boolean;view:View;orders:Order[];onGenerated:()=>void;preferredLiveId?:string|null;
+  floors?: Record<string, FloorPost[]>;
 }) {
+  const knownFloors = floors ?? NO_FLOORS;
   const [period,setPeriod]=useState(currentMonth);
   const [rules,setRules]=useState<Rules|null>(null);
   const [storedAt,setStoredAt]=useState<string|null>(null);
   const [plan,setPlan]=useState<Preview|null>(null);
+  const [selectedService,setSelectedService]=useState("");
+  const selectedPlan=plan?.rows.find(row=>row.serviceAt===selectedService) ?? plan?.rows.find(row=>Date.parse(row.serviceAt)>=Date.now()) ?? plan?.rows[0];
   const [error,setError]=useState("");
   const [notice,setNotice]=useState("");
   const [busy,setBusy]=useState(false);
@@ -61,7 +73,7 @@ export function ServiceOrderPlannerPanel({ token, canEdit, view, orders, onGener
   const [revision,setRevision]=useState(0);
   const [catalog,setCatalog]=useState<PeopleResponse|null>(null);
   useEffect(()=>{
-    if(view!=="calendar")return;
+    if(view!=="calendar"||token==="fixture")return;
     let active=true;
     void apiGet<PeopleResponse>("/service-orders/planning/people",token,{fresh:true})
       .then(p=>{if(active)setCatalog(p);})
@@ -70,6 +82,7 @@ export function ServiceOrderPlannerPanel({ token, canEdit, view, orders, onGener
   },[token,view,revision]);
 
   const load = useCallback(async () => {
+    if (token === "fixture") return;
     setError("");setNotice("");
     try {
       const config=await apiGet<PolicyResponse>("/service-orders/planning/rules",token,{fresh:true});
@@ -78,7 +91,7 @@ export function ServiceOrderPlannerPanel({ token, canEdit, view, orders, onGener
   },[token]);
   useEffect(()=>{void load();},[load,revision]);
   useEffect(()=>{
-    if(view!=="calendar"||!rules)return;
+    if(token==="fixture"||view!=="calendar"||!rules)return;
     let live=true;
     setPlan(null);
     const [year,month]=period.split("-").map(Number);
@@ -93,7 +106,22 @@ export function ServiceOrderPlannerPanel({ token, canEdit, view, orders, onGener
     return()=>clearInterval(id);
   },[view]);
   const published=useMemo(()=>orders.filter(o=>o.status==="PUBLISHED").sort((a,b)=>a.serviceAt.localeCompare(b.serviceAt)),[orders]);
+  useEffect(()=>{
+    if(preferredLiveId && published.some(order=>order.id===preferredLiveId)) setLiveId(preferredLiveId);
+  },[preferredLiveId, published]);
   const viewing=published.find(x=>x.id===liveId)??published[0]??null;
+  const [liveFloor, setLiveFloor] = useState<FloorPost[] | null>(null);
+  useEffect(() => {
+    if (view !== "live" || !viewing) { setLiveFloor(null); return; }
+    const preset = knownFloors[viewing.id];
+    if (preset) { setLiveFloor(preset); return; }
+    if (token === "fixture") { setLiveFloor([]); return; }
+    let live = true;
+    void apiGet<{ posts: FloorPost[] }>(`/service-orders/${encodeURIComponent(viewing.id)}/floor`, token, { fresh: true })
+      .then(result => { if (live) setLiveFloor(result.posts); })
+      .catch(() => { if (live) setLiveFloor([]); });
+    return () => { live = false; };
+  }, [view, viewing, token, knownFloors]);
   const [year,month]=period.split("-").map(Number);
 
   async function persistRules(){
@@ -165,13 +193,17 @@ export function ServiceOrderPlannerPanel({ token, canEdit, view, orders, onGener
         <div className={s.schedule}>
           <div className={s.scheduleHead}><h3>{monthName.format(new Date(plan.rows[0]?.serviceAt??new Date()))}</h3>
             <span>{plan.summary.total} encontros</span></div>
-          {plan.rows.map((row,i)=><article className={s.scheduleRow} key={row.serviceAt}>
+          <div className={s.cultPicker} role="group" aria-label="Selecionar culto">{plan.rows.map(row=><button type="button" key={row.serviceAt} aria-pressed={selectedPlan?.serviceAt===row.serviceAt} onClick={()=>setSelectedService(row.serviceAt)}><strong>{new Intl.DateTimeFormat("pt-BR",{timeZone:"America/Sao_Paulo",day:"2-digit",month:"short"}).format(new Date(row.serviceAt))}</strong><span>{displayTime(Date.parse(row.serviceAt))}</span><small>{row.alreadyExists?"Existente":row.warnings.length?"Revisar":"Novo"}</small></button>)}</div>
+          {selectedPlan && [selectedPlan].map(row=><article className={s.scheduleRow} key={row.serviceAt}>
             <div className={s.dateBlock}><strong>{new Intl.DateTimeFormat("pt-BR",{timeZone:"America/Sao_Paulo",day:"2-digit"}).format(new Date(row.serviceAt))}</strong><span>{new Intl.DateTimeFormat("pt-BR",{timeZone:"America/Sao_Paulo",weekday:"short"}).format(new Date(row.serviceAt))}</span></div>
             <div className={s.scheduleText}><strong>{row.title}</strong><span>{local.format(new Date(row.serviceAt))} · {row.skipped?"Exceção registrada":row.alreadyExists?"OC já cadastrada":"Nova OC proposta"}</span>
-              <details><summary>Ver roteiro e responsáveis</summary>
-                <ol>{row.items.map((item,k)=><li key={k}>{item.title} <span>· {item.responsible??"A definir"} · {item.minutes} min</span></li>)}</ol>
+              <span className={s.clockNote}>{rowCaption(row)}</span>
+              <div className={s.timeline} aria-label="Roteiro e responsáveis">{row.items.map((item,k)=><article className={s.moment} key={k}><time>{displayTime(momentStart(row.serviceAt,row.items,k))}</time><div><strong>{item.title}</strong><span>{item.responsible??"A definir"}</span></div><span className={s.momentDuration}>{item.minutes} min</span>{(item.microphone||item.equipment)&&<small>{[item.microphone ? `Microfone: ${item.microphone}` : "",item.equipment].filter(Boolean).join(" · ")}</small>}</article>)}</div>
+              <Disclosure label="Equipes de apoio e avisos">
+                {row.floor && row.floor.length > 0 && <div className={s.floor}><strong>Mapa da escala</strong><ul>{row.floor.map((post, index) => <li key={index}>{post.teamLabel}: {[post.zone, post.sector, post.position, post.location, post.name, FLOOR_STATUS[post.status]].filter(Boolean).join(" · ")}</li>)}</ul></div>}
+                {row.floor && row.floor.length === 0 && <p>Nenhuma escala publicada com postos para este horário.</p>}
                 {row.warnings.length>0&&<ul className={s.warnings}>{row.warnings.map((w,k)=><li key={k}>{w}</li>)}</ul>}
-              </details>
+              </Disclosure>
             </div>
             <div className={s.rowRight}><time>{displayTime(Date.parse(row.serviceAt))}</time>
               <span data-state={row.alreadyExists?"existing":row.warnings.length?"warn":"ready"}>{row.alreadyExists?"Existente":row.warnings.length?"Revisar":"Pronto"}</span>
@@ -253,14 +285,18 @@ export function ServiceOrderPlannerPanel({ token, canEdit, view, orders, onGener
             {published.map(o=><option key={o.id} value={o.id}>{o.title} · {local.format(new Date(o.serviceAt))}</option>)}
           </select></label>
         {viewing&&<div className={s.liveSequence}>
+          <p className={s.clockNote}>{liturgyCaption(viewing.serviceAt, viewing.items)}</p>
           {viewing.items.map((item,i)=>{
-            const start=timelineStart(viewing.serviceAt,viewing.items as Moment[]) + viewing.items.slice(0,i).reduce((sum,x)=>sum+(x.minutes??0)*60_000,0);
+            const start=momentStart(viewing.serviceAt, viewing.items, i);
             const end=start+(item.minutes??0)*60_000;
             const phase=clock<start?"next":clock<end?"current":"done";
+            const detail=[item.responsible??"Responsável a definir", item.minutes!=null?`${item.minutes} min`:"", item.microphone?`Microfone: ${item.microphone}`:"", item.equipment??""].filter(Boolean).join(" · ");
             return <div key={i} className={s.liveRow} data-phase={phase}><time>{displayTime(start)}</time>
-              <div><strong>{item.title}</strong><span>{item.responsible??"Responsável a definir"} · {item.minutes??"?"} min</span></div>
+              <div><strong>{item.title}</strong><span>{detail}</span></div>
               <span>{phase==="current"?"Agora":phase==="done"?"Concluído":"A seguir"}</span></div>;
           })}
+          {liveFloor && liveFloor.length > 0 && <div className={s.floor}><strong>Mapa da escala</strong><ul>{liveFloor.map((post, index) => <li key={index}>{post.teamLabel}: {[post.zone, post.sector, post.position, post.location, post.name, FLOOR_STATUS[post.status]].filter(Boolean).join(" · ")}</li>)}</ul></div>}
+          {liveFloor && liveFloor.length === 0 && <p className={s.clockNote}>Nenhuma escala publicada com postos para este horário.</p>}
         </div>}
       </>}
     </section>}

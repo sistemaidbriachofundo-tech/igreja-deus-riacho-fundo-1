@@ -103,11 +103,11 @@ export function MemberSpace({
         {item.sameDayConflict && <p className={styles.context}>Você tem outra posição na escala deste dia.</p>}
         {item.ministrySlug === "louvor" && item.rosterStatus === "PUBLISHED" && <RepertoireDesk assignmentId={item.id} />}
         {open && (
-          <div className={styles.actions}>
+          <div className={styles.actions} aria-busy={busy}>
             <button type="button" className={styles.primary} disabled={busy} onClick={() => onConfirm(item.id)}>
-              <UIIcon name="check" size={21} /> Confirmar presença
+              <UIIcon name="check" size={21} /> {busy ? "Aguarde…" : "Confirmar presença"}
             </button>
-            <button type="button" className={styles.secondary} disabled={busy} onClick={() => void decline(item)}>Não posso servir</button>
+            <button type="button" className={styles.secondary} disabled={busy} onClick={() => void decline(item)}>{busy ? "Aguarde…" : "Não posso servir"}</button>
           </div>
         )}
       </article>

@@ -1,5 +1,7 @@
+import { displayRosterTitle } from "@idbrf/shared";
 import type { MinistryEscala } from "./ministry-presentation";
 import { escalaStatusLabel } from "./ministry-view";
+import { publicRosterName } from "./roster-person-name";
 import { assignmentStatusLabel, churchDayKey } from "./serving-rosters";
 
 const time = new Intl.DateTimeFormat("pt-BR", {
@@ -12,7 +14,9 @@ export async function rosterXlsx(
   moduleNames: ReadonlyMap<string, string>,
   memberNames: ReadonlyMap<string, string>,
 ) {
-  const { Workbook } = await import("exceljs");
+  const excel = await import("exceljs");
+  const Workbook = excel.Workbook ?? excel.default?.Workbook;
+  if (!Workbook) throw new Error("A planilha do Louvor não carregou o Excel.");
   const book = new Workbook();
   const sheet = book.addWorksheet("Escalas", { views: [{ state: "frozen", ySplit: 1 }] });
   sheet.columns = [
@@ -25,7 +29,7 @@ export async function rosterXlsx(
   for (const roster of rosters) {
     const day = new Date(churchDayKey(roster.serviceAt) + "T00:00:00Z");
     const [hour, minute] = time.format(new Date(roster.serviceAt)).split(":").map(Number);
-    const info = [day, (hour * 60 + minute) / 1440, roster.title,
+    const info = [day, (hour * 60 + minute) / 1440, displayRosterTitle(roster.title),
       ministry, moduleNames.get(roster.moduleId ?? "") ?? "Geral", escalaStatusLabel(roster.status)];
     if (!roster.positions?.length) sheet.addRow([...info, "", "", "", "", "", "", "Sem posições"]);
     for (const position of roster.positions ?? []) {
@@ -33,8 +37,10 @@ export async function rosterXlsx(
       const assignments = position.assignments.filter(item => item.status === "PENDING" || item.status === "CONFIRMED");
       if (!assignments.length) sheet.addRow([...positionInfo, "", "", "Vaga livre"]);
       for (const item of assignments) {
-        const person = item.personName || memberNames.get(item.personId) || "Voluntário escalado";
-        const partner = item.partnerPersonId ? item.partnerName || memberNames.get(item.partnerPersonId) || "Parceiro escalado" : "";
+        const person = publicRosterName(item.personName) || publicRosterName(memberNames.get(item.personId)) || "Voluntário escalado";
+        const partner = item.partnerPersonId
+          ? publicRosterName(item.partnerName) || publicRosterName(memberNames.get(item.partnerPersonId)) || "Parceiro escalado"
+          : "";
         sheet.addRow([...positionInfo, person, partner, assignmentStatusLabel[item.status]]);
       }
     }
@@ -46,7 +52,8 @@ export async function rosterXlsx(
     cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF173A30" } };
     cell.font = { name: "Calibri", bold: true, color: { argb: "FFFFFFFF" } };
   });
-  return new Blob([new Uint8Array(await book.xlsx.writeBuffer())], {
+  const bytes = new Uint8Array(await book.xlsx.writeBuffer({ zip: { compression: "STORE" } }));
+  return new Blob([bytes], {
     type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
   });
 }

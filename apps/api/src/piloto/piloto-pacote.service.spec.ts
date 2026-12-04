@@ -221,8 +221,8 @@ describe("aniversário em Brasília", () => {
       person: { findMany: async () => people },
       accessScopeBinding: { findMany: async () => [] },
       user: { findMany: async () => [{ personId: "pastor" }, { personId: "secretario" }] },
-      ministryMembership: { findMany: async () => [{ ministry: { leaderPersonId: "lider", ministryMemberships: [] } }] },
-      smallGroupMember: { findMany: async () => [{ group: { leaderPersonId: "lider-grupo", members: [] } }] },
+      ministryMembership: { findMany: async () => [{ personId: "ana", ministry: { leaderPersonId: "lider", ministryMemberships: [] } }] },
+      smallGroupMember: { findMany: async () => [{ personId: "ana", group: { leaderPersonId: "lider-grupo", members: [] } }] },
       birthdayNotice: {
         findMany: async () => notices,
         createMany: async ({ data }: { data: Array<{ recipientPersonId: string }> }) => { notices.push(...data); return { count: data.length }; },

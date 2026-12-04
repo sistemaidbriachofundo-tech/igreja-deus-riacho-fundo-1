@@ -9,15 +9,21 @@ describe("escopo da Conexão", () => {
   const check = (grants: AuthUser["grants"], churchId = scope.churchId) =>
     canManageConnection(db as never, { ...base, churchId, grants }, scope);
 
-  it("autoriza administração, pastor e liderança do ministério de Conexão", async () => {
+  it("autoriza administração, pastor, secretaria da congregação e liderança da Conexão", async () => {
     await expect(check([{ ...scope, roleCode: "PLATFORM_ADMIN" }])).resolves.toBe(true);
     await expect(check([{ ...scope, roleCode: "PASTOR" }])).resolves.toBe(true);
+    await expect(check([{ ...scope, roleCode: "SECRETARIA" }])).resolves.toBe(true);
     await expect(check([{ ...scope, roleCode: "LIDER_MINISTERIO", ministryId: "connection" }])).resolves.toBe(true);
   });
 
-  it("nega Secretaria, liderança de outro ministério e troca de congregação", async () => {
-    await expect(check([{ ...scope, roleCode: "SECRETARIA" }])).resolves.toBe(false);
+  it("nega outra congregação, outros papéis e liderança de outro ministério", async () => {
+    await expect(check([{ ...scope, roleCode: "SECRETARIA" }], "outra-igreja")).resolves.toBe(false);
+    await expect(check([{ organizationId: "org", churchId: "outra", roleCode: "SECRETARIA" }])).resolves.toBe(false);
+    await expect(check([{ ...scope, roleCode: "SECRETARIA", ministryId: "conexao" }])).resolves.toBe(false);
     await expect(check([{ ...scope, roleCode: "LIDER_MINISTERIO", ministryId: "other" }])).resolves.toBe(false);
     await expect(check([{ ...scope, roleCode: "PASTOR" }], "outra-igreja")).resolves.toBe(false);
+    for (const roleCode of ["MEMBRO", "TESOURARIA", "CONVIDADO", "EDITOR_SITE", "PUBLICADOR_SITE"]) {
+      await expect(check([{ ...scope, roleCode }])).resolves.toBe(false);
+    }
   });
 });

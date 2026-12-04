@@ -12,6 +12,7 @@ export type ManagedEvent = {
   description: string;
   locationText: string;
   startsAt: string;
+  imageUrl?: string;
   ticketPolicy?: "REGISTRATION" | "PARTICIPANT";
   canScan?: boolean;
 };
@@ -99,6 +100,7 @@ export function toManagedEvent(row: DasRecord): ManagedEvent | null {
     description: text(row.description),
     locationText: text(row.locationText),
     startsAt: text(row.startsAt),
+    ...(/^https:\/\//i.test(text(row.imageUrl)) || /^\/(?!\/)/.test(text(row.imageUrl)) ? { imageUrl: text(row.imageUrl) } : {}),
     ticketPolicy: row.ticketPolicy === "PARTICIPANT" || row.ticketPolicy === "REGISTRATION" ? row.ticketPolicy : undefined,
     canScan: typeof row.canScan === "boolean" ? row.canScan : undefined,
   };
@@ -119,6 +121,13 @@ export function toManagedRegistration(row: DasRecord): ManagedRegistration | nul
     checkInCode: isMinor ? "" : text(row.checkInCode),
     paymentStatus: text(row.paymentStatus),
   };
+}
+
+const EVENT_ADMIN_ROLES = ["PLATFORM_ADMIN", "SECRETARIA", "PASTOR", "TESOURARIA"] as const;
+
+/** Gestão, inscrições e pagamentos. Líder de ministério fica na escala do próprio ministério. */
+export function canOpenEventAdministration(roles: readonly string[]): boolean {
+  return roles.some((role) => (EVENT_ADMIN_ROLES as readonly string[]).includes(role));
 }
 
 export function canRecordPresence(row: ManagedRegistration): boolean {

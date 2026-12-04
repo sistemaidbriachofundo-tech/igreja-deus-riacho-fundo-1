@@ -12,10 +12,11 @@ import { createHmac, createHash, randomBytes, timingSafeEqual } from "crypto";
 import { hasAccess, ROLE_CODES } from "@idbrf/shared";
 import type { AuthUser } from "../auth/types/auth-user";
 import {
-  assertMinistryScopedWrite,
+  assertEventAdministration,
   filterRowsForMinistryLeader,
 } from "../common/ministry-access";
 import { queueEventCheckInNotice, queueParticipantTicketNotices } from "../mail/check-in-notice";
+import { saveOfficialNotices } from "../notifications/official-notice";
 import { issueConfirmedParticipantTickets } from "./issue-participant-tickets";
 import { MailService } from "../mail/mail.service";
 import { smtpSendEnabled } from "../mail/smtp-config";
@@ -1642,6 +1643,18 @@ export class EventRegistrationsService {
         tickets: created.tickets,
       });
     }
+    if (created.status === "CONFIRMED" && params.registrantPersonId) {
+      await saveOfficialNotices(this.prisma as never, [{
+        id: `event:${params.pilot.churchId}:${created.id}:${params.registrantPersonId}`,
+        organizationId: params.pilot.organizationId,
+        churchId: params.pilot.churchId,
+        recipientPersonId: params.registrantPersonId,
+        kind: "event",
+        title: "Inscrição confirmada",
+        body: "Sua inscrição foi confirmada. O e-mail com o QR continua quando ele já estava previsto.",
+        path: "/app/eventos/",
+      }]).catch(() => undefined);
+    }
     return created;
   }
 
@@ -1875,6 +1888,7 @@ export class EventRegistrationsService {
 
   private async requireEventWrite(actor: AuthUser, eventId: string) {
     const pilot = await this.pilot.getPilotChurch();
+    assertEventAdministration(actor, pilot);
     const event = await this.prisma.portalEvent.findFirst({
       where: {
         id: eventId,
@@ -1885,10 +1899,6 @@ export class EventRegistrationsService {
     if (!event) {
       throw new NotFoundException("Evento não encontrado");
     }
-    assertMinistryScopedWrite(actor, pilot, event.ministryId, {
-      missingMinistry: "Líder precisa de ministryId no evento",
-      forbidden: "Sem permissão neste ministério/evento",
-    });
     return { pilot, event };
   }
 
@@ -1897,6 +1907,7 @@ export class EventRegistrationsService {
     registrationId: string,
   ) {
     const pilot = await this.pilot.getPilotChurch();
+    assertEventAdministration(actor, pilot);
     const registration = await this.prisma.eventRegistration.findFirst({
       where: {
         id: registrationId,
@@ -1913,10 +1924,6 @@ export class EventRegistrationsService {
     if (!event) {
       throw new NotFoundException("Evento não encontrado");
     }
-    assertMinistryScopedWrite(actor, pilot, event.ministryId, {
-      missingMinistry: "Líder precisa de ministryId no evento",
-      forbidden: "Sem permissão nesta inscrição",
-    });
     return { pilot, registration, event };
   }
 

@@ -1,15 +1,17 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { ApiRequestError, apiPost } from "../../lib/api";
 import { dasError } from "../../lib/das-operations";
 import { type EscalaModule } from "../../lib/ministry-presentation";
 import {
   monthlyChoiceKey, monthlyDecisions, monthlySlotChoice, monthlyVacancyMessage, nextRosterMonth,
-  MONTHLY_CAPACITY_MAX, rosterEditable, saveRosterMonth, simulateRosterMonth,
+  MONTHLY_CAPACITY_MAX, persistRosterDraft, rosterEditable, simulateRosterMonth,
   type MonthlyDraftChoice, type MonthlyPosition, type MonthlyPreview, type MonthlyRoster,
 } from "../../lib/monthly-roster-simulation";
+import { publicRosterName, rosterPersonLabel } from "../../lib/roster-person-name";
 import { churchDayKey } from "../../lib/serving-rosters";
+import { Select } from "../ui/Input";
 import { UIIcon } from "../ui/UIIcon";
 import { useActionConfirmation } from "../ui/ActionConfirmation";
 import s from "./monthly-roster-simulation.module.css";
@@ -26,6 +28,7 @@ export function MonthlyRosterPreview({ token, ministryId, modules, louvor, initi
   const [quantities, setQuantities] = useState<Record<string, string>>({});
   const [recalculatedEdits, setRecalculatedEdits] = useState(false);
   const [onlyOpen, setOnlyOpen] = useState(false);
+  const [pickedId, setPickedId] = useState("");
   const [busy, setBusy] = useState<"generating" | "recalculating" | "saving" | "legacy" | null>(null);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
@@ -96,13 +99,12 @@ export function MonthlyRosterPreview({ token, ministryId, modules, louvor, initi
     if (!(await allowDiscard())) return;
     start("generating");
     try {
-      // O primeiro sorteio cria apenas a equipe genérica a partir dos membros ativos.
-      // Não distribui funções instrumentais específicas sem habilitação documentada.
+      // O primeiro sorteio grava as funções do culto. Ninguém é habilitado automaticamente.
       if (louvor && !modules.length) {
         const prepared = await apiPost<{ created: boolean; people: number }>(
           `/rosters/by-ministry/${encodeURIComponent(ministryId)}/prepare-louvor`, token, {});
         if (prepared.created) {
-          setNotice(`Equipe inicial criada com ${prepared.people} integrantes. As funções instrumentais podem ser personalizadas em Módulos e regras.`);
+          setNotice(`Modelo de funções criado para ${prepared.people} integrantes. Ninguém foi habilitado. Marque as funções em Módulos e regras; vaga sem habilitado permanece aberta.`);
         }
         onRefresh();
       }
@@ -145,7 +147,7 @@ export function MonthlyRosterPreview({ token, ministryId, modules, louvor, initi
     }))) return;
     start("saving");
     try {
-      const result = await saveRosterMonth(ministryId, token, {
+      const result = await persistRosterDraft(ministryId, token, {
         month: session.preview.month, moduleId: session.moduleId, revision,
         decisions: monthlyDecisions({ ...session.preview, rosters }, edits), capacities,
       });
@@ -177,14 +179,9 @@ export function MonthlyRosterPreview({ token, ministryId, modules, louvor, initi
     finally { setBusy(null); }
   }
 
-  const days = new Map<string, MonthlyRoster[]>();
-  for (const roster of rosters) {
-    if (onlyOpen && !roster.positions.some(position => rosterEditable(roster) && !position.readOnly && !monthlySlotChoice(position, edits).choice)) continue;
-    const day = churchDayKey(roster.serviceAt);
-    const records = days.get(day) ?? [];
-    records.push(roster);
-    days.set(day, records);
-  }
+  const visible = rosters.filter(roster => !onlyOpen || roster.positions.some(position =>
+    rosterEditable(roster) && !position.readOnly && !monthlySlotChoice(position, edits).choice));
+  const selectedRoster = visible.find(roster => roster.id === pickedId) ?? visible[0];
 
   return <section aria-label="Simulação mensal" className={s.workspace}>
     {confirmation}
@@ -194,13 +191,15 @@ export function MonthlyRosterPreview({ token, ministryId, modules, louvor, initi
         onClick={() => void allowDiscard().then(accepted => { if (accepted) onClose(); })}>Voltar à agenda</button>
     </header>
     <form className={s.filters} onSubmit={generate}>
-      <label>Mês da escala <input name="month" type="month" defaultValue={initialMonth ?? nextRosterMonth()} required disabled={Boolean(busy)} /></label>
-      {modules.length > 0 && <label>Equipe
-        <select name="moduleId" defaultValue={initialModuleId ?? (modules.length === 1 ? modules[0].id : "")} disabled={Boolean(busy)}>
-          {modules.length > 1 && <option value="">Todas as equipes autorizadas</option>}
-          {modules.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-        </select>
-      </label>}
+      <label>Mês da escala <input name="month" type="month" defaultValue={initialMonth ?? nextRosterMonth()} required disabled={Boolean(busy)} />
+        <small>A gravação fica só neste mês. Janeiro de 2027 não altera dezembro nem fevereiro.</small>
+      </label>
+      {modules.length > 0 && <Select name="moduleId" label="Equipe"
+        defaultValue={initialModuleId ?? (modules.length === 1 ? modules[0].id : "")} disabled={Boolean(busy)}
+        options={[
+          ...(modules.length > 1 ? [{ value: "", label: "Todas as equipes autorizadas" }] : []),
+          ...modules.map(item => ({ value: item.id, label: item.name })),
+        ]} />}
       <button type="submit" className={s.primary} disabled={Boolean(busy)}>
         <UIIcon name="spark" size={18} /> {busy === "generating" ? "Sorteando cultos…" : louvor ? "Sortear o mês inteiro" : "Gerar simulação"}
       </button>
@@ -229,13 +228,23 @@ export function MonthlyRosterPreview({ token, ministryId, modules, louvor, initi
       {(rosters.length > 0 || onlyOpen) && <label className={s.checkbox}>
         <input type="checkbox" checked={onlyOpen} onChange={event => setOnlyOpen(event.target.checked)} /> Mostrar só escalas com vagas abertas
       </label>}
-      {days.size === 0 && <p className={s.empty}>{onlyOpen ? "Nenhuma escala com vaga aberta." : "Nenhuma escala encontrada para este mês."}</p>}
-      <div className={s.days}>
-        {[...days].map(([day, records]) => <section className={s.day} key={day}>
-          <h3><time dateTime={day}>{dateLabel.format(new Date(day + "T12:00:00Z"))}</time></h3>
-          <div className={s.rosters}>{records.map(roster => {
+      {visible.length === 0 && <p className={s.empty}>{onlyOpen ? "Nenhuma escala com vaga aberta." : "Nenhuma escala encontrada para este mês."}</p>}
+      {visible.length > 0 && <div className={s.reviewSplit}>
+        <ul className={s.cultPicker} aria-label="Cultos do mês">
+          {visible.map(roster => {
+            const filled = roster.positions.filter(position => monthlySlotChoice(position, edits).choice).length;
+            return <li key={roster.id}>
+              <button type="button" aria-current={roster.id === selectedRoster?.id ? "true" : undefined} onClick={() => setPickedId(roster.id)}>
+                <time dateTime={roster.serviceAt}>{dateLabel.format(new Date(churchDayKey(roster.serviceAt) + "T12:00:00Z"))} · {clock.format(new Date(roster.serviceAt)).replace(":00", "h").replace(":", "h")}</time>
+                <strong>{roster.moduleName ? `${roster.moduleName} · ` : ""}{roster.title}</strong>
+                <span>{filled} de {roster.positions.length}</span>
+              </button>
+            </li>;
+          })}
+        </ul>
+        <div className={s.rosters}>{selectedRoster ? [selectedRoster].map(roster => {
             const editable = rosterEditable(roster);
-            return <article key={roster.id} className={s.roster}>
+            return <article key={roster.id} className={`${s.roster} ${s.slotTable}`}>
               <header className={s.rosterHeader}>
                 <div>
                   <p><time dateTime={roster.serviceAt}>{clock.format(new Date(roster.serviceAt)).replace(":00", "h").replace(":", "h")}</time>{roster.moduleName && ` · ${roster.moduleName}`}</p>
@@ -245,7 +254,7 @@ export function MonthlyRosterPreview({ token, ministryId, modules, louvor, initi
                   roster.status === "CANCELLED" || roster.status === "CANCELED" ? "Cancelada" : "Somente leitura"}</span>}
               </header>
               {revision && editable && Boolean(roster.capacity?.length) && <details className={s.capacity}>
-                <summary>Ajustar quantidade neste culto</summary>
+                <summary>{louvor ? "Ajustar quantidade por função" : "Ajustar quantidade neste culto"}</summary>
                 <div>{roster.capacity?.map(group => {
                   const key = capacityKey(roster.id, group.id);
                   return <label key={key}>{group.label}
@@ -263,16 +272,24 @@ export function MonthlyRosterPreview({ token, ministryId, modules, louvor, initi
                   </label>;
                 })}</div>
               </details>}
-              {roster.positions.length > 0 ? <ul className={s.positions}>{roster.positions.map(position =>
+              {roster.positions.length > 0 ? (louvor
+                ? <LouvorFunctionColumns groups={groupPositions(roster.positions, edits).map(group => ({
+                  ...group,
+                  nodes: group.positions.map(position => <PositionRow key={position.slotId} position={position}
+                    value={monthlySlotChoice(position, edits)} compact
+                    editable={Boolean(revision) && editable && !position.readOnly} busy={Boolean(busy)}
+                    onChange={value => setEdits(current => ({ ...current, [position.slotId]: value }))}
+                    legacyApply={!revision && editable && !position.readOnly ? () => void applyLegacy(position) : undefined} />),
+                }))} />
+                : <ul className={s.positions}>{roster.positions.map(position =>
                 <PositionRow key={position.slotId} position={position} value={monthlySlotChoice(position, edits)}
                   editable={Boolean(revision) && editable && !position.readOnly} busy={Boolean(busy)}
                   onChange={value => setEdits(current => ({ ...current, [position.slotId]: value }))}
                   legacyApply={!revision && editable && !position.readOnly ? () => void applyLegacy(position) : undefined} />,
-              )}</ul> : <p className={s.noPositions}>{editable ? "Nenhuma vaga para preencher neste culto." : "Este culto foi preservado."}</p>}
+              )}</ul>) : <p className={s.noPositions}>{editable ? "Nenhuma vaga para preencher neste culto." : "Este culto foi preservado."}</p>}
             </article>;
-          })}</div>
-        </section>)}
-      </div>
+          }) : null}</div>
+      </div>}
       {revision && rosters.some(rosterEditable) && <div className={s.actions} aria-label="Ações da simulação">
         {hasQuantityChanges && <p>{invalidQuantity ? "Confira as quantidades de vagas antes de recalcular."
           : "Recalcule para aplicar as novas quantidades antes de salvar."}</p>}
@@ -290,34 +307,67 @@ function capacityKey(rosterId: string, groupId: string) {
   return JSON.stringify([rosterId, groupId]);
 }
 
-function PositionRow({ position, value, editable, busy, onChange, legacyApply }: {
+export function groupPositions(positions: readonly MonthlyPosition[], edits: Record<string, MonthlyDraftChoice>) {
+  const groups: { label: string; open: number; total: number; positions: MonthlyPosition[] }[] = [];
+  for (const position of positions) {
+    const current = groups.find(group => group.label === position.roleLabel);
+    if (current) current.positions.push(position);
+    else groups.push({ label: position.roleLabel, open: 0, total: 0, positions: [position] });
+  }
+  return groups.map(group => {
+    const open = group.positions.filter(position => !monthlySlotChoice(position, edits).choice).length;
+    return { ...group, open, total: group.positions.length };
+  });
+}
+
+export function LouvorFunctionColumns({ groups }: {
+  groups: { label: string; open: number; total: number; nodes: ReactNode }[];
+}) {
+  return <div className={s.functionBoard} data-louvor-board="functions">
+    {groups.map(group => <section key={group.label} className={s.functionGroup} aria-label={group.label}>
+      <header>
+        <h5>{group.label}</h5>
+        <span>{group.total - group.open} de {group.total}</span>
+        {group.open > 0 && <span data-open-count="">{group.open === 1 ? "1 vaga em aberto" : `${group.open} vagas em aberto`}</span>}
+      </header>
+      <ul className={s.positions}>{group.nodes}</ul>
+    </section>)}
+  </div>;
+}
+
+function PositionRow({ position, value, editable, busy, onChange, legacyApply, compact = false }: {
   position: MonthlyPosition;
   value: MonthlyDraftChoice;
   editable: boolean;
   busy: boolean;
   onChange: (choice: MonthlyDraftChoice) => void;
   legacyApply?: () => void;
+  compact?: boolean;
 }) {
   const { choice, locked } = value;
-  const candidates = (position.candidates ?? []).filter(item => item.personId && item.personName &&
+  const candidates = (position.candidates ?? []).filter(item => item.personId && publicRosterName(item.personName) &&
     (!position.requiresCouple || item.partnerPersonId));
   const options = new Map(candidates.map(item => [monthlyChoiceKey(item), item]));
   const selected = choice ? monthlyChoiceKey(choice) : "";
   if (choice && !options.has(selected)) options.set(selected, choice);
+  const legacyReview = position.reasons?.includes("LOUVOR_LEGACY_REVIEW")
+    ? monthlyVacancyMessage({ ...position, reasons: ["LOUVOR_LEGACY_REVIEW"] })
+    : "";
   return <li className={s.position} data-open={!choice || undefined}>
     <div>
-      <strong>{position.roleLabel}</strong>{position.requiresCouple && <span className={s.couple}>Casal</span>}
-      <p>{choice ? [choice.personName, choice.partnerName].filter(Boolean).join(" e ") : monthlyVacancyMessage(position)}</p>
+      {!compact && <strong>{position.roleLabel}</strong>}{position.requiresCouple && <span className={s.couple}>Casal</span>}
+      <p>{choice ? [rosterPersonLabel(choice.personName), rosterPersonLabel(choice.partnerName, "")].filter(Boolean).join(" e ") : monthlyVacancyMessage(position)}</p>
+      {legacyReview && <p data-legacy-review="">{legacyReview}</p>}
     </div>
     {editable && <div className={s.positionActions}>
-      {options.size > 0 && <select aria-label={`Escolher integrante ou casal para ${position.roleLabel}`} value={selected}
+      {options.size > 0 && <Select label={`Integrante para ${position.roleLabel}`} value={selected}
         disabled={busy} onChange={event => {
           const next = options.get(event.target.value) ?? null;
           onChange({ choice: next, locked: Boolean(next) });
-        }}>
-        <option value="">Deixar vaga em aberto</option>
-        {[...options].map(([key, item]) => <option key={key} value={key}>{[item.personName, item.partnerName].filter(Boolean).join(" e ")}</option>)}
-      </select>}
+        }} options={[
+          { value: "", label: "Deixar vaga em aberto" },
+          ...[...options].map(([key, item]) => ({ value: key, label: [rosterPersonLabel(item.personName), rosterPersonLabel(item.partnerName, "")].filter(Boolean).join(" e ") })),
+        ]} />}
       {choice && <label className={s.checkbox}>
         <input type="checkbox" checked={locked} disabled={busy} onChange={event => onChange({ choice, locked: event.target.checked })} />
         {locked ? "Nome fixado" : "Fixar escolha"}

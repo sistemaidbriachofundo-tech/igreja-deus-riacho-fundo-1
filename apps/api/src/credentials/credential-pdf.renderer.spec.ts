@@ -35,6 +35,23 @@ describe("renderCredentialPdf", () => {
     ).toBe(false);
   });
 
+  it("imprime batismo e cargo quando existem e deixa o QR só com o token", async () => {
+    const opaqueToken = generateOpaqueCredentialToken();
+    const pdf = await renderCredentialPdf({
+      displayName: "Helena Carvalho",
+      churchName: "Riacho Fundo I (demo)",
+      opaqueToken,
+      issuedAt: new Date("2026-12-04T12:00:00Z"),
+      credentialId: "c-helena",
+      baptismDate: "12/08/1998",
+      officeLabel: "Diacono",
+    });
+    expect(pdf.subarray(0, 4).toString("ascii")).toBe("%PDF");
+    expect(credentialPdfQrPayload(opaqueToken)).toBe(opaqueToken);
+    expect(credentialPdfQrPayload(opaqueToken)).not.toContain("1998");
+    expect(credentialPdfQrPayload(opaqueToken)).not.toContain("Diacono");
+  });
+
   it("rejects displayName that looks like CPF", async () => {
     await expect(
       renderCredentialPdf({

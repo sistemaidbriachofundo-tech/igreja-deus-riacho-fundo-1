@@ -1,8 +1,21 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { apiPost } from "./api";
 import {
-  MONTHLY_ROSTER_TIMEOUT_MS, monthlyDecisions, monthlySlotChoice, monthlyVacancyMessage, nextRosterMonth, rosterEditable,
+  MONTHLY_ROSTER_TIMEOUT_MS, monthlyDecisions, monthlySlotChoice, monthlyVacancyMessage, nextRosterMonth, persistRosterDraft, rosterEditable,
   type MonthlyPreview,
 } from "./monthly-roster-simulation";
+
+vi.mock("./api", () => ({
+  apiPost: vi.fn(),
+  apiGet: vi.fn(),
+  ApiRequestError: class ApiRequestError extends Error {
+    status: number;
+    constructor(status = 0) {
+      super("api");
+      this.status = status;
+    }
+  },
+}));
 
 const preview: MonthlyPreview = {
   month: "2026-12", revision: "rev-1", responses: 4, members: 5,
@@ -56,5 +69,33 @@ describe("simulação mensal de escalas", () => {
 
   it("sugere o próximo mês pela data de Brasília", () => {
     expect(nextRosterMonth(new Date("2027-01-01T00:05:00Z"))).toBe("2027-01");
+  });
+});
+
+describe("gravação do rascunho mensal", () => {
+  it("grava a revisão recebida e não chama um sorteio novo", async () => {
+    vi.mocked(apiPost).mockReset();
+    vi.mocked(apiPost).mockResolvedValueOnce({ savedRosters: 2 });
+    const decisions = [{ slotId: "s1", personId: "p1", locked: true }];
+    await expect(persistRosterDraft("min", "tok", {
+      month: "2026-12", moduleId: "eq", revision: "rev-9", decisions,
+    })).resolves.toEqual({ savedRosters: 2 });
+    expect(apiPost).toHaveBeenCalledTimes(1);
+    expect(apiPost).toHaveBeenCalledWith("/rosters/by-ministry/min/monthly-simulation/save", "tok",
+      { month: "2026-12", moduleId: "eq", revision: "rev-9", decisions }, { timeoutMs: 60_000 });
+  });
+
+  it("não grava quando a revisão não veio da simulação conferida", async () => {
+    vi.mocked(apiPost).mockReset();
+    await expect(persistRosterDraft("min", "tok", { month: "2026-12", revision: "" })).rejects.toThrow(/não tem revisão/);
+    expect(apiPost).not.toHaveBeenCalled();
+  });
+
+  it("não inventa sucesso quando a gravação falha ou não devolve a contagem", async () => {
+    vi.mocked(apiPost).mockReset();
+    vi.mocked(apiPost).mockRejectedValueOnce(new Error("recusado"));
+    await expect(persistRosterDraft("min", "tok", { month: "2026-12", revision: "rev-9" })).rejects.toThrow("recusado");
+    vi.mocked(apiPost).mockResolvedValueOnce({});
+    await expect(persistRosterDraft("min", "tok", { month: "2026-12", revision: "rev-9" })).rejects.toThrow(/não confirmou/);
   });
 });

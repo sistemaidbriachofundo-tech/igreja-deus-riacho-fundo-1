@@ -21,7 +21,7 @@ const purposes = [
 
 export default function HomePage() {
   return (
-    <PublicPage overlayHeader>
+    <PublicPage>
       <main id="conteudo" tabIndex={-1}>
         <PublishedSiteLayoutProvider>
           <PortalCinematicHero />
@@ -40,11 +40,11 @@ export default function HomePage() {
               </div>
             </div>
           </section>
-          <PortalFaithGallery />
           <section className={s.agenda} id="agenda" aria-labelledby="agenda-title">
             <div className={s.agendaWrap}><PublishedAgenda /></div>
           </section>
-          <PortalVideoShowcase />
+          <PublishedFriendshipGroups />
+          <PortalFaithGallery />
           <section className={s.purposes} id="propositos" aria-labelledby="purposes-title">
             <div className={s.purposesWrap}>
               <div className={s.purposesIntro}>
@@ -66,7 +66,7 @@ export default function HomePage() {
               </ul>
             </div>
           </section>
-          <PublishedFriendshipGroups />
+          <PortalVideoShowcase />
           <section className={s.social} aria-labelledby="social-title">
             <div className={s.socialContent}>
               <div>

@@ -387,10 +387,53 @@ export {
 } from "./piloto-pacote";
 
 export {
+  CULT_SERVICE_LABELS,
+  LOUVOR_FUNCTION_TEMPLATE,
+  LOUVOR_QUALIFICATION_LABELS,
+  cultServiceLabel,
+  displayRosterTitle,
+  isUnqualifiedLouvorVacancy,
+  louvorMinistrySlug,
+  louvorPositionRules,
+  replaceGenericLouvorPositions,
+  rosterDraftTitle,
+  type LouvorFunctionTemplate,
+  type LouvorPositionDraft,
+} from "./louvor-functions";
+
+export {
+  GROUP_PUBLIC_CONTACT_PURPOSE,
+  LEGACY_QA_FRIENDSHIP_SNAPSHOT,
+  authorizedWhatsAppContact,
+  discloseGroupContact,
+  projectPublicFriendshipGroup,
+  safeGroupId,
+  type GroupContactConsentProof,
+  type GroupContactScope,
+  type LegacyFriendshipGroup,
+  type PublicFriendshipGroup,
+} from "./friendship-groups";
+
+export {
   DF_MEMBERSHIP_REGIONS,
   MEMBERSHIP_MAP_STATUSES,
+  administrativeRegionPoint,
+  locateAdministrativeRegion,
+  type AdministrativeRegionPoint,
   type MembershipMapStatus,
   type MembershipMapRegion,
   type MembershipMapGroup,
   type MembershipMapResponse,
 } from "./membership-map";
+export {
+  REAL_GEOCODER_ABSENT_REASON,
+  readGeocoderAdapter,
+  readGeocoderRuntime,
+  summarizeAddressGeocoding,
+  type AddressGeocodingReport,
+  type AddressProvenance,
+  type AddressRecord,
+  type GeocoderAdapter,
+  type GeocoderRuntime,
+  type MembershipMapPayload,
+} from "./address-geocoder";

@@ -187,15 +187,16 @@
 .textButton { border: 0; padding-inline: 0; color: #245440; }
 .textButton:hover { text-decoration: underline; }
 
-@media (max-width: 690px) {
+@media (max-width: 980px) {
   .theme { --portal-header: 63px; }
-  .mastheadInner { gap: 8px; justify-content: space-between; }
+  .mastheadInner { gap: 8px; justify-content: space-between; min-width: 0; }
   .desktopNav { display: none; }
   .mobileMenu { display: block; }
-  .masthead .brand { gap: 8px; }
+  .masthead .brand { gap: 8px; min-width: 0; }
   .brand img { width: 36px; height: 36px; }
   .brand strong { font-size: 12px; }
   .brand small { font-size: 10px; }
+  .headerControls { flex: none; }
   .headerLogin { padding-inline: 10px; }
 }
 
