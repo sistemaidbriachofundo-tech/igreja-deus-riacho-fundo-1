@@ -2,7 +2,7 @@
 
 import type { MembershipMapPayload, MembershipMapStatus } from "@idbrf/shared";
 import dynamic from "next/dynamic";
-import { useContext, useEffect, useState } from "react";
+import { useCallback, useContext, useEffect, useState } from "react";
 import { apiGet, isForbidden, loadStoredToken } from "../../lib/api";
 import { AdminSessionContext } from "../AdminAccessGate";
 import { AppNavLink, AppShell, UIIcon } from "../AppShell";
@@ -13,6 +13,7 @@ const demoEnabled = process.env.NEXT_PUBLIC_MEMBERSHIP_MAP_DEMO === "1";
 const mapRoles = ["SECRETARIA", "PASTOR", "PLATFORM_ADMIN"];
 const labels = { ACTIVE: "Membros ativos", PENDING_ADMISSION: "Em admissão", INACTIVE: "Membros inativos" } as const;
 const format = new Intl.NumberFormat("pt-BR");
+const REGION_PAGE_SIZE = 6;
 const MapCanvas = dynamic(() => import("./MembershipMapCanvas").then(mod => mod.MembershipMapCanvas), {
   ssr: false,
   loading: () => <div className={s.placeholder} role="status">Carregando mapa…</div>,
@@ -71,15 +72,29 @@ function MapWorkspace() {
   function changeSource(next: "demo" | "registry") {
     setLoad({ kind: "loading" });
     setSource(next);
+    setSelectedRegionId(null);
+    setRegionPage(0);
   }
 
   const [selectedRegionId, setSelectedRegionId] = useState<number | null>(null);
+  const [regionPage, setRegionPage] = useState(0);
   const group = load.kind === "ready" ? load.data[status] : undefined;
   const plotted = group?.regions.reduce((total, region) => total + region.count, 0);
 
+  const pageCount = Math.max(1, Math.ceil((group?.regions.length ?? 0) / REGION_PAGE_SIZE));
+  const currentPage = Math.min(regionPage, pageCount - 1);
+  const start = currentPage * REGION_PAGE_SIZE;
+  const pageRegions = group?.regions.slice(start, start + REGION_PAGE_SIZE) ?? [];
+  const selectRegion = useCallback((id: number | null) => {
+    setSelectedRegionId(id);
+    if (id === null || !group) return;
+    const index = group.regions.findIndex(region => region.id === id);
+    if (index >= 0) setRegionPage(Math.floor(index / REGION_PAGE_SIZE));
+  }, [group]);
+
   return <>
     <div className={s.toolbar}>
-      <label>Situação <select value={status} onChange={event => { setStatus(event.target.value as MembershipMapStatus); setSelectedRegionId(null); }}>
+      <label>Situação <select value={status} onChange={event => { setStatus(event.target.value as MembershipMapStatus); setSelectedRegionId(null); setRegionPage(0); }}>
         <option value="ACTIVE">Membros ativos</option>
         <option value="PENDING_ADMISSION">Em admissão</option>
         <option value="INACTIVE">Membros inativos</option>
@@ -110,13 +125,19 @@ function MapWorkspace() {
       <button type="button" onClick={() => { setLoad({ kind: "loading" }); setAttempt(value => value + 1); }}>Tentar novamente</button>
     </div>}
     {group && <div className={s.atlas}>
-      <div className={s.mapColumn}><MapCanvas regions={group.regions} statusLabel={labels[status].toLocaleLowerCase("pt-BR")} selectedRegionId={selectedRegionId} onRegionSelect={setSelectedRegionId} /></div>
+      <div className={s.mapColumn}><MapCanvas regions={group.regions} statusLabel={labels[status].toLocaleLowerCase("pt-BR")} selectedRegionId={selectedRegionId} onRegionSelect={selectRegion} /></div>
       <aside className={s.regionPanel} aria-label="Contagens por região" data-region-panel>
         <h2>Distribuição por região</h2><p>Selecione uma região para localizá-la no mapa. Cada marcador reúne pessoas da mesma região.</p>
         {load.kind === "ready" && <p><strong>{format.format(load.data.PENDING_ADMISSION.located + load.data.PENDING_ADMISSION.unlocated)}</strong> em admissão</p>}
         {group.regions.length === 0 ? <p>Nenhuma região com concentração suficiente neste filtro. O mapa não marca casa.</p> : <ul>
-          {group.regions.map(region => <li key={region.id}><button type="button" className={s.regionSelect} aria-pressed={selectedRegionId===region.id} onClick={()=>setSelectedRegionId(current=>current===region.id?null:region.id)}><span>{region.name}</span><strong>{format.format(region.count)}</strong></button></li>)}
+          {pageRegions.map(region => <li key={region.id}><button type="button" className={s.regionSelect} aria-pressed={selectedRegionId===region.id} onClick={()=>setSelectedRegionId(current=>current===region.id?null:region.id)}><span>{region.name}</span><strong>{format.format(region.count)}</strong></button></li>)}
         </ul>}
+        {group.regions.length > 0 && <nav className={s.regionPagination} aria-label="Páginas de regiões">
+          <span role="status" aria-live="polite">{start + 1}–{Math.min(start + REGION_PAGE_SIZE, group.regions.length)} de {group.regions.length} regiões</span>
+          <div><button type="button" disabled={currentPage === 0} onClick={() => setRegionPage(currentPage - 1)} aria-label="Página anterior de regiões">‹</button>
+          <span aria-label="Página atual">{currentPage + 1}/{pageCount}</span>
+          <button type="button" disabled={currentPage + 1 >= pageCount} onClick={() => setRegionPage(currentPage + 1)} aria-label="Próxima página de regiões">›</button></div>
+        </nav>}
         {group.grouped > 0 && <p>{format.format(group.grouped)} em regiões com menos de 5 pessoas, sem ponto próprio.</p>}
         {group.unlocated > 0 && <p>{format.format(group.unlocated)} sem região reconhecida. Nenhum endereço residencial é exibido.</p>}
       </aside>
