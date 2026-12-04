@@ -16,6 +16,9 @@ describe("portal V1: Início, Quem somos, Agenda e Login", () => {
     expect(home).toContain('id="quem-somos"');
     expect(home).toContain('id="agenda"');
     expect(home).toContain("<PublishedFriendshipGroups");
+    expect(home.indexOf('id="agenda"')).toBeLessThan(home.indexOf("<PublishedFriendshipGroups"));
+    expect(home.indexOf("<PublishedFriendshipGroups")).toBeLessThan(home.indexOf("<PortalFaithGallery"));
+    expect(home.indexOf("<PortalFaithGallery")).toBeLessThan(home.indexOf("<PortalVideoShowcase"));
     expect(read("components/PublicSectionLink.tsx")).toContain('id: "grupos-de-amizade"');
     expect(read("components/PortalCinematicHero.tsx")).toContain('id="inicio"');
     expect(shell).toContain('href="/login/"');
