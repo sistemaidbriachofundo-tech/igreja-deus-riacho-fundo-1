@@ -1,3 +1,4 @@
+import { safeGroupId } from "@idbrf/shared";
 import { ApiRequestError, apiGet, apiGetPublic, apiPost } from "./api";
 import { parsePublishedEvent } from "./portal-live-data";
 
@@ -60,8 +61,10 @@ export type MemberRegistrationSummary = {
   event: { name: string; slug: string; startsAt: string; status: string };
 };
 
-export function eventAuthHref(path: "/login/" | "/cadastro/" | "/recuperar-senha/", slug?: string | null) {
-  return path + eventQuery(slug);
+export function eventAuthHref(path: "/login/" | "/cadastro/" | "/recuperar-senha/", slug?: string | null, groupId?: string | null) {
+  if (slug && validEventSlug(slug)) return path + eventQuery(slug);
+  const id = safeGroupId(groupId);
+  return id ? path + "?" + new URLSearchParams({ grupo: id }) : path;
 }
 
 export function memberEventsHref(slug?: string | null): `/app/eventos/${string}` {

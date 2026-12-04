@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
+import { safeGroupId } from "@idbrf/shared";
 import { apiPost } from "../lib/api";
 import { withBasePath } from "../lib/paths";
 import { officialLogoAsset } from "../lib/brand";
@@ -10,6 +11,7 @@ import s from "./activate-access.module.css";
 
 export function ActivateAccess({ recovery = false }: { recovery?: boolean } = {}) {
   const [eventSlug, setEventSlug] = useState<string | null>(null);
+  const [groupId, setGroupId] = useState<string | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
@@ -22,6 +24,7 @@ export function ActivateAccess({ recovery = false }: { recovery?: boolean } = {}
     const fragment = new URLSearchParams(uri.hash.slice(1));
     const value = fragment.get("token") ?? uri.searchParams.get("token") ?? "";
     setEventSlug(uri.searchParams.get("evento") ?? fragment.get("evento"));
+    setGroupId(safeGroupId(uri.searchParams.get("grupo") ?? fragment.get("grupo")));
     setToken(/^[A-Za-z0-9_-]{43}$/.test(value) ? value : "");
     // Nunca deixar tokens de redefinição no histórico do navegador.
     uri.searchParams.delete("token");
@@ -72,7 +75,7 @@ export function ActivateAccess({ recovery = false }: { recovery?: boolean } = {}
             <div className={s.feedback} role="status">
               <strong>Concluído com sucesso.</strong>
               <p>Sua senha foi cadastrada. Entre com o e-mail da sua conta.</p>
-              <a className={s.primary} href={withBasePath(recovery ? eventAuthHref("/login/", eventSlug) : "/app/")}>Entrar no sistema</a>
+              <a className={s.primary} href={withBasePath(recovery ? eventAuthHref("/login/", eventSlug, groupId) : "/app/")}>Entrar no sistema</a>
             </div>
           ) : token === null ? (
             <p role="status">Verificando o link…</p>
@@ -80,7 +83,7 @@ export function ActivateAccess({ recovery = false }: { recovery?: boolean } = {}
             <div className={s.feedback} role="alert">
               <strong>Este link não é válido.</strong>
               <p>Ele pode ter expirado ou já ter sido utilizado.</p>
-              {recovery ? <Link href={eventAuthHref("/recuperar-senha/", eventSlug)}>Solicitar um novo link</Link>
+              {recovery ? <Link href={eventAuthHref("/recuperar-senha/", eventSlug, groupId)}>Solicitar um novo link</Link>
                 : <p>Peça à administração que envie outro link.</p>}
             </div>
           ) : (

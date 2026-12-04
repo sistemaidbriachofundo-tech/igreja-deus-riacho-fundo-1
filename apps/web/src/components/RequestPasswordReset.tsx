@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { safeGroupId } from "@idbrf/shared";
 import { useEffect, useState, type FormEvent } from "react";
 import { apiPostPublic } from "../lib/api";
 import { withBasePath } from "../lib/paths";
@@ -11,10 +12,13 @@ import s from "./activate-access.module.css";
 export function RequestPasswordReset() {
   const [email, setEmail] = useState("");
   const [eventSlug, setEventSlug] = useState<string | null>(null);
+  const [groupId, setGroupId] = useState<string | null>(null);
   const [stage, setStage] = useState<"ready" | "sending" | "sent" | "error">("ready");
 
   useEffect(() => {
-    setEventSlug(new URLSearchParams(window.location.search).get("evento"));
+    const params = new URLSearchParams(window.location.search);
+    setEventSlug(params.get("evento"));
+    setGroupId(safeGroupId(params.get("grupo")));
   }, []);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -71,7 +75,7 @@ export function RequestPasswordReset() {
               </button>
             </form>
           )}
-          <p className={s.footer}><Link href={eventAuthHref("/login/", eventSlug)}>Voltar ao login</Link></p>
+          <p className={s.footer}><Link href={eventAuthHref("/login/", eventSlug, groupId)}>Voltar ao login</Link></p>
         </section>
       </div>
     </main>

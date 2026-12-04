@@ -52,6 +52,11 @@ describe("inscrição pública", () => {
     const account = (roleCode: string) => ({ grants: [{ roleCode }] } as LoginResult["user"]);
     expect(eventAuthHref("/login/", "culto-da-familia")).toBe("/login/?evento=culto-da-familia");
     expect(eventAuthHref("/cadastro/", "culto-da-familia")).toBe("/cadastro/?evento=culto-da-familia");
+    for (const path of ["/login/", "/cadastro/", "/recuperar-senha/"] as const) {
+      expect(eventAuthHref(path, null, "qa-legado-6")).toBe(path + "?grupo=qa-legado-6");
+      expect(eventAuthHref(path, null, "../admin")).toBe(path);
+      expect(eventAuthHref(path, "culto-da-familia", "qa-legado-6")).toBe(path + "?evento=culto-da-familia");
+    }
     expect(authenticatedLanding(account("MEMBRO"), "culto-da-familia")).toBe("/eventos/inscricao/?evento=culto-da-familia");
     expect(authenticatedLanding(account("CONVIDADO"), "culto-da-familia")).toBe("/eventos/inscricao/?evento=culto-da-familia");
     expect(authenticatedLanding(account("CONVIDADO"), "//example.test")).toBe("/app/convidado/");

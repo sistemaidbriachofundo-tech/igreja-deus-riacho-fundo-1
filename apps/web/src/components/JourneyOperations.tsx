@@ -321,7 +321,7 @@ export function JourneyOperations({ token, trackId, initialPeople: people, initi
               </section>}
             </div>}
           <div className={s.crmSplit} data-layout={peopleLayout}>
-            {peopleLayout === "table" && <div>
+            {peopleLayout === "table" && <div className={s.peopleTableScroll} tabIndex={0} role="region" aria-label="Tabela de pessoas com rolagem horizontal">
               <table className={s.peopleTable}>
                 <caption className={s.srOnly}>Pessoas da trilha</caption>
                 <thead><tr>
