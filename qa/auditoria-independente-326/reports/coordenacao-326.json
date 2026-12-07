@@ -1,0 +1,18 @@
+{
+  "issue": "https://github.com/sistemaidbriachofundo-tech/igreja-deus-riacho-fundo-1/issues/326",
+  "shaAvaliado": "c7faeb70c2f5786d5dd1b204dbcfb884541be15b",
+  "shaLouvorSeguinte": null,
+  "shaProduto": "c7faeb70c2f5786d5dd1b204dbcfb884541be15b",
+  "shaAnterior": "299c1a58d62144fd111ec99b2c54c0f39e4eec7d",
+  "previewBuild": "dpl_4B324DjKWeSSyX2gzNXkepoXfYq8",
+  "observacao": "Reteste do SHA c7faeb70c2f5786d5dd1b204dbcfb884541be15b sobre f90b69ae. Aceite publicado não declarado. Sandbox de WhatsApp e coordenada artificial não são integração real.",
+  "integracaoObservada": null,
+  "comandoLocal": "EVENT_PAYMENT_WEBHOOK_SECRET=<segredo-local> DATABASE_URL=<postgres-descartavel> npm run local -- --product-root <checkout-c7faeb70> --sha c7faeb70c2f5786d5dd1b204dbcfb884541be15b --web-url http://127.0.0.1:3000",
+  "comandoLouvor": "npm run local -- --product-root <checkout-c7faeb70> --sha c7faeb70c2f5786d5dd1b204dbcfb884541be15b --web-url http://127.0.0.1:3000",
+  "bloqueios": [
+    "Sem credencial de DEV publicado",
+    "SSO da Vercel e MFA permanecem ligados",
+    "API QA publicada permanece no de6280f",
+    "Nenhum pagamento, notificação, banco HML/PROD ou conta real"
+  ]
+}
