@@ -1,0 +1,12 @@
+[[90m8:36:47 PM[0m] Found 0 errors. Watching for file changes.
+[Nest] 5557  - 12/04/2026, 8:36:48 PM     LOG [RoutesResolver] RosterCoupleExceptionsController {/roster-couple-exceptions}: +0ms
+[Nest] 5557  - 12/04/2026, 8:36:48 PM     LOG [RouterExplorer] Mapped {/roster-couple-exceptions/simulate, POST} route +0ms
+[Nest] 5557  - 12/04/2026, 8:36:48 PM     LOG [RouterExplorer] Mapped {/roster-couple-exceptions, POST} route +0ms
+[Nest] 5557  - 12/04/2026, 8:36:48 PM     LOG [RouterExplorer] Mapped {/roster-couple-exceptions, GET} route +0ms
+[Nest] 5557  - 12/04/2026, 8:36:48 PM     LOG [RouterExplorer] Mapped {/roster-couple-exceptions/:exceptionId/approve, POST} route +0ms
+[Nest] 5557  - 12/04/2026, 8:36:48 PM     LOG [RouterExplorer] Mapped {/roster-couple-exceptions/:exceptionId/reject, POST} route +0ms
+[Nest] 5557  - 12/04/2026, 8:46:39 PM   ERROR [ExceptionsHandler] PrismaClientKnownRequestError: 
+    at ei.handleRequestError (/agent/repos/igreja-deus-riacho-fundo-1/node_modules/@prisma/client/src/runtime/RequestHandler.ts:228:13)
+    at ei.handleAndLogRequestError (/agent/repos/igreja-deus-riacho-fundo-1/node_modules/@prisma/client/src/runtime/RequestHandler.ts:174:12)
+    at async a (/agent/repos/igreja-deus-riacho-fundo-1/node_modules/@prisma/client/src/runtime/getPrismaClient.ts:833:24)
+    at async Proxy._transactionWithCallback (/agent/repos/igreja-deus-riacho-fundo-1/node_modules/@prisma/client/src/runtime/getPrismaClient.ts:722:18)

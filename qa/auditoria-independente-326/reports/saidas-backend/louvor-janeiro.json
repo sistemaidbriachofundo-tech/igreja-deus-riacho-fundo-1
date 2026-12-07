@@ -1,0 +1,40 @@
+{
+  "prepare": {
+    "status": 201,
+    "body": {
+      "moduleId": "cmx9g2oxe004njsiyfg5n1iup",
+      "created": false,
+      "people": 0,
+      "rulesUpdated": false,
+      "emptyGeneric": 0,
+      "slotsRemoved": 0,
+      "slotsCreated": 0,
+      "occupiedKept": 0,
+      "publishedGeneric": 0
+    }
+  },
+  "rules": {
+    "status": 200,
+    "full": 200
+  },
+  "preview": {
+    "status": 201,
+    "body": {
+      "cultos": 14
+    }
+  },
+  "save": {
+    "status": 409,
+    "body": {
+      "action": "stale",
+      "code": "ROSTER_PREVIEW_STALE",
+      "message": "A prévia mudou. Atualize o mês e tente de novo."
+    }
+  },
+  "openPreview": {
+    "status": 201,
+    "body": {
+      "cultos": 14
+    }
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "stageLocal": "IDBRF_RUNTIME_STAGE ausente no processo isolado",
+  "closed": {
+    "balanceCents": 0,
+    "assetMovementCents": 355800,
+    "scope": {
+      "costCenterCodes": [
+        "MIN:min"
+      ],
+      "cashAccountPrefix": "1.1",
+      "status": "APPROVED",
+      "from": null,
+      "to": null
+    }
+  },
+  "open": {
+    "balanceCents": 355800,
+    "assetMovementCents": 356700,
+    "scope": {
+      "costCenterCodes": [
+        "MIN:min"
+      ],
+      "cashAccountPrefix": "1.1",
+      "demonstrationCashAccountCodes": [
+        "QA-CAIXA",
+        "QA.1.1"
+      ],
+      "status": "APPROVED",
+      "from": null,
+      "to": null
+    }
+  },
+  "http": {
+    "status": 200,
+    "before": {
+      "ministryId": "demoMinistry01",
+      "currency": "BRL",
+      "configured": true,
+      "balanceCents": 8100,
+      "incomeCents": 8100,
+      "expenseCents": 0,
+      "entryCount": 1
+    },
+    "after": {
+      "ministryId": "demoMinistry01",
+      "currency": "BRL",
+      "configured": true,
+      "balanceCents": 8100,
+      "incomeCents": 101900,
+      "expenseCents": 0,
+      "entryCount": 2
+    },
+    "reconciliations": {
+      "before": 1,
+      "after": 1
+    },
+    "error": ""
+  }
+}
