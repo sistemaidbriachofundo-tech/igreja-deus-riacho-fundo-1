@@ -1052,3 +1052,79 @@
   .toolbarAlerts { min-height: 44px; }
 }
 .frame .content { overflow-x: clip; }
+
+/* ID Riacho 1 — visual premium: tokens e acabamento do ambiente interno.
+ * Preserva a marca institucional e o comportamento de navegação. */
+.frame {
+  --shell-forest: #18191c;
+  --shell-forest-deep: #111215;
+  --shell-muted: #d4d6da;
+  --shell-hover: #ffffff12;
+  --shell-selected: #ffffff17;
+  --shell-highlight: #d6b77c;
+  --app-ink: #20242a;
+  --app-muted: #565d66;
+  --app-accent: #25272c;
+  --app-accent-hover: #3a3d44;
+  --app-canvas: #f5f6f8;
+  --app-subtle: #eff1f4;
+  --app-border: #dce0e5;
+  --app-radius: 14px;
+  --app-control-radius: 10px;
+  --app-gutter: clamp(16px, 2.4vw, 32px);
+  --app-max: 1440px;
+  --shadow-soft: 0 2px 5px #151c2910, 0 9px 26px #151c2909;
+  --os-muted: #555d67;
+  --os-rule: var(--app-border);
+  font-variant-numeric: tabular-nums;
+}
+.rail { background: linear-gradient(165deg, #24262a 0, var(--shell-forest) 35%, var(--shell-forest-deep) 100%); }
+.brandText strong { font-weight: 750; }
+.railContext { background: #ffffff08; border-color: #ffffff1c; }
+.menu { gap: 3px; }
+.menuItem, .menuActive, .ministryToggle, .subItem { border-radius: 9px; }
+.menuItem, .ministryToggle { font-weight: 570; }
+.menuActive, .ministryToggle[data-current="true"] {
+  box-shadow: inset 3px 0 var(--module-icon, var(--shell-highlight)), inset 0 0 0 1px #ffffff0c;
+}
+.groupChevron { border-radius: 9px; }
+.toolbar {
+  background: var(--shell-forest);
+  border-bottom: 1px solid #ffffff18;
+  box-shadow: 0 2px 8px #11121516;
+}
+.workspace h1 { letter-spacing: -.035em; }
+.workspace h2 { letter-spacing: -.02em; }
+.frame .workspace :is(button, input, select, textarea, a):focus-visible {
+  outline-color: #705020;
+  outline-offset: 3px;
+}
+.rail :is(a, button):focus-visible, .toolbar :is(a, button):focus-visible { outline-color: #e6cb91; }
+@media (min-width: 1121px) {
+  .frame:not([data-rail="collapsed"]) { grid-template-columns: 232px minmax(0, 1fr); }
+  .frame:not([data-rail="collapsed"]) .rail { padding-inline: 14px; }
+  .toolbar { padding-inline: var(--app-gutter); }
+}
+.railNote,
+.railContext small,
+.hmlMark { color: var(--shell-muted); }
+.railNote { border-top-color: #ffffff1f; }
+.frame :is(button, a, input, select, textarea):focus-visible {
+  outline: 3px solid #705020;
+  outline-offset: 2px;
+}
+.rail :is(a, button):focus-visible,
+.toolbar :is(a, button):focus-visible { outline-color: #e6cb91; }
+@media (max-width: 970px) {
+  .frame { --app-gutter: clamp(13px, 3.5vw, 22px); }
+  .mobileNav { border-color: var(--app-border); box-shadow: 0 -5px 24px #1f29370a; }
+  .mobileNav :is(.mobileItem, .mobileActive),
+  .mobileNav[data-member] :is(.mobileItem, .mobileActive) {
+    min-height: 48px;
+    color: #3e4550;
+    font-weight: 650;
+  }
+  .mobileNav .mobileActive,
+  .mobileNav[data-member] .mobileActive { color: var(--app-ink); font-weight: 750; }
+  .toolbar .commandButton { flex-basis: 44px; width: 44px; min-width: 44px; min-height: 44px; }
+}
