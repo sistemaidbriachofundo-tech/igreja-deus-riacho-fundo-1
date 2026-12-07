@@ -1,0 +1,76 @@
+{
+  "aviso": "Massa fictícia para a auditoria #326. Não representa pessoa, conta, documento ou igreja real. Não contém senha, token, cookie nem dado de pagamento.",
+  "mesEscala": "2027-01",
+  "ofx": "extrato-sintetico.ofx",
+  "pessoas": [
+    {
+      "id": "p-sint-admin",
+      "nome": "Pessoa Sintética Admin",
+      "email": "admin.sintetico@example.test",
+      "papel": "PLATFORM_ADMIN"
+    },
+    {
+      "id": "p-sint-pastor",
+      "nome": "Pessoa Sintética Pastor",
+      "email": "pastor.sintetico@example.test",
+      "papel": "PASTOR"
+    },
+    {
+      "id": "p-sint-secretaria",
+      "nome": "Pessoa Sintética Secretaria",
+      "email": "secretaria.sintetica@example.test",
+      "papel": "SECRETARIA"
+    },
+    {
+      "id": "p-sint-tesouraria",
+      "nome": "Pessoa Sintética Tesouraria",
+      "email": "tesouraria.sintetica@example.test",
+      "papel": "TESOURARIA"
+    },
+    {
+      "id": "p-sint-atmosfera",
+      "nome": "Pessoa Sintética Atmosfera",
+      "email": "atmosfera.sintetica@example.test",
+      "papel": "LIDER_MINISTERIO",
+      "ministerio": "atmosfera"
+    },
+    {
+      "id": "p-sint-louvor",
+      "nome": "Pessoa Sintética Louvor",
+      "email": "louvor.sintetico@example.test",
+      "papel": "LIDER_MINISTERIO",
+      "ministerio": "louvor"
+    },
+    {
+      "id": "p-sint-modulo",
+      "nome": "Pessoa Sintética Módulo",
+      "email": "modulo.sintetico@example.test",
+      "papel": "LIDER_MINISTERIO",
+      "ministerio": "recepcao"
+    },
+    {
+      "id": "p-sint-editor",
+      "nome": "Pessoa Sintética Editor",
+      "email": "editor.sintetico@example.test",
+      "papel": "EDITOR_SITE"
+    },
+    {
+      "id": "p-sint-publicador",
+      "nome": "Pessoa Sintética Publicador",
+      "email": "publicador.sintetico@example.test",
+      "papel": "PUBLICADOR_SITE"
+    },
+    {
+      "id": "p-sint-membro",
+      "nome": "Pessoa Sintética Membro",
+      "email": "membro.sintetico@example.test",
+      "papel": "MEMBRO"
+    },
+    {
+      "id": "p-sint-convidado",
+      "nome": "Pessoa Sintética Convidado",
+      "email": "convidado.sintetico@example.test",
+      "papel": "CONVIDADO"
+    }
+  ]
+}
