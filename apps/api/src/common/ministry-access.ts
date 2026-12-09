@@ -12,6 +12,16 @@ import type { PrismaService } from "../prisma/prisma.service";
 
 export type PilotScope = { organizationId: string; churchId: string };
 
+/** Gestão do evento: secretaria, pastor ou administração. Líder de ministério fica na escala. */
+export function assertEventAdministration(actor: AuthUser, pilot: PilotScope): void {
+  if (!canAdministerMinistries(actor.grants, pilot)) {
+    throw new ForbiddenException({
+      code: "EVENT_ADMIN_FORBIDDEN",
+      message: "Inscrições, pagamentos e administração do evento ficam com a equipe autorizada.",
+    });
+  }
+}
+
 /** Secretaria/pastor/admin ou líder do ministryId informado. */
 export function assertMinistryScopedWrite(
   actor: AuthUser,

@@ -17,14 +17,24 @@ export function assertDistinctRosterPartners(personId: string, partnerPersonId?:
 export async function writeRosterAssignment<T>(
   prisma: PrismaService,
   write: (tx: Prisma.TransactionClient) => Promise<T>,
+  options?: { timeoutMs?: number },
 ): Promise<T> {
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
     try {
-      return await prisma.$transaction(write, { isolationLevel: "Serializable" });
+      return await prisma.$transaction(write, {
+        isolationLevel: "Serializable",
+        maxWait: 5_000,
+        timeout: options?.timeoutMs ?? 5_000,
+      });
     } catch (error) {
-      if (!error || typeof error !== "object" || !("code" in error) || error.code !== "P2034") {
-        throw error;
+      const code = error && typeof error === "object" && "code" in error ? String(error.code) : "";
+      if (code === "P2028") {
+        throw new ConflictException({
+          code: "ROSTER_DRAW_TIMEOUT",
+          message: "O sorteio não terminou a tempo. A escala existente foi preservada. Tente de novo.",
+        });
       }
+      if (code !== "P2034") throw error;
     }
   }
   throw new ConflictException({

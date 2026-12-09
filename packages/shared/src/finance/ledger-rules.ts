@@ -1,5 +1,7 @@
 /** Regras puras do núcleo financeiro F4 (sem I/O). */
 
+import { sanitizeStatementText } from "./statement-text";
+
 export const LEDGER_ACCOUNT_TYPES = [
   "ASSET",
   "LIABILITY",
@@ -13,6 +15,10 @@ export type LedgerAccountTypeCode = (typeof LEDGER_ACCOUNT_TYPES)[number];
 export function isBankStatementAccount(account: { code: string; type: string; active?: boolean }): boolean {
   // 1.1.02 é a conta bancária do plano inicial. Contas bancárias individuais usam 1.1.10.
   return account.active !== false && account.type === "ASSET" && /^1\.1\.(?:02$|10\.)/.test(account.code);
+}
+
+export function isMercadoPagoStatementAccount(account: { code: string; type: string; name: string; active?: boolean }): boolean {
+  return isBankStatementAccount(account) && /\bmercado[\s_-]+pago\b/i.test(account.name);
 }
 
 export const LEDGER_ENTRY_STATUSES = [
@@ -222,7 +228,7 @@ export function parseSyntheticCsvLines(
     if (!dateRaw.trim() || !Number.isFinite(amountCents)) {
       continue;
     }
-    const description = rest[0]?.trim() || "linha sintética";
+    const description = sanitizeStatementText(rest[0] ?? "", "linha sintética");
     const externalRef = rest[1]?.trim() || null;
     rows.push({
       postedAt: dateRaw.trim(),

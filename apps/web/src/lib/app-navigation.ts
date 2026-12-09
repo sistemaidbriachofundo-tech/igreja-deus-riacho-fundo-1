@@ -143,6 +143,12 @@ type PerfProbe = {
  */
 export function openAuthenticatedArea(href: string): "client" | "full-load" {
   beginClientNavigation(href);
+  // O portal de destino lê o grupo na inicialização; preserva o fragmento em
+  // uma navegação completa depois de confirmar e guardar a sessão.
+  if (/^\/app\/(?:convidado\/)?#grupo-[^#]+$/.test(href)) {
+    if (typeof window !== "undefined") window.location.assign(withBasePath(href));
+    return "full-load";
+  }
   if (replaceAppRoute(href)) return "client";
   if (typeof window !== "undefined") window.location.assign(withBasePath(href));
   return "full-load";

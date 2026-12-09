@@ -5,11 +5,15 @@ import type { PrismaService } from "../prisma/prisma.service";
 
 export type ConnectionScope = { organizationId: string; churchId: string };
 
+const CHURCH_OPERATORS = [ROLE_CODES.PASTOR, ROLE_CODES.PLATFORM_ADMIN, ROLE_CODES.SECRETARIA];
+
 export async function canManageConnection(db: Pick<PrismaService, "ministry">, actor: AuthUser, scope: ConnectionScope): Promise<boolean> {
   if ((actor.organizationId && actor.organizationId !== scope.organizationId) ||
       (actor.churchId && actor.churchId !== scope.churchId)) return false;
+  // Secretaria entra de forma explícita, no mesmo recorte de congregação do pastor.
+  // Grant com ministério, outra igreja ou outro papel continua de fora.
   if (actor.grants.some(grant => !grant.ministryId && grantMatchesScope(grant, {
-    ...scope, roleCodes: [ROLE_CODES.PASTOR, ROLE_CODES.PLATFORM_ADMIN],
+    ...scope, roleCodes: CHURCH_OPERATORS,
   }))) return true;
   const leaders = actor.grants.filter(grant => grantMatchesScope(grant, {
     ...scope, roleCodes: [ROLE_CODES.LIDER_MINISTERIO],

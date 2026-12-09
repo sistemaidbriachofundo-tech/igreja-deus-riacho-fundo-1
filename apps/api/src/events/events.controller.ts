@@ -70,6 +70,10 @@ class CreateEventBody {
   @IsOptional()
   @IsBoolean()
   featuredOnHome?: boolean;
+
+  @IsOptional()
+  @IsIn(["REGISTRATION", "PARTICIPANT"])
+  ticketPolicy?: "REGISTRATION" | "PARTICIPANT";
 }
 
 class PatchEventBody {
@@ -110,6 +114,10 @@ class PatchEventBody {
   @IsOptional()
   @IsBoolean()
   featuredOnHome?: boolean;
+
+  @IsOptional()
+  @IsIn(["REGISTRATION", "PARTICIPANT"])
+  ticketPolicy?: "REGISTRATION" | "PARTICIPANT";
 
   @IsOptional()
   @IsIn(["DRAFT", "PUBLISHED", "CANCELLED", "ARCHIVED"])
@@ -197,6 +205,10 @@ class CreateLotBody {
   @IsOptional()
   @IsString()
   receivingAccountId?: string | null;
+
+  @IsOptional()
+  @IsIn(["PIX", "MERCADO_PAGO"])
+  paymentProvider?: "PIX" | "MERCADO_PAGO";
 }
 
 class EventCheckInBody {
@@ -242,7 +254,6 @@ class MockPaymentWebhookBody {
 const EVENT_STAFF = [
   ROLE_CODES.SECRETARIA,
   ROLE_CODES.PASTOR,
-  ROLE_CODES.LIDER_MINISTERIO,
   ROLE_CODES.PLATFORM_ADMIN,
 ] as const;
 

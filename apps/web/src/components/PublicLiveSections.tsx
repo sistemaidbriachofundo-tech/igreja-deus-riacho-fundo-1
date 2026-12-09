@@ -1,12 +1,13 @@
 "use client";
 
+import { sortByName } from "@idbrf/shared";
 import { familyService, sundayServices } from "../lib/public-service-schedule";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PortalSectionLink } from "./PublicSectionLink";
 import { instagramUrl } from "../lib/portal-content";
 import {
-  currentPublishedEvents, formatPortalDate,
+  currentPublishedEvents, formatPortalDate, resolvePublishedImage,
   parsePublishedEvents, parsePublishedHome, parsePublishedMinistryDetail,
   type PublishedEvent, type PublishedNews,
 } from "../lib/portal-live-data";
@@ -61,7 +62,7 @@ export function PublishedHomeSpotlight() {
             <VisitFallback compact />}
         </div>
         <div className={s.spotlightNews}>
-          <div className={s.columnHeading}><span>NOTÍCIAS E HISTÓRIAS</span><Link href="/novidades/">Ver novidades <span aria-hidden="true">↗</span></Link></div>
+          <div className={s.columnHeading}><span>NOTÍCIAS E HISTÓRIAS</span><PortalSectionLink sectionId="agenda">Ver agenda <span aria-hidden="true">↗</span></PortalSectionLink></div>
           {news.length > 0 ? news.map((item, index) =>
             <article className={s.newsTeaser} key={item.id}>
               <span className={s.newsNumber}>0{index + 1}</span>
@@ -107,16 +108,21 @@ export function PublishedAgenda() {
   );
 }
 
-function AgendaEventStrip({ events }: { events: PublishedEvent[] }) {
+export function AgendaEventStrip({ events }: { events: PublishedEvent[] }) {
   const listRef = useRef<HTMLUListElement>(null);
-  const [position, setPosition] = useState({ before: false, after: false });
+  const [position, setPosition] = useState({ before: false, after: false, index: 1 });
 
   function updatePosition() {
     const list = listRef.current;
     if (!list) return;
+    const first = list.children.item(0) as HTMLElement | null;
+    const second = list.children.item(1) as HTMLElement | null;
+    const step = first && second ? second.offsetLeft - first.offsetLeft : list.clientWidth;
+    const index = Math.max(1, Math.min(events.length, Math.round(list.scrollLeft / Math.max(step, 1)) + 1));
     const before = list.scrollLeft > 1;
     const after = list.scrollLeft + list.clientWidth < list.scrollWidth - 1;
-    setPosition(previous => previous.before === before && previous.after === after ? previous : { before, after });
+    setPosition(previous => previous.before === before && previous.after === after && previous.index === index
+      ? previous : { before, after, index });
   }
 
   useEffect(() => {
@@ -124,6 +130,7 @@ function AgendaEventStrip({ events }: { events: PublishedEvent[] }) {
     if (!list) return;
     const observer = new ResizeObserver(updatePosition);
     observer.observe(list);
+    if (list.children[0]) observer.observe(list.children[0]);
     updatePosition();
     return () => observer.disconnect();
   }, [events.length]);
@@ -134,55 +141,69 @@ function AgendaEventStrip({ events }: { events: PublishedEvent[] }) {
     const second = list?.children[1];
     if (!list || !first || !second) return;
     const step = second.getBoundingClientRect().left - first.getBoundingClientRect().left;
-    list.scrollBy({ left: direction * step });
+    list.scrollBy({ left: direction * step, behavior: "smooth" });
   }
 
   return (
     <>
       <div className={s.agendaEventHeading}>
-        <h3 id="upcoming-events-title">Próximos eventos</h3>
-        {(position.before || position.after) && (
-          <div className={s.agendaEventControls}>
-            <button type="button" aria-label="Eventos anteriores" aria-controls="agenda-events" disabled={!position.before} onClick={() => move(-1)}>
-              <span aria-hidden="true">←</span>
-            </button>
-            <button type="button" aria-label="Próximos eventos da lista" aria-controls="agenda-events" disabled={!position.after} onClick={() => move(1)}>
-              <span aria-hidden="true">→</span>
-            </button>
-          </div>
-        )}
+        <div className={s.agendaEventIntro}>
+          <span className={s.agendaEventEyebrow}>ACONTECE NA NOSSA IGREJA</span>
+          <h3 id="upcoming-events-title">Próximos eventos</h3>
+          <p>Encontros para viver e compartilhar.</p>
+        </div>
+        <div className={s.agendaEventNavigation}>
+          <span className={s.agendaEventCount} aria-live="polite">
+            <strong>{String(position.index).padStart(2, "0")}</strong> / {String(events.length).padStart(2, "0")}
+          </span>
+          {(position.before || position.after) && (
+            <div className={s.agendaEventControls}>
+              <button type="button" aria-label="Eventos anteriores" aria-controls="agenda-events" disabled={!position.before} onClick={() => move(-1)}>
+                <span aria-hidden="true">←</span>
+              </button>
+              <button type="button" aria-label="Próximos eventos da lista" aria-controls="agenda-events" disabled={!position.after} onClick={() => move(1)}>
+                <span aria-hidden="true">→</span>
+              </button>
+            </div>
+          )}
+        </div>
       </div>
       <ul ref={listRef} id="agenda-events" className={s.eventStrip} aria-labelledby="upcoming-events-title" role="list" onScroll={updatePosition}>
         {events.map(event => <li key={event.id}><AgendaEvent event={event} /></li>)}
       </ul>
+      {events.length > 1 && <p className={s.agendaEventHint}>Deslize para explorar os próximos encontros.</p>}
     </>
   );
 }
 
-function AgendaEvent({ event }: { event: PublishedEvent }) {
+export function AgendaEvent({ event }: { event: PublishedEvent }) {
   const date = formatPortalDate(event.startsAt);
   const titleId = "agenda-event-" + encodeURIComponent(event.id);
 
   return (
     <article className={s.visitEvent} aria-labelledby={titleId}>
-      {event.imageUrl && (
-        <div className={s.agendaEventImage}>
-          {/* A arte pode vir de qualquer origem HTTPS aprovada na publicação. */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
+      <div className={s.agendaEventImage} data-empty-image={!event.imageUrl}>
+        {event.imageUrl ? (
+          /* eslint-disable-next-line @next/next/no-img-element */
           <img src={event.imageUrl} alt="" loading="lazy" decoding="async" />
-        </div>
-      )}
+        ) : (
+          <span className={s.agendaEventArtwork} aria-hidden="true">IGREJA DE DEUS <small>RIACHO FUNDO I</small></span>
+        )}
+        <span className={s.agendaEventType} data-open={event.registrationOpen === true}>
+          {event.registrationOpen === true ? "Inscrições abertas" : "Evento da igreja"}
+        </span>
+      </div>
       <div className={s.agendaEventContent}>
         <time className={s.agendaEventDate} dateTime={event.startsAt}>
           <span className={s.agendaDateBlock} aria-hidden="true"><strong>{date.day}</strong><span>{date.month}</span></span>
           <span className={s.agendaDateText}>{date.dayAndTime}</span>
         </time>
-        <h4 id={titleId}>{event.name}</h4>
-        {event.locationText && <p className={s.agendaEventLocation}>{event.locationText}</p>}
+        <h4 id={titleId} title={event.name}>{event.name}</h4>
+        {event.locationText && <p className={s.agendaEventLocation} title={event.locationText}>{event.locationText}</p>}
         {event.description && <p className={s.agendaEventDescription}>{event.description}</p>}
         {event.registrationOpen === true && <Link className={s.agendaEventAction}
           href={"/eventos/inscricao/?evento=" + encodeURIComponent(event.slug)} aria-label={"Inscrever-se em " + event.name}>
-          Inscrever-se <span aria-hidden="true">→</span>
+          Ver evento e inscrever-se <span aria-hidden="true">→</span>
         </Link>}
         {event.registrationOpen === false && <span className={s.agendaEventStatus}>Inscrições indisponíveis</span>}
       </div>
@@ -208,14 +229,14 @@ export function PublishedMinistryInfo({ slug }: { slug: string }) {
       {status !== "loading" && !hasDetails && <div className={s.ministryEmpty}>
         <strong>Detalhes em preparação</strong>
         <p>Equipe, próximos encontros e horários serão exibidos assim que forem confirmados. Você já pode se conectar e conhecer o ministério.</p>
-        <Link href={"/visita/?ministerio=" + encodeURIComponent(slug)}>Quero conhecer <span aria-hidden="true">↗</span></Link>
+        <PortalSectionLink sectionId="quem-somos">Quero conhecer <span aria-hidden="true">↗</span></PortalSectionLink>
       </div>}
       {hasDetails && valid && <div className={s.ministryLiveGrid}>
         <div>
           {valid.scheduleText && <div className={s.ministryDatum}><span>ENCONTROS</span><p>{valid.scheduleText}</p></div>}
           {valid.participationInfo && <div className={s.ministryDatum}><span>COMO PARTICIPAR</span><p>{valid.participationInfo}</p></div>}
           {valid.leadership.length > 0 && <div className={s.ministryDatum}><span>EQUIPE DE LIDERANÇA</span>
-            <ul>{valid.leadership.map((person, i) => <li key={person.displayName + i}><strong>{person.displayName}</strong><small>{person.roleTitle}</small></li>)}</ul>
+            <ul>{sortByName(valid.leadership, person => person.displayName).map((person, i) => <li key={person.displayName + i}><strong>{person.displayName}</strong><small>{person.roleTitle}</small></li>)}</ul>
           </div>}
         </div>
         <div className={s.related}>

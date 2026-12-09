@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   NotFoundException,
 } from "@nestjs/common";
@@ -231,6 +232,30 @@ describe("GroupsService", () => {
       personId: "p1",
     });
     expect(result.role).toBe("MEMBER");
+    expect(prisma.person.findFirst).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({
+        id: "p1", organizationId: "org1", status: "ACTIVE",
+        OR: expect.arrayContaining([
+          expect.objectContaining({ discipleshipEnrollments: { some: { status: "ACTIVE", track: { churchId: "church-rf1" } } } }),
+        ]),
+      }),
+    }));
+  });
+
+  it("recusa pessoa de outra congregação e avisa quando ela já está no grupo", async () => {
+    const tx = {
+      smallGroupMember: { create: jest.fn().mockRejectedValue({ code: "P2002" }) },
+      auditLog: { create: jest.fn() },
+    };
+    const prisma = {
+      smallGroup: { findFirst: jest.fn().mockResolvedValue(groupRow) },
+      person: { findFirst: jest.fn().mockResolvedValueOnce(null).mockResolvedValueOnce({ id: "p1" }) },
+      ...withTx(tx),
+    };
+    const service = new GroupsService(prisma as never, { getPilotChurch: jest.fn().mockResolvedValue(pilot) } as never);
+    await expect(service.addMember(secretaria, "g1", { personId: "fora" })).rejects.toBeInstanceOf(BadRequestException);
+    expect(tx.smallGroupMember.create).not.toHaveBeenCalled();
+    await expect(service.addMember(secretaria, "g1", { personId: "p1" })).rejects.toBeInstanceOf(ConflictException);
   });
 
   it("creates meeting with attendance", async () => {
@@ -481,5 +506,43 @@ describe("GroupsService", () => {
         to: "2026-11-30T00:00:00Z",
       }),
     ).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it("publica e despublica sem WhatsApp e só grava contato que normaliza", async () => {
+    const tx = {
+      smallGroup: { create: jest.fn().mockResolvedValue({ ...groupRow, publicListed: true, contactWhatsApp: null, meetingAddress: null, photoUrl: null }) },
+      auditLog: { create: jest.fn() },
+    };
+    const prisma = { person: { findFirst: jest.fn() }, ...withTx(tx) };
+    const service = new GroupsService(prisma as never, { getPilotChurch: jest.fn().mockResolvedValue(pilot) } as never);
+    await service.create(secretaria, { name: "Grupo Centro", publicListed: true, contactWhatsApp: "" });
+    expect(tx.smallGroup.create).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ publicListed: true, contactWhatsApp: null }),
+    }));
+    await expect(service.create(secretaria, { name: "Grupo Centro", contactWhatsApp: "não informado" }))
+      .rejects.toBeInstanceOf(BadRequestException);
+    expect(tx.smallGroup.create).toHaveBeenCalledTimes(1);
+
+    const stored = {
+      ...groupRow, meetingAddress: "QS 7, Riacho Fundo I", contactWhatsApp: "(61) 99999-0000",
+      photoUrl: null, publicListed: true,
+    };
+    const editTx = {
+      smallGroup: { update: jest.fn().mockResolvedValue({ ...stored, publicListed: false, contactWhatsApp: "5561999990000" }) },
+      auditLog: { create: jest.fn() },
+    };
+    const editor = new GroupsService(
+      { smallGroup: { findFirst: jest.fn().mockResolvedValue(stored) }, ...withTx(editTx) } as never,
+      { getPilotChurch: jest.fn().mockResolvedValue(pilot) } as never,
+    );
+    await editor.edit(secretaria, "g1", { name: "Célula Norte", publicListed: false, contactWhatsApp: "(61) 99999-0000" });
+    expect(editTx.smallGroup.update).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ publicListed: false, contactWhatsApp: "5561999990000" }),
+    }));
+    expect(editTx.auditLog.create).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ metadata: { name: "Célula Norte" } }),
+    }));
+    expect(JSON.stringify(editTx.auditLog.create.mock.calls)).not.toMatch(/99999|5561999990000|\(61\)/);
+    expect(JSON.stringify(tx.auditLog.create.mock.calls)).not.toMatch(/contactWhatsApp|99999|5561/);
   });
 });

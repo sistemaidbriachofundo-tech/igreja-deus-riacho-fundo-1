@@ -1,10 +1,14 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
-import { PersonPicker, canSearchPersons } from "../PersonPicker";
+import { useEffect, useState, type FormEvent } from "react";
+import { PersonPicker, canSearchPersons, type PersonOption } from "../PersonPicker";
 import { OpenWhatsAppLink } from "../OpenWhatsAppLink";
+import { RepertoireDesk } from "./RepertoireDesk";
 import { RosterPreviewPanel } from "./RosterPreviewPanel";
+import { apiGet } from "../../lib/api";
+import { publicRosterName, rosterPersonLabel } from "../../lib/roster-person-name";
 import { formatChurchDate } from "../../lib/das-operations";
+import { acceptFormalMembers } from "../../lib/ministry-desk";
 import {
   assignmentStatusLabel,
   blocksForRoster,
@@ -21,7 +25,9 @@ import {
 import styles from "./serving.module.css";
 
 type Props = {
-  surface: ServingSurfaceId;
+  surface: ServingSurfaceId | "event";
+  eventPeoplePath?: string;
+  eventName?: string;
   ministry: MinistryView | null;
   rosters: RosterView[];
   blocks: SimultaneousBlock[];
@@ -30,7 +36,7 @@ type Props = {
   token: string;
   busy: boolean;
   notice: string;
-  onCreate: (input: { title: string; serviceAtLocal: string }) => void;
+  onCreate?: (input: { title: string; serviceAtLocal: string }) => void;
   onAddSlot: (rosterId: string, roleLabel: string, requiresCouple: boolean) => void;
   onAssign: (slotId: string, personId: string, partnerPersonId: string) => void;
   onConfirm: (assignmentId: string) => void;
@@ -42,6 +48,8 @@ type Props = {
 
 export function MinistryRosterDesk({
   surface,
+  eventPeoplePath,
+  eventName,
   ministry,
   rosters,
   blocks,
@@ -65,8 +73,33 @@ export function MinistryRosterDesk({
   const [roleDraft, setRoleDraft] = useState<Record<string, { label: string; couple: boolean }>>({});
   const [assignDraft, setAssignDraft] = useState<Record<string, { personId: string; partnerPersonId: string }>>({});
   const [replacement, setReplacement] = useState<Record<string, string>>({});
+  const [teamPeople, setTeamPeople] = useState<PersonOption[]>([]);
 
-  if (!ministry) {
+  useEffect(() => {
+    if (!ministry?.id || !token || eventPeoplePath || canSearchPersons(roles)) {
+      setTeamPeople([]);
+      return;
+    }
+    let cancelled = false;
+    void apiGet<unknown>(`/ministry-scope/${encodeURIComponent(ministry.id)}/formal-memberships`, token)
+      .then((body) => {
+        if (cancelled) return;
+        const members = acceptFormalMembers(body) ?? [];
+        setTeamPeople(
+          members
+            .filter((member) => member.status === "ATIVO" || member.status === "CONVIDADO")
+            .map((member) => ({ id: member.personId, displayName: publicRosterName(member.displayName) ?? "Integrante" })),
+        );
+      })
+      .catch(() => {
+        if (!cancelled) setTeamPeople([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [ministry?.id, token, eventPeoplePath, roles]);
+
+  if (!ministry && !eventName) {
     return (
       <section className={styles.blocked} role="status" data-blocked="ministry">
         <h2>Ministério ainda não disponível nesta conta</h2>
@@ -78,7 +111,7 @@ export function MinistryRosterDesk({
   function createRoster(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!lead || title.trim().length < 1 || !serviceAtLocal) return;
-    onCreate({ title: title.trim(), serviceAtLocal });
+    onCreate?.({ title: title.trim(), serviceAtLocal });
   }
 
   return (
@@ -89,8 +122,8 @@ export function MinistryRosterDesk({
         </p>
       )}
       <section className={styles.card}>
-        <h2>{ministry.name}</h2>
-        {ministry.scheduleText && (
+        <h2>{eventName ?? ministry?.name}</h2>
+        {ministry?.scheduleText && (
           <p>{ministry.scheduleText}</p>
         )}
         {surface === "louvor" && (
@@ -102,7 +135,7 @@ export function MinistryRosterDesk({
 
       {rosters.length === 0 ? (
         <p className={styles.card} role="status">
-          Nenhuma escala cadastrada para este ministério.
+          {eventName ? "Nenhuma escala cadastrada para este evento." : "Nenhuma escala cadastrada para este ministério."}
         </p>
       ) : (
         <div className={styles.schedule}>
@@ -117,13 +150,19 @@ export function MinistryRosterDesk({
                   </div>
                   <span className={styles.badge}>{rosterStatusLabel[roster.status]}</span>
                 </div>
-                {lead && roster.status !== "CLOSED" && roster.slots.length > 0 && <RosterPreviewPanel token={token} rosterId={roster.id} />}
+                {surface === "louvor" && <RepertoireDesk rosterId={roster.id} />}
+                {lead && roster.status !== "CLOSED" && roster.slots.length > 0 && (surface !== "event" || roster.ministryId) && <RosterPreviewPanel token={token} rosterId={roster.id} />}
                 {roster.slots.map((slot) => (
                   <section className={styles.slot} key={slot.id}>
                     <div className={styles.slotHeader}>
                       <strong>{slot.roleLabel}</strong>
                       {slot.requiresCouple && <span className={styles.badge}>Exige casal</span>}
                     </div>
+                    {(slot.sector || slot.zone || slot.side) && (
+                      <p className={styles.footnote}>
+                        {[slot.sector && `Setor ${slot.sector}`, slot.zone && `Zona ${slot.zone}`, slot.side && `Lado ${slot.side}`].filter(Boolean).join(" · ")}
+                      </p>
+                    )}
                     {slot.assignments.length === 0 && (
                       <p className={styles.footnote}>Nenhuma pessoa designada nesta função.</p>
                     )}
@@ -149,9 +188,9 @@ export function MinistryRosterDesk({
                           data-conflict={showConflict ? "true" : "false"}
                         >
                           <span className={styles.person}>
-                            {assignment.personName ?? "Pessoa escalada"}
+                            {rosterPersonLabel(assignment.personName, "Pessoa escalada")}
                             {assignment.partnerPersonId
-                              ? ` · ${assignment.partnerName ?? "Par na escala"}`
+                              ? ` · ${rosterPersonLabel(assignment.partnerName, "Par na escala")}`
                               : ""}
                           </span>
                           <span className={styles.badge}>{assignmentStatusLabel[assignment.status]}</span>
@@ -178,8 +217,8 @@ export function MinistryRosterDesk({
                                 className={styles.ghost}
                                 appearance="button"
                                 invite={{
-                                  personName: assignment.personName,
-                                  ministryName: ministry.name,
+                                  personName: rosterPersonLabel(assignment.personName, "pessoa da escala"),
+                                  ministryName: ministry?.name ?? eventName ?? "Equipe do evento",
                                   serviceLabel: `${roster.title} · ${formatChurchDate(roster.serviceAt)}`,
                                   roleLabel: slot.roleLabel,
                                 }}
@@ -202,6 +241,8 @@ export function MinistryRosterDesk({
                               >
                                 <PersonField
                                   token={token}
+                                  searchPath={eventPeoplePath}
+                                  people={teamPeople}
                                   roles={roles}
                                   label="Pessoa substituta"
                                   value={replacement[assignment.id] ?? ""}
@@ -236,6 +277,8 @@ export function MinistryRosterDesk({
                       >
                         <PersonField
                           token={token}
+                          searchPath={eventPeoplePath}
+                          people={teamPeople}
                           roles={roles}
                           label="Designar pessoa nesta função"
                           value={assignDraft[slot.id]?.personId ?? ""}
@@ -252,6 +295,8 @@ export function MinistryRosterDesk({
                         {slot.requiresCouple && (
                           <PersonField
                             token={token}
+                            searchPath={eventPeoplePath}
+                            people={teamPeople}
                             roles={roles}
                             label="Par, se a regra exigir"
                             value={assignDraft[slot.id]?.partnerPersonId ?? ""}
@@ -355,7 +400,7 @@ export function MinistryRosterDesk({
         </div>
       )}
 
-      {lead && (
+      {lead && onCreate && (
         <form className={`${styles.card} ${styles.form}`} onSubmit={createRoster}>
           <h2>Nova escala</h2>
           <div className={styles.formGrid}>
@@ -385,25 +430,37 @@ export function MinistryRosterDesk({
 
 function PersonField({
   token,
+  searchPath,
+  people,
   roles,
   label,
   value,
   onChange,
 }: {
   token: string;
+  searchPath?: string;
+  people?: readonly PersonOption[];
   roles: readonly string[];
   label: string;
   value: string;
   onChange: (next: string) => void;
 }) {
-  if (canSearchPersons(roles)) {
+  if (searchPath || canSearchPersons(roles) || (people && people.length > 0)) {
     return (
       <PersonPicker
         token={token}
+        searchPath={searchPath}
+        options={!searchPath && !canSearchPersons(roles) ? people : undefined}
         roles={roles}
         label={label}
         value={value}
         onChange={onChange}
+        placeholder="Buscar pelo nome"
+        help={
+          searchPath || canSearchPersons(roles)
+            ? "Busque pelo nome da pessoa."
+            : "Escolha alguém já vinculado a este ministério."
+        }
       />
     );
   }
@@ -414,9 +471,11 @@ function PersonField({
         className={styles.field}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        placeholder="Identificador sintético da pessoa"
+        placeholder="Buscar pessoa pelo nome (equipe ainda não carregada)"
         autoComplete="off"
+        aria-describedby={undefined}
       />
+      <small>Aguarde a lista da equipe ou peça à Secretaria para vincular integrantes.</small>
     </label>
   );
 }

@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { apiGet, apiPost, loadStoredToken } from "../lib/api";
 import { beginClientNavigation, hasAppRouter, pushAppRoute, shouldInterceptAppNavigation } from "../lib/app-navigation";
 import { formatChurchWhen } from "../lib/ministry-view";
+import { markNoticesRead, notificationDeepLink, unreadCount, visibleNotices, type FeedFilter } from "../lib/notification-feed";
 import { withBasePath } from "../lib/paths";
 import { useDialogLifecycle } from "./ui/dialog";
 import { UIIcon } from "./ui/UIIcon";
@@ -23,7 +24,6 @@ type Notice = {
   state?: string;
 };
 type Feed = { items: Notice[]; unread: number };
-type Filter = "all" | "unread";
 const endpoint = "/notifications";
 
 export function NotificationCenter({ userId, icon, closeIcon, categoryIcons }: {
@@ -34,7 +34,7 @@ export function NotificationCenter({ userId, icon, closeIcon, categoryIcons }: {
 }) {
   const [open, setOpen] = useState(false);
   const [feed, setFeed] = useState<Feed>();
-  const [filter, setFilter] = useState<Filter>("all");
+  const [filter, setFilter] = useState<FeedFilter>("all");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const lastRefresh = useRef(0);
@@ -79,8 +79,8 @@ export function NotificationCenter({ userId, icon, closeIcon, categoryIcons }: {
       const now = new Date().toISOString();
       setFeed(current => {
         if (!current) return current;
-        const items = current.items.map(item => ids.includes(item.id) && !item.readAt ? { ...item, readAt: now } : item);
-        return { items, unread: items.filter(item => !item.readAt).length };
+        const items = markNoticesRead(current.items, ids, now);
+        return { items, unread: unreadCount(items) };
       });
     } catch {
       if (sync) setError("Não foi possível salvar a leitura. Tente novamente.");
@@ -89,8 +89,8 @@ export function NotificationCenter({ userId, icon, closeIcon, categoryIcons }: {
     }
   }
 
-  const visible = feed?.items.filter(item => filter === "all" || !item.readAt) ?? [];
-  const unread = feed?.unread ?? 0;
+  const visible = feed ? visibleNotices(feed.items, filter) : [];
+  const unread = unreadCount(feed?.items ?? []);
   return <>
     <button type="button" className={s.bell} aria-label={unread ? `Notificações, ${unread} não lidas` : "Notificações"}
       aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? dialogId : undefined} onClick={() => { setOpen(true); void refresh(); }}>
@@ -114,7 +114,9 @@ export function NotificationCenter({ userId, icon, closeIcon, categoryIcons }: {
           {!feed && !error && <p role="status" className={s.empty}><span className={s.spinner} aria-hidden="true" /> Carregando notificações…</p>}
           {feed && !visible.length && <div className={s.empty}><span className={s.emptyIcon}>{icon}</span><strong>{filter === "unread" ? "Tudo lido por aqui" : "Você está em dia"}</strong><p>{filter === "unread" ? "Abra Todas para consultar o histórico." : "Novas escalas e pendências da sua área aparecem aqui."}</p></div>}
           {visible.length > 0 && <ul className={s.list}>
-            {visible.map(item => <li key={item.id} data-unread={!item.readAt}>
+            {visible.map(item => {
+              const link = notificationDeepLink(item.href);
+              return <li key={item.id} data-unread={!item.readAt}>
               <span className={s.categoryIcon} aria-hidden="true">{categoryIcons[item.category] ?? icon}</span>
               <div className={s.itemContent}>
                 <div className={s.meta}><span>{item.category}</span><time dateTime={item.createdAt}>{formatChurchWhen(item.createdAt)}</time></div>
@@ -122,26 +124,27 @@ export function NotificationCenter({ userId, icon, closeIcon, categoryIcons }: {
                 <p>{item.detail}</p>
                 {item.state && <span className={s.state}>{item.state}</span>}
                 <div className={s.rowActions}>
-                  <a href={withBasePath(item.href)} onClick={event => {
-                    if (!shouldInterceptAppNavigation(item.href, event)) return;
+                  {link && <a href={withBasePath(link)} onClick={event => {
+                    if (!shouldInterceptAppNavigation(link, event)) return;
                     event.preventDefault();
                     if (!item.readAt) void mark([item.id], false);
                     setOpen(false);
-                    const link = event.currentTarget;
-                    if (link.pathname === window.location.pathname && link.search === window.location.search && link.hash) {
-                      if (link.hash !== window.location.hash) window.location.hash = link.hash;
-                      else document.getElementById(link.hash.slice(1))?.scrollIntoView({ block: "start" });
+                    const anchor = event.currentTarget;
+                    if (anchor.pathname === window.location.pathname && anchor.search === window.location.search && anchor.hash) {
+                      if (anchor.hash !== window.location.hash) window.location.hash = anchor.hash;
+                      else document.getElementById(anchor.hash.slice(1))?.scrollIntoView({ block: "start" });
                     } else if (hasAppRouter()) {
-                      beginClientNavigation(item.href);
-                      pushAppRoute(item.href);
+                      beginClientNavigation(link);
+                      pushAppRoute(link);
                     } else {
-                      window.location.assign(event.currentTarget.href);
+                      window.location.assign(anchor.href);
                     }
-                  }}>{item.action} <span aria-hidden="true">→</span></a>
+                  }}>{item.action} <span aria-hidden="true">→</span></a>}
                   {!item.readAt && <button type="button" disabled={busy} onClick={() => void mark([item.id])}>Marcar como lida</button>}
                 </div>
               </div>
-            </li>)}
+            </li>;
+            })}
           </ul>}
         </div>
       </section>

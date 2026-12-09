@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import LegacyEditorialPage from "../app/app/editorial/page";
 import SiteManagementPage from "../app/app/site/page";
@@ -17,5 +19,10 @@ describe("Acesso ao editor do portal", () => {
       expect(areaAllowed([role], "eventos-gestao")).toBe(false);
     }
     expect(areaAllowed(["MEMBRO"], "site")).toBe(false);
+    expect(areaAllowed(["LIDER_MINISTERIO"], "eventos-gestao")).toBe(false);
+    expect(shellAreasForRoles(["LIDER_MINISTERIO"]).some(area => area.key === "eventos-gestao")).toBe(false);
+    const ministry = readFileSync(join(__dirname, "../components/ministry/MinistryExperience.tsx"), "utf8");
+    expect(ministry).not.toContain("/app/eventos-gestao/");
+    expect(ministry).toContain("Escala deste ministério no evento");
   });
 });

@@ -11,6 +11,11 @@ import {
   UnprocessableEntityException,
 } from "@nestjs/common";
 import { canManageSpecificMinistry } from "@idbrf/shared";
+import {
+  cashPeriodError,
+  ministryCashStatement,
+  type MinistryCashEntryInput,
+} from "./ministry-cash";
 import type { AuthUser } from "../../auth/types/auth-user";
 import { requireMinistryInPilot } from "../../common/ministry-access";
 import { PilotService } from "../../pilot/pilot.service";
@@ -35,6 +40,7 @@ import {
   PrismaMinistryMembershipRepository,
 } from "./prisma-ministry-membership.repository";
 import { MinistryTeamService, type TeamWrite } from "./ministry-team.service";
+import { assertModuleFinance, linkedMembershipIds, loadRosterAccess } from "../../rosters/roster-module-runtime";
 
 /**
  * Porta HTTP do vínculo formal.
@@ -57,7 +63,8 @@ export class MinistryMembershipGateService {
   }
 
   async readMemberships(actor: AuthUser, ministryId: string) {
-    const scope = await this.scope(actor, ministryId);
+    const ministry = await this.assertScope(actor, ministryId);
+    const scope = { organizationId: ministry.organizationId, churchId: ministry.churchId, ministryId: ministry.id };
     const result = await this.team.read(scope);
     if (result.outcome === "schema_blocked") {
       this.blocked(MINISTRY_MEMBERSHIP_SCHEMA_BLOCKED, {
@@ -68,20 +75,28 @@ export class MinistryMembershipGateService {
           "O cadastro formal de integrante ainda não tem tabela. Interesse de voluntariado não ocupa este lugar.",
       });
     }
+    const access = await loadRosterAccess(this.prisma as never, actor, ministry, scope);
+    const linked = access.scope === "modules" ? await linkedMembershipIds(this.prisma as never, access.moduleIds) : null;
     return {
       blocked: false,
       code: MINISTRY_MEMBERSHIP_READY,
-      members: result.members,
+      members: linked ? result.members?.filter(member => linked.has(member.id)) ?? null : result.members,
     };
   }
 
   async readPerson(actor: AuthUser, ministryId: string, membershipId: string) {
-    const scope = await this.scope(actor, ministryId);
+    const ministry = await this.assertScope(actor, ministryId);
+    const scope = { organizationId: ministry.organizationId, churchId: ministry.churchId, ministryId: ministry.id };
     const member = await this.prisma.ministryMembership.findFirst({
       where: { ...scope, id: membershipId, endedAt: null, status: { not: "ENCERRADO" }, person: { organizationId: scope.organizationId } },
       select: { person: { select: { id: true, displayName: true, email: true, address: true } } },
     });
     if (!member) throw new NotFoundException("Integrante não encontrado na equipe autorizada.");
+    const access = await loadRosterAccess(this.prisma as never, actor, ministry, scope);
+    if (access.scope === "modules") {
+      const linked = await linkedMembershipIds(this.prisma as never, access.moduleIds);
+      if (linked && !linked.has(membershipId)) throw new NotFoundException("Integrante não encontrado na equipe autorizada.");
+    }
     return { person: member.person };
   }
 
@@ -103,6 +118,39 @@ export class MinistryMembershipGateService {
       });
     }
     return body;
+  }
+
+  /** Ajusta somente a função formal neste ministério; não altera cargo eclesiástico nem grants. */
+  async updateMembershipRole(actor: AuthUser, ministryId: string, membershipId: string, role: string) {
+    const scope = await this.scope(actor, ministryId);
+    if (!isFormalRole(role)) throw new BadRequestException("Função do ministério inválida.");
+    const supervisor = actor.grants.some(grant =>
+      (grant.roleCode === "PLATFORM_ADMIN" || grant.roleCode === "PASTOR") &&
+      grant.organizationId === scope.organizationId &&
+      (!grant.churchId || grant.churchId === scope.churchId));
+    const current = await this.prisma.ministryMembership.findFirst({
+      where: { id: membershipId, ...scope, status: "ATIVO", endedAt: null },
+      select: { id: true, personId: true, role: true },
+    });
+    if (!current) throw new NotFoundException("Integrante ativo não encontrado neste ministério.");
+    if (!supervisor && [role, current.role].some(value => value === "LIDER" || value === "COORDENADOR")) {
+      throw new ForbiddenException("Apenas Administração ou Pastoral pode alterar vínculos de liderança.");
+    }
+    if (current.role === role) return { memberId: current.id, role, changed: false };
+    return this.prisma.$transaction(async tx => {
+      const changed = await tx.ministryMembership.updateMany({
+        where: { id: current.id, ...scope, status: "ATIVO", endedAt: null, role: current.role },
+        data: { role },
+      });
+      if (!changed.count) throw new ConflictException("O vínculo mudou. Atualize a lista antes de tentar novamente.");
+      await tx.auditLog.create({ data: {
+        actorUserId: actor.userId, action: "ministry.membership.role.update",
+        resourceType: "ministry_membership", resourceId: current.id,
+        organizationId: scope.organizationId, churchId: scope.churchId,
+        metadata: { ministryId, personId: current.personId, fromRole: current.role, toRole: role },
+      } });
+      return { memberId: current.id, role, changed: true };
+    });
   }
 
   async convertInterest(actor: AuthUser, ministryId: string, volunteerInterestId: string) {
@@ -171,45 +219,120 @@ export class MinistryMembershipGateService {
   }
 
   async readCostCenterBalance(actor: AuthUser, ministryId: string) {
-    const ministry = await this.assertScope({
-      ...actor,
-      grants: actor.grants.filter(grant =>
-        grant.roleCode === "PLATFORM_ADMIN" || grant.roleCode === "LIDER_MINISTERIO"
-      ),
-    }, ministryId);
+    const statement = await this.readFinancialStatement(actor, ministryId);
+    return {
+      ministryId: statement.ministryId,
+      currency: statement.currency,
+      configured: statement.configured,
+      balanceCents: statement.balanceCents,
+      incomeCents: statement.incomeCents,
+      expenseCents: statement.expenseCents,
+      assetMovementCents: statement.assetMovementCents,
+      scope: statement.scope,
+    };
+  }
 
-    // Accept the stable ID and the slug used by existing ministry reports.
-    const rows = await this.prisma.$queryRaw<Array<{
-      incomeCents: number;
-      expenseCents: number;
-      balanceCents: number;
-    }>>`
-      SELECT COALESCE(SUM(CASE WHEN account.type = 'REVENUE' THEN
-        CASE WHEN line.side = 'CREDIT' THEN line.amount_cents ELSE -line.amount_cents END END), 0)::float8 AS "incomeCents",
-        COALESCE(SUM(CASE WHEN account.type = 'EXPENSE' THEN
-          CASE WHEN line.side = 'DEBIT' THEN line.amount_cents ELSE -line.amount_cents END END), 0)::float8 AS "expenseCents",
-        COALESCE(SUM(CASE WHEN account.type = 'ASSET' AND account.code LIKE '1.1.%' THEN
-          CASE WHEN line.side = 'DEBIT' THEN line.amount_cents ELSE -line.amount_cents END END), 0)::float8 AS "balanceCents"
-      FROM cost_centers center
-      LEFT JOIN ledger_entries entry ON entry.organization_id = center.organization_id
-        AND entry.church_id = center.church_id AND entry.status IN ('APPROVED', 'REVERSED')
-        AND (entry.cost_center_id = center.id OR (entry.cost_center_id IS NULL AND EXISTS (
-          SELECT 1 FROM ledger_entries original
-          WHERE original.id = entry.reversal_of_entry_id AND original.cost_center_id = center.id
-        )))
-      LEFT JOIN ledger_entry_lines line ON line.entry_id = entry.id
-      LEFT JOIN ledger_accounts account ON account.id = line.account_id
-        AND account.organization_id = center.organization_id AND account.church_id = center.church_id
-      WHERE center.organization_id = ${ministry.organizationId}
-        AND center.church_id = ${ministry.churchId}
-        AND center.code IN (${"MIN:" + ministry.id}, ${ministry.slug})
-      HAVING COUNT(DISTINCT center.id) > 0
-    `;
-    const totals = rows[0];
-    const center = { ministryId: ministry.id, currency: "BRL" };
-    return totals
-      ? { ...center, configured: true, ...totals }
-      : { ...center, configured: false, balanceCents: null, incomeCents: null, expenseCents: null };
+  async readFinancialSummary(actor: AuthUser, ministryId: string, period: { from?: string; to?: string } = {}) {
+    const statement = await this.readFinancialStatement(actor, ministryId, period);
+    return {
+      ministryId: statement.ministryId,
+      currency: statement.currency,
+      configured: statement.configured,
+      balanceCents: statement.balanceCents,
+      incomeCents: statement.incomeCents,
+      expenseCents: statement.expenseCents,
+      entryCount: statement.entryCount,
+    };
+  }
+
+  async readFinancialEntries(actor: AuthUser, ministryId: string, period: { from?: string; to?: string } = {}) {
+    return this.readFinancialStatement(actor, ministryId, period);
+  }
+
+  private async readFinancialStatement(
+    actor: AuthUser,
+    ministryId: string,
+    period: { from?: string; to?: string } = {},
+  ) {
+    const from = period.from?.trim() || undefined;
+    const to = period.to?.trim() || undefined;
+    const periodError = cashPeriodError(from, to);
+    if (periodError) throw new BadRequestException(periodError);
+    const ministry = await this.assertCashScope(actor, ministryId);
+    const pilot = await this.pilot.getPilotChurch();
+    await assertModuleFinance(this.prisma as never, actor, ministry, pilot);
+    const found = await this.prisma.costCenter.findMany({
+      where: {
+        organizationId: ministry.organizationId,
+        churchId: ministry.churchId,
+        OR: [
+          { code: `MIN:${ministry.id}` },
+          { code: { equals: ministry.slug, mode: "insensitive" } },
+        ],
+      },
+      select: { id: true, code: true },
+    });
+    const centers = Array.isArray(found) ? found : [];
+    const header = { ministryId: ministry.id, currency: "BRL" as const };
+    if (centers.length === 0) {
+      return {
+        ...header,
+        configured: false,
+        balanceCents: null,
+        incomeCents: null,
+        expenseCents: null,
+        assetMovementCents: null,
+        entryCount: null,
+        entries: [],
+        scope: null,
+      };
+    }
+    const rows = await this.prisma.ledgerEntry.findMany({
+      where: {
+        organizationId: ministry.organizationId,
+        churchId: ministry.churchId,
+        status: "APPROVED",
+        costCenterId: { in: centers.map((center) => center.id) },
+      },
+      orderBy: [{ entryDate: "asc" }, { id: "asc" }],
+      select: {
+        id: true,
+        status: true,
+        entryDate: true,
+        description: true,
+        competenceYear: true,
+        competenceMonth: true,
+        reversalOfEntryId: true,
+        costCenterId: true,
+        lines: {
+          select: {
+            side: true,
+            amountCents: true,
+            account: { select: { type: true, code: true } },
+          },
+        },
+      },
+    });
+    let statement;
+    try {
+      statement = ministryCashStatement({
+        ministry,
+        centers,
+        entries: rows.map((row) => toCashEntry(row)),
+        allowDemonstrationCash: process.env.IDBRF_RUNTIME_STAGE === "qa",
+        from,
+        to,
+      });
+    } catch (error) {
+      if (error instanceof Error && error.message === "MINISTRY_CASH_LINE_INVALID") {
+        throw new ConflictException({
+          code: "MINISTRY_CASH_LINE_INVALID",
+          message: "Há um lançamento com valor inválido. O saldo não foi calculado.",
+        });
+      }
+      throw error;
+    }
+    return { ...header, ...statement };
   }
 
   private async scope(actor: AuthUser, ministryId: string): Promise<MembershipScope> {
@@ -219,6 +342,33 @@ export class MinistryMembershipGateService {
       churchId: ministry.churchId,
       ministryId: ministry.id,
     };
+  }
+
+  private async assertCashScope(actor: AuthUser, ministryId: string) {
+    const pilot = await this.pilot.getPilotChurch();
+    const ministry = await requireMinistryInPilot(this.prisma, ministryId, pilot, "notFound");
+    const inChurch = (grant: AuthUser["grants"][number]) =>
+      (!grant.organizationId || grant.organizationId === pilot.organizationId) &&
+      (!grant.churchId || grant.churchId === pilot.churchId);
+    const allowed = actor.grants.some((grant) =>
+      inChurch(grant) && (
+        grant.roleCode === "TESOURARIA" ||
+        grant.roleCode === "PLATFORM_ADMIN" ||
+        (grant.roleCode === "LIDER_MINISTERIO" && grant.ministryId === ministry.id)
+      ),
+    ) || (
+      actor.personId === ministry.leaderPersonId &&
+      actor.grants.some((grant) => inChurch(grant) && grant.roleCode === "LIDER_MINISTERIO")
+    );
+    if (!allowed) {
+      throw new ForbiddenException({
+        statusCode: 403,
+        error: "Forbidden",
+        code: MINISTRY_SCOPE_FORBIDDEN,
+        message: "Líder só visualiza o caixa do ministério autorizado.",
+      });
+    }
+    return ministry;
   }
 
   private async assertScope(actor: AuthUser, ministryId: string) {
@@ -334,4 +484,34 @@ export class MinistryMembershipGateService {
       HttpStatus.NOT_IMPLEMENTED,
     );
   }
+}
+
+function toCashEntry(row: {
+  id: string;
+  status: string;
+  entryDate: Date;
+  description: string;
+  competenceYear: number | null;
+  competenceMonth: number | null;
+  reversalOfEntryId: string | null;
+  costCenterId: string | null;
+  lines: Array<{
+    side: string;
+    amountCents: number;
+    account: { type: string; code: string } | null;
+  }>;
+}): MinistryCashEntryInput {
+  return {
+    id: row.id,
+    status: row.status,
+    entryDate: row.entryDate,
+    description: row.description,
+    competenceYear: row.competenceYear,
+    competenceMonth: row.competenceMonth,
+    reversalOfEntryId: row.reversalOfEntryId,
+    costCenterId: row.costCenterId,
+    lines: row.lines.flatMap((line) => line.account && (line.side === "DEBIT" || line.side === "CREDIT")
+      ? [{ side: line.side, amountCents: line.amountCents, accountType: line.account.type, accountCode: line.account.code }]
+      : []),
+  };
 }

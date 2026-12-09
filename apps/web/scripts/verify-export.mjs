@@ -18,7 +18,8 @@ const base = (
 // redirect to sections. QA/engineering/demo routes are intentionally absent.
 const requiredPages = [
   "index.html", "a-igreja/index.html", "eventos/index.html", "eventos/inscricao/index.html", "login/index.html",
-  "app/index.html", "app/membros/index.html", "app/secretaria/index.html",
+  "app/index.html", "app/membros/index.html", "app/secretaria/index.html", "app/pastoral/index.html",
+  ...["admissoes", "despesas", "cuidado", "aniversariantes", "ordem-de-culto"].map(section => `app/pastoral/${section}/index.html`),
   "app/membros/carteirinha/index.html", "app/minha-conta/index.html", "app/eventos/index.html", "validar-carteirinha/index.html",
   "app/editorial/index.html", "app/site/index.html",
 ];

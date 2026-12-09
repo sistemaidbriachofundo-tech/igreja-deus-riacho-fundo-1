@@ -1,4 +1,5 @@
 import { BadRequestException, ConflictException } from "@nestjs/common";
+import { louvorMinistrySlug } from "@idbrf/shared";
 import type { Prisma } from "@prisma/client";
 import { localParts } from "./preview-domain/time";
 
@@ -95,13 +96,30 @@ export function cultTypeAt(date: Date): CultType {
 
 export async function assertSlotEligibility(tx: Prisma.TransactionClient, slot: {
   requiredQualification?: string | null; requiresCouple: boolean;
-  roster: { moduleId?: string | null; ministryId: string | null; churchId: string };
+  roster: { moduleId?: string | null; ministryId: string | null; churchId: string; ministry?: { slug?: string | null } | null };
 }, people: string[]) {
+  if (louvorMinistrySlug(slot.roster.ministry?.slug) && !slot.requiredQualification) {
+    throw new ConflictException({
+      code: "ROSTER_FUNCTION_REQUIRED",
+      message: "A vaga de Louvor exige uma função específica. Ela permanece aberta até a liderança configurar a habilitação.",
+    });
+  }
   if (!slot.requiredQualification && !slot.roster.moduleId) return;
   const module = slot.roster.moduleId ? await tx.ministryRosterModule.findFirst({
     where: { id: slot.roster.moduleId, ministryId: slot.roster.ministryId ?? "" }, select: { rules: true },
   }) : null;
-  const rules = readModuleRules(module?.rules);
+  let rules = readModuleRules(module?.rules);
+  const links = (tx as unknown as { ministryRosterModuleMembership?: { findMany: (args: unknown) => Promise<Array<{ personId: string }>> } }).ministryRosterModuleMembership;
+  if (links?.findMany && slot.roster.moduleId) {
+    const rows = await links.findMany({
+      where: {
+        moduleId: slot.roster.moduleId, status: "ATIVO", endedAt: null,
+        person: { status: "ACTIVE" }, membership: { status: "ATIVO", endedAt: null },
+      },
+      select: { personId: true },
+    });
+    rules = { ...rules, volunteerIds: [...new Set(rows.map(row => row.personId))] };
+  }
   if (!rules.volunteerIds && !slot.requiredQualification && (!slot.requiresCouple || people.length < 2)) return;
   const active = await tx.ministryMembership.count({ where: {
     churchId: slot.roster.churchId, ministryId: slot.roster.ministryId ?? "", status: "ATIVO", personId: { in: people }, person: { status: "ACTIVE" },

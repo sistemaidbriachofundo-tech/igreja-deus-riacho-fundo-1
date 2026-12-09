@@ -1,11 +1,13 @@
 "use client";
 
 import { ConnectionJourney } from "./serving/ConnectionJourney";
+import { GroupRequests } from "./GroupRequests";
 import { PersonPortrait } from "./PersonPortrait";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { AppNavLink, AppShell, UIIcon, usePersonaAccess } from "./AppShell";
 import { WorkspacePriorities } from "./WorkspacePriorities";
 import { AdministrativeOverview } from "./AdministrativeOverview";
+import { PastoralExecutiveDashboard } from "./PastoralExecutiveDashboard";
 import { readTreasuryPosition, type TreasuryPosition } from "./TreasuryPanel";
 import { ApiRequestError, apiGet, isForbidden, isUnauthorized, loadStoredToken } from "../lib/api";
 import { readPanel } from "../lib/panel-read";
@@ -16,6 +18,7 @@ import {
   parsePublishedHome,
 } from "../lib/portal-live-data";
 import { usePublishedResource } from "../lib/use-published-resource";
+import { parseMyAgenda, assignmentStatusLabel } from "../lib/serving-rosters";
 import s from "./persona-home.module.css";
 
 type DeskKey =
@@ -75,6 +78,7 @@ const DESK: Record<DeskKey, { title: string; lede: string }> = {
 };
 
 const TASK_LABEL: Partial<Record<AppNavKey, string>> = {
+  pastoral: "Abrir mesa pastoral",
   membros: "Consultar pessoas",
   secretaria: "Ver admissões",
   carteirinha: "Abrir carteirinha",
@@ -83,6 +87,7 @@ const TASK_LABEL: Partial<Record<AppNavKey, string>> = {
   atmosfera: "Atmosfera",
   "meu-espaco": "Minha escala",
   "eventos-membro": "Ver eventos",
+  "grupos-amizade": "Grupos de Amizade",
   tesouraria: "Abrir tesouraria",
   site: "Editar o portal",
 };
@@ -90,12 +95,12 @@ const TASK_LABEL: Partial<Record<AppNavKey, string>> = {
 const PRIMARY_TASKS: Record<DeskKey, readonly AppNavKey[]> = {
   PLATFORM_ADMIN: ["membros", "secretaria", "carteirinha", "ministerios"],
   SECRETARIA: ["membros", "secretaria", "carteirinha"],
-  PASTOR: ["secretaria", "membros", "ministerios"],
+  PASTOR: ["pastoral", "ministerios"],
   TESOURARIA: ["tesouraria"],
   LIDER_MINISTERIO: ["ministerios"],
   EDITOR_SITE: ["site"],
   PUBLICADOR_SITE: ["site"],
-  MEMBRO: ["carteirinha", "meu-espaco", "eventos-membro"],
+  MEMBRO: ["meu-espaco", "carteirinha", "eventos-membro", "grupos-amizade"],
 };
 
 const STATUS_LABEL: Record<string, string> = {
@@ -146,7 +151,7 @@ export type IndicatorCounts = {
 };
 
 export type StatusBar = { status: string; count: number };
-export type NamedRow = { id: string; title: string; detail: string; when?: string };
+export type NamedRow = { id: string; title: string; detail: string; when?: string; response?: "PENDING" | "CONFIRMED" };
 export type OwnCard =
   | { state: "absent" }
   | { state: "active" | "revoked"; name: string; photoUrl?: string };
@@ -289,24 +294,18 @@ export function parseEvents(value: unknown): NamedRow[] | null {
   });
 }
 
-export function parseAssignments(value: unknown): NamedRow[] | null {
-  const list = rowsFrom(value, "assignments");
-  if (!list) return null;
-  return list.flatMap(item => {
-    const row = asRecord(item);
-    const id = text(row?.id);
-    const title = text(row?.title);
-    const serviceAt = text(row?.serviceAt);
-    if (!id || !title) return [];
-    const ministry = text(row?.ministryName);
-    const role = text(row?.roleLabel);
-    return [{
-      id,
-      title,
-      detail: [ministry, role, labelOf(text(row?.status))].filter(Boolean).join(" · "),
-      when: serviceAt ?? undefined,
-    }];
-  });
+export function parseAssignments(value: unknown, now = Date.now()): NamedRow[] | null {
+  try {
+    return parseMyAgenda(value).assignments.flatMap(row => {
+      const response = row.ownResponseStatus ?? row.status;
+      if (row.rosterStatus !== "PUBLISHED" || Date.parse(row.serviceAt) < now ||
+          !Number.isFinite(Date.parse(row.serviceAt)) ||
+          (response !== "PENDING" && response !== "CONFIRMED")) return [];
+      return [{ id: row.id, title: row.title,
+        detail: [row.ministryName, row.moduleName ?? row.roleLabel].filter(Boolean).join(" · "),
+        when: row.serviceAt, response }];
+    }).sort((a,b) => Date.parse(a.when ?? "") - Date.parse(b.when ?? ""));
+  } catch { return null; }
 }
 
 /** Lê só nome e situação. O conteúdo do QR não entra no painel. */
@@ -534,9 +533,9 @@ function Metric({ label, value, href, hint, icon, loading }: { label: string; va
     </>
   );
   if (!href || value === null) {
-    return <article className={s.metric} aria-busy={value === null && loading}>{body}</article>;
+    return <article className={s.metric} data-icon={icon} aria-busy={value === null && loading}>{body}</article>;
   }
-  return <AppNavLink className={s.metric} href={href}>{body}</AppNavLink>;
+  return <AppNavLink className={s.metric} href={href} data-icon={icon}>{body}</AppNavLink>;
 }
 
 function RowList({ rows, hrefFor, empty }: {
@@ -560,9 +559,9 @@ function RowList({ rows, hrefFor, empty }: {
   );
 }
 
-function Panel({ title, action, children, id }: { title: string; action?: ReactNode; children: ReactNode; id?: string }) {
+function Panel({ title, action, children, id, featured = false }: { title: string; action?: ReactNode; children: ReactNode; id?: string; featured?: boolean }) {
   return (
-    <section className={s.panel} id={id} aria-labelledby={id ? `${id}-titulo` : undefined}>
+    <section className={s.panel} id={id} data-featured={featured ? "minha-escala" : undefined} aria-labelledby={id ? `${id}-titulo` : undefined}>
       <header className={s.panelHead}>
         <h2 id={id ? `${id}-titulo` : undefined}>{title}</h2>
         {action}
@@ -698,6 +697,11 @@ export function PersonaBoard() {
   const treasury = hasRole(access.roles, "TESOURARIA");
   const loading = mesa.phase === "idle" || mesa.phase === "loading";
   const counts = mesa.counts;
+  // A tela inicial do Pastor é a Mesa Pastoral completa, sem um segundo
+  // painel de atalhos redundante. O endereço /app/pastoral/ usa este mesmo dashboard.
+  if (deskKey === "PASTOR") {
+    return <PastoralExecutiveDashboard roles={access.roles} />;
+  }
   if (deskKey === "PLATFORM_ADMIN") {
     return <div className={s.board}><AdministrativeOverview counts={counts} distribution={mesa.bars}
       admissions={mesa.admissions} events={mesa.events}
@@ -712,7 +716,8 @@ export function PersonaBoard() {
   const agendaRows = agenda ? upcoming(agenda) : [];
   const marks = new Set(agendaRows.flatMap(row => row.when ? [spDayKey(new Date(row.when))] : []));
   const showChart = staff && (mesa.bars !== null || loading);
-  const pendingAssignments = (mesa.assignments ?? []).filter(row => row.detail.includes("A confirmar"));
+  const pendingAssignments = (mesa.assignments ?? []).filter(row => row.response === "PENDING");
+  const nextAssignment = mesa.assignments?.[0];
 
   const metrics: Array<Parameters<typeof Metric>[0]> = [];
   if (staff || leader) {
@@ -722,7 +727,7 @@ export function PersonaBoard() {
         { label: "Admissões em aberto", value: summaryReady ? counts.admissionsOpen : null, href: "/app/secretaria/", hint: "Protocolos em andamento", icon: "layers" },
       );
       if (summaryReady && counts.pastoralOpen !== null && counts.pastoralOpen !== undefined) {
-        metrics.push({ label: "Cuidado pastoral", value: counts.pastoralOpen, hint: "Acompanhamentos abertos" });
+        metrics.push({ label: "Cuidado pastoral", value: counts.pastoralOpen, href: "/app/pastoral/", hint: "Acompanhamentos abertos" });
       }
     }
     if (summaryReady || loading) {
@@ -732,7 +737,7 @@ export function PersonaBoard() {
       );
     }
     if (leader && !staff && (summaryReady || loading)) {
-      metrics.push({ label: "Confirmações pendentes", value: summaryReady ? counts.rosterAssignmentsPending : null, href: "/app/ministerios/", hint: "Escalas aguardando resposta" });
+      metrics.push({ label: "Confirmações pendentes", value: summaryReady ? counts.rosterAssignmentsPending : null, href: "/app/ministerios/", hint: "No seu ministério" });
     }
   }
   if (treasury) {
@@ -762,13 +767,45 @@ export function PersonaBoard() {
       {mesa.partial && <p className={s.note} role="status">Algumas informações não carregaram. Use Atualizar para tentar novamente.</p>}
       {mesa.phase === "signed-out" && <p className={s.note} role="status">Entre novamente para ver os registros da sua conta.</p>}
 
+      {memberView && <div className={s.memberStack} data-member-focus="escala">
+        <Panel id="avisos" title="Minha escala" featured action={<AppNavLink href="/app/servir/meu-espaco/">Ver todas</AppNavLink>}>
+          {mesa.assignments === null ? <p className={s.empty} role="status">{loading ? "Carregando sua escala…" : "Não foi possível consultar sua escala."}</p>
+            : <>
+              <div className={s.memberNext} data-member-next={nextAssignment ? "scheduled" : "empty"}>
+                <span className={s.memberIcon}><UIIcon name="calendar" size={24} /></span>
+                <div className={s.memberNextCopy}>
+                  <small>PRÓXIMO COMPROMISSO</small>
+                  <strong>{nextAssignment?.title ?? "Nenhuma escala publicada para você"}</strong>
+                  {nextAssignment ? <>
+                    <span>{nextAssignment.when ? formatPortalDate(nextAssignment.when).dayAndTime : ""}</span>
+                    <span>{nextAssignment.detail}</span>
+                    <span className={s.memberResponse} data-response={nextAssignment.response}>{nextAssignment.response ? assignmentStatusLabel[nextAssignment.response] : ""}</span>
+                  </> : <span>Quando sua liderança publicar uma escala, você poderá acompanhá-la aqui.</span>}
+                </div>
+              </div>
+              {nextAssignment && <AppNavLink className={s.memberPrimary} href={`/app/servir/meu-espaco/#escala-${encodeURIComponent(nextAssignment.id)}`}>
+                {nextAssignment.response === "PENDING" ? "Responder à escala" : "Ver meu compromisso"} <UIIcon name="chevron" size={16} />
+              </AppNavLink>}
+              {pendingAssignments.length > 0 && <p className={s.memberPending}><UIIcon name="calendar" size={17} /> {pendingAssignments.length} {pendingAssignments.length === 1 ? "escala aguardando sua resposta" : "escalas aguardando sua resposta"} <AppNavLink href="/app/servir/meu-espaco/">Consultar</AppNavLink></p>}
+            </>}
+        </Panel>
+        <AppNavLink className={s.memberAvailability} href="/app/servir/meu-espaco/#pesquisa-de-servico">
+          <span className={s.memberIcon}><UIIcon name="calendar" size={22} /></span>
+          <span><strong>Disponibilidade para servir</strong><small>Consulte o período da pesquisa e informe seus dias.</small></span>
+          <UIIcon name="chevron" size={18} />
+        </AppNavLink>
+        {mesa.card && <Panel title="Minha carteirinha" action={<AppNavLink href="/app/membros/carteirinha/">Abrir</AppNavLink>}>
+          {mesa.card.state !== "absent" ? <p className={s.cardLine}><PersonPortrait name={mesa.card.name} photoUrl={mesa.card.photoUrl} size="small" /><span className={s.rowText}><strong>{mesa.card.name}</strong><small>{mesa.card.state === "active" ? "Carteirinha ativa" : "Carteirinha revogada"}</small></span></p> : <p className={s.empty}>Ainda não há carteirinha emitida para você.</p>}
+        </Panel>}
+      </div>}
+
       <nav className={s.actions} aria-label="Ações rápidas">
           {tasks.map(task => (
-            <AppNavLink key={task.key} href={task.href}>{TASK_LABEL[task.key]}</AppNavLink>
+            <AppNavLink key={task.key} href={task.href}><UIIcon name={task.icon} size={17} />{TASK_LABEL[task.key]}</AppNavLink>
           ))}
+          {memberView && <AppNavLink href="/app/servir/meu-espaco/#pesquisa-de-servico"><UIIcon name="calendar" size={17} /> Disponibilidade</AppNavLink>}
       </nav>
 
-      {memberView && <ConnectionJourney compact />}
       {(staff || leader) && <WorkspacePriorities showService={leader} showDecisions={staff} revision={reload} />}
 
       {visibleMetrics.length > 0 && (
@@ -778,23 +815,14 @@ export function PersonaBoard() {
       )}
 
       <div className={s.columns}>
-        {memberView && <Panel id="avisos" title="Sua escala">
-          {mesa.assignments ? (pendingAssignments.length > 0
-            ? <RowList rows={pendingAssignments} hrefFor={() => "/app/servir/meu-espaco/"} empty="" />
-            : <p className={s.empty}>Nenhuma confirmação pendente na sua escala.</p>) : !loading && <p className={s.empty}>Não foi possível consultar sua escala.</p>}
-          {!loading && mesa.card?.state === "absent" && (
-            <AppNavLink className={s.inlineLink} href="/app/membros/carteirinha/">Sua carteirinha ainda não foi emitida</AppNavLink>
-          )}
-        </Panel>}
-
-        <Panel title="Agenda" action={<AppNavLink href="/#agenda">Ver agenda</AppNavLink>}>
+        <Panel title="Agenda" action={<AppNavLink href={memberView ? "/app/eventos/" : "/#agenda"}>Ver agenda</AppNavLink>}>
           <WeekStrip marks={marks} />
           {agenda === null && <p className={s.empty}>{loading || showPublicAgenda ? "Carregando a agenda…" : "Agenda indisponível no momento."}</p>}
           {agendaRows.length > 0 ? (
             <ul className={s.agenda}>
               {agendaRows.map(event => (
                 <li key={event.id}>
-                  <AppNavLink href="/#agenda">
+                  <AppNavLink href={memberView ? "/app/eventos/" : "/#agenda"}>
                     <span className={s.dateMark}>
                       <strong>{event.when ? formatPortalDate(event.when).day : "—"}</strong>
                       {event.when ? formatPortalDate(event.when).month : ""}
@@ -810,7 +838,7 @@ export function PersonaBoard() {
         </Panel>
       </div>
 
-      <div className={s.columns}>
+      {!memberView && <div className={s.columns}>
         {showChart && (
           <Panel title="Situação dos vínculos">
             {mesa.bars === null ? <p className={s.empty}>Carregando a distribuição…</p> : mesa.bars.length === 0 ? (
@@ -841,20 +869,6 @@ export function PersonaBoard() {
           </Panel>
         )}
 
-        {memberView && mesa.card && (
-          <Panel title="Sua carteirinha" action={<AppNavLink href="/app/membros/carteirinha/">Abrir</AppNavLink>}>
-            {mesa.card.state !== "absent" ? (
-              <p className={s.cardLine}><PersonPortrait name={mesa.card.name} photoUrl={mesa.card.photoUrl} size="small" /><span className={s.rowText}><strong>{mesa.card.name}</strong><small>{mesa.card.state === "active" ? "Carteirinha ativa" : "Carteirinha revogada"}</small></span></p>
-            ) : <p className={s.empty}>Ainda não há carteirinha emitida para você.</p>}
-          </Panel>
-        )}
-
-        {memberView && mesa.assignments && (
-          <Panel title="Minha escala" action={<AppNavLink href="/app/servir/meu-espaco/">Abrir</AppNavLink>}>
-            <RowList rows={upcoming(mesa.assignments).length ? upcoming(mesa.assignments) : mesa.assignments.slice(0, 5)} hrefFor={() => "/app/servir/meu-espaco/"} empty="Nenhum compromisso na sua escala." />
-          </Panel>
-        )}
-
         {treasury && (
           <Panel title="Lançamentos" action={<AppNavLink href="/app/tesouraria/">Abrir tesouraria</AppNavLink>}>
             {mesa.entries === null ? <p className={s.empty}>Carregando lançamentos…</p> : mesa.entries.length > 0 ? (
@@ -877,7 +891,12 @@ export function PersonaBoard() {
             <RowList rows={mesa.contents} hrefFor={() => "/app/site/"} empty="Nenhum conteúdo registrado." />
           </Panel>
         )}
-      </div>
+      </div>}
+      {loadStoredToken() && <GroupRequests token={loadStoredToken() ?? ""} />}
+      {memberView && <details className={s.memberTrail}>
+        <summary>Trilha da Conexão</summary>
+        <ConnectionJourney compact />
+      </details>}
     </div>
   );
 }
