@@ -13,10 +13,10 @@ import {
 const script = fileURLToPath(new URL("./anonymize-refresh.mjs", import.meta.url));
 
 test("recusa produção, Neon e banco sem marca de isolamento", () => {
-  assert.throws(() => assertIsolatedTarget("postgresql://u:segredo@db.neon.tech/idriacho1_hml"), /recusado/);
-  assert.throws(() => assertIsolatedTarget("postgresql://u:segredo@187.53.108.135/idbrf"), /local/);
-  assert.throws(() => assertIsolatedTarget("postgresql://u:segredo@127.0.0.1/idbrf"), /nome/);
-  assert.deepEqual(assertIsolatedTarget("postgresql://u:segredo@127.0.0.1/idbrf_hml_refresh"), {
+  assert.throws(() => assertIsolatedTarget("postgresql://u:segredo-nao-logar@db.neon.tech/idriacho1_hml"), /recusado/);
+  assert.throws(() => assertIsolatedTarget("postgresql://u:segredo-nao-logar@203.0.113.10/idbrf"), /local/);
+  assert.throws(() => assertIsolatedTarget("postgresql://u:segredo-nao-logar@127.0.0.1/idbrf"), /nome/);
+  assert.deepEqual(assertIsolatedTarget("postgresql://u:segredo-nao-logar@127.0.0.1/idbrf_hml_refresh"), {
     host: "127.0.0.1",
     name: "idbrf_hml_refresh",
   });
@@ -53,7 +53,7 @@ test("anonimiza nomes, contatos, JSON, endereço e identificador financeiro sem 
 
 test("sem APPLY não conecta e não ecoa a senha", () => {
   const stdout = execFileSync(process.execPath, [script], {
-    env: { ...process.env, DATABASE_URL: "postgresql://u:segredo-nao-imprimir@127.0.0.1/idbrf_hml_refresh", APPLY: "" },
+    env: { ...process.env, DATABASE_URL: "postgresql://u:segredo-nao-logar@127.0.0.1/idbrf_hml_refresh", APPLY: "" },
     encoding: "utf8",
   });
   assert.equal(stdout.includes("segredo"), false);
@@ -61,7 +61,7 @@ test("sem APPLY não conecta e não ecoa a senha", () => {
   let failed = false;
   try {
     execFileSync(process.execPath, [script], {
-      env: { ...process.env, DATABASE_URL: "postgresql://u:segredo@db.neon.tech/prod", APPLY: "1" },
+      env: { ...process.env, DATABASE_URL: "postgresql://u:segredo-nao-logar@db.neon.tech/prod", APPLY: "1" },
       encoding: "utf8",
       stdio: ["ignore", "pipe", "pipe"],
     });

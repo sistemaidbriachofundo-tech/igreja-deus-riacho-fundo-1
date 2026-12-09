@@ -37,7 +37,7 @@ test("recusa API remota e banco que não seja o descartável local", () => {
   }), /loopback/);
   assert.throws(() => assertDisposableTarget({
     ...localEnv,
-    DATABASE_URL: "postgresql://idbrf:segredo@ep-example.neon.tech:5432/idbrf_e2e_auth",
+    DATABASE_URL: "postgresql://idbrf:segredo-nao-logar@ep-example.neon.tech:5432/idbrf_e2e_auth",
   }), /local|compartilhada/);
   assert.throws(() => assertDisposableTarget({
     ...localEnv,

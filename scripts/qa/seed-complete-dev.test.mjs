@@ -82,7 +82,7 @@ test("recusa HML, produção e Neon sem o ramo QA", () => {
   assert.throws(
     () => assertSeedTarget({
       mode: "dry-run",
-      databaseUrl: "postgresql://qa:segredo@ep-hml.sa-east-1.aws.neon.tech/idriacho1_hml?sslmode=require",
+      databaseUrl: "postgresql://qa:segredo-nao-logar@ep-hml.sa-east-1.aws.neon.tech/idriacho1_hml?sslmode=require",
       env: { IDBRF_RUNTIME_STAGE: "qa", QA_SEED_CONFIRM: "br-twilight-bonus-b6moawk7", QA_SEED_PROJECT: "flat-tree-17047178" },
     }),
     /ramo/,
@@ -102,7 +102,7 @@ test("recusa HML, produção e Neon sem o ramo QA", () => {
   assert.throws(
     () => assertSeedTarget({
       mode: "apply",
-      databaseUrl: "postgresql://qa:segredo@ep-outro.sa-east-1.aws.neon.tech/idriacho1_hml?sslmode=require&application_name=flat-tree-17047178-br-twilight-bonus-b6moawk7",
+      databaseUrl: "postgresql://qa:segredo-nao-logar@ep-outro.sa-east-1.aws.neon.tech/idriacho1_hml?sslmode=require&application_name=flat-tree-17047178-br-twilight-bonus-b6moawk7",
       env: {
         IDBRF_RUNTIME_STAGE: "qa",
         QA_SEED_CONFIRM: "br-twilight-bonus-b6moawk7",
@@ -115,7 +115,7 @@ test("recusa HML, produção e Neon sem o ramo QA", () => {
   assert.throws(
     () => assertSeedTarget({
       mode: "apply",
-      databaseUrl: "postgresql://qa:segredo@ep-misty-silence.sa-east-1.aws.neon.tech/idriacho1_hml?sslmode=require",
+      databaseUrl: "postgresql://qa:segredo-nao-logar@ep-misty-silence.sa-east-1.aws.neon.tech/idriacho1_hml?sslmode=require",
       env: {
         IDBRF_RUNTIME_STAGE: "qa",
         QA_SEED_CONFIRM: "br-twilight-bonus-b6moawk7",
