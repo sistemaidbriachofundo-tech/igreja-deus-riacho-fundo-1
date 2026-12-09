@@ -70,6 +70,7 @@ export function RosterShowcase({ ministryId, ministryName, panel, escalaId, shor
   const [downloadError, setDownloadError] = useState("");
   const [recalculate, setRecalculate] = useState(false);
   const [focusDay, setFocusDay] = useState("");
+  const [pendingPost, setPendingPost] = useState("");
   const details = useRef<HTMLElement>(null);
   const returnFocus = useRef<HTMLElement | null>(null);
   const ready = panel.kind === "ready";
@@ -93,6 +94,17 @@ export function RosterShowcase({ ministryId, ministryName, panel, escalaId, shor
       returnFocus.current = null;
     }
   }, [escalaId, visibleRoster]);
+  useEffect(() => {
+    if (!pendingPost) return;
+    const node = document.getElementById("posto-" + pendingPost);
+    if (!node && !visibleRoster) return;
+    const action = node?.querySelector<HTMLDetailsElement>('details[data-position-action="assign"]')
+      ?? node?.querySelector<HTMLDetailsElement>('details[id^="trocar-"]');
+    if (action) action.open = true;
+    node?.focus({ preventScroll: true });
+    node?.scrollIntoView({ block: "center", behavior: "auto" });
+    if (node || visibleRoster) setPendingPost("");
+  }, [pendingPost, escalaId, visibleRoster]);
 
   if (panel.kind !== "ready") return <p className={s.empty} role="status">{panel.kind === "hidden"
     ? "As escalas deste ministério não foram consultadas." : panel.message}</p>;
@@ -300,14 +312,7 @@ export function RosterShowcase({ ministryId, ministryName, panel, escalaId, shor
   function openStagePosition(positionId: string) {
     if (!selected) return;
     onOpen(selected.id);
-    const anchor = "posto-" + positionId;
-    window.requestAnimationFrame(() => {
-      const node = document.getElementById(anchor);
-      const action = node?.querySelector<HTMLDetailsElement>('details[data-position-action="assign"]') ?? node?.querySelector<HTMLDetailsElement>('details[id^="trocar-"]');
-      if (action) action.open = true;
-      node?.focus({preventScroll:true});
-      node?.scrollIntoView({block:"center", behavior:"auto"});
-    });
+    setPendingPost(positionId);
   }
 
   return <div className={s.showcase} data-louvor={louvor ? "true" : undefined}>

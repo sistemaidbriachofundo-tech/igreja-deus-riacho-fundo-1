@@ -307,7 +307,7 @@ export function JourneyOperations({ token, trackId, initialPeople: people, initi
                 <header><h3>{column.stage.title}</h3><span>{filteredPeople.filter(row => row.currentStageId === column.stage.id).length}</span></header>
                 {column.people.length === 0 ? <p className={s.emptyStage}>Sem pessoas nesta página</p> : <ul>
                   {column.people.map(row => <li key={row.id}>
-                    <button type="button" disabled={busy} aria-pressed={selected === row.id} onClick={() => openWalk(row)}><span className={s.journeyAvatar} aria-hidden="true">{(row.personName || "P").split(/\s+/).slice(0,2).map(part => part[0]).join("")}</span><span><strong>{row.personName || "Participante da trilha"}</strong><small>{row.mentorName || pendingGuide}</small></span><span aria-hidden="true">›</span></button>
+                    <button type="button" disabled={busy} aria-pressed={selected === row.id} onClick={() => openWalk(row)}><span className={s.journeyAvatar} aria-hidden="true">{(row.personName || "P").split(/\s+/).slice(0,2).map(part => part[0]).join("")}</span><span><strong>{row.personName || "Participante da trilha"}</strong><small>{row.mentorName || pendingGuide}</small></span><span>Acompanhar</span></button>
                     <span className={s.journeyStatus} data-state={row.status}>{statusLabels[row.status] || "Situação não informada"}</span>
                   </li>)}
                 </ul>}

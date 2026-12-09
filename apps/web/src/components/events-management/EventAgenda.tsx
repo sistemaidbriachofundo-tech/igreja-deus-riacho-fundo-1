@@ -75,10 +75,11 @@ export function EventAgenda({
   const dayResults = mode === "calendario" && selectedDay
     ? visible.filter(event => eventDayKey(event.startsAt) === selectedDay)
     : visible;
-  const catalogPages = Math.max(1, Math.ceil(dayResults.length / 8));
+  const pageSize = 5;
+  const catalogPages = Math.max(1, Math.ceil(dayResults.length / pageSize));
   const page = Math.min(catalogPage, catalogPages);
   useEffect(() => { setCatalogPage(1); }, [query, status, month, allMonths, mode, selectedDay]);
-  const results = dayResults.slice((page - 1) * 8, page * 8);
+  const results = page === 1 ? dayResults.slice(0, 5) : dayResults.slice((page - 1) * pageSize, page * pageSize);
 
   return (
     <div className={s.agenda}>
@@ -97,7 +98,7 @@ export function EventAgenda({
             <UIIcon name="calendar" size={17} /> Calendário
           </button>
           <button type="button" aria-pressed={mode === "lista"} onClick={() => { setMode("lista"); setSelectedDay(null); }}>
-            <UIIcon name="book" size={17} /> Catálogo
+            <UIIcon name="book" size={17} /> Lista
           </button>
         </div>
       </div>
@@ -181,7 +182,7 @@ export function EventAgenda({
         </ul>
         {catalogPages > 1 && <nav className={s.catalogPaging} aria-label="Páginas do catálogo de eventos">
            <button type="button" className={ui.workspaceSecondary} disabled={page===1} onClick={()=>setCatalogPage(page-1)}>Anterior</button>
-           <span role="status">{(page-1)*8+1}–{Math.min(page*8,dayResults.length)} de {dayResults.length} eventos · {page}/{catalogPages}</span>
+           <span role="status">{(page-1)*pageSize+1}–{Math.min(page*pageSize,dayResults.length)} de {dayResults.length} eventos · {page}/{catalogPages}</span>
            <button type="button" className={ui.workspaceSecondary} disabled={page===catalogPages} onClick={()=>setCatalogPage(page+1)}>Próxima</button>
          </nav>}
         {mode === "calendario" && selectedDay &&

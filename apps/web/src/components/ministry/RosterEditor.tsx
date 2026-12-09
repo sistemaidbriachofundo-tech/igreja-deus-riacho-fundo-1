@@ -282,7 +282,7 @@ function nameInitials(name: string) {
 function LegacyFunctionReview({ busy, onSave }: { busy: boolean; onSave: (qualification: string) => void }) {
   const [qualification, setQualification] = useState("");
   return <form className={s.form} onSubmit={event => { event.preventDefault(); if (qualification) onSave(qualification); }}>
-    <p data-legacy-review="">Esta posição antiga não tem função definida. Defina a função antes de escalar; eventuais designações permanecem preservadas.</p>
+    <p data-legacy-review="">Esta posição antiga não tem função definida. Defina a função antes de escalar. A pessoa permanece na vaga.</p>
     <Select label="Função desta vaga" value={qualification} disabled={busy}
       onChange={event => setQualification(event.target.value)}
       options={[{value:"",label:"Selecione a função"},...Object.entries(LOUVOR_QUALIFICATION_LABELS).map(([value, label]) => ({ value, label }))]} />

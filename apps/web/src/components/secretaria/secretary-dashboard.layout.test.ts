@@ -40,7 +40,8 @@ describe("Secretaria — qualidade estrutural do painel de HML", () => {
   });
   it("preserva busca de pessoas, acompanhamento e filtros de período", () => {
     expect(source).toContain("onOpenPerson(row.id)");
-    expect(source).toContain("setGroupLimit");
+    expect(source).toContain("setGroupPage");
+    expect(source).toContain("matchingPeople.length > 8");
     expect(source).toContain("setSelectedPeriod");
     expect(source).toContain("setUpcoming");
     expect(source).toContain("setAnnual");

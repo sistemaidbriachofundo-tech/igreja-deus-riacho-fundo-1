@@ -1179,7 +1179,9 @@ describe("MinistriesService", () => {
       { getPilotChurch: async () => pilot } as never);
 
     await expect(service.publishRosterMonth(lider, "m1", "2026-11")).resolves.toEqual({ publishedRosters: 2 });
-    expect(transaction).toHaveBeenCalledWith(expect.any(Function), { isolationLevel: "Serializable" });
+    expect(transaction).toHaveBeenCalledWith(expect.any(Function), expect.objectContaining({
+      isolationLevel: "Serializable", maxWait: 5_000, timeout: 5_000,
+    }));
     expect(tx.roster.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({
       ministryId: "m1", organizationId: pilot.organizationId, churchId: pilot.churchId, status: "DRAFT",
       slots: { some: {} }, serviceAt: { gte: new Date("2026-11-01T03:00:00Z"), lt: new Date("2026-12-01T03:00:00Z") },
