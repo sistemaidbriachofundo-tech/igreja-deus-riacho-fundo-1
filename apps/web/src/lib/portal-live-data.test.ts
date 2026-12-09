@@ -4,6 +4,7 @@ import {
   parsePublishedMinistryDetail, parsePublishedNews, currentPublishedEvents,
   formatPortalDate, publicApiBase, fetchPublished, resolvePublishedImage,
 } from "./portal-live-data";
+import { withBasePath } from "./paths";
 
 const event = {
   id:"evt1", slug:"culto-da-familia", name:"Encontro da comunidade",
@@ -26,7 +27,7 @@ describe("public content safety and API contract", () => {
       .toBe("/images/synthetic/familia.webp");
     expect(parsePublishedEvent({ ...event, imageUrl:"/images/fachada-oficial.jpg" })?.imageUrl).toBeNull();
     expect(parsePublishedEvent({ ...event, imageUrl:"/images/qa/../secret.jpg" })?.imageUrl).toBeNull();
-    expect(resolvePublishedImage("/images/qa/events/qacomp-mocas.jpg")).toBe("/images/qa/events/qacomp-mocas.jpg");
+    expect(resolvePublishedImage("/images/qa/events/qacomp-mocas.jpg")).toBe(withBasePath("/images/qa/events/qacomp-mocas.jpg"));
     expect(resolvePublishedImage("https://cdn.example.test/capa.jpg")).toBe("https://cdn.example.test/capa.jpg");
     expect(resolvePublishedImage(null)).toBeNull();
     expect(parsePublishedEvents({ events:[event,{ id:"bad" }] })).toHaveLength(1);
