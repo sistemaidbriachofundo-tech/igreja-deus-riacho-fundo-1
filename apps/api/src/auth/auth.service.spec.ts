@@ -1,3 +1,4 @@
+import { ConflictException } from "@nestjs/common";
 import {
   hashPassword,
   hashPasswordLegacySha256,
@@ -36,6 +37,53 @@ describe("AuthService password helpers", () => {
       false,
     );
     expect(await verifyPassword("admin", "sha256:abcd")).toBe(false);
+  });
+});
+
+describe("AuthService registro de convidado", () => {
+  const password = "Visitante-Forte-19";
+  const created = {
+    id: "userguest01", personId: "guestperson01", email: "novo.visitante@example.test",
+    status: "ACTIVE", mfaRequired: false, passwordHash: "hash",
+    grants: [{ organizationId: "org", churchId: "church", ministryId: null, role: { code: "CONVIDADO" } }],
+    mfaFactors: [],
+  };
+
+  function service(person: { id: string } | null = null, fail?: unknown) {
+    const tx = {
+      person: { findFirst: jest.fn(async () => person) },
+      role: { upsert: jest.fn(async () => ({ id: "role-convidado" })) },
+      user: { create: jest.fn(async () => { if (fail) throw fail; return created; }) },
+      auditLog: { create: jest.fn(async () => ({})) },
+    };
+    const prisma = { $transaction: jest.fn(async (run: (db: typeof tx) => Promise<unknown>) => run(tx)) };
+    const pilot = { getPilotChurch: jest.fn(async () => ({ organizationId: "org", churchId: "church" })) };
+    return new AuthService(prisma as never, pilot as never);
+  }
+
+  beforeAll(() => {
+    process.env.JWT_SECRET = "unit-test-jwt-secret-32chars-ok!!";
+    process.env.NODE_ENV = "test";
+  });
+
+  it("abre sessão sem MFA e recusa nome, senha, conta existente e chave repetida", async () => {
+    const ok = service();
+    const session = await ok.registerGuest({
+      displayName: "  Ana  Visitante ", email: "Novo.Visitante@example.test", password, clientIp: "203.0.113.10",
+    });
+    expect(session.accessToken).toEqual(expect.any(String));
+    expect(session.mfa.required).toBe(false);
+    await expect(service().registerGuest({ displayName: " A ", email: "novo.visitante@example.test", password, clientIp: "203.0.113.10" })).rejects.toThrow(/nome/);
+    await expect(service().registerGuest({ displayName: "Ana Visitante", email: "novo.visitante@example.test", password: "curta", clientIp: "203.0.113.10" })).rejects.toThrow(/política/);
+    await expect(service({ id: "pessoa" }).registerGuest({
+      displayName: "Ana Visitante", email: "novo.visitante@example.test", password, clientIp: "203.0.113.11",
+    })).rejects.toBeInstanceOf(ConflictException);
+    await expect(service(null, { code: "P2002" }).registerGuest({
+      displayName: "Ana Visitante", email: "novo.visitante@example.test", password, clientIp: "203.0.113.12",
+    })).rejects.toBeInstanceOf(ConflictException);
+    await expect(service(null, new Error("banco")).registerGuest({
+      displayName: "Ana Visitante", email: "novo.visitante@example.test", password, clientIp: "203.0.113.13",
+    })).rejects.toThrow("banco");
   });
 });
 

@@ -48,6 +48,33 @@ describe("NotificationsService", () => {
     }] });
   });
 
+  it("inclui oração, aniversário, repertório e aviso do aplicativo", async () => {
+    const { service } = fixture();
+    const now = new Date("2026-12-09T15:00:00.000Z");
+    const db = (service as unknown as { db: Record<string, { findMany: jest.Mock }> }).db;
+    db.prayerBell = { findMany: jest.fn().mockResolvedValue([{ id: "bell", createdAt: now }]) };
+    db.birthdayNotice.findMany.mockResolvedValue([{ id: "b1", createdAt: now }]);
+    db.worshipRepertoire = { findMany: jest.fn().mockResolvedValue([{
+      id: "rep", rosterId: "ros", serviceAt: now, scheduledAt: now, createdAt: now,
+    }]) };
+    db.rosterAssignment.findMany.mockImplementation(async (args: { where?: { declinedAt?: unknown } }) => {
+      if (args.where?.declinedAt) return [];
+      return [{ id: "asg", slot: { rosterId: "ros" } }];
+    });
+    db.appNotice = { findMany: jest.fn().mockResolvedValue([
+      { id: "app", kind: "birthday", title: "Hoje", body: "Na equipe", path: "/app/servir/", createdAt: now },
+      { id: "app2", kind: "desconhecido", title: "Aviso", body: "Texto", path: "/app/", createdAt: now },
+    ]) };
+    const pastor = { ...volunteer, grants: [{ ...scope, roleCode: "PASTOR" }] };
+    const pastoral = await service.list(pastor, now);
+    expect(pastoral.items.map(item => item.id)).toEqual(expect.arrayContaining(["prayer:bell", "birthday:b1", "worship:rep", "app:app"]));
+    const secretary = { ...volunteer, grants: [{ ...scope, roleCode: "SECRETARIA" }] };
+    const desk = await service.list(secretary, now);
+    expect(desk.items.find(item => item.id === "birthday:b1")?.href).toContain("secretaria");
+    const member = await service.list(volunteer, now);
+    expect(member.items.find(item => item.id === "birthday:b1")?.href).toBe("/app/servir/aniversariantes/");
+  });
+
   it("does not open the feed across congregations", async () => {
     const { service, roster } = fixture();
     expect(await service.list({ ...volunteer, churchId: "another" })).toEqual({ items: [], unread: 0 });

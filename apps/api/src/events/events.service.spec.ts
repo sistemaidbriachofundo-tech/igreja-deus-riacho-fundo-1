@@ -329,6 +329,35 @@ describe("EventsService", () => {
     ).rejects.toBeInstanceOf(BadRequestException);
   });
 
+  it("marca quem pode escanear pelo grant, pela autoria ou pela liderança do ministério", async () => {
+    const rows = [
+      { ...eventRow, id: "e-grant", createdByUserId: "outra-pessoa", ministryId: "m-outro" },
+      { ...eventRow, id: "e-autor", createdByUserId: secretaria.userId, ministryId: null },
+      { ...eventRow, id: "e-lider", createdByUserId: "outra-pessoa", ministryId: "m-jovens" },
+      { ...eventRow, id: "e-fora", createdByUserId: "outra-pessoa", ministryId: "m-outro" },
+    ];
+    const prisma = {
+      portalEvent: {
+        findMany: jest.fn().mockResolvedValue(rows),
+        findFirst: jest.fn().mockResolvedValue(rows[3]),
+      },
+      eventScannerGrant: { findMany: jest.fn().mockResolvedValue([{ eventId: "e-grant" }]) },
+    };
+    const service = new EventsService(prisma as never, { getPilotChurch: jest.fn().mockResolvedValue(pilot) } as never);
+    const listed = await service.list(secretaria);
+    const scan = Object.fromEntries(listed.events.map(event => [event.id, event.canScan]));
+    expect(scan["e-grant"]).toBe(true);
+    expect(scan["e-autor"]).toBe(true);
+    expect(scan["e-lider"]).toBe(false);
+    expect(scan["e-fora"]).toBe(false);
+    const both = { ...secretaria, grants: [...secretaria.grants, ...lider.grants] };
+    const asLeader = await service.list(both);
+    expect(asLeader.events.find(event => event.id === "e-lider")?.canScan).toBe(true);
+    expect(await service.get(secretaria, "e-fora")).toMatchObject({ id: "e-fora", canScan: false });
+    prisma.portalEvent.findMany.mockResolvedValueOnce([]);
+    expect(await service.list(secretaria)).toMatchObject({ events: [] });
+  });
+
   it("blocks publish when the draft looks like personal contact data", async () => {
     const unsafe = {
       ...eventRow,
