@@ -179,7 +179,7 @@ export function monthFingerprint(state: MonthState): string {
     churchId: state.churchId,
     ministryId: state.ministryId,
     calendar: state.calendar.map(item => [item.serviceAt, item.serviceType, item.status]),
-    modules: state.modules.map(module => [module.id, [...module.volunteerIds].sort(), module.couples, module.positions, module.qualifications, module.manual, module.minIntervalDays, module.maxMonthlyAssignments, module.louvor ?? false, module.louvorWeekBlock ?? true]),
+    modules: state.modules.map(module => [module.id, [...module.volunteerIds].sort((left, right) => left.localeCompare(right)), module.couples, module.positions, module.qualifications, module.manual, module.minIntervalDays, module.maxMonthlyAssignments, module.louvor ?? false, module.louvorWeekBlock ?? true]),
     people: state.people.map(person => [person.personId, person.householdId ?? "", person.availableDates ?? null, person.onlyMorning ?? false, person.onlyEvening ?? false, person.onlyFirstSunday ?? false, person.impediments, person.availability]),
     history: state.history.map(item => [item.assignmentId, item.personId, item.partnerPersonId ?? "", item.serviceAt, item.status, item.ministryId]),
     monthlySurveyRequired: state.monthlySurveyRequired !== false,
@@ -503,7 +503,7 @@ export function presentMonthlySimulation(state: MonthState, options: { moduleId?
   const candidatesForPosition = (module: MonthModule, serviceAt: string, slot: PlannedSlot, occupied: readonly string[]) => {
     const ownHistorySlot = savedHistorySlotIds.has(slot.key) ? slot.key : "";
     const key = JSON.stringify([module.id, serviceAt, slot.roleLabel, slot.requiredQualification,
-      slot.requiresCouple, ownHistorySlot, [...occupied].sort()]);
+      slot.requiresCouple, ownHistorySlot, [...occupied].sort((left, right) => left.localeCompare(right))]);
     const known = candidateCache.get(key);
     if (known) return known;
     const eligible = listSlotCandidates(scoped, module, serviceAt, slot, occupied);
