@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { assessReady } from "./ready-mfa-gate.mjs";
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -56,6 +57,52 @@ test("recusa projeto Vercel que não é a API HML", () => {
   assert.equal(result.status, 2);
   assert.match(result.stderr, /id-riacho1-api-hml/);
   assert.equal(result.stderr.includes("secret"), false);
+});
+
+test("recusa compilar HML quando o MFA bloqueante não está ligado", () => {
+  const result = run("bash", [buildScript], {
+    DATABASE_URL: "postgresql://idbrf:secret@localhost:5432/idriacho1_hml",
+    VERCEL_PROJECT_NAME: "id-riacho1-api-hml",
+    NODE_ENV: "production",
+    JWT_SECRET: "x".repeat(32),
+    HML_DEMO_PASSWORD_HASH: "hash",
+    F11_MFA_BLOCKING: "false",
+  });
+  assert.equal(result.status, 2);
+  assert.match(result.stderr, /F11_MFA_BLOCKING=true/);
+  assert.match(result.stderr, /não altera MFA de produção/);
+  assert.equal(result.stdout.includes("npm"), false);
+});
+
+test("não promove deployment com /ready 200 e mfaBlocking falso", () => {
+  const blocked = assessReady(200, {
+    status: "ready",
+    database: "ok",
+    authState: "prisma",
+    mfaBlocking: false,
+    commit: "5a1c4440b02d",
+  }, { commitPrefix: "5a1c4440b02d" });
+  assert.equal(blocked.promotable, false);
+  assert.equal(blocked.mfaBlocking, false);
+  assert.equal(blocked.commit, "5a1c4440b02d");
+
+  const promoted = assessReady(200, {
+    status: "ready",
+    database: "ok",
+    authState: "prisma",
+    mfaBlocking: true,
+    commit: "5a1c4440b02d",
+  }, { commitPrefix: "5a1c4440b02d" });
+  assert.equal(promoted.promotable, true);
+
+  const otherSha = assessReady(200, {
+    status: "ready",
+    database: "ok",
+    authState: "prisma",
+    mfaBlocking: true,
+    commit: "c2d45db6b126",
+  }, { commitPrefix: "5a1c4440b02d" });
+  assert.equal(otherSha.promotable, false);
 });
 
 test("o manifesto de preview não carimba SHA nem conclui a fase", () => {
