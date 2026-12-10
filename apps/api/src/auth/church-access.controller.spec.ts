@@ -10,8 +10,16 @@ const admin: AuthUser = {
 
 function setup() {
   const records = {
-    person: { findFirst: jest.fn().mockResolvedValue({ id: "person-test", displayName: "Pessoa de teste", email: "person@example.test" }) },
-    ministry: { findFirst: jest.fn().mockResolvedValue(null) },
+    person: {
+      findFirst: jest.fn().mockResolvedValue({ id: "person-test", displayName: "Pessoa de teste", email: "person@example.test" }),
+      findMany: jest.fn().mockResolvedValue([]),
+      create: jest.fn().mockResolvedValue({}),
+    },
+    ministry: { findFirst: jest.fn().mockResolvedValue(null), findMany: jest.fn().mockResolvedValue([]) },
+    churchMembership: { create: jest.fn().mockResolvedValue({}) },
+    ministryMembership: { create: jest.fn().mockResolvedValue({}) },
+    discipleshipTrack: { findFirst: jest.fn().mockResolvedValue(null) },
+    discipleshipMentorRegistration: { create: jest.fn().mockResolvedValue({}) },
     ministryRosterModule: { findFirst: jest.fn().mockResolvedValue(null) },
     ministryRosterModuleLeader: { upsert: jest.fn() },
     role: { findUnique: jest.fn().mockResolvedValue({ id: "role-test" }) },
@@ -19,6 +27,7 @@ function setup() {
       create: jest.fn().mockResolvedValue({ id: "user-test", email: "person@example.test", status: "DISABLED" }),
       findMany: jest.fn().mockResolvedValue([]),
       findFirst: jest.fn(),
+      findUnique: jest.fn().mockResolvedValue(null),
     },
     accessInvitation: {
       create: jest.fn().mockResolvedValue({ id: "invite-test" }),
@@ -167,6 +176,55 @@ describe("Acessos da congregação — convite ao titular", () => {
       email: "person@example.test",
       role: "PLATFORM_ADMIN",
     })).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it("lista pessoas, opções de perfil e personas sintéticas só na QA isolada", async () => {
+    const { db, controller, invitations } = setup();
+    await expect(controller.people(admin, "a")).resolves.toEqual({ people: [] });
+    await expect(controller.people(admin, "x".repeat(101))).rejects.toBeInstanceOf(BadRequestException);
+    db.person.findMany = jest.fn().mockResolvedValue([{ id: "p-ana", displayName: "Ana", email: "ana@example.test" }]);
+    expect((await controller.people(admin, "An")).people).toHaveLength(1);
+    db.ministry.findMany = jest.fn().mockResolvedValue([
+      { id: "m-atm", name: "Atmosfera", slug: "atmosfera", rosterModules: [{ id: "mod", name: "Culto" }] },
+      { id: "m-louvor", name: "Louvor", slug: "louvor", rosterModules: [{ id: "voz", name: "Voz" }] },
+    ]);
+    const options = await controller.profileOptions(admin);
+    expect(options.ministries[0].modules).toHaveLength(1);
+    expect(options.ministries[1].modules).toEqual([]);
+
+    await expect(controller.createQaTesters(admin)).rejects.toBeInstanceOf(ForbiddenException);
+    process.env.IDBRF_RUNTIME_STAGE = "qa";
+    process.env.F11_QA_TESTER_PASSWORD_ONLY = "true";
+    process.env.ACCESS_INVITE_DELIVERY = "preview";
+    db.discipleshipTrack.findFirst.mockResolvedValue({ id: "trk" });
+    db.ministry.findFirst.mockImplementation(async ({ where }: { where: { slug?: string } }) => ({ id: "min-" + where.slug, name: where.slug }));
+    invitations.deliver.mockResolvedValue({ previewUrl: "https://hml.example.test/ativar" });
+    const created = await controller.createQaTesters(admin);
+    expect(created.testOnly).toBe(true);
+    expect(created.accounts).toHaveLength(8);
+    expect(created.accounts.every(account => account.status === "ACTIVATION_REQUIRED")).toBe(true);
+
+    db.user.findUnique.mockResolvedValue({
+      id: "outra-conta", personId: "outra", status: "ACTIVE", passwordHash: "hash",
+      grants: [],
+    });
+    const blocked = await controller.createQaTesters(admin);
+    expect(blocked.accounts.every(account => account.status === "UNAVAILABLE")).toBe(true);
+
+    db.user.findUnique.mockImplementation(async ({ where }: { where: { email: string } }) => {
+      const slug = where.email.split(".")[3]?.split("@")[0];
+      return {
+        id: "qa_rf1_tester_user_" + slug, personId: "qa_rf1_tester_person_" + slug,
+        status: "DISABLED", passwordHash: null,
+        grants: [{ roleId: "role-test", organizationId: pilot.organizationId, churchId: pilot.churchId, ministryId: slug && ["louvor", "atmosfera", "homens"].includes(slug) ? "min-" + (slug === "louvor" ? "louvor-demo" : slug) : null }],
+      };
+    });
+    db.accessInvitation.updateMany = jest.fn().mockResolvedValue({ count: 1 });
+    const resent = await controller.createQaTesters(admin);
+    expect(resent.accounts.some(account => account.status === "ACTIVATION_REQUIRED")).toBe(true);
+    delete process.env.IDBRF_RUNTIME_STAGE;
+    delete process.env.F11_QA_TESTER_PASSWORD_ONLY;
+    delete process.env.ACCESS_INVITE_DELIVERY;
   });
 
   it("recusa reenvio repetido dentro de um minuto e permite o seguinte", async () => {

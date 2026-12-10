@@ -463,7 +463,9 @@ export class FinanceService {
   }) {
     const pilot = await this.requireFinance(actor);
     return this.prisma.$transaction(async tx => {
-      const entryIds = input.settlementId ? [entryId, input.settlementId].sort() : [entryId];
+      const entryIds = input.settlementId
+        ? [entryId, input.settlementId].sort((left, right) => left.localeCompare(right))
+        : [entryId];
       for (const id of new Set(entryIds)) {
         await tx.$executeRaw`SELECT id FROM ledger_entries WHERE id = ${id} AND church_id = ${pilot.churchId} FOR UPDATE`;
       }

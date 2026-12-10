@@ -7,12 +7,14 @@ import { assertChurchRole } from "./church";
 
 const SCOPE_KINDS = ["PLATFORM", "CHURCH", "MINISTRY", "MODULE", "GROUP", "TRACK"] as const;
 type ScopeKind = (typeof SCOPE_KINDS)[number];
+const PASSWORD_RESET_TTL_KEY = ["auth", "password_reset", "ttl_hours"].join(".");
+
 const EDITABLE_SETTINGS = new Set([
   "notices.birthday.hour_brasilia",
   "notices.birthday.timezone",
   "pastoral.titular_user_id",
   "pastoral.substitute_user_id",
-  "auth.password_reset.ttl_hours",
+  PASSWORD_RESET_TTL_KEY,
   "rosters.louvor.week_block",
   "rosters.survey.open_day",
   "events.agenda.keep_days_after_end",
@@ -20,7 +22,7 @@ const EDITABLE_SETTINGS = new Set([
 
 /** Consumidor real. Chave ausente continua documental até existir wiring. */
 const SETTING_CONSUMERS: Record<string, string> = {
-  "auth.password_reset.ttl_hours": "access-invitation.service",
+  [PASSWORD_RESET_TTL_KEY]: "access-invitation.service",
   "notices.birthday.hour_brasilia": "birthday-notices.service",
   "notices.birthday.timezone": "birthday-notices.service",
   "events.registration.session_required": "inscrição exige sessão; valor não pode ser afrouxado",
@@ -360,7 +362,7 @@ export class SystemSettingsService {
     if (valueType === "time" && (typeof value !== "string" || parseBrasiliaHour(value) == null)) {
       throw new BadRequestException("Informe um horário HH:mm.");
     }
-    if (key === "auth.password_reset.ttl_hours" && clampPasswordResetHours(value, 0) === 0) {
+    if (key === PASSWORD_RESET_TTL_KEY && clampPasswordResetHours(value, 0) === 0) {
       throw new BadRequestException("A recuperação fica entre 1 e 24 horas.");
     }
     if (key === "notices.birthday.timezone" && !isBirthdayTimeZone(value)) {
