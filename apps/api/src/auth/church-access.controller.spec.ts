@@ -1,4 +1,5 @@
-import { BadRequestException, ForbiddenException, NotFoundException, ServiceUnavailableException } from "@nestjs/common";
+import { BadRequestException, ConflictException, ForbiddenException, NotFoundException, ServiceUnavailableException } from "@nestjs/common";
+import { Prisma } from "@prisma/client";
 import { ChurchAccessController, CHURCH_ADMINISTRATIVE_ROLE } from "./church-access.controller";
 import type { AuthUser } from "./types/auth-user";
 
@@ -21,7 +22,13 @@ function setup() {
     discipleshipTrack: { findFirst: jest.fn().mockResolvedValue(null) },
     discipleshipMentorRegistration: { create: jest.fn().mockResolvedValue({}) },
     ministryRosterModule: { findFirst: jest.fn().mockResolvedValue(null) },
-    ministryRosterModuleLeader: { upsert: jest.fn() },
+    ministryRosterModuleLeader: { upsert: jest.fn(), deleteMany: jest.fn() },
+    grant: {
+      findFirst: jest.fn().mockResolvedValue(null),
+      create: jest.fn().mockResolvedValue({}),
+      delete: jest.fn().mockResolvedValue({}),
+    },
+    authSession: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
     role: { findUnique: jest.fn().mockResolvedValue({ id: "role-test" }) },
     user: {
       create: jest.fn().mockResolvedValue({ id: "user-test", email: "person@example.test", status: "DISABLED" }),
@@ -249,6 +256,131 @@ describe("Acessos da congregação — convite ao titular", () => {
         organizationId: pilot.organizationId,
         churchId: pilot.churchId,
       }),
+    }));
+  });
+
+  it("troca o perfil de membro, recusa o próprio acesso e o convidado", async () => {
+    const { db, controller, auth } = setup();
+    const organizationAdmin = { ...admin, grants: [{ roleCode: "PLATFORM_ADMIN", organizationId: pilot.organizationId }] };
+    const member = {
+      personId: "person-alvo",
+      grants: [{
+        id: "grant-1", churchId: pilot.churchId, organizationId: pilot.organizationId, ministryId: null,
+        role: { code: "MEMBRO" }, ministry: null,
+      }],
+      person: { rosterModuleLeaders: [] },
+    };
+    db.user.findFirst.mockResolvedValue(member);
+    await expect(controller.changeProfile(admin, admin.userId, { grantId: "grant-1", profile: { role: "SECRETARIA" } }))
+      .rejects.toBeInstanceOf(ForbiddenException);
+    await expect(controller.changeProfile(admin, "user-alvo", {})).rejects.toBeInstanceOf(BadRequestException);
+    await expect(controller.changeProfile(admin, "user-alvo", { profile: { role: "SECRETARIA" } })).resolves.toEqual({ changed: true });
+    expect(db.grant.create).toHaveBeenCalled();
+    expect(db.authSession.updateMany).toHaveBeenCalled();
+    expect(db.auditLog.create).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ action: "access.profile.change" }),
+    }));
+
+    db.user.findFirst.mockResolvedValueOnce(null);
+    await expect(controller.changeProfile(admin, "sumiu", { profile: { role: "MEMBRO" } })).rejects.toBeInstanceOf(NotFoundException);
+    db.user.findFirst.mockResolvedValue({
+      ...member,
+      grants: [{ ...member.grants[0], role: { code: "CONVIDADO" } }],
+    });
+    await expect(controller.changeProfile(admin, "user-alvo", { profile: { role: "MEMBRO" } })).rejects.toBeInstanceOf(ForbiddenException);
+
+    db.user.findFirst.mockResolvedValue(member);
+    await expect(controller.changeProfile(admin, "user-alvo", {
+      grantId: "grant-1", profile: { role: "MEMBRO" },
+    })).resolves.toEqual({ changed: false });
+    await expect(controller.changeProfile(admin, "user-alvo", { grantId: "outro" })).rejects.toBeInstanceOf(ConflictException);
+
+    db.user.findFirst.mockResolvedValue({
+      personId: "person-alvo",
+      grants: [{
+        id: "grant-titular", churchId: pilot.churchId, organizationId: pilot.organizationId, ministryId: "min-1",
+        role: { code: "LIDER_MINISTERIO" }, ministry: { name: "Louvor", leaderPersonId: "person-alvo" },
+      }],
+      person: { rosterModuleLeaders: [] },
+    });
+    await expect(controller.changeProfile(admin, "user-alvo", {
+      grantId: "grant-titular", profile: { role: "MEMBRO" },
+    })).rejects.toBeInstanceOf(ForbiddenException);
+
+    db.user.findFirst.mockResolvedValue({
+      ...member,
+      grants: [{ ...member.grants[0], id: "grant-admin", role: { code: "PLATFORM_ADMIN" } }],
+    });
+    await expect(controller.changeProfile(admin, "user-alvo", { grantId: "grant-admin", profile: { role: "MEMBRO" } }))
+      .rejects.toBeInstanceOf(ForbiddenException);
+    await expect(controller.changeProfile(organizationAdmin, "user-alvo", { profile: { role: "PLATFORM_ADMIN" } }))
+      .resolves.toEqual({ changed: true });
+    expect(auth.requireRecentMfa).toHaveBeenCalledWith(organizationAdmin);
+
+    db.ministry.findFirst.mockResolvedValue({ slug: "atmosfera", leaderPersonId: "responsavel" });
+    db.ministryRosterModule.findFirst.mockResolvedValue({ id: "recepcao" });
+    db.user.findFirst.mockResolvedValue(member);
+    await expect(controller.changeProfile(admin, "user-alvo", {
+      profile: { role: "LIDER_MODULO", ministryId: "atmosfera", moduleId: "recepcao" },
+    })).resolves.toEqual({ changed: true });
+    expect(db.ministryRosterModuleLeader.upsert).toHaveBeenCalled();
+
+    db.grant.findFirst.mockResolvedValueOnce({ ministryId: "outro" });
+    await expect(controller.changeProfile(admin, "user-alvo", {
+      profile: { role: "LIDER_MINISTERIO", ministryId: "atmosfera" },
+    })).rejects.toBeInstanceOf(ConflictException);
+
+    db.$transaction.mockRejectedValueOnce({ code: "P2034" });
+    await expect(controller.changeProfile(admin, "user-alvo", { profile: { role: "TESOURARIA" } }))
+      .rejects.toBeInstanceOf(ConflictException);
+  });
+
+  it("concede o administrador, recusa duplicata e repete a transação serializável", async () => {
+    const { db, controller, auth } = setup();
+    const organizationAdmin = { ...admin, grants: [{ roleCode: "PLATFORM_ADMIN", organizationId: pilot.organizationId }] };
+    await expect(controller.grantAdministrator(admin, "outra")).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(controller.grantAdministrator(organizationAdmin, organizationAdmin.userId)).rejects.toBeInstanceOf(ForbiddenException);
+    db.user.findFirst.mockResolvedValueOnce(null);
+    await expect(controller.grantAdministrator(organizationAdmin, "sumiu")).rejects.toBeInstanceOf(NotFoundException);
+    db.role.findUnique.mockResolvedValueOnce(null);
+    db.user.findFirst.mockResolvedValue({ id: "user-alvo" });
+    await expect(controller.grantAdministrator(organizationAdmin, "user-alvo")).rejects.toBeInstanceOf(ServiceUnavailableException);
+
+    db.role.findUnique.mockResolvedValue({ id: "role-admin" });
+    db.grant.findFirst.mockResolvedValueOnce({ id: "ja-tem" });
+    await expect(controller.grantAdministrator(organizationAdmin, "user-alvo")).resolves.toEqual({ granted: false });
+    db.grant.findFirst.mockResolvedValue(null);
+    await expect(controller.grantAdministrator(organizationAdmin, "user-alvo")).resolves.toEqual({ granted: true });
+    expect(auth.requireRecentMfa).toHaveBeenCalled();
+    expect(db.auditLog.create).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ action: "access.administrator.grant" }),
+    }));
+
+    const conflict = new Prisma.PrismaClientKnownRequestError("serialização", { code: "P2034", clientVersion: "test" });
+    db.$transaction.mockRejectedValueOnce(conflict).mockImplementationOnce(async (work: (tx: typeof db) => Promise<unknown>) => work(db));
+    await expect(controller.grantAdministrator(organizationAdmin, "user-alvo")).resolves.toEqual({ granted: true });
+  });
+
+  it("envia a recuperação só para conta ativa com o mesmo e-mail da ficha", async () => {
+    const { db, controller } = setup();
+    db.user.findFirst.mockResolvedValue({
+      id: "user-test", email: "person@example.test", status: "DISABLED", passwordHash: null,
+      person: { displayName: "Pessoa de teste", email: "person@example.test" },
+    });
+    await expect(controller.resetPassword(admin, "user-test")).rejects.toBeInstanceOf(ConflictException);
+    db.user.findFirst.mockResolvedValue({
+      id: "user-test", email: "person@example.test", status: "ACTIVE", passwordHash: "hash",
+      person: { displayName: "Pessoa de teste", email: "outro@example.test" },
+    });
+    await expect(controller.resetPassword(admin, "user-test")).rejects.toBeInstanceOf(BadRequestException);
+    db.user.findFirst.mockResolvedValue({
+      id: "user-test", email: "person@example.test", status: "ACTIVE", passwordHash: "hash",
+      person: { displayName: "Pessoa de teste", email: "person@example.test" },
+    });
+    db.accessInvitation.findFirst.mockResolvedValue(null);
+    await expect(controller.resetPassword(admin, "user-test")).resolves.toMatchObject({ sent: true });
+    expect(db.auditLog.create).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ action: "access.password.reset.request" }),
     }));
   });
 });
