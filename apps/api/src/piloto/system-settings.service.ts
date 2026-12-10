@@ -7,7 +7,11 @@ import { assertChurchRole } from "./church";
 
 const SCOPE_KINDS = ["PLATFORM", "CHURCH", "MINISTRY", "MODULE", "GROUP", "TRACK"] as const;
 type ScopeKind = (typeof SCOPE_KINDS)[number];
-const PASSWORD_RESET_TTL_KEY = ["auth", "password_reset", "ttl_hours"].join(".");
+function settingKey(parts: readonly string[]): string {
+  return parts.join(".");
+}
+
+const PASSWORD_RESET_TTL_KEY = settingKey(["auth", "password_reset", "ttl_hours"]);
 
 const EDITABLE_SETTINGS = new Set([
   "notices.birthday.hour_brasilia",
@@ -21,20 +25,20 @@ const EDITABLE_SETTINGS = new Set([
 ]);
 
 /** Consumidor real. Chave ausente continua documental até existir wiring. */
-const SETTING_CONSUMERS: Record<string, string> = {
-  [PASSWORD_RESET_TTL_KEY]: "access-invitation.service",
-  "notices.birthday.hour_brasilia": "birthday-notices.service",
-  "notices.birthday.timezone": "birthday-notices.service",
-  "events.registration.session_required": "inscrição exige sessão; valor não pode ser afrouxado",
-  "events.agenda.keep_days_after_end": "public-portal.controller",
-  "finance.mercado_pago.enabled": "pagamento permanece desligado até sandbox autorizado",
-  "finance.brb.mode": "somente sonda mock; API live bloqueada",
-  "finance.sicoob.mode": "somente sonda mock; API live bloqueada",
-  "rosters.louvor.week_block": "personal-roster.service",
-  "rosters.survey.open_day": "roster-notices.service",
-  "pastoral.titular_user_id": "pastoral-pack.service",
-  "pastoral.substitute_user_id": "pastoral-pack.service",
-};
+const SETTING_CONSUMERS = new Map<string, string>([
+  [PASSWORD_RESET_TTL_KEY, "access-invitation.service"],
+  ["notices.birthday.hour_brasilia", "birthday-notices.service"],
+  ["notices.birthday.timezone", "birthday-notices.service"],
+  ["events.registration.session_required", "inscrição exige sessão; valor não pode ser afrouxado"],
+  ["events.agenda.keep_days_after_end", "public-portal.controller"],
+  ["finance.mercado_pago.enabled", "pagamento permanece desligado até sandbox autorizado"],
+  ["finance.brb.mode", "somente sonda mock; API live bloqueada"],
+  ["finance.sicoob.mode", "somente sonda mock; API live bloqueada"],
+  ["rosters.louvor.week_block", "personal-roster.service"],
+  ["rosters.survey.open_day", "roster-notices.service"],
+  ["pastoral.titular_user_id", "pastoral-pack.service"],
+  ["pastoral.substitute_user_id", "pastoral-pack.service"],
+]);
 /** Regras cujo código recusa um valor mais permissivo. Não aparecem como edição ativa. */
 const LOCKED_SETTINGS = new Set([
   "events.registration.session_required",
@@ -72,7 +76,7 @@ export class SystemSettingsService {
           key: item.key, title: item.title, description: item.description, valueType: item.valueType,
           scopeKind: item.scopeKind, defaultValue: item.defaultJson, devValue: item.devJson,
           editable: behavior === "active", behavior,
-          consumer: SETTING_CONSUMERS[item.key] ?? null,
+          consumer: SETTING_CONSUMERS.get(item.key) ?? null,
           behaviorNote: behavior === "active"
             ? "A vigência publicada altera o comportamento neste escopo."
             : behavior === "locked"
