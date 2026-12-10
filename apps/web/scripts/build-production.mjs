@@ -26,7 +26,9 @@ const result = spawnSync(process.execPath, [process.env.npm_execpath, "run", "bu
     NEXT_PUBLIC_HML_ENABLED: "false",
     NEXT_PUBLIC_ADMIN_PRODUCTION: "true",
     NEXT_PUBLIC_RIACHINHO_PUBLIC_ENABLED: "true",
-    NEXT_PUBLIC_PORTAL_LIVE_ENABLED: "false",
+    // Portal público precisa consultar a API real (grupos, home, eventos).
+    // false deixa a home com alerta falso de "não foi possível carregar".
+    NEXT_PUBLIC_PORTAL_LIVE_ENABLED: "true",
     NEXT_PUBLIC_SITE_LAYOUT_LIVE_ENABLED: "true",
     NEXT_PUBLIC_API_URL: apiOrigin,
   },
