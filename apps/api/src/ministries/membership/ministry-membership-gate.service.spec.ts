@@ -119,12 +119,39 @@ describe("MinistryMembershipGateService", () => {
 
   it("devolve o caixa autorizado pelo centro do próprio ministério", async () => {
     const { service, prisma } = setup();
-    prisma.$queryRaw.mockResolvedValueOnce([{ balanceCents: 4500, incomeCents: 6000, expenseCents: 1500 }]);
+    prisma.costCenter.findMany.mockResolvedValue([{ id: "cc-homens", code: "MIN:min-homens" }]);
+    prisma.ledgerEntry.findMany.mockResolvedValue([{
+      id: "e1", status: "APPROVED", entryDate: new Date("2026-11-02T00:00:00.000Z"),
+      description: "Oferta sintética pessoa@example.test", competenceYear: null, competenceMonth: null,
+      reversalOfEntryId: null, costCenterId: "cc-homens",
+      lines: [
+        { side: "DEBIT", amountCents: 6000, account: { type: "ASSET", code: "1.1.01" } },
+        { side: "CREDIT", amountCents: 6000, account: { type: "REVENUE", code: "4.1" } },
+        { side: "DEBIT", amountCents: 1500, account: { type: "EXPENSE", code: "5.1" } },
+        { side: "CREDIT", amountCents: 1500, account: { type: "ASSET", code: "1.1.01" } },
+      ],
+    }]);
     await expect(service.readCostCenterBalance(liderHomens, homens.id))
-      .resolves.toEqual({ ministryId: homens.id, currency: "BRL", configured: true, balanceCents: 4500, incomeCents: 6000, expenseCents: 1500 });
-    expect(prisma.$queryRaw).toHaveBeenCalledWith(expect.anything(), pilot.organizationId, pilot.churchId, "MIN:" + homens.id, homens.slug);
+      .resolves.toEqual({
+        ministryId: homens.id, currency: "BRL", configured: true, balanceCents: 4500, incomeCents: 6000, expenseCents: 1500,
+        assetMovementCents: 4500,
+        scope: { cashAccountPrefix: "1.1", status: "APPROVED", from: null, to: null, costCenterCodes: ["MIN:min-homens"] },
+      });
+    const entries = await service.readFinancialEntries(liderHomens, homens.id);
+    expect(entries.entries).toEqual([expect.objectContaining({
+      id: "e1", kind: "entrada", amountCents: 4500, description: "Oferta sintética",
+    })]);
+    expect(JSON.stringify(entries)).not.toContain("example.test");
+    expect(prisma.ledgerEntry.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({
+        organizationId: pilot.organizationId,
+        churchId: pilot.churchId,
+        status: "APPROVED",
+        costCenterId: { in: ["cc-homens"] },
+      }),
+    }));
     await expect(service.readCostCenterBalance(secretaria, homens.id)).rejects.toBeInstanceOf(HttpException);
-    expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
+    expect(prisma.costCenter.findMany).toHaveBeenCalledTimes(2);
   });
 
   it("responde 403 quando o líder dos Homens consulta Mulheres", async () => {
@@ -166,6 +193,32 @@ describe("MinistryMembershipGateService", () => {
     expect(volunteerInterest.update).not.toHaveBeenCalled();
   });
 
+  it("permite editar função simples da própria equipe e audita, sem dar acesso de liderança", async () => {
+    const { service, prisma } = setup();
+    const updateMany = jest.fn().mockResolvedValue({ count: 1 });
+    const createAudit = jest.fn().mockResolvedValue({ id: "audit01" });
+    const row = { id: "mmb1", personId: "person1", role: "INTEGRANTE" };
+    Object.assign(prisma, {
+      ministryMembership: { findFirst: jest.fn().mockResolvedValue(row) },
+      $transaction: async (callback: (tx: unknown) => Promise<unknown>) =>
+        callback({ ministryMembership: { updateMany }, auditLog: { create: createAudit } }),
+    });
+    await expect(service.updateMembershipRole(liderHomens, homens.id, row.id, "APOIO"))
+      .resolves.toEqual({ memberId: row.id, role: "APOIO", changed: true });
+    expect(updateMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({ ministryId: homens.id, churchId: pilot.churchId, role: "INTEGRANTE" }),
+      data: { role: "APOIO" },
+    }));
+    expect(createAudit).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ action: "ministry.membership.role.update", resourceId: row.id }),
+    }));
+    await expect(service.updateMembershipRole(liderHomens, homens.id, row.id, "LIDER"))
+      .rejects.toBeInstanceOf(ForbiddenException);
+    await expect(service.updateMembershipRole(liderHomens, mulheres.id, row.id, "APOIO"))
+      .rejects.toBeInstanceOf(ForbiddenException);
+    expect(updateMany).toHaveBeenCalledTimes(1);
+  });
+
   it("nega tesouraria no catálogo do ministério", async () => {
     const { service } = setup();
     const error = await capture(() =>
@@ -196,6 +249,7 @@ describe("MinistryMembershipGateService", () => {
     }));
     await expect(service.readCostCenterBalance(liderHomens, homens.id)).resolves.toEqual({
       ministryId: homens.id, currency: "BRL", configured: false, balanceCents: null, incomeCents: null, expenseCents: null,
+      assetMovementCents: null, scope: null,
     });
 
     const membership = await capture(() => service.readMemberships(liderHomens, homens.id));
@@ -245,5 +299,21 @@ describe("MinistryMembershipGateService", () => {
       service.convertInterest(liderHomens, homens.id, "   "),
     );
     expect(empty).toBeInstanceOf(BadRequestException);
+  });
+
+  it("tesouraria lê o extrato e o membro comum não lê caixa nem lançamentos", async () => {
+    const { service, prisma } = setup();
+    const membro: AuthUser = {
+      userId: "usr-membro", personId: "per-membro", email: "membro.sintetico@example.test",
+      grants: [{ roleCode: "MEMBRO", organizationId: pilot.organizationId, churchId: pilot.churchId }],
+    };
+    prisma.costCenter.findMany.mockResolvedValue([]);
+    const summary = await service.readFinancialSummary(tesouraria, homens.id);
+    expect(summary).toMatchObject({ configured: false, balanceCents: null, incomeCents: null, expenseCents: null, entryCount: null });
+    expect(prisma.ledgerEntry.findMany).not.toHaveBeenCalled();
+    await expect(service.readFinancialEntries(membro, homens.id)).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(service.readFinancialEntries(liderHomens, mulheres.id)).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(service.readFinancialSummary(tesouraria, "min-ausente")).rejects.toBeInstanceOf(NotFoundException);
+    expect(prisma.ledgerEntry.findMany).not.toHaveBeenCalled();
   });
 });

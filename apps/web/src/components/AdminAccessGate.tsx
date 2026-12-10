@@ -22,6 +22,7 @@ export function AdminAccessGate({ children }: { children: ReactNode }) {
   const [access, setAccess] = useState<Access>("checking");
   const [user, setUser] = useState<LoginResult["user"] | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const [guestRedirecting, setGuestRedirecting] = useState(false);
 
   function authorize(session: LoginResult["user"]) {
     setUser(session);
@@ -70,7 +71,18 @@ export function AdminAccessGate({ children }: { children: ReactNode }) {
     return () => { cancelled = true; };
   }, [attempt, enabled]);
 
-  if (access === "checking") {
+  useEffect(() => {
+    if (access !== "authorized" || !user) return;
+    const guestOnly = user.grants.length > 0 && user.grants.every((grant) => grant.roleCode === "CONVIDADO");
+    if (!guestOnly) return;
+    const path = window.location.pathname.replace(/\/+$/, "") || "/";
+    const appRoot = withBasePath("/app").replace(/\/+$/, "");
+    if (path !== appRoot) return;
+    setGuestRedirecting(true);
+    window.location.replace(withBasePath("/app/convidado/"));
+  }, [access, user]);
+
+  if (access === "checking" || guestRedirecting) {
     return <SessionGateLoading />;
   }
   if (access === "forbidden") {
@@ -82,6 +94,7 @@ export function AdminAccessGate({ children }: { children: ReactNode }) {
   if (access === "unauthorized") {
     return <LoginScreen onAuthenticated={authorize} />;
   }
+
   return <AdminSessionContext.Provider value={user}>{children}</AdminSessionContext.Provider>;
 }
 

@@ -1,10 +1,12 @@
 import { BadRequestException, Injectable } from "@nestjs/common";
+import { MEMBERSHIP_MAP_STATUSES, readGeocoderAdapter, readGeocoderRuntime, summarizeAddressGeocoding } from "@idbrf/shared";
 import type { AuthUser } from "../auth/types/auth-user";
 import { PrismaService } from "../prisma/prisma.service";
 import { PilotService } from "../pilot/pilot.service";
 import { assertMembershipAccess } from "./report-scope";
 import { anniversary, buildMembershipInsights, parseInsightsPeriod, saoPauloDate } from "./membership-insights-domain";
 import { normalizeAccountPhone } from "../account/account-phone";
+import { buildMembershipMap } from "./membership-map";
 
 /**
  * Dados originados diretamente de PostgreSQL/Prisma, no escopo da congregação.
@@ -32,7 +34,11 @@ export class MembershipInsightsService {
     const people = await this.prisma.person.findMany({
       where: {
         organizationId: pilot.organizationId, status: "ACTIVE", birthDate: { not: null },
-        OR: [{ homeChurchId: pilot.churchId }, { memberships: { some: { churchId: pilot.churchId, status: "ACTIVE" } } }],
+        OR: [
+          { homeChurchId: pilot.churchId },
+          { memberships: { some: { churchId: pilot.churchId, status: "ACTIVE" } } },
+          { discipleshipEnrollments: { some: { status: "ACTIVE", track: { churchId: pilot.churchId } } } },
+        ],
       },
       select: {
         id: true, displayName: true, birthDate: true, isMinor: true, phone: true,
@@ -65,7 +71,7 @@ export class MembershipInsightsService {
       const preference = contact?.communicationConsents[0];
       const blocked = Boolean(preference && (!preference.whatsappOptIn || preference.revokedAt));
       let phone: string | null = null;
-      if (contact?.phone && !blocked) {
+      if (contact?.phone && !blocked && !person.id.startsWith("qa_birthday_")) {
         try { phone = normalizeAccountPhone(contact.phone); } catch { /* Cadastro anterior pode conter um formato inválido. */ }
       }
       return [{
@@ -75,6 +81,33 @@ export class MembershipInsightsService {
     });
     birthdayRows.sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name, "pt-BR"));
     return { birthdays: birthdayRows };
+  }
+
+  async map(actor: AuthUser) {
+    const pilot = await this.pilot.getPilotChurch();
+    assertMembershipAccess(actor, pilot);
+    const memberships = await this.prisma.churchMembership.findMany({
+      where: {
+        organizationId: pilot.organizationId,
+        churchId: pilot.churchId,
+        status: { in: [...MEMBERSHIP_MAP_STATUSES] },
+        person: { organizationId: pilot.organizationId },
+      },
+      select: { status: true, person: { select: { address: true } } },
+    });
+    return {
+      ...buildMembershipMap(memberships),
+      placement: {
+        kind: "administrative-region" as const,
+        approximate: true,
+        individualCoordinates: 0,
+      },
+      geocoding: summarizeAddressGeocoding(
+        memberships.map(row => ({ address: row.person.address, provenance: "registry" as const })),
+        readGeocoderAdapter(process.env),
+        readGeocoderRuntime(process.env),
+      ),
+    };
   }
 
   async overview(actor: AuthUser, query: { from?: string; to?: string } = {}) {

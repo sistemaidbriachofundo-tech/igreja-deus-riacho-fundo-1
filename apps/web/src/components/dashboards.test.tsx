@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { AppShell } from "./AppShell";
 import { CredentialCards, type CredentialPreviewProps } from "./HmlPhaseOne";
-import { PersonaBoard, dashboardPaths, parseIndicatorCounts, parseOwnCard, parseEntries, deskKeyFor, readFailure } from "./PersonaHome";
+import { PersonaBoard, dashboardPaths, parseIndicatorCounts, parseOwnCard, parseEntries, parseAssignments, deskKeyFor, readFailure } from "./PersonaHome";
 import { ApiRequestError, type AuthUser } from "../lib/api";
 
 const originalHml = process.env.NEXT_PUBLIC_HML_ENABLED;
@@ -28,7 +28,7 @@ function board(role: string) {
 const TITLES: Record<string, string> = {
   PLATFORM_ADMIN: "Governança Ministerial",
   SECRETARIA: "Mesa da secretaria",
-  PASTOR: "Mesa pastoral",
+  PASTOR: "Mesa Pastoral",
   TESOURARIA: "Mesa da tesouraria",
   LIDER_MINISTERIO: "Mesa da liderança",
   MEMBRO: "Seu espaço",
@@ -41,7 +41,14 @@ describe("mesa por persona", () => {
     const html = board(role);
     expect(html).toContain(TITLES[role]);
     expect(html).not.toContain("Ambiente de homologação");
-    expect(html).toContain(`data-desk="${deskKeyFor([role])}"`);
+    if (role === "PASTOR") {
+      // A página /app/ do Pastor É a própria Mesa Pastoral, e não uma lista de atalhos.
+      expect(html).toContain("Prioridades de hoje");
+      expect(html).toContain("Cuidado pastoral");
+      expect(html).toContain("Visão da congregação");
+      expect(html).toContain('aria-label="Indicadores da Mesa Pastoral"');
+      expect(html).not.toContain("Abrir mesa pastoral");
+    } else expect(html).toContain(`data-desk="${deskKeyFor([role])}"`);
     expect(html).not.toMatch(/endpoint|schema|PostgreSQL|CHURCH OS|\b501\b|roster/i);
     expect(html).not.toContain("R$");
     expect(html).not.toContain("87%");
@@ -49,7 +56,7 @@ describe("mesa por persona", () => {
     expect(html).not.toContain("/app/operacao/");
     expect(html.match(/>Sair</g)).toHaveLength(1);
     if (role === "MEMBRO") expect(html).toContain('data-layout="membro"');
-    else expect(html).toContain('data-layout="admin"');
+    else if (role !== "PASTOR") expect(html).toContain('data-layout="admin"');
     if (role !== "MEMBRO") expect(html).not.toContain("/app/servir/meu-espaco/");
   });
 
@@ -91,6 +98,20 @@ describe("mesa por persona", () => {
     expect(hrefs.some(href => href.endsWith("/app/secretaria/"))).toBe(false);
     expect(hrefs.some(href => href.endsWith("/app/membros/"))).toBe(false);
     expect(hrefs.some(href => href.endsWith("/app/editorial/"))).toBe(false);
+    const actionsStart = html.indexOf('aria-label="Ações rápidas"');
+    const actionsEnd = html.indexOf("</nav>", actionsStart);
+    const focus = html.indexOf('data-member-focus="escala"');
+    const scale = html.indexOf('data-featured="minha-escala"');
+    expect(actionsStart).toBeGreaterThan(-1);
+    expect(focus).toBeGreaterThan(-1);
+    expect(scale).toBeGreaterThan(-1);
+    expect(focus).toBeLessThan(actionsStart);
+    expect(scale).toBeLessThan(actionsStart);
+    const actions = html.slice(actionsStart, actionsEnd);
+    expect(actions).toContain("Minha escala");
+    expect(actions).not.toContain("Trilha da Conexão");
+    expect(actions.indexOf("Minha escala")).toBeLessThan(actions.indexOf("Abrir carteirinha"));
+    expect(html).toContain("<summary>Trilha da Conexão</summary>");
   });
 
   it("não transforma campo ausente em zero", () => {
@@ -131,5 +152,21 @@ describe("carteirinhas na secretaria", () => {
     expect(html).toContain("PREVIEW-João Silva-ativa");
     expect(html).toContain("Revogar credencial");
     expect(html).not.toContain("qrPayload");
+  });
+});
+
+describe("agenda pessoal na página inicial", () => {
+  it("mostra só compromissos publicados futuros, usa resposta própria e ordena pela data", () => {
+    const row = { id:"a", title:"Culto", participation:"assignee", roleLabel:"Recepção", serviceAt:"2027-01-10T13:00:00Z", rosterStatus:"PUBLISHED", status:"PENDING", ministryName:"Atmosfera", ministrySlug:"atmosfera", sameDayConflict:false };
+    const payload = {source:"jwt",personId:"p1",assignments:[
+      {...row,id:"pending",serviceAt:"2027-01-17T13:00:00Z"},
+      {...row,id:"confirmed",ownResponseStatus:"CONFIRMED"},
+      {...row,id:"draft",rosterStatus:"DRAFT"},
+      {...row,id:"declined",ownResponseStatus:"DECLINED"},
+      {...row,id:"closed",rosterStatus:"CLOSED"},
+      {...row,id:"past",serviceAt:"2026-01-01T13:00:00Z"}
+    ]};
+    expect(parseAssignments(payload, Date.parse("2027-01-01T00:00:00Z"))?.map(row=>[row.id,row.response])).toEqual([["confirmed","CONFIRMED"],["pending","PENDING"]]);
+    expect(parseAssignments({...payload,source:"other"})).toBeNull();
   });
 });

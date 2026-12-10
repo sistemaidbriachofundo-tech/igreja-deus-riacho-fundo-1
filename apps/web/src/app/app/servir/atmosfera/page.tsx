@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { AppShell } from "../../../../components/AppShell";
-import { MinistryDeskPage } from "../../../../components/MinistryDeskPage";
+import { ServingWorkspace } from "../../../../components/serving/ServingWorkspace";
 
 export const metadata: Metadata = {
   title: "Atmosfera — escalas",
@@ -10,5 +9,9 @@ export const metadata: Metadata = {
 };
 
 export default function AtmosferaPage() {
-  return <AppShell active="atmosfera" meta="Escalas · Atmosfera"><Suspense fallback={null}><MinistryDeskPage ministrySlug="atmosfera" /></Suspense></AppShell>;
+  return (
+    <AppShell active="atmosfera" meta="Escalas · Atmosfera">
+      <ServingWorkspace surface="atmosfera" />
+    </AppShell>
+  );
 }

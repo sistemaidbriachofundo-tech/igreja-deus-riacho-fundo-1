@@ -12,6 +12,7 @@ export const BUILTIN_ROLES = [
   "TESOURARIA",
   "LIDER_MINISTERIO",
   "MEMBRO",
+  "CONVIDADO",
   "EDITOR_SITE",
   "PUBLICADOR_SITE",
 ] as const;
@@ -20,13 +21,16 @@ export type BuiltinRole = (typeof BUILTIN_ROLES)[number];
 
 export type AppNavKey =
   | "visao"
+  | "pastoral"
   | "membros"
   | "secretaria"
   | "conexao"
   | "carteirinha"
   | "site"
+  | "gestao-sistema"
   | "operacao"
   | "tesouraria"
+  | "relatorios"
   | "acessos"
   | "ministerios"
   | "escalas"
@@ -34,6 +38,9 @@ export type AppNavKey =
   | "meu-espaco"
   | "eventos-gestao"
   | "eventos-membro"
+  | "grupos-amizade"
+  | "grupos-convidado"
+  | "convidado"
   | "demo";
 
 export type NavIcon =
@@ -65,7 +72,7 @@ export type PersonaProbe = {
  * `retired` continua autorizado na rota direta, mas sai do menu.
  * `member` fica só na visão do membro, nunca no menu administrativo.
  */
-export type NavSurface = "admin" | "member" | "retired";
+export type NavSurface = "admin" | "member" | "guest" | "retired";
 
 export type PersonaArea = {
   key: Exclude<AppNavKey, "demo">;
@@ -77,6 +84,8 @@ export type PersonaArea = {
   ribbon: { code: string; title: string; detail: string };
   /** Papéis para os quais a leitura principal não é um 403 previsível. */
   roles: readonly BuiltinRole[];
+  /** Quando definido, restringe a entrada no menu sem alterar o acesso à rota. */
+  menuRoles?: readonly BuiltinRole[];
   probe: PersonaProbe | null;
   additionalProbes?: readonly PersonaProbe[];
   surface: NavSurface;
@@ -105,6 +114,18 @@ export const PERSONA_AREAS: readonly PersonaArea[] = [
     surface: "admin",
   },
   {
+    key: "pastoral",
+    href: "/app/pastoral/",
+    label: "Pastoral",
+    short: "Pastoral",
+    icon: "family",
+    hint: "Acompanhamentos e aprovações do pastor",
+    ribbon: { code: "Pastoral", title: "Mesa pastoral", detail: "Cuidado da congregação e decisões pendentes." },
+    roles: ["PASTOR", "PLATFORM_ADMIN"],
+    probe: null,
+    surface: "admin",
+  },
+  {
     key: "membros",
     href: "/app/membros/",
     label: "Pessoas da secretaria",
@@ -125,6 +146,7 @@ export const PERSONA_AREAS: readonly PersonaArea[] = [
     hint: "Admissões em andamento",
     ribbon: { code: "Secretaria", title: "Etapas com cuidado.", detail: "Protocolos visíveis só para o papel que a API aceita." },
     roles: ADMISSIONS,
+    menuRoles: ["SECRETARIA", "PLATFORM_ADMIN"],
     probe: { method: "GET", path: "/admissions", source: "apps/api/src/admissions/admissions.controller.ts", marker: "return this.admissions.list" },
     surface: "admin",
   },
@@ -135,10 +157,13 @@ export const PERSONA_AREAS: readonly PersonaArea[] = [
     short: "Conexão",
     icon: "family",
     hint: "Acolhimento, acompanhamento e Grupos de Amizade",
-    ribbon: { code: "Conexão", title: "Caminhos de pertencimento.", detail: "Trilhas e grupos são acessados apenas por líderes autorizados." },
-    roles: ["PLATFORM_ADMIN", "PASTOR", "LIDER_MINISTERIO"],
+    ribbon: { code: "Conexão", title: "Caminhos de pertencimento.", detail: "A secretaria opera as trilhas da própria congregação. O cadastro de grupos continua com a liderança." },
+    roles: ["PLATFORM_ADMIN", "PASTOR", "LIDER_MINISTERIO", "SECRETARIA"],
     probe: { method: "GET", path: "/discipleship/tracks", source: "apps/api/src/discipleship/discipleship.controller.ts", marker: '@Get("tracks")' },
-    additionalProbes: [{ method: "GET", path: "/small-groups", source: "apps/api/src/groups/groups.controller.ts", marker: '@Get()' }],
+    additionalProbes: [{
+      method: "GET", path: "/small-groups", source: "apps/api/src/groups/groups.controller.ts", marker: '@Get()',
+      roles: ["PLATFORM_ADMIN", "PASTOR", "LIDER_MINISTERIO"],
+    }],
     surface: "admin",
   },
   {
@@ -231,11 +256,12 @@ export const PERSONA_AREAS: readonly PersonaArea[] = [
     icon: "calendar",
     hint: "Cadastro, inscrições e presença",
     ribbon: { code: "Eventos", title: "Gestão de eventos", detail: "Cadastro, inscrições e presença." },
-    roles: OPERATION,
+    roles: ["SECRETARIA", "PASTOR", "PLATFORM_ADMIN", "TESOURARIA"],
+    menuRoles: ["SECRETARIA", "PASTOR", "PLATFORM_ADMIN", "TESOURARIA"],
     probe: {
       method: "GET",
       path: "/events",
-      roles: MINISTRY_LEAD,
+      roles: ["SECRETARIA", "PASTOR", "PLATFORM_ADMIN"],
       source: "apps/api/src/events/events.controller.ts",
       marker: "return this.events.list",
     },
@@ -245,6 +271,30 @@ export const PERSONA_AREAS: readonly PersonaArea[] = [
     surface: "admin",
   },
   {
+    key: "convidado",
+    href: "/app/convidado/",
+    label: "Minha área",
+    short: "Minha área",
+    icon: "home",
+    hint: "Trilha da Conexão e Grupos de Amizade",
+    ribbon: { code: "Minha área", title: "Minha área", detail: "Trilha da Conexão e Grupos de Amizade" },
+    roles: ["CONVIDADO"],
+    probe: null,
+    surface: "guest",
+  },
+  {
+    key: "grupos-convidado",
+    href: "/app/convidado/#grupos-de-amizade",
+    label: "Grupos de Amizade",
+    short: "Grupos",
+    icon: "people",
+    hint: "Encontrar um grupo e pedir participação",
+    ribbon: { code: "Grupos", title: "Grupos de Amizade", detail: "Mapa aproximado, horário e pedido de participação." },
+    roles: ["CONVIDADO"],
+    probe: null,
+    surface: "guest",
+  },
+  {
     key: "eventos-membro",
     href: "/app/eventos/",
     label: "Eventos",
@@ -252,8 +302,20 @@ export const PERSONA_AREAS: readonly PersonaArea[] = [
     icon: "calendar",
     hint: "Agenda e minhas inscrições",
     ribbon: { code: "Eventos", title: "Eventos", detail: "Agenda e minhas inscrições" },
-    roles: ["MEMBRO"],
+    roles: ["MEMBRO", "CONVIDADO"],
     probe: { method: "GET", path: "/member-events/registrations", source: "apps/api/src/events/member-events.controller.ts", marker: '@Get("registrations")' },
+    surface: "member",
+  },
+  {
+    key: "grupos-amizade",
+    href: "/app/#grupos-de-amizade",
+    label: "Grupos de Amizade",
+    short: "Grupos",
+    icon: "people",
+    hint: "Encontrar um grupo e pedir participação",
+    ribbon: { code: "Grupos", title: "Grupos de Amizade", detail: "Mapa aproximado, horário e pedido de participação." },
+    roles: ["MEMBRO"],
+    probe: null,
     surface: "member",
   },
   {
@@ -265,10 +327,24 @@ export const PERSONA_AREAS: readonly PersonaArea[] = [
     hint: "Contas e lançamentos",
     ribbon: { code: "Tesouraria", title: "Caixa da congregação.", detail: "Saldos, extrato e conciliações." },
     roles: ["TESOURARIA", "PASTOR", "PLATFORM_ADMIN"],
+    menuRoles: ["TESOURARIA", "PLATFORM_ADMIN"],
     probe: { method: "GET", path: "/ledger/accounts", roles: ["TESOURARIA", "PLATFORM_ADMIN"], source: "apps/api/src/finance/finance.controller.ts", marker: '@Get("accounts")' },
     additionalProbes: [
       { method: "GET", path: "/ledger/expense-approvals", roles: ["TESOURARIA", "PASTOR"], source: "apps/api/src/finance/finance.controller.ts", marker: '@Get("expense-approvals")' },
     ],
+    surface: "admin",
+  },
+  {
+    key: "relatorios",
+    href: "/app/relatorios/",
+    label: "Relatórios",
+    short: "Relatórios",
+    icon: "book",
+    hint: "Pessoas, ministérios, eventos e custos por ministério",
+    ribbon: { code: "Relatórios", title: "Relatórios de gestão", detail: "Consultas e exportações no escopo de cada perfil." },
+    roles: OPERATION,
+    menuRoles: ["PLATFORM_ADMIN"],
+    probe: null,
     surface: "admin",
   },
   {
@@ -281,6 +357,18 @@ export const PERSONA_AREAS: readonly PersonaArea[] = [
     ribbon: { code: "Acessos", title: "Acessos da congregação.", detail: "Contas e perfis atribuídos às pessoas." },
     roles: ["PLATFORM_ADMIN"],
     probe: { method: "GET", path: "/admin/access", source: "apps/api/src/auth/church-access.controller.ts", marker: "@Get()" },
+    surface: "admin",
+  },
+  {
+    key: "gestao-sistema",
+    href: "/app/gestao-do-sistema/",
+    label: "Gestão do Sistema",
+    short: "Gestão",
+    icon: "settings",
+    hint: "Regras, vigência e histórico",
+    ribbon: { code: "Administração", title: "Gestão do Sistema", detail: "Regras por escopo e data de vigência." },
+    roles: ["PLATFORM_ADMIN"],
+    probe: null,
     surface: "admin",
   },
   {
@@ -304,6 +392,7 @@ export const PERSONA_LABELS: Record<BuiltinRole, string> = {
   TESOURARIA: "Tesouraria",
   LIDER_MINISTERIO: "Liderança de ministério",
   MEMBRO: "Membro",
+  CONVIDADO: "Convidado",
   EDITOR_SITE: "Edição do site",
   PUBLICADOR_SITE: "Publicação do site",
 };
@@ -361,6 +450,20 @@ export function isMinistryGroupKey(key: string): key is MinistryGroupKey {
   return (MINISTRY_GROUP_KEYS as readonly string[]).includes(key);
 }
 
+/** Só o grupo da rota ativa começa aberto. Os demais ficam recolhidos. */
+export function navGroupForRoute(active: string | null | undefined): string | null {
+  if (!active) return null;
+  if (active === "secretaria" || active === "carteirinha") return "secretaria";
+  if (active === "tesouraria" || active === "pastoral" || active === "conexao" || active === "eventos-gestao") return active;
+  if (isMinistryGroupKey(active)) return "ministerios";
+  return null;
+}
+
+/** Abrir um grupo fecha o que estava aberto. Clicar de novo recolhe. */
+export function exclusiveNavGroup(current: string | null, section: string): string | null {
+  return current === section ? null : section;
+}
+
 /** Abre o ministério pelo id retornado pela API, inclusive Louvor e Atmosfera. */
 export function ministryContextHref(item: Pick<MinistryNavItem, "id">): string {
   return `/app/ministerios/?ministry=${encodeURIComponent(item.id)}`;
@@ -407,12 +510,14 @@ export function ministrySubmenu(
     href: ministryContextHref(item),
     label: item.name,
     icon: "family" as const,
-    ...(item.slug === "atmosfera" ? { scales: { ministryId: item.id, href: ministryHref(item.id, "escalas") } } : {}),
+    ...((item.slug === "atmosfera" || item.slug === "louvor" || item.slug === "louvor-demo")
+      ? { scales: { ministryId: item.id, href: ministryHref(item.id, "escalas") } }
+      : {}),
   }));
   return [...catalog, ...dynamic];
 }
 
-export type AppDestination = "/app/" | "/app/operacao/" | "/app/site/" | "/app/servir/meu-espaco/";
+export type AppDestination = "/app/" | "/app/operacao/" | "/app/site/" | "/app/servir/meu-espaco/" | "/app/convidado/";
 
 const ADMIN_SHELL_ROLES = [
   "PLATFORM_ADMIN",
@@ -424,9 +529,30 @@ const ADMIN_SHELL_ROLES = [
   "PUBLICADOR_SITE",
 ] as const satisfies readonly BuiltinRole[];
 
-const MEMBER_SHELL_KEYS = ["visao", "carteirinha", "meu-espaco", "eventos-membro"] as const;
+const MEMBER_SHELL_KEYS = ["visao", "carteirinha", "meu-espaco", "eventos-membro", "grupos-amizade"] as const;
 
 /** Membro sem papel administrativo usa outra navegação. A rota de escala continua existindo. */
+export function isGuestOnly(roles: readonly string[]): boolean {
+  return roles.length > 0 && roles.every(role => role === "CONVIDADO");
+}
+
+/** Conta autenticada sem nenhum papel publicado. Não herda a mesa administrativa. */
+export function isUnaffiliatedAccount(roles: readonly string[]): boolean {
+  return !roles.some(role => (BUILTIN_ROLES as readonly string[]).includes(role));
+}
+
+const STAFF_MENU_ROLES = ["SECRETARIA", "PASTOR", "PLATFORM_ADMIN"] as const;
+
+/**
+ * /app/ do convidado e de quem não tem papel interno sai para a área de convidado.
+ * O papel CONVIDADO continua nas rotas da própria área, inclusive eventos.
+ */
+export function guestShellRedirect(roles: readonly string[], active: string | null | undefined): boolean {
+  if (isGuestOnly(roles)) return active === "visao";
+  if (isUnaffiliatedAccount(roles)) return Boolean(active) && active !== "convidado";
+  return false;
+}
+
 export function isMemberOnly(roles: readonly string[]): boolean {
   return roles.includes("MEMBRO") && !roles.some(role => (ADMIN_SHELL_ROLES as readonly string[]).includes(role));
 }
@@ -436,15 +562,57 @@ export function isMemberOnly(roles: readonly string[]): boolean {
  * A autorização da rota direta continua em `areaAllowed`.
  */
 export function shellAreasForRoles(roles: readonly string[], preview = false): PersonaArea[] {
-  if (preview) return PERSONA_AREAS.filter(area => area.surface === "admin");
+  if (preview) return PERSONA_AREAS.filter(area => area.surface === "admin" && (area.key !== "pastoral" || area.roles.some(role => roles.includes(role))));
   const allowed = areasForRoles(roles);
+  if (isGuestOnly(roles)) return allowed;
   if (isMemberOnly(roles)) {
     return allowed.filter(area => (MEMBER_SHELL_KEYS as readonly string[]).includes(area.key));
   }
-  return allowed.filter(area => area.surface === "admin" || area.key === "eventos-membro");
+  return allowed.filter(area =>
+    (area.surface === "admin" || area.key === "eventos-membro") &&
+    (!area.menuRoles || area.menuRoles.some(role => roles.includes(role))),
+  );
+}
+
+/**
+ * Atalhos Louvor/Atmosfera só aparecem quando o ministério correspondente está autorizado.
+ * Sem a lista, um grant de liderança já limitado a um ministério não mostra o outro atalho.
+ * Secretaria, pastor e administração continuam com os dois até a lista chegar.
+ */
+export function filterShellAreasByMinistries(
+  areas: readonly PersonaArea[],
+  ministries: readonly MinistryNavItem[] | null,
+  grants?: readonly { roleCode: string; ministryId?: string | null }[],
+): PersonaArea[] {
+  if (!ministries) {
+    if (grants && hideServingShortcutsUntilMinistriesLoad(grants)) {
+      return areas.filter(area => area.key !== "escalas" && area.key !== "atmosfera");
+    }
+    return [...areas];
+  }
+  const slugs = new Set(ministries.map(item => item.slug));
+  const hasLouvor = [...slugs].some(slug => slug === "louvor" || slug === "louvor-demo");
+  const hasAtmosfera = slugs.has("atmosfera");
+  return areas.filter(area => {
+    if (area.key === "escalas") return hasLouvor;
+    if (area.key === "atmosfera") return hasAtmosfera;
+    return true;
+  });
+}
+
+function hideServingShortcutsUntilMinistriesLoad(
+  grants: readonly { roleCode: string; ministryId?: string | null }[],
+): boolean {
+  const roles = grants.map(grant => grant.roleCode);
+  if (roles.some(role => (STAFF_MENU_ROLES as readonly string[]).includes(role))) return false;
+  if (!roles.includes("LIDER_MINISTERIO")) return false;
+  const leaderGrants = grants.filter(grant => grant.roleCode === "LIDER_MINISTERIO");
+  const scoped = leaderGrants.filter(grant => Boolean(grant.ministryId));
+  return leaderGrants.length > 0 && scoped.length === leaderGrants.length;
 }
 
 export function landingForRoles(roles: readonly string[]): AppDestination {
+  if (isGuestOnly(roles) || isUnaffiliatedAccount(roles)) return "/app/convidado/";
   const has = (role: string) => roles.includes(role);
   if (has("LIDER_MINISTERIO") && !has("SECRETARIA") && !has("PASTOR") && !has("TESOURARIA")) {
     return "/app/";
@@ -454,14 +622,14 @@ export function landingForRoles(roles: readonly string[]): AppDestination {
     return "/app/site/";
   }
   if (has("MEMBRO") && !broad && !has("EDITOR_SITE") && !has("PUBLICADOR_SITE")) {
-    return "/app/servir/meu-espaco/";
+    return "/app/";
   }
   return "/app/";
 }
 
 export function areasForRoles(roles: readonly string[]): PersonaArea[] {
   return PERSONA_AREAS.filter(area => area.key === "visao"
-    ? roles.length > 0
+    ? roles.length > 0 && !isGuestOnly(roles)
     : area.roles.some(role => roles.includes(role)));
 }
 
@@ -474,6 +642,10 @@ export function areaAllowed(roles: readonly string[], key: string | null | undef
   if (preview) return true;
   if (!key) return roles.length > 0;
   if (key === "demo") return false;
+  if (key === "eventos-gestao" && roles.includes("LIDER_MINISTERIO")
+    && !roles.some(role => role === "SECRETARIA" || role === "PASTOR" || role === "PLATFORM_ADMIN" || role === "TESOURARIA")) {
+    return false;
+  }
   return areasForRoles(roles).some(area => area.key === key);
 }
 

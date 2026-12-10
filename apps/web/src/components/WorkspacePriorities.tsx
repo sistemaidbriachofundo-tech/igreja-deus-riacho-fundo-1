@@ -21,14 +21,21 @@ export function WorkspacePriorities({ showService, showDecisions, revision }: { 
     const token = loadStoredToken();
     if (!token) return;
     let mounted = true;
-    setFailure(false);
-    void readPanel(token, endpoint, () => apiGet<Priorities>(endpoint, token), { fresh: revision > 0 })
-      .then(value => { if (mounted) setData(value); })
-      .catch(() => { if (mounted) setFailure(true); });
-    return () => { mounted = false; };
+    const reload = () => {
+      setFailure(false);
+      void readPanel(token, endpoint, () => apiGet<Priorities>(endpoint, token), { fresh: true })
+        .then(value => { if (mounted) setData(value); })
+        .catch(() => { if (mounted) setFailure(true); });
+    };
+    const onPageShow = (event: PageTransitionEvent) => { if (event.persisted) reload(); };
+    reload();
+    window.addEventListener("pageshow", onPageShow);
+    return () => { mounted = false; window.removeEventListener("pageshow", onPageShow); };
   }, [revision]);
 
   const next = data?.nextService;
+  const teams = next?.teams ?? [];
+  const pending = data?.pending ?? [];
   return <section className={s.panel} aria-label="O que precisa da sua atenção">
     {failure && <p role="alert">Não foi possível consultar as prioridades. Use Atualizar para tentar novamente.</p>}
     {!data && !failure && <p role="status">Carregando prioridades…</p>}
@@ -39,7 +46,7 @@ export function WorkspacePriorities({ showService, showDecisions, revision }: { 
       </div>
       {next ? <>
         <p className={s.when}><time dateTime={next.serviceAt}>{formatChurchWhen(next.serviceAt)}</time></p>
-        <ul>{next.teams.map(team => <li key={team.id}><div><strong>{team.title}</strong>
+        <ul>{teams.map(team => <li key={team.id}><div><strong>{team.title}</strong>
           <span>{team.vacancies === 0 ? "Sem vagas abertas" : team.vacancies + (team.vacancies === 1 ? " vaga aberta" : " vagas abertas")}</span></div>
           <a href={withBasePath(team.href)} aria-label={(team.vacancies ? "Preencher vaga · " : "Ver escala · ") + team.title}>
             {team.vacancies ? "Preencher vaga" : "Ver escala"} <UIIcon name="arrow" size={15} />
@@ -52,7 +59,7 @@ export function WorkspacePriorities({ showService, showDecisions, revision }: { 
         <span className={s.icon}><UIIcon name="activity" size={21} /></span>
         <h2 id="priority-decisions">Decisões pendentes</h2>
       </div>
-      {data.pending.length ? <ul>{data.pending.slice(0, 5).map(item => <li key={item.id}>
+      {pending.length ? <ul>{pending.slice(0, 5).map(item => <li key={item.id}>
         <div><strong>{item.detail || item.title}</strong><span>{item.category}</span></div>
         <a href={withBasePath(item.href)} aria-label={"Revisar " + item.title + " · " + item.detail}>
           Revisar <UIIcon name="chevron" size={14} />

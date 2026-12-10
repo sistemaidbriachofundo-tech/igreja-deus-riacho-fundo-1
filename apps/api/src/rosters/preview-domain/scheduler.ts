@@ -43,9 +43,7 @@ export function previewSlots(slots: readonly SlotDemand[], candidates: readonly 
   for(const slot of [...slots].sort((a,b)=>a.serviceAt.localeCompare(b.serviceAt) || (a.priority ?? 0) - (b.priority ?? 0) || a.slotId.localeCompare(b.slotId))){
     const eligible=rankCandidates(slot,candidates,temporary,rules,tieKey);
     if(!eligible.length){
-      const failures=new Map<RejectionCode,number>();
-      for(const p of candidates) for(const reason of evaluateCandidate(p,slot,candidates,temporary,rules).reasons) failures.set(reason,(failures.get(reason)??0)+1);
-      unfilled.push({slotId:slot.slotId,reasons:[...failures].sort((a,b)=>b[1]-a[1]).slice(0,5).map(x=>x[0])});
+      unfilled.push({slotId:slot.slotId,reasons:openReasons(slot,candidates,temporary,rules)});
       continue;
     }
     const pick=eligible[0];
@@ -55,4 +53,18 @@ export function previewSlots(slots: readonly SlotDemand[], candidates: readonly 
       personId:pick.personIds[0],partnerPersonId:pick.personIds[1]??null});
   }
   return {drafts,unfilled};
+}
+
+const NOISE: ReadonlySet<RejectionCode> = new Set(["POSITION_NOT_QUALIFIED", "ROLE_NOT_APPROVED", "NOT_IN_MINISTRY", "OUT_OF_CHURCH", "INACTIVE"]);
+
+/** A vaga aberta explica quem poderia ocupá-la. O restante da equipe não esconde bloqueio nem descanso. */
+function openReasons(slot: SlotDemand, candidates: readonly Candidate[], history: readonly ExistingAssignment[], rules: Rules): RejectionCode[] {
+  const decisions = candidates.map(candidate => evaluateCandidate(candidate, slot, candidates, history, rules));
+  const inScope = decisions.filter(decision => decision.reasons.length > 0 && decision.reasons.every(reason => !NOISE.has(reason)));
+  const source = inScope.length ? inScope : decisions;
+  const failures = new Map<RejectionCode, number>();
+  for (const decision of source) {
+    for (const reason of decision.reasons) failures.set(reason, (failures.get(reason) ?? 0) + 1);
+  }
+  return [...failures].sort((left, right) => right[1] - left[1] || left[0].localeCompare(right[0])).slice(0, 5).map(item => item[0]);
 }

@@ -1,54 +1,47 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { apiGetBlob, apiPost } from "../../lib/api";
+import { useEffect, useRef, useState } from "react";
+import { apiGetBlob, apiPost, ApiRequestError } from "../../lib/api";
 import { dasError } from "../../lib/das-operations";
-import { rosterPositionSummary, type EscalaModuleRules, type EscalaPanel, type MinistryEscala } from "../../lib/ministry-presentation";
+import { rosterModuleContains, rosterPositionSummary, type EscalaModuleRules, type EscalaPanel, type MinistryEscala } from "../../lib/ministry-presentation";
 import { escalaStatusLabel, meuEspacoHref, ministryHref } from "../../lib/ministry-view";
-import { PUBLIC_FACADE_IMAGE } from "../../lib/site-layout";
 import { withBasePath } from "../../lib/paths";
+import { nextCultOnDay, atmosphereCalendarDay, dayRosterMark } from "../../lib/rf1-layout";
 import { churchDayKey } from "../../lib/serving-rosters";
 import { UIIcon } from "../AppShell";
+import { Rf1MonthCalendar, Rf1Stage } from "../rf1/Rf1RosterVisuals";
 import { useActionConfirmation } from "../ui/ActionConfirmation";
 import { MonthlyRosterPreview } from "./MonthlyRosterPreview";
 import { RosterActions, RosterEditor, type RosterActionsProps } from "./RosterEditor";
 import { RosterModuleCatalog } from "./RosterModuleCatalog";
+import { RosterCapacitySettings } from "./RosterCapacitySettings";
+import { RepertoireDesk } from "../serving/RepertoireDesk";
+import { RosterPreviewPanel } from "../serving/RosterPreviewPanel";
 import { RosterRecurringAvailability } from "./RosterRecurringAvailability";
 import s from "./roster-showcase.module.css";
 
 const churchZone = "America/Sao_Paulo";
 const weekday = new Intl.DateTimeFormat("pt-BR", { timeZone: churchZone, weekday: "short" });
 const dayNumber = new Intl.DateTimeFormat("pt-BR", { timeZone: churchZone, day: "2-digit" });
-const dayLabel = new Intl.DateTimeFormat("pt-BR", { timeZone: churchZone, day: "numeric", month: "short" });
 const fullDate = new Intl.DateTimeFormat("pt-BR", { timeZone: churchZone, weekday: "long", day: "numeric", month: "long" });
 const hourLabel = new Intl.DateTimeFormat("pt-BR", { timeZone: churchZone, hour: "2-digit", minute: "2-digit" });
 const monthLabel = new Intl.DateTimeFormat("pt-BR", { timeZone: churchZone, month: "long", year: "numeric" });
 
-function poster(module?: string) {
-  const name = module?.toLocaleLowerCase("pt-BR") ?? "";
-  const image = name.includes("recep") ? "comunidade" : name.includes("apoio") ? "intercessao" :
-    name.includes("conex") ? "comunidade" : name.includes("oferta") ? "adoracao" :
-    name.includes("ceia") || name.includes("diacon") ? "ceia" : "templo";
-  return { "--roster-poster": `url("${withBasePath(`/images/riacho/${image}.webp`)}")` } as CSSProperties;
-}
-
 function teamCoverage(roster: MinistryEscala) {
-  const positions = roster.positions ?? [];
-  const { confirmed, pending, open } = rosterPositionSummary(positions);
-  const total = positions.length;
-  const tone = roster.status === "DRAFT" ? "draft" : open > 0 ? "open" : pending > 0 ? "pending" : total ? "ready" : "empty";
-  const label = tone === "draft" ? "Rascunho" : tone === "open" ? (open === 1 ? "1 vaga" : open + " vagas") :
-    tone === "pending" ? "A confirmar" : tone === "ready" ? "Completa" : "Sem postos";
-  return { confirmed, pending, open, total, tone, label };
+  return rosterPositionSummary(roster.positions ?? []);
 }
 
-function coverageText({ confirmed, pending, total }: ReturnType<typeof teamCoverage>) {
-  return total ? confirmed + " de " + total + " confirmadas" + (pending ? " · " + pending + " a confirmar" : "") : "Sem postos cadastrados";
+function shiftMonth(month: string, step: number) {
+  const [year, value] = month.split("-").map(Number);
+  return new Date(Date.UTC(year, value - 1 + step, 1)).toISOString().slice(0, 7);
 }
 
-function initials(name: string) {
-  const parts = name.trim().split(/\s+/);
-  return (parts.length > 1 ? parts[0][0] + parts[parts.length - 1][0] : name.trim().slice(0, 2)).toLocaleUpperCase("pt-BR");
+function cultTitle(when: Date) {
+  const day = weekday.format(when).toLocaleLowerCase("pt-BR");
+  const hour = Number(hourLabel.format(when).split(":")[0]);
+  if (day.startsWith("qui")) return "Culto da Família";
+  if (day.startsWith("dom")) return hour < 12 ? "Culto da manhã" : "Culto da noite";
+  return "Culto";
 }
 
 type Props = {
@@ -58,24 +51,33 @@ type Props = {
   escalaId?: string;
   shortcut: { href: string; label: string } | null;
   volunteerPortal: boolean;
+  louvor?: boolean;
+  memberCount?: number | null;
   onOpen: (escalaId?: string) => void;
   actions?: RosterActionsProps;
 };
 
-export function RosterShowcase({ ministryId, ministryName, panel, escalaId, shortcut, volunteerPortal, onOpen, actions }: Props) {
+export function RosterShowcase({ ministryId, ministryName, panel, escalaId, shortcut, volunteerPortal, louvor, memberCount = null, onOpen, actions }: Props) {
   const { confirm, confirmation } = useActionConfirmation();
   const [publishing, setPublishing] = useState("");
   const [notice, setNotice] = useState("");
   const [moduleFilter, setModuleFilter] = useState("");
-  const [monthFilter, setMonthFilter] = useState("");
-  const [more, setMore] = useState(false);
-  const [tool, setTool] = useState<"modules" | "draw" | "availability" | null>(null);
+  const [monthFilter, setMonthFilter] = useState(() => churchDayKey(new Date().toISOString()).slice(0, 7));
+  const [statusFilter, setStatusFilter] = useState("");
+  const [tool, setTool] = useState<"modules" | "draw" | "availability" | "capacity" | null>(null);
   const [updatedRules, setUpdatedRules] = useState<Record<string, EscalaModuleRules>>({});
   const [download, setDownload] = useState("");
   const [downloadError, setDownloadError] = useState("");
+  const [recalculate, setRecalculate] = useState(false);
+  const [focusDay, setFocusDay] = useState("");
+  const [pendingPost, setPendingPost] = useState("");
   const details = useRef<HTMLElement>(null);
   const returnFocus = useRef<HTMLElement | null>(null);
   const ready = panel.kind === "ready";
+  const canEditModules = ready && panel.permissions?.scope !== "modules" && Boolean(actions);
+  useEffect(() => {
+    if (canEditModules && new URLSearchParams(window.location.search).get("config") === "regras") setTool("modules");
+  }, [canEditModules]);
   const visibleRoster = ready && panel.items.some(item => item.id === escalaId);
   useEffect(() => {
     if (escalaId && details.current) {
@@ -92,6 +94,17 @@ export function RosterShowcase({ ministryId, ministryName, panel, escalaId, shor
       returnFocus.current = null;
     }
   }, [escalaId, visibleRoster]);
+  useEffect(() => {
+    if (!pendingPost) return;
+    const node = document.getElementById("posto-" + pendingPost);
+    if (!node && !visibleRoster) return;
+    const action = node?.querySelector<HTMLDetailsElement>('details[data-position-action="assign"]')
+      ?? node?.querySelector<HTMLDetailsElement>('details[id^="trocar-"]');
+    if (action) action.open = true;
+    node?.focus({ preventScroll: true });
+    node?.scrollIntoView({ block: "center", behavior: "auto" });
+    if (node || visibleRoster) setPendingPost("");
+  }, [pendingPost, escalaId, visibleRoster]);
 
   if (panel.kind !== "ready") return <p className={s.empty} role="status">{panel.kind === "hidden"
     ? "As escalas deste ministério não foram consultadas." : panel.message}</p>;
@@ -99,27 +112,44 @@ export function RosterShowcase({ ministryId, ministryName, panel, escalaId, shor
   const modules = (panel.modules ?? []).map(module => updatedRules[module.id] ? { ...module, rules: updatedRules[module.id] } : module);
   const selectedModule = modules.find(module => module.id === moduleFilter);
   const moduleNames = new Map(modules.map(module => [module.id, module.name]));
-  const months = [...new Map(panel.items.map(roster => [churchDayKey(roster.serviceAt).slice(0, 7), monthLabel.format(new Date(roster.serviceAt))]))];
-  const items = panel.items.filter(roster =>
-    (!selectedModule || roster.moduleId === selectedModule.id) && (!monthFilter || churchDayKey(roster.serviceAt).startsWith(monthFilter)),
-  );
-  const now = Date.now();
-  const upcoming = items.filter(roster => roster.status !== "CLOSED" && Date.parse(roster.serviceAt) >= now);
-  const upcomingIds = new Set(upcoming.map(roster => roster.id));
-  const previous = items.filter(roster => !upcomingIds.has(roster.id)).slice().reverse();
-  const featured = upcoming.find(roster => roster.status === "PUBLISHED") ?? upcoming[0] ?? previous[0];
-  const selected = panel.items.find(roster => roster.id === escalaId);
-  const access = actions && {
-    ...actions, modules, moduleId: selectedModule?.id,
+  const grouped = new Map<string, MinistryEscala[]>();
+  const items = panel.items.filter(roster => {
+    if (selectedModule && roster.moduleId !== selectedModule.id) return false;
+    if (!churchDayKey(roster.serviceAt).startsWith(monthFilter)) return false;
+    if (statusFilter === "OPEN") return roster.status !== "CLOSED" && teamCoverage(roster).open > 0;
+    return !statusFilter || roster.status === statusFilter;
+  }).sort((left, right) => Date.parse(left.serviceAt) - Date.parse(right.serviceAt));
+  for (const roster of items) {
+    const key = new Date(roster.serviceAt).toISOString();
+    const existing = grouped.get(key);
+    if (existing) existing.push(roster);
+    else grouped.set(key, [roster]);
+  }
+  const totals = items.filter(roster => roster.status !== "CLOSED").reduce((sum, roster) => {
+    const coverage = teamCoverage(roster);
+    return { open: sum.open + coverage.open, pending: sum.pending + (roster.status === "PUBLISHED" ? coverage.pending : 0) };
+  }, { open: 0, pending: 0 });
+  const selected = items.find(roster => roster.id === escalaId) ?? (louvor ? items.find(roster => Date.parse(roster.serviceAt) >= Date.now()) ?? items[0] : undefined);
+  const moduleOnly = panel.permissions?.scope === "modules";
+  const canPublishMonth = panel.permissions?.manageRosterMonth === true;
+  const canGenerateMonth = !volunteerPortal || (panel.permissions?.manageRosterMonth ?? !moduleOnly);
+  const canPublishRoster = canGenerateMonth;
+  const monthDrafts = panel.items.filter(roster => roster.status === "DRAFT" && roster.positions?.length &&
+    churchDayKey(roster.serviceAt).slice(0, 7) === monthFilter);
+  const access = actions && (!moduleOnly || modules.length > 0) && {
+    ...actions, modules, moduleId: selectedModule?.id ?? (moduleOnly ? modules[0]?.id : undefined),
+    allowGeneral: !moduleOnly,
+    allowPublish: canPublishRoster,
+    requireModuleMembership: volunteerPortal || moduleOnly,
+    managedModuleMemberships: panel.permissions?.manageModuleMemberships,
     onOpen: (id: string, nextModuleId?: string) => {
-      setModuleFilter(nextModuleId ?? "");
-      setMonthFilter("");
+      if (nextModuleId !== undefined) setModuleFilter(nextModuleId);
       onOpen(id);
     },
   };
 
   async function publish(roster: MinistryEscala) {
-    if (!actions || publishing) return;
+    if (!actions || !canPublishRoster || publishing) return;
     setPublishing(roster.id);
     setNotice("");
     setDownloadError("");
@@ -131,6 +161,34 @@ export function RosterShowcase({ ministryId, ministryName, panel, escalaId, shor
       actions.onRefresh();
     } catch (error) {
       setDownloadError(dasError(error));
+    } finally {
+      setPublishing("");
+    }
+  }
+
+  async function publishMonth() {
+    if (!actions || !canPublishMonth || !monthDrafts.length || publishing) return;
+    setPublishing("month");
+    setNotice("");
+    setDownloadError("");
+    const label = monthLabel.format(new Date(monthFilter + "-15T12:00:00Z"));
+    const count = monthDrafts.length === 1 ? "1 escala em rascunho" : `${monthDrafts.length} escalas em rascunho`;
+    try {
+      if (!(await confirm({
+        title: "Publicar escala do mês?",
+        subject: `${label} · ${count}`,
+        description: "A publicação inclui todas as equipes do mês. As pessoas escaladas recebem o aviso no portal e as vagas sem designação ficam abertas.",
+        action: "Publicar mês",
+      }))) return;
+      const result = await apiPost<{ publishedRosters: number }>(
+        `/rosters/by-ministry/${encodeURIComponent(ministryId)}/month/${monthFilter}/publish`, actions.token,
+      );
+      setNotice(result.publishedRosters === 0 ? "Este mês já está em dia, sem rascunhos para publicar." :
+        result.publishedRosters === 1 ? "1 escala do mês publicada." : `${result.publishedRosters} escalas do mês publicadas.`);
+      actions.onRefresh();
+    } catch (error) {
+      setDownloadError(error instanceof ApiRequestError && error.status === 409
+        ? "Atualize o mês e revise as designações em conflito antes de publicar." : dasError(error));
     } finally {
       setPublishing("");
     }
@@ -197,229 +255,266 @@ export function RosterShowcase({ ministryId, ministryName, panel, escalaId, shor
   function whatsAppLink(roster: MinistryEscala) {
     return <button type="button" className={s.openCard} onClick={() => {
       const portal = new URL(withBasePath(meuEspacoHref()), window.location.origin).href;
-      const text = `${roster.title} · ${fullDate.format(new Date(roster.serviceAt))} às ${hourLabel.format(new Date(roster.serviceAt))}. Consulte sua escala no Portal do Voluntário: ${portal}`;
+      const when = new Date(roster.serviceAt);
+      const team = moduleNames.get(roster.moduleId ?? "") ?? ministryName;
+      const text = [
+        `*Escala • ${team}*`,
+        `${cultTitle(when)} — ${fullDate.format(when)}, às ${hourLabel.format(when)}`,
+        "",
+        "Abra o Portal do Voluntário para ver sua função e confirmar presença.",
+        portal,
+      ].join("\n");
       window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank", "noopener,noreferrer");
     }}>WhatsApp <span aria-hidden="true">↗</span></button>;
   }
 
-  function card(roster: MinistryEscala) {
-    const date = new Date(roster.serviceAt);
-    const moduleName = moduleNames.get(roster.moduleId ?? "") ?? "Geral";
-    const coverage = teamCoverage(roster);
-    return <article className={s.card} style={poster(moduleName)} key={roster.id} aria-label={roster.title}>
-      <div className={s.cardArt}>
-        <time dateTime={roster.serviceAt}>{dayLabel.format(date)} · {hourLabel.format(date)}</time>
-        <span className={s.status} data-status={roster.status}>{escalaStatusLabel(roster.status)}</span>
-        <div><p>{moduleName}</p><h3>{roster.title}</h3></div>
-      </div>
-      <div className={s.cardBody}>
-        <p>{coverageText(coverage)}{coverage.open > 0 ? " · " + coverage.label : ""}</p>
-        <div className={s.cardActions}>{openLink(roster)}<div>{exportsFor(roster)}</div></div>
-      </div>
-    </article>;
-  }
+  if (tool === "draw" && access && canGenerateMonth) return <MonthlyRosterPreview token={access.token} ministryId={ministryId}
+    modules={modules} louvor={louvor} initialModuleId={selectedModule?.id} initialMonth={monthFilter}
+    onRefresh={access.onRefresh} onClose={() => setTool(null)} />;
 
-  const featuredDate = featured && new Date(featured.serviceAt);
-  const featuredModule = moduleNames.get(featured?.moduleId ?? "");
-  const nextTeams = featured && upcoming.length ? upcoming.filter(roster => Date.parse(roster.serviceAt) === Date.parse(featured.serviceAt)) : [];
-  const featuredPriority = nextTeams.find(roster => teamCoverage(roster).open > 0) ??
-    nextTeams.find(roster => teamCoverage(roster).pending > 0) ?? featured;
-  const featuredOpen = featuredPriority?.positions?.find(position => !position.assignments.some(item => item.status === "PENDING" || item.status === "CONFIRMED"));
-  const priority = featuredPriority && teamCoverage(featuredPriority);
-  const priorityTeam = featuredPriority && (moduleNames.get(featuredPriority.moduleId ?? "") ?? "Equipe geral");
-  const grouped = new Map<string, MinistryEscala[]>();
-  for (const roster of upcoming) {
+  const functionLabels = new Set<string>();
+  for (const roster of items) for (const position of roster.positions ?? []) if (position.label) functionLabels.add(position.label);
+  const functionCount = functionLabels.size || (louvor ? null : modules.length);
+  const situation = selected
+    ? escalaStatusLabel(selected.status)
+    : items.length === 0
+      ? "Sem culto neste mês"
+      : totals.open > 0
+        ? (totals.open === 1 ? "1 vaga aberta" : `${totals.open} vagas abertas`)
+        : escalaStatusLabel(items[0].status);
+  const period = monthLabel.format(new Date(monthFilter + "-15T12:00:00Z"));
+  const reviewCoverage = selected ? teamCoverage(selected) : null;
+  const reviewSlots = reviewCoverage ? reviewCoverage.open + reviewCoverage.pending + reviewCoverage.confirmed : 0;
+  const reviewRatio = reviewSlots && reviewCoverage ? Math.round((100 * reviewCoverage.confirmed) / reviewSlots) : 0;
+  const openPosition = selected?.positions?.find(position => !position.assignments.some(item => item.status === "PENDING" || item.status === "CONFIRMED"));
+  const selectedRules = modules.find(module => module.id === selected?.moduleId)?.rules;
+  const dayMarks = new Map<string, { cults: number; escalas: number; open: number }>();
+  const byDay = new Map<string, MinistryEscala[]>();
+  for (const roster of items) {
     const day = churchDayKey(roster.serviceAt);
-    const sameDay = grouped.get(day) ?? [];
-    sameDay.push(roster);
-    grouped.set(day, sameDay);
+    const list = byDay.get(day) ?? [];
+    list.push(roster);
+    byDay.set(day, list);
   }
-  const today = new Date(churchDayKey(new Date(now).toISOString()) + "T00:00:00Z");
-  today.setUTCDate(today.getUTCDate() + 7);
-  const end = today.toISOString().slice(0, 10);
-  const nextDays = [...grouped].filter(([day]) => day < end);
-  const later = [...grouped].filter(([day]) => day >= end).flatMap(([, rosters]) => rosters);
-  const unfinishedTeams = nextTeams.filter(roster => roster.id !== featuredPriority?.id && teamCoverage(roster).tone !== "ready").length;
-  const previousCards = previous.filter(roster => roster.id !== featured?.id);
-  const sitePhoto = { "--roster-poster": `url("${withBasePath(PUBLIC_FACADE_IMAGE)}")` } as CSSProperties;
+  for (const [day, rosters] of byDay) {
+    dayMarks.set(day, dayRosterMark(rosters.map(roster => ({ serviceAt: roster.serviceAt, open: teamCoverage(roster).open }))));
+  }
+  const activeDay = focusDay.startsWith(monthFilter) ? focusDay : (!louvor ? churchDayKey((items.find(roster => Date.parse(roster.serviceAt) >= Date.now()) ?? items[0])?.serviceAt ?? new Date().toISOString()) : "");
+  const openedDay = selected ? churchDayKey(selected.serviceAt) : null;
+  const selectedDay = activeDay;
+  const atmosphereDetail = selected && (!activeDay || openedDay === activeDay) ? selected : undefined;
+  function selectLouvorDay(iso: string) {
+    const cults = items.filter(roster => churchDayKey(roster.serviceAt) === iso)
+      .sort((left, right) => Date.parse(left.serviceAt) - Date.parse(right.serviceAt));
+    const next = nextCultOnDay(cults, selected?.id);
+    if (next) onOpen(next.id);
+  }
+  function openStagePosition(positionId: string) {
+    if (!selected) return;
+    onOpen(selected.id);
+    setPendingPost(positionId);
+  }
 
-  return <div className={s.showcase}>
+  return <div className={s.showcase} data-louvor={louvor ? "true" : undefined}>
     {confirmation}
-    <div className={s.heroTop}>
-      <h2>{volunteerPortal ? "Escalas do Atmosfera" : "Escalas do ministério"}</h2>
-      <div className={s.heroActions}>
-        {volunteerPortal && <a className={s.secondary} href={withBasePath(meuEspacoHref())}>Portal do Voluntário <UIIcon name="arrow" size={15} /></a>}
-        {shortcut && <a className={s.secondary} href={withBasePath(shortcut.href)}>{shortcut.label}</a>}
-        {access && <RosterEditor key={selectedModule?.id ?? "general"} {...access} buttonClass={s.primary} />}
+    <header className={s.monthlyHero}>
+      <div className={s.coverBand}>
+        <img src={withBasePath(louvor ? "/images/riacho/louvor.webp" : "/images/riacho/comunidade.webp")} alt="" />
+        <div className={s.heroHeading}>
+          <div><h2>{louvor ? "Louvor" : ministryName}</h2><p>{louvor ? "Cultos, funções e publicação do mês." : "Escalas do mês, por culto e por equipe."}</p></div>
+          {shortcut && <a className={s.heroShortcut} href={withBasePath(shortcut.href)}>{shortcut.label}</a>}
+        </div>
       </div>
+      <div className={s.heroActions} data-roster-toolbar>
+        {access && <div className={s.heroEditor}><RosterEditor key={access.moduleId ?? "general"} {...access} buttonClass={s.secondary} /></div>}
+        {louvor && access && <button type="button" className={s.secondary} disabled={!items.length || Boolean(download)} onClick={() => void exportFile("xlsx")}>
+          <UIIcon name="download" size={16} /> {download === "list-xlsx" ? "Gerando…" : "Exportar"}
+        </button>}
+        {access && canGenerateMonth && <button type="button" className={s.lime} disabled={Boolean(publishing)}
+          onClick={() => setTool(modules.length ? "draw" : "modules")}>
+          <UIIcon name="spark" size={17} /> {louvor ? "Sortear mês" : modules.length ? "Gerar escala do mês" : "Configurar e gerar escala"}
+        </button>}
+        {!louvor && access && canPublishMonth && <button type="button" className={s.secondary} disabled={Boolean(publishing) || !monthDrafts.length}
+          title={!monthDrafts.length ? "Este mês não tem rascunhos com vagas para publicar" : undefined}
+          onClick={() => void publishMonth()}>
+          <UIIcon name="check" size={17} /> {publishing === "month" ? "Publicando mês…" : "Publicar escala do mês"}
+        </button>}
+      </div>
+    </header>
+    {louvor ? <dl className={s.louvorMetrics} aria-label="Indicadores do Louvor">
+      <div><dt>Integrantes</dt><dd>{memberCount === null ? "Indisponível" : String(memberCount)}</dd></div>
+      <div><dt>Funções</dt><dd>{functionCount === null || functionCount === 0 ? "—" : String(functionCount)}</dd></div>
+      <div><dt>Período</dt><dd>{period}</dd></div>
+      <div><dt>Situação</dt><dd>{situation}</dd></div>
+    </dl> : <dl className={s.scopeBoard} aria-label={moduleOnly ? "Painel deste módulo" : "Painel deste ministério"}>
+      <div><dt>Escalas neste recorte</dt><dd>{items.length}</dd></div>
+      <div><dt>Confirmações pendentes</dt><dd>{totals.pending}</dd></div>
+      <div><dt>Vagas abertas</dt><dd>{totals.open}</dd></div>
+    </dl>}
+    {louvor && !modules.length && canEditModules && <div className={s.empty} role="status">
+      <strong>Sorteio automático de todo o mês</strong>
+      <p>Configure primeiro as funções, os instrumentos, as habilitações e as quantidades por culto. O sorteio deve usar esses critérios, e não uma equipe genérica.</p>
+      <button type="button" className={s.secondary} onClick={() => setTool("modules")}>Configurar funções do Louvor</button>
+    </div>}
+    <section className={s.monthlyFilters} aria-label="Filtros de escala">
+      <div><span id="month-label">Mês</span>
+        <div className={s.monthNavigation} role="group" aria-labelledby="month-label">
+          <button type="button" aria-label="Mês anterior" onClick={() => setMonthFilter(shiftMonth(monthFilter, -1))}>‹</button>
+          <strong aria-live="polite">{monthLabel.format(new Date(monthFilter + "-15T12:00:00Z"))}</strong>
+          <button type="button" aria-label="Próximo mês" onClick={() => setMonthFilter(shiftMonth(monthFilter, 1))}>›</button>
+        </div>
+      </div>
+      {modules.length > 0 && <label>Equipe<select value={moduleFilter} onChange={event => setModuleFilter(event.target.value)}>
+        {<option value="" disabled={moduleOnly && modules.length === 1}>{moduleOnly && modules.length === 1 ? modules[0].name : "Todas as equipes autorizadas"}</option>}
+        {!(moduleOnly && modules.length === 1) && modules.map(module => <option key={module.id} value={module.id}>{module.name}</option>)}
+      </select></label>}
+      <label>Situação<select value={statusFilter} onChange={event => setStatusFilter(event.target.value)}>
+        <option value="">Todas as situações</option><option value="OPEN">Com vagas abertas</option>
+        <option value="DRAFT">Rascunhos</option><option value="PUBLISHED">Publicadas</option><option value="CLOSED">Encerradas</option>
+      </select></label>
+    </section>
+    <Rf1MonthCalendar month={monthFilter} marks={dayMarks} selectedDay={selectedDay}
+      onSelectDay={iso => {
+        if (louvor) {
+          selectLouvorDay(iso);
+          return;
+        }
+        const decision = atmosphereCalendarDay({ chosenDay: iso, openedDay });
+        setFocusDay(decision.markedDay);
+        if (decision.closeDetail) onOpen(undefined);
+      }} />
+    <div className={s.monthlyControls}>
+      <div><h3>Cultos do mês</h3>
+        {totals.open > 0 && <span data-tone="attention">{totals.open} {totals.open === 1 ? "vaga aberta" : "vagas abertas"}</span>}
+        {totals.pending > 0 && <span>{totals.pending} {totals.pending === 1 ? "resposta pendente" : "respostas pendentes"}</span>}
+      </div>
+      {access && <div>
+        {!moduleOnly && <button type="button" className={s.secondary} aria-expanded={tool === "modules"}
+          onClick={() => setTool(tool === "modules" ? null : "modules")}><UIIcon name="settings" size={16} /> Módulos e regras</button>}
+        <details className={s.rowMenu}><summary>Configurar</summary><div>
+          {modules.length > 0 && <button type="button" className={s.secondary} aria-expanded={tool === "capacity"}
+            onClick={() => setTool(tool === "capacity" ? null : "capacity")}>Vagas por culto</button>}
+          <button type="button" className={s.secondary} aria-expanded={tool === "availability"}
+            onClick={() => setTool(tool === "availability" ? null : "availability")}>Disponibilidade semanal</button>
+        </div></details>
+        {!louvor && <button type="button" className={s.secondary} disabled={!items.length || Boolean(download)} onClick={() => void exportFile("xlsx")}>
+          <UIIcon name="download" size={16} /> {download === "list-xlsx" ? "Gerando…" : "Exportar Excel"}
+        </button>}
+      </div>}
     </div>
-    <section className={s.hero} style={sitePhoto} aria-label="Escalas do ministério" data-teams={nextTeams.length > 0}>
-      {featured && featuredDate ? <div className={s.heroCopy}>
-        <div className={s.heroMeta}><span>{upcoming.length ? "Próximo culto" : "Último culto"}</span><span className={s.status} data-status={featured.status}>{escalaStatusLabel(featured.status)}</span></div>
-        <h3>{featured.title}</h3>
-        <p><UIIcon name="calendar" size={16} /> <time dateTime={featured.serviceAt}>{fullDate.format(featuredDate)} · {hourLabel.format(featuredDate)}</time>{featuredModule && <span>· {featuredModule}</span>}</p>
-        {upcoming.length > 0 && priority && <div className={s.priority}>
-          <p>
-          {priority.open ? <><strong>{priority.open} {priority.open === 1 ? "vaga aberta" : "vagas abertas"}</strong><span>· {priorityTeam}</span></> :
-            priority.pending ? <><strong>{priority.pending} a confirmar</strong><span>· {priorityTeam}</span></> :
-              priority.total ? "Equipe confirmada" : "Postos a definir"}
-          </p>
-          {unfinishedTeams > 0 && <p>{unfinishedTeams === 1 ? "Outra equipe precisa de atenção." : `${unfinishedTeams} outras equipes precisam de atenção.`}</p>}
-        </div>}
-        <div className={s.featureActions}>
-          {access && featuredPriority && featuredOpen && openLink(featuredPriority, true, featuredOpen.id, featuredPriority.status === "DRAFT" ? "Completar escala" : "Preencher vaga")}
-          {openLink(featured, !featuredOpen || !access)}
-          {exportsFor(featured)}
-        </div>
-      </div> : <div className={s.heroCopy}>
-        <h3>Nenhuma escala encontrada</h3>
-        <p>{panel.items.length ? "Ajuste os filtros para consultar outras escalas." : "Use Nova escala para organizar o próximo culto."}</p>
-      </div>}
-      {nextTeams.length > 0 && <aside className={s.teamBoard} aria-labelledby="roster-team-heading">
-        <h3 id="roster-team-heading">Equipes do culto</h3>
-        <ul>{nextTeams.map(roster => {
-          const coverage = teamCoverage(roster);
-          const names = [...new Set((roster.positions ?? []).flatMap(position => position.assignments
-            .filter(item => item.status === "CONFIRMED").flatMap(item => [item.personName, item.partnerName].filter(Boolean))))];
-          const name = moduleNames.get(roster.moduleId ?? "") ?? "Equipe geral";
-          return <li key={roster.id} data-tone={coverage.tone}>
-            <div className={s.teamName}><strong>{name}</strong><span className={s.teamBadge} data-tone={coverage.tone}>{coverage.label}</span></div>
-            <p>{coverageText(coverage)}</p>
-            {names.length > 0 && <div className={s.avatars} aria-label={"Confirmaram: " + names.join(", ")} role="img">
-              {names.slice(0, 4).map(person => <span key={person} title={person}>{initials(person)}</span>)}
-              {names.length > 4 && <span>+{names.length - 4}</span>}
-            </div>}
-          </li>;
-        })}</ul>
-      </aside>}
-    </section>
-    <section className={s.navigation} aria-label="Filtros e ferramentas de escalas">
-      <div className={s.filters}>
-        <h2 id="roster-week-heading">Semana à frente</h2>
-        {modules.length > 0 && <div className={s.moduleFilters} role="group" aria-label="Módulo da escala">
-          <button type="button" aria-pressed={!moduleFilter} onClick={() => setModuleFilter("")}>Todos</button>
-          {modules.map(module => <button type="button" key={module.id} aria-pressed={moduleFilter === module.id}
-            onClick={() => setModuleFilter(module.id)}>{module.name}</button>)}
-        </div>}
-        {!access && months.length > 0 && <label className={s.month}>Mês <select value={monthFilter} onChange={event => setMonthFilter(event.target.value)}>
-          <option value="">Todos os meses</option>
-          {months.map(([value, name]) => <option value={value} key={value}>{name}</option>)}
-        </select></label>}
-      </div>
-      {access && <div className={s.tools}>
-        <div role="group" aria-label="Ferramentas de escala">
-          <button type="button" aria-expanded={more} onClick={() => { setMore(!more); if (more) setTool(null); }}><UIIcon name="more" size={16} /> Mais{monthFilter ? " · " + months.find(([value]) => value === monthFilter)?.[1] : ""}</button>
-        </div>
-        {more && <div className={s.moreActions}>
-          {months.length > 0 && <label className={s.month}>Mês <select value={monthFilter} onChange={event => setMonthFilter(event.target.value)}>
-            <option value="">Todos os meses</option>
-            {months.map(([value, name]) => <option value={value} key={value}>{name}</option>)}
-          </select></label>}
-          <button type="button" aria-expanded={tool === "modules"} onClick={() => setTool(tool === "modules" ? null : "modules")}><UIIcon name="settings" size={16} /> Módulos e regras</button>
-          {modules.length > 0 && <button type="button" aria-expanded={tool === "draw"} onClick={() => setTool(tool === "draw" ? null : "draw")}><UIIcon name="spark" size={16} /> Sorteio mensal</button>}
-          <button type="button" aria-expanded={tool === "availability"} onClick={() => setTool(tool === "availability" ? null : "availability")}><UIIcon name="clock" size={16} /> Disponibilidade semanal</button>
-        </div>}
-        <button type="button" className={s.listExport} disabled={!items.length || Boolean(download)} onClick={() => void exportFile("xlsx")}>
-          <UIIcon name="download" size={16} /> {download === "list-xlsx" ? "Gerando…" : "Excel da lista"}
-        </button>
-      </div>}
-      {access && tool && <div className={s.toolbox} aria-label="Configuração da escala">
-        {tool === "modules" && <>
-          <label className={s.month}>Módulo <select value={moduleFilter} onChange={event => setModuleFilter(event.target.value)}>
-            <option value="">Selecionar módulo</option>{modules.map(module => <option value={module.id} key={module.id}>{module.name}</option>)}
-          </select></label>
-          <RosterModuleCatalog actions={{ ...access, onRulesSaved: rules => {
-            if (selectedModule) setUpdatedRules(previousRules => ({ ...previousRules, [selectedModule.id]: rules }));
-          } }} modules={modules} selectedId={selectedModule?.id ?? ""} />
-        </>}
-        {tool === "draw" && <MonthlyRosterPreview token={access.token} ministryId={ministryId} onRefresh={access.onRefresh} />}
-        {tool === "availability" && <RosterRecurringAvailability actions={access} />}
-      </div>}
-    </section>
+    {access && tool && <section className={s.toolbox} aria-label="Configuração da escala">
+      {tool === "capacity" && <RosterCapacitySettings token={access.token} ministryId={ministryId} modules={modules}
+        initialModuleId={access.moduleId} onSaved={access.onRefresh} />}
+      {tool === "modules" && !moduleOnly && <RosterModuleCatalog key={moduleFilter} actions={access}
+        modules={modules} initialId={selectedModule?.id} louvor={louvor}
+        onRulesSaved={(id, rules) => setUpdatedRules(previous => ({ ...previous, [id]: rules }))} />}
+      {tool === "availability" && <RosterRecurringAvailability actions={access} />}
+    </section>}
     {downloadError && <p role="alert" className={s.error}>{downloadError}</p>}
-    {selected && <section ref={details} tabIndex={-1} id="roster-selected" className={s.detail} aria-label="Detalhes da escala">
-      <header><div><p>{moduleNames.get(selected.moduleId ?? "") ?? "Geral"}</p><h3>{selected.title}</h3></div>
-        <div>{exportsFor(selected)}<button type="button" className={s.secondary} onClick={() => onOpen(undefined)}><UIIcon name="close" size={15} /> Fechar</button></div>
+    {!louvor && atmosphereDetail && <section ref={details} tabIndex={-1} id="roster-selected" className={s.detail} aria-label="Detalhes da escala">
+      <header><div><p>{moduleNames.get(atmosphereDetail.moduleId ?? "") ?? "Geral"}</p><h3>{atmosphereDetail.title}</h3></div>
+        <div>{exportsFor(atmosphereDetail)}<button type="button" className={s.secondary} onClick={() => onOpen(undefined)}><UIIcon name="close" size={15} /> Fechar</button></div>
       </header>
-      {access && <RosterActions key={selected.id} {...access} roster={selected} members={access.members.filter(member =>
-        modules.find(module => module.id === selected.moduleId)?.rules?.volunteerIds?.includes(member.personId) ?? true,
-      )} />}
-      {!access && <p>{selected.functions.join(" · ") || "Sem posições cadastradas."}</p>}
+      {access && <RosterActions key={atmosphereDetail.id} {...access} louvor={louvor} roster={atmosphereDetail} members={access.members.filter(member => {
+        const rosterModule = modules.find(item => item.id === atmosphereDetail.moduleId);
+        if (!atmosphereDetail.moduleId) return !moduleOnly;
+        return Boolean(rosterModule && rosterModuleContains(rosterModule, member.personId)) ||
+          (!access.requireModuleMembership && !rosterModule?.rules?.volunteerIds);
+      })} />}
+      {!access && <p>{atmosphereDetail.functions.join(" · ") || "Sem posições cadastradas."}</p>}
     </section>}
     {notice && <p role="status" className={s.empty}>{notice}</p>}
-    {nextDays.length > 0 ? <section className={s.timeline} aria-label="Próximos cultos">
-      {nextDays.map(([day, rosters]) => {
-        const date = new Date(rosters[0].serviceAt);
-        return <section key={day} className={s.timelineDay} aria-label={fullDate.format(date)}>
-          <h3 className={s.timelineDate}><time dateTime={day}><span>{weekday.format(date).replace(".", "")}</span><strong>{dayNumber.format(date)}</strong></time></h3>
-          <ul className={s.timelineList}>{rosters.map(roster => {
-            const coverage = teamCoverage(roster);
-            const vacant = roster.positions?.find(position => !position.assignments.some(item => item.status === "PENDING" || item.status === "CONFIRMED"));
-            const staffed = roster.positions?.find(position => position.assignments.some(item =>
-              item.status === "PENDING" || item.status === "CONFIRMED",
-            ));
-            const moduleName = moduleNames.get(roster.moduleId ?? "");
-            const firstAction = roster.status === "DRAFT" ? "Completar escala" : "Preencher vaga";
-            return <li key={roster.id} data-tone={coverage.tone}>
-              <header className={s.timelineHeader}>
-                <div><h4>{roster.title} <span>· <time dateTime={roster.serviceAt}>{hourLabel.format(new Date(roster.serviceAt))}</time></span></h4>
-                  <p>{moduleName && moduleName + " · "}{coverageText(coverage)}</p></div>
-                <span className={s.teamBadge} data-tone={coverage.tone}>{coverage.label}</span>
-              </header>
-              {coverage.total > 0 && <progress className={s.progress} value={coverage.confirmed} max={coverage.total}
-                aria-label={roster.title + " · postos confirmados"} />}
-              <div className={s.timelineActions}>
-                {access && vacant && openLink(roster, true, vacant.id, firstAction)}
-                {access && roster.status === "DRAFT" && !vacant && openLink(roster, true, undefined, firstAction)}
-                {access && roster.status === "DRAFT" && coverage.total > 0 &&
-                  <button type="button" className={s.secondary} disabled={Boolean(publishing)} onClick={() => void publish(roster)}>Publicar</button>}
-                {(roster.status !== "DRAFT" || vacant || !access) && openLink(roster)}
-                {access && <details className={s.rowMenu}>
-                  <summary aria-label={`Mais ações · ${roster.title}`}>Mais <UIIcon name="more" size={15} /></summary>
-                  <div>
-                    {roster.status === "PUBLISHED" && staffed && openLink(roster, false, staffed.id, "Trocar")}
-                    {roster.status === "PUBLISHED" && whatsAppLink(roster)}
-                    {exportsFor(roster)}
-                  </div>
-                </details>}
-              </div>
-            </li>;
-          })}</ul>
+    {louvor && <div className={s.louvorStage}>
+      <ul className={s.cultRail} aria-label="Cultos do mês">
+        {grouped.size === 0 && <li className={s.empty} role="status">Nenhum culto para os filtros selecionados.</li>}
+        {[...grouped].map(([stamp, rosters]) => rosters.map(roster => {
+          const date = new Date(stamp);
+          const current = selected?.id === roster.id;
+          return <li key={roster.id}>
+            <button type="button" className={s.cultItem} aria-current={current ? "true" : undefined}
+              onClick={() => onOpen(roster.id)}>
+              <time dateTime={roster.serviceAt}>{fullDate.format(date)}</time>
+              <strong>{hourLabel.format(date)}</strong>
+              <span className={s.status} data-status={roster.status}>{escalaStatusLabel(roster.status)}</span>
+            </button>
+          </li>;
+        }))}
+      </ul>
+      <div className={s.louvorMain} ref={node => { details.current = node; }} tabIndex={-1} id={selected ? "roster-selected" : undefined}>
+        {selected && <header><div><h3>{selected.title}</h3><p>{fullDate.format(new Date(selected.serviceAt))} · {hourLabel.format(new Date(selected.serviceAt))}</p></div><span className={s.status} data-status={selected.status}>{escalaStatusLabel(selected.status)}</span></header>}
+        {selected?.positions && <Rf1Stage positions={selected.positions} onOpen={openStagePosition} />}
+        {selected && access ? <RosterActions key={selected.id} {...access} louvor roster={selected} members={access.members.filter(member => {
+          const rosterModule = modules.find(item => item.id === selected.moduleId);
+          if (!selected.moduleId) return !moduleOnly;
+          return Boolean(rosterModule && rosterModuleContains(rosterModule, member.personId)) ||
+            (!access.requireModuleMembership && !rosterModule?.rules?.volunteerIds);
+        })} /> : <p className={s.empty} role="status">Selecione um culto para ver as funções e os integrantes.</p>}
+        {louvor && actions && selected && <RepertoireDesk key={selected.id} rosterId={selected.id} />}
+      </div>
+      <aside className={s.review} aria-label="Revisão do culto">
+        <h3>Revisão do culto</h3>
+        {selected && reviewCoverage ? <>
+          <p className={s.reviewCount}>{reviewCoverage.confirmed} de {reviewSlots} confirmadas</p>
+          <div className={s.coverageTrack} aria-hidden="true"><span style={{ width: reviewRatio + "%" }} /></div>
+          <p>{reviewCoverage.open > 0 ? (reviewCoverage.open === 1 ? "1 vaga pendente" : `${reviewCoverage.open} vagas pendentes`) : "Nenhuma vaga pendente neste culto."}</p>
+          {openPosition && <a className={s.heroShortcut} href={"#posto-" + openPosition.id}>Ver candidatos da vaga</a>}
+          <p>{selectedRules ? "As regras cadastradas deste módulo continuam valendo neste culto." : "Este culto usa as regras já cadastradas do Louvor."}</p>
+          {access && selected.status === "DRAFT" && <button type="button" className={s.secondary} aria-expanded={recalculate} onClick={() => setRecalculate(value => !value)}>Recalcular</button>}
+          {recalculate && access && selected.status === "DRAFT" && <RosterPreviewPanel key={selected.id} token={access.token} rosterId={selected.id} onApplied={access.onRefresh} />}
+        </> : <p>Nenhum culto selecionado.</p>}
+      </aside>
+    </div>}
+    {!louvor && grouped.size === 0 && <p role="status" className={s.empty}>Nenhum culto para os filtros selecionados.</p>}
+    {!louvor && <div className={s.monthlyList} data-ministry-board="mosaic">
+      {activeDay && !items.some(roster => churchDayKey(roster.serviceAt) === activeDay) && <p className={s.empty} role="status">Não há escalas para o dia selecionado.</p>}
+      {[...grouped].filter(([, rosters]) => !activeDay || rosters.some(roster => churchDayKey(roster.serviceAt) === activeDay)).map(([stamp, rosters]) => {
+        const date = new Date(stamp);
+        const title = rosters.every(roster => roster.title === rosters[0].title) ? rosters[0].title : cultTitle(date);
+        return <section className={s.cultGroup} key={stamp} aria-label={fullDate.format(date) + " às " + hourLabel.format(date)}>
+          <time className={s.dateTile} dateTime={stamp}><span>{weekday.format(date).replace(".", "")}</span><strong>{dayNumber.format(date)}</strong></time>
+          <div>
+            <header className={s.cultHeader}><h4>{title}</h4><time dateTime={stamp}>{hourLabel.format(date)}</time></header>
+            <div className={s.cultModules}>
+            {(() => {
+              const moduleCounts = new Map<string, number>();
+              for (const roster of rosters) {
+                const key = roster.moduleId ?? roster.title;
+                moduleCounts.set(key, (moduleCounts.get(key) ?? 0) + 1);
+              }
+              const repeated = [...moduleCounts.values()].some(count => count > 1);
+              return <>
+            {repeated && <p>Há mais de um registro de um módulo neste horário. Nenhum histórico foi ocultado nem apagado.</p>}
+            <div className={s.mosaic}>{rosters.map(roster => {
+              const coverage = teamCoverage(roster);
+              const summary = roster.status === "DRAFT"
+                ? (coverage.confirmed + coverage.pending) + " designadas"
+                : coverage.confirmed + " confirmadas" + (coverage.pending ? " · " + coverage.pending + " a confirmar" : "");
+              return <article key={roster.id} className={`${s.teamLine} ${s.mosaicCard}`}>
+                <strong>{moduleNames.get(roster.moduleId ?? "") ?? roster.title}</strong>
+                <span className={s.status} data-status={roster.status}>{escalaStatusLabel(roster.status)}</span>
+                <p>{coverage.open > 0 && <b>{coverage.open} {coverage.open === 1 ? "vaga aberta" : "vagas abertas"}</b>} {coverage.open > 0 && "· "}{summary}</p>
+                <div className={s.teamActions}>
+                  {access && canPublishRoster && roster.status === "DRAFT" && Boolean(roster.positions?.length) &&
+                    <button type="button" className={s.secondary} disabled={Boolean(publishing)} onClick={() => void publish(roster)}>Publicar</button>}
+                  {openLink(roster, false, undefined, "Abrir")}
+                  {access && roster.status === "PUBLISHED" && <details className={s.rowMenu}><summary aria-label={"Compartilhar " + roster.title}>Compartilhar</summary><div>{whatsAppLink(roster)}</div></details>}
+                </div>
+              </article>;
+            })}</div>
+              </>;
+            })()}
+            </div>
+          </div>
         </section>;
       })}
-    </section> : <p role="status" className={s.empty}>Nenhum culto nos próximos sete dias{selectedModule ? " para " + selectedModule.name : ""}.</p>}
-    {later.length > 0 && <RosterRail title="Mais datas">{later.map(card)}</RosterRail>}
-    {previousCards.length > 0 && <RosterRail title="Escalas anteriores">{previousCards.map(card)}</RosterRail>}
+    </div>}
+    {louvor && <div className={s.stickyBar}>
+      {access && canPublishMonth && <button type="button" className={s.secondary} onClick={() => setTool("draw")}>Revisar e salvar rascunho</button>}
+      {access && canPublishMonth && <button type="button" className={s.lime} disabled={Boolean(publishing) || !monthDrafts.length}
+        title={!monthDrafts.length ? "Este mês não tem rascunhos com vagas para publicar" : undefined}
+        onClick={() => void publishMonth()}>
+        <UIIcon name="check" size={17} /> {publishing === "month" ? "Publicando mês…" : "Publicar mês"}
+      </button>}
+    </div>}
   </div>;
-}
-
-function RosterRail({ title, children }: { title: string; children: ReactNode }) {
-  const track = useRef<HTMLDivElement>(null);
-  const [edges, setEdges] = useState({ start: true, end: true });
-  useEffect(() => {
-    const row = track.current;
-    if (!row) return;
-    function measure() {
-      if (row) setEdges({ start: row.scrollLeft < 2, end: row.scrollLeft + row.clientWidth >= row.scrollWidth - 2 });
-    }
-    const observer = new ResizeObserver(measure);
-    observer.observe(row);
-    measure();
-    row.addEventListener("scroll", measure, { passive: true });
-    return () => { observer.disconnect(); row.removeEventListener("scroll", measure); };
-  }, [children]);
-
-  function scroll(direction: number) {
-    const row = track.current;
-    if (row) row.scrollBy({ left: direction * (row.clientWidth * .82),
-      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
-  }
-
-  return <section className={s.rail} aria-label={title}>
-    <header><h2>{title}</h2>{!(edges.start && edges.end) && <div>
-      <button type="button" className={s.previous} disabled={edges.start} onClick={() => scroll(-1)} aria-label={`Voltar em ${title.toLowerCase()}`}><UIIcon name="chevron" size={17} /></button>
-      <button type="button" disabled={edges.end} onClick={() => scroll(1)} aria-label={`Avançar em ${title.toLowerCase()}`}><UIIcon name="chevron" size={17} /></button>
-    </div>}</header>
-    <div className={s.track} ref={track} tabIndex={0} aria-label={`Lista de ${title.toLowerCase()}`}>{children}</div>
-  </section>;
 }

@@ -1,4 +1,6 @@
 import { ForbiddenException } from "@nestjs/common";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { MembershipInsightsService } from "./membership-insights.service";
 import type { AuthUser } from "../auth/types/auth-user";
 
@@ -35,7 +37,14 @@ describe("Consulta de aniversariantes", () => {
       p4: { phone: null },
       p5: { phone: null },
     });
-    expect(findMany).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ organizationId: "org", status: "ACTIVE" }) }));
+    expect(findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({
+        organizationId: "org", status: "ACTIVE",
+        OR: expect.arrayContaining([
+          { discipleshipEnrollments: { some: { status: "ACTIVE", track: { churchId: "church" } } } },
+        ]),
+      }),
+    }));
     await expect(service.birthdays({ ...actor, grants: [{ ...actor.grants[0], churchId: "outra" }] })).rejects.toBeInstanceOf(ForbiddenException);
   });
 
@@ -44,6 +53,37 @@ describe("Consulta de aniversariantes", () => {
       { ...adult, id: "fim", birthDate: date("1990-11-30") }]);
     expect((await service.birthdays(actor, "month")).birthdays.map(row => row.id)).toEqual(["anterior", "p1", "fim"]);
     expect((await service.birthdays(actor, "week")).birthdays.map(row => row.id)).toEqual(["p1"]);
+  });
+
+  it("libera secretaria e admin, nega membro e líder, e não entrega telefone de fixture", async () => {
+    findMany.mockResolvedValue([adult, { ...adult, id: "qa_birthday_ana", phone: "+5561999990000" }]);
+    const secretary = { ...actor, grants: [{ roleCode: "SECRETARIA", organizationId: "org", churchId: "church" }] } as AuthUser;
+    const admin = { ...actor, grants: [{ roleCode: "PLATFORM_ADMIN", organizationId: "org", churchId: "church" }] } as AuthUser;
+    const member = { ...actor, grants: [{ roleCode: "MEMBRO", organizationId: "org", churchId: "church" }] } as AuthUser;
+    const leader = { ...actor, grants: [{ roleCode: "LIDER_MINISTERIO", organizationId: "org", churchId: "church", ministryId: "louvor" }] } as AuthUser;
+    const listed = await service.birthdays(secretary, "today");
+    expect(listed.birthdays.find(row => row.id === "p1")).toMatchObject({
+      phone: "+5561999990000", contactKind: "PERSON", contactBlocked: false,
+    });
+    expect(listed.birthdays.find(row => row.id === "qa_birthday_ana")?.phone).toBeNull();
+    expect(JSON.stringify(listed)).not.toMatch(/wa\.me|api\.whatsapp/);
+    expect((await service.birthdays(admin)).birthdays.find(row => row.id === "p1")?.phone).toBe("+5561999990000");
+    await expect(service.birthdays(member)).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(service.birthdays(leader)).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it("esconde o telefone quando o consentimento foi revogado e não guarda a lista em cache", async () => {
+    findMany.mockResolvedValue([
+      { ...adult, communicationConsents: [{ whatsappOptIn: true, revokedAt: new Date("2026-11-01T00:00:00Z") }] },
+    ]);
+    const row = (await service.birthdays(actor)).birthdays[0];
+    expect(row).toMatchObject({ phone: null, contactKind: "PERSON", contactBlocked: true });
+    await expect(service.birthdays({
+      grants: [{ roleCode: "CONVIDADO", organizationId: "org", churchId: "church" }],
+    } as AuthUser)).rejects.toBeInstanceOf(ForbiddenException);
+    const controller = readFileSync(join(__dirname, "membership-insights.controller.ts"), "utf8");
+    expect(controller).toContain('@Header("Cache-Control", "private, no-store")');
+    expect(controller).toContain('@Get("birthdays")');
   });
 });
 

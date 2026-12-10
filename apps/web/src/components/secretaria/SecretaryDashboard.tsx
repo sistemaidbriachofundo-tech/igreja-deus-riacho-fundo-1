@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import type { EcclesiasticalRole } from "@idbrf/shared";
+import { ECCLESIASTICAL_ROLE_TOTAL_LABELS } from "./EcclesiasticalRoleFields";
 import { AppNavLink, UIIcon } from "../AppShell";
 import { apiGet } from "../../lib/api";
 import { Alert } from "../ui/Alert";
@@ -68,10 +70,12 @@ function SummaryCard({ label, number, icon, tone }: {
   </article>;
 }
 
-function DemographicCard({ title, description, rows }: { title: string; description: string; rows: Count[] }) {
+function DemographicCard({ title, description, rows, tone }: {
+  title: string; description: string; rows: Count[]; tone: "blue" | "green" | "violet" | "amber" | "teal";
+}) {
   const max = Math.max(1, ...rows.map(row => row.count));
   const total = rows.reduce((sum, row) => sum + row.count, 0);
-  return <section className={s.demographicCard} aria-label={title}>
+  return <section className={s.demographicCard} data-tone={tone} aria-label={title}>
     <header><span className={s.overline}>PERFIL CADASTRAL</span><h3>{title}</h3><p>{description}</p></header>
     {total ? <ul className={s.demographicBars}>{rows.map(row => <li key={row.label}>
       <div><span>{row.label}</span><strong>{counts.format(row.count)}</strong></div>
@@ -81,8 +85,9 @@ function DemographicCard({ title, description, rows }: { title: string; descript
   </section>;
 }
 
-export function SecretaryDashboard({ token, revision, households, credentials, onOpenPerson }: {
+export function SecretaryDashboard({ token, revision, households, credentials, churchFunctionCounts, onOpenPerson }: {
   token: string; revision: number; households: number | null; credentials: number | null;
+  churchFunctionCounts: Array<{ role: EcclesiasticalRole; total: number | null }>;
   onOpenPerson: (id: string) => void;
 }) {
   const [overview, setOverview] = useState<Overview | null>(null);
@@ -93,8 +98,8 @@ export function SecretaryDashboard({ token, revision, households, credentials, o
   const [activity, setActivity] = useState<Activity>("birth");
   const [upcoming, setUpcoming] = useState(true);
   const [annual, setAnnual] = useState(false);
-  const [limit, setLimit] = useState(6);
-  const [groupLimit, setGroupLimit] = useState(8);
+  const [activityPage, setActivityPage] = useState(1);
+  const [groupPage, setGroupPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [retry, setRetry] = useState(0);
@@ -118,7 +123,7 @@ export function SecretaryDashboard({ token, revision, households, credentials, o
   function selectGroup(next: Group) {
     setGroup(previous => previous === next ? null : next);
     setQuery("");
-    setGroupLimit(8);
+    setGroupPage(1);
   }
   if (!overview && loading) return <section className={s.loadingPanel} role="status">
     <span className={s.loader} aria-hidden="true"/>
@@ -138,6 +143,10 @@ export function SecretaryDashboard({ token, revision, households, credentials, o
     : overview.recent[activity];
   const matchingPeople = group ? overview.people.filter(row => row.group === group
     && row.name.toLocaleLowerCase("pt-BR").includes(query.trim().toLocaleLowerCase("pt-BR"))) : [];
+  const groupPages = Math.max(1, Math.ceil(matchingPeople.length / 8));
+  const safeGroupPage = Math.min(groupPage, groupPages);
+  const activityPages = Math.max(1, Math.ceil(activityRows.length / 6));
+  const safeActivityPage = Math.min(activityPage, activityPages);
   const { demographics, movements } = overview;
   const series = Object.entries(annual ? movements.byYear : movements.byMonth).sort(([a], [b]) => a.localeCompare(b));
   const maxSeries = Math.max(1, ...series.map(([, p]) => Math.max(p.admissoes, p.transferenciasEntrada, p.transferenciasSaida)));
@@ -168,6 +177,24 @@ export function SecretaryDashboard({ token, revision, households, credentials, o
       <SummaryCard tone="green" label="Membros" number={overview.byCategory.membros} icon="check"/>
       <SummaryCard tone="neutral" label="Famílias cadastradas" number={households} icon="family"/>
       <SummaryCard tone="gold" label="Em admissão" number={overview.byCategory.em_admissao} icon="clock"/>
+    </section>
+
+    <section className={s.panel} aria-labelledby="secretary-functions-title">
+      <header className={s.panelHeading}>
+        <h3 id="secretary-functions-title">Funções eclesiásticas</h3>
+        <p>Totais de membros ativos nesta congregação.</p>
+      </header>
+      <ul className={s.functions}>
+        {churchFunctionCounts.map(({ role, total }) => (
+          <li key={role} data-role={role}>
+            <AppNavLink href={`/app/secretaria/pessoas/?funcao=${role}`}>
+              <span>{ECCLESIASTICAL_ROLE_TOTAL_LABELS[role]}</span>
+              <strong>{total === null ? "—" : counts.format(total)}</strong>
+              <UIIcon name="arrow" size={17} />
+            </AppNavLink>
+          </li>
+        ))}
+      </ul>
     </section>
 
     <div className={s.sectionHeading}>
@@ -206,15 +233,15 @@ export function SecretaryDashboard({ token, revision, households, credentials, o
             <div><strong>{selectedGroup?.[1]}</strong><p>{counts.format(matchingPeople.length)} pessoa(s) encontrada(s)</p></div>
             <button type="button" className={s.secondary} onClick={() => setGroup(null)}>Fechar lista</button>
           </div>
-          <label>Buscar no grupo<input type="search" value={query} placeholder="Nome da pessoa" onChange={event => { setQuery(event.target.value); setGroupLimit(8); }}/></label>
-          <ul className={s.personList}>{matchingPeople.slice(0,groupLimit).map(row => <li key={row.id}>
+          <label>Buscar no grupo<input type="search" value={query} placeholder="Nome da pessoa" onChange={event => { setQuery(event.target.value); setGroupPage(1); }}/></label>
+          <ul className={s.personList}>{matchingPeople.slice((safeGroupPage - 1) * 8,safeGroupPage * 8).map(row => <li key={row.id}>
             <button type="button" onClick={() => onOpenPerson(row.id)}>
               <span className={s.personAvatar} aria-hidden="true">{row.name.trim().charAt(0)}</span>
               <strong>{row.name}</strong><UIIcon name="arrow" size={16}/>
             </button>
           </li>)}</ul>
           {matchingPeople.length === 0 && <p className={s.empty}>Nenhuma pessoa encontrada com esse filtro.</p>}
-          {groupLimit < matchingPeople.length && <button className={s.secondary} type="button" onClick={() => setGroupLimit(value => value + 8)}>Mostrar mais pessoas</button>}
+          {matchingPeople.length > 8 && <nav className={s.paging} aria-label="Páginas de pessoas"><button type="button" disabled={safeGroupPage === 1} onClick={() => setGroupPage(safeGroupPage-1)}>Anterior</button><span>{safeGroupPage} de {groupPages}</span><button type="button" disabled={safeGroupPage >= groupPages} onClick={() => setGroupPage(safeGroupPage+1)}>Próxima</button></nav>}
         </div>}
       </section>
 
@@ -225,15 +252,15 @@ export function SecretaryDashboard({ token, revision, households, credentials, o
         </header>
         <div className={s.activityPicker} role="group" aria-label="Tipo de acompanhamento">
           {activities.map(([key, label, icon]) => <button key={key} type="button" aria-pressed={activity === key}
-            onClick={() => { setActivity(key); setLimit(6); }}><UIIcon name={icon} size={16}/>{label}</button>)}
+            onClick={() => { setActivity(key); setActivityPage(1); }}><UIIcon name={icon} size={16}/>{label}</button>)}
         </div>
         {celebrations && <div className={`${ui.workspaceChoices} ${s.activityPeriod}`} role="group" aria-label="Período das comemorações">
-          <button type="button" aria-pressed={!upcoming} onClick={() => setUpcoming(false)}>Hoje</button>
-          <button type="button" aria-pressed={upcoming} onClick={() => setUpcoming(true)}>Próximos 7 dias</button>
+          <button type="button" aria-pressed={!upcoming} onClick={() => { setUpcoming(false); setActivityPage(1); }}>Hoje</button>
+          <button type="button" aria-pressed={upcoming} onClick={() => { setUpcoming(true); setActivityPage(1); }}>Próximos 7 dias</button>
         </div>}
         <div className={s.activityCount}><strong>{counts.format(activityRows.length)}</strong>
           <span>{activityRows.length === 1 ? "registro" : "registros"} {celebrations ? "para acompanhar" : "nos últimos 30 dias"}</span></div>
-        {activityRows.length ? <ul className={s.personList}>{activityRows.slice(0, limit).map((row, index) => <li key={row.id+"-"+row.date+"-"+index}>
+        {activityRows.length ? <ul className={s.personList}>{activityRows.slice((safeActivityPage - 1) * 6, safeActivityPage * 6).map((row, index) => <li key={row.id+"-"+row.date+"-"+index}>
           <button type="button" onClick={() => onOpenPerson(row.id)}>
             <span className={s.personAvatar} aria-hidden="true">{row.name.trim().charAt(0)}</span>
             <strong>{row.name}</strong>
@@ -241,7 +268,7 @@ export function SecretaryDashboard({ token, revision, households, credentials, o
           </button>
         </li>)}</ul> : <div className={s.emptyActivity}><UIIcon name="calendar" size={23}/><strong>Sem acontecimentos para exibir</strong>
           <p>Quando houver registros nesse período, eles aparecerão aqui.</p></div>}
-        {limit < activityRows.length && <button className={s.secondary} type="button" onClick={() => setLimit(value => value + 6)}>Mostrar mais registros</button>}
+        {activityRows.length > 6 && <nav className={s.paging} aria-label="Páginas de datas especiais"><button type="button" disabled={safeActivityPage === 1} onClick={() => setActivityPage(safeActivityPage-1)}>Anterior</button><span>{safeActivityPage} de {activityPages}</span><button type="button" disabled={safeActivityPage >= activityPages} onClick={() => setActivityPage(safeActivityPage+1)}>Próxima</button></nav>}
       </section>
     </div>
 
@@ -293,18 +320,18 @@ export function SecretaryDashboard({ token, revision, households, credentials, o
     <div className={s.sectionHeading}><div><span className={s.overline}>PERFIL DA COMUNIDADE</span><h2>Entenda nossa membresia</h2>
       <p>Informações demográficas calculadas a partir dos registros existentes.</p></div></div>
     <div className={s.demographics}>
-      <DemographicCard title="Faixa etária" description={`Base de ${counts.format(demographics.base)} cadastros ativos. ${counts.format(demographics.missingBirthDate)} sem nascimento.`}
+      <DemographicCard tone="blue" title="Faixa etária" description={`Base de ${counts.format(demographics.base)} cadastros ativos. ${counts.format(demographics.missingBirthDate)} sem nascimento.`}
         rows={demographics.age.map(row => ({ label: row.label, count: row.count }))}/>
-      <DemographicCard title="Tempo de igreja" description={`Desde a primeira frequência. ${counts.format(demographics.missingChurchTime)} sem essa data.`}
+      <DemographicCard tone="green" title="Tempo de igreja" description={`Desde a primeira frequência. ${counts.format(demographics.missingChurchTime)} sem essa data.`}
         rows={demographics.churchTime.map(row => ({ label: row.label, count: row.count }))}/>
-      <DemographicCard title="Distribuição por sexo" description={`Base de ${counts.format(demographics.base)} pessoas com cadastro ativo.`}
+      <DemographicCard tone="violet" title="Distribuição por sexo" description={`Base de ${counts.format(demographics.base)} pessoas com cadastro ativo.`}
         rows={[
           { label: "Feminino", count: demographics.sex.FEMALE }, { label: "Masculino", count: demographics.sex.MALE },
           { label: "Outro", count: demographics.sex.OTHER }, { label: "Não informado", count: demographics.sex.unknown },
         ]}/>
-      <DemographicCard title="Idade no início da frequência" description={`${counts.format(demographics.missingAgeAtAttendance)} cadastros sem as datas necessárias.`}
+      <DemographicCard tone="amber" title="Idade no início da frequência" description={`${counts.format(demographics.missingAgeAtAttendance)} cadastros sem as datas necessárias.`}
         rows={demographics.ageAtFirstAttendance.map(row => ({ label: row.label, count: row.count }))}/>
-      <DemographicCard title="Tempo de vínculo como membro" description="Desde o início do vínculo, para membros ativos."
+      <DemographicCard tone="teal" title="Tempo de vínculo como membro" description="Desde o início do vínculo, para membros ativos."
         rows={demographics.membershipTime.map(row => ({ label: row.label, count: row.count }))}/>
     </div>
     <p className={s.dataNote}><UIIcon name="shield" size={16}/> Indicadores construídos a partir da API de homologação. Dados não informados são sinalizados; valores não são inventados.</p>

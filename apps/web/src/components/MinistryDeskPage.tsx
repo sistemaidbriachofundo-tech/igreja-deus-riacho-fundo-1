@@ -21,11 +21,11 @@ import { PageHeader } from "./ui/PageHeader";
 import ui from "./ui/ui.module.css";
 import styles from "./ministry-membership-catalog.module.css";
 
-type Route = { ministryId?: string; tab: MinistryTabId; escalaId?: string };
+type Route = { ministryId?: string; tab: MinistryTabId; escalaId?: string; eventId?: string };
 
 function writeRoute(route: Route) {
   const url = route.ministryId
-    ? withBasePath(ministryHref(route.ministryId, route.tab, route.escalaId))
+    ? withBasePath(ministryHref(route.ministryId, route.tab, route.escalaId, route.eventId))
     : withBasePath("/app/ministerios/");
   window.history.pushState(null, "", url);
 }
@@ -75,12 +75,6 @@ export function MinistryDeskPage({ ministrySlug }: { ministrySlug?: string } = {
       cancelled = true;
     };
   }, [token, overview, route.ministryId, ministrySlug, boardKey, reloadKey]);
-
-  useEffect(() => {
-    if (ministrySlug && board?.desk.kind === "ready") {
-      window.location.replace(withBasePath(ministryHref(board.desk.ministry.id, "escalas", route.escalaId)));
-    }
-  }, [board, ministrySlug, route.escalaId]);
 
   function go(next: Route) {
     setConversion(null);
@@ -178,10 +172,6 @@ export function MinistryDeskPage({ ministrySlug }: { ministrySlug?: string } = {
 
   if (overview) return <MinistryOverview token={token} />;
 
-  if (ministrySlug && board?.desk.kind === "ready") {
-    return <p className={styles.loadingPanel} role="status">Abrindo escalas de Atmosfera…</p>;
-  }
-
   if (!board) {
     return (
       <section className={styles.desk} role="status">
@@ -200,6 +190,7 @@ export function MinistryDeskPage({ ministrySlug }: { ministrySlug?: string } = {
       activities={board.activities}
       tab={route.tab}
       escalaId={route.escalaId}
+      eventId={route.eventId}
       conversion={conversion}
       convertingId={convertingId}
       change={change}
@@ -209,6 +200,7 @@ export function MinistryDeskPage({ ministrySlug }: { ministrySlug?: string } = {
         go({
           ministryId: route.ministryId ?? (board.desk.kind === "ready" ? board.desk.ministry.id : undefined),
           tab,
+          eventId: tab === "escalas" ? route.eventId : undefined,
         })
       }
       onOpenEscala={(escalaId) =>

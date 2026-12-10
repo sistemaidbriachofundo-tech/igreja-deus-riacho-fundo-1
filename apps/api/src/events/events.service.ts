@@ -1,13 +1,13 @@
 import {
   BadRequestException,
-  ForbiddenException,
+  ConflictException,
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
-import { canAdministerMinistries, containsEmailAddress } from "@idbrf/shared";
+import { containsEmailAddress } from "@idbrf/shared";
 import type { AuthUser } from "../auth/types/auth-user";
 import {
-  assertMinistryScopedWrite,
+  assertEventAdministration,
   filterRowsForMinistryLeader,
   requireMinistryInPilot,
 } from "../common/ministry-access";
@@ -25,6 +25,7 @@ export type EventInput = {
   ministryId?: string | null;
   featuredOnHome?: boolean;
   status?: "DRAFT" | "PUBLISHED" | "CANCELLED" | "ARCHIVED";
+  ticketPolicy?: "REGISTRATION" | "PARTICIPANT";
 };
 
 @Injectable()
@@ -36,7 +37,7 @@ export class EventsService {
 
   async create(actor: AuthUser, input: EventInput) {
     const pilot = await this.pilot.getPilotChurch();
-    this.assertEventWrite(actor, pilot, input.ministryId ?? null);
+    assertEventAdministration(actor, pilot);
 
     const name = input.name?.trim();
     const slug = input.slug?.trim().toLowerCase();
@@ -71,6 +72,8 @@ export class EventsService {
           locationText: input.locationText ?? null,
           featuredOnHome: Boolean(input.featuredOnHome),
           status: "DRAFT",
+          createdByUserId: actor.userId,
+          ...(input.ticketPolicy ? { ticketPolicy: input.ticketPolicy } : {}),
         },
       });
       await tx.auditLog.create({
@@ -90,12 +93,7 @@ export class EventsService {
 
   async list(actor: AuthUser) {
     const pilot = await this.pilot.getPilotChurch();
-    if (
-      !canAdministerMinistries(actor.grants, pilot) &&
-      !actor.grants.some((g) => g.roleCode === "LIDER_MINISTERIO")
-    ) {
-      throw new ForbiddenException("Sem permissão para listar eventos");
-    }
+    assertEventAdministration(actor, pilot);
 
     const rows = await this.prisma.portalEvent.findMany({
       where: {
@@ -106,24 +104,26 @@ export class EventsService {
     });
 
     const visible = filterRowsForMinistryLeader(rows, actor, pilot);
+    const granted = await this.scannerIds(actor.userId, visible.map(row => row.id));
 
     return {
       churchId: pilot.churchId,
-      events: visible.map((row) => this.toDto(row)),
+      events: visible.map((row) => this.toDto({ ...row, canScan: this.canScan(actor, row, granted.has(row.id)) })),
     };
   }
 
   async get(actor: AuthUser, eventId: string) {
     const pilot = await this.pilot.getPilotChurch();
+    assertEventAdministration(actor, pilot);
     const event = await this.requireEvent(eventId, pilot);
-    this.assertEventWrite(actor, pilot, event.ministryId);
-    return this.toDto(event);
+    const granted = await this.scannerIds(actor.userId, [event.id]);
+    return this.toDto({ ...event, canScan: this.canScan(actor, event, granted.has(event.id)) });
   }
 
   async patch(actor: AuthUser, eventId: string, input: EventInput) {
     const pilot = await this.pilot.getPilotChurch();
+    assertEventAdministration(actor, pilot);
     const existing = await this.requireEvent(eventId, pilot);
-    this.assertEventWrite(actor, pilot, existing.ministryId);
 
     const data: Record<string, unknown> = {};
     if (input.name !== undefined) {
@@ -142,6 +142,15 @@ export class EventsService {
     if (input.featuredOnHome !== undefined) {
       data.featuredOnHome = Boolean(input.featuredOnHome);
     }
+    if (input.ticketPolicy !== undefined) {
+      if (existing.status !== "DRAFT") {
+        throw new BadRequestException("A política de ingresso só muda enquanto o evento é rascunho.");
+      }
+      if (input.ticketPolicy !== "REGISTRATION" && input.ticketPolicy !== "PARTICIPANT") {
+        throw new BadRequestException("ticketPolicy inválida");
+      }
+      data.ticketPolicy = input.ticketPolicy;
+    }
     if (input.startsAt !== undefined) {
       data.startsAt = parseDate(input.startsAt, "startsAt");
     }
@@ -152,7 +161,6 @@ export class EventsService {
     if (input.ministryId !== undefined) {
       if (input.ministryId) {
         await requireMinistryInPilot(this.prisma, input.ministryId, pilot);
-        this.assertEventWrite(actor, pilot, input.ministryId);
       }
       data.ministryId = input.ministryId;
     }
@@ -161,10 +169,20 @@ export class EventsService {
     }
 
     return this.prisma.$transaction(async (tx) => {
+      if (input.ministryId !== undefined && input.ministryId !== existing.ministryId &&
+          await tx.roster.findFirst({ where: { portalEventId: eventId }, select: { id: true } })) {
+        throw new ConflictException("O ministério deste evento já tem uma escala vinculada.");
+      }
       const event = await tx.portalEvent.update({
         where: { id: eventId },
         data,
       });
+      if (input.status === "CANCELLED" || input.status === "ARCHIVED") {
+        await tx.roster.updateMany({
+          where: { portalEventId: eventId, status: { not: "CLOSED" } },
+          data: { status: "CLOSED" },
+        });
+      }
       await tx.auditLog.create({
         data: {
           actorUserId: actor.userId,
@@ -177,6 +195,11 @@ export class EventsService {
         },
       });
       return this.toDto(event);
+    }, { isolationLevel: "Serializable" }).catch((error: unknown) => {
+      if (error && typeof error === "object" && "code" in error && error.code === "P2034") {
+        throw new ConflictException("O evento mudou. Atualize a tela e tente novamente.");
+      }
+      throw error;
     });
   }
 
@@ -242,15 +265,20 @@ export class EventsService {
     }
   }
 
-  private assertEventWrite(
-    actor: AuthUser,
-    pilot: { organizationId: string; churchId: string },
-    ministryId: string | null,
-  ): void {
-    assertMinistryScopedWrite(actor, pilot, ministryId, {
-      missingMinistry: "Líder precisa vincular ministryId para operar eventos",
-      forbidden: "Sem permissão neste ministério/evento",
+  private async scannerIds(userId: string, eventIds: string[]) {
+    if (!eventIds.length || !this.prisma.eventScannerGrant?.findMany) return new Set<string>();
+    const rows = await this.prisma.eventScannerGrant.findMany({
+      where: { userId, eventId: { in: eventIds } },
+      select: { eventId: true },
     });
+    return new Set(rows.map(row => row.eventId));
+  }
+
+  private canScan(actor: AuthUser, event: { createdByUserId?: string | null; ministryId?: string | null }, granted: boolean) {
+    if (granted) return true;
+    if (event.createdByUserId && event.createdByUserId === actor.userId) return true;
+    return Boolean(event.ministryId) && actor.grants.some(grant =>
+      grant.roleCode === "LIDER_MINISTERIO" && (!grant.ministryId || grant.ministryId === event.ministryId));
   }
 
   private async requireEvent(
@@ -284,6 +312,9 @@ export class EventsService {
     locationText: string | null;
     status: string;
     featuredOnHome: boolean;
+    ticketPolicy?: string;
+    createdByUserId?: string | null;
+    canScan?: boolean;
     publishedAt: Date | null;
     cancelledAt: Date | null;
     createdAt: Date;
@@ -303,6 +334,9 @@ export class EventsService {
       locationText: row.locationText,
       status: row.status,
       featuredOnHome: row.featuredOnHome,
+      ticketPolicy: row.ticketPolicy ?? "REGISTRATION",
+      createdByUserId: row.createdByUserId ?? null,
+      canScan: row.canScan ?? false,
       publishedAt: row.publishedAt?.toISOString() ?? null,
       cancelledAt: row.cancelledAt?.toISOString() ?? null,
       createdAt: row.createdAt.toISOString(),

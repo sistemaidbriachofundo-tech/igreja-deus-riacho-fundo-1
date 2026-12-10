@@ -1,8 +1,10 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
+import { authorizedWhatsAppContact } from "@idbrf/shared";
 import { requireConnectionManagement } from "../discipleship/connection-access";
 import type { AuthUser } from "../auth/types/auth-user";
 import { PrismaService } from "../prisma/prisma.service";
@@ -10,6 +12,45 @@ import { PilotService } from "../pilot/pilot.service";
 
 const MEMBER_ROLES = ["LEADER", "MEMBER"] as const;
 type MemberRole = (typeof MEMBER_ROLES)[number];
+type GroupInput = {
+  name: string;
+  leaderPersonId?: string | null;
+  meetsAtHint?: string;
+  meetingAddress?: string;
+  photoUrl?: string;
+  contactWhatsApp?: string;
+  publicListed?: boolean;
+};
+
+type GroupDirectory = {
+  leaderPersonId: string | null;
+  meetsAtHint: string | null;
+  meetingAddress: string | null;
+  contactWhatsApp: string | null;
+  photoUrl: string | null;
+  publicListed: boolean;
+};
+
+function groupDirectory(input: GroupInput, current?: GroupDirectory): GroupDirectory {
+  let contactWhatsApp = current?.contactWhatsApp ?? null;
+  if (input.contactWhatsApp !== undefined) {
+    const raw = input.contactWhatsApp.trim();
+    if (!raw) contactWhatsApp = null;
+    else {
+      const normalized = authorizedWhatsAppContact(raw);
+      if (!normalized) throw new BadRequestException("Informe o WhatsApp com DDD, usando só números.");
+      contactWhatsApp = normalized;
+    }
+  }
+  return {
+    leaderPersonId: input.leaderPersonId === undefined ? current?.leaderPersonId ?? null : input.leaderPersonId,
+    meetsAtHint: input.meetsAtHint === undefined ? current?.meetsAtHint ?? null : input.meetsAtHint?.trim() || null,
+    meetingAddress: input.meetingAddress === undefined ? current?.meetingAddress ?? null : input.meetingAddress?.trim() || null,
+    photoUrl: input.photoUrl === undefined ? current?.photoUrl ?? null : input.photoUrl?.trim() || null,
+    contactWhatsApp,
+    publicListed: input.publicListed ?? current?.publicListed ?? false,
+  };
+}
 
 @Injectable()
 export class GroupsService {
@@ -20,11 +61,7 @@ export class GroupsService {
 
   async create(
     actor: AuthUser,
-    input: {
-      name: string;
-      leaderPersonId?: string | null;
-      meetsAtHint?: string;
-    },
+    input: GroupInput,
   ) {
     const pilot = await this.pilot.getPilotChurch();
     await requireConnectionManagement(this.prisma, actor, pilot);
@@ -44,8 +81,7 @@ export class GroupsService {
           organizationId: pilot.organizationId,
           churchId: pilot.churchId,
           name,
-          leaderPersonId: input.leaderPersonId ?? null,
-          meetsAtHint: input.meetsAtHint?.trim() || null,
+          ...groupDirectory(input),
         },
       });
       await tx.auditLog.create({
@@ -63,7 +99,7 @@ export class GroupsService {
     });
   }
 
-  async edit(actor: AuthUser, groupId: string, input: { name: string; meetsAtHint?: string; leaderPersonId?: string | null }) {
+  async edit(actor: AuthUser, groupId: string, input: GroupInput) {
     const pilot = await this.pilot.getPilotChurch();
     await requireConnectionManagement(this.prisma, actor, pilot);
     const group = await this.requireGroup(groupId, pilot);
@@ -72,12 +108,8 @@ export class GroupsService {
     if (input.leaderPersonId) await this.requireEligibleLeader(input.leaderPersonId, pilot);
     return this.prisma.$transaction(async tx => {
       const row = await tx.smallGroup.update({
-        where: { id: group.id },
-        data: {
-          name,
-          ...(input.meetsAtHint === undefined ? {} : { meetsAtHint: input.meetsAtHint?.trim() || null }),
-          ...(input.leaderPersonId === undefined ? {} : { leaderPersonId: input.leaderPersonId }),
-        },
+        where: { id: group.id, updatedAt: group.updatedAt },
+        data: { name, ...groupDirectory(input, group) },
       });
       await tx.auditLog.create({ data: {
         actorUserId: actor.userId, action: "small_group.update", resourceType: "small_group",
@@ -129,7 +161,7 @@ export class GroupsService {
     const pilot = await this.pilot.getPilotChurch();
     await requireConnectionManagement(this.prisma, actor, pilot);
     await this.requireGroup(groupId, pilot);
-    await this.requirePerson(input.personId, pilot.organizationId);
+    await this.requireCongregationPerson(input.personId, pilot);
 
     const role = this.requireMemberRole(input.role ?? "MEMBER");
 
@@ -159,6 +191,11 @@ export class GroupsService {
         role: member.role,
         joinedAt: member.joinedAt.toISOString(),
       };
+    }).catch((error: unknown) => {
+      if (typeof error === "object" && error !== null && "code" in error && error.code === "P2002") {
+        throw new ConflictException("Esta pessoa já está neste grupo.");
+      }
+      throw error;
     });
   }
 
@@ -376,13 +413,22 @@ export class GroupsService {
     if (!person) throw new BadRequestException("Escolha um responsável adulto com acesso ativo nesta congregação.");
   }
 
-  private async requirePerson(personId: string, organizationId: string) {
+  private async requireCongregationPerson(personId: string, pilot: { organizationId: string; churchId: string }) {
     const person = await this.prisma.person.findFirst({
-      where: { id: personId, organizationId },
+      where: {
+        id: personId,
+        organizationId: pilot.organizationId,
+        status: "ACTIVE",
+        OR: [
+          { homeChurchId: pilot.churchId },
+          { memberships: { some: { churchId: pilot.churchId, status: { in: ["ACTIVE", "PENDING_ADMISSION"] } } } },
+          { discipleshipEnrollments: { some: { status: "ACTIVE", track: { churchId: pilot.churchId } } } },
+        ],
+      },
       select: { id: true },
     });
     if (!person) {
-      throw new BadRequestException("Pessoa não encontrada neste escopo");
+      throw new BadRequestException("Pessoa não encontrada nesta congregação");
     }
     return person;
   }
@@ -429,13 +475,11 @@ export class GroupsService {
     return { from, to };
   }
 
-  private toGroupDto(group: {
+  private toGroupDto(group: GroupDirectory & {
     id: string;
     organizationId: string;
     churchId: string;
     name: string;
-    leaderPersonId: string | null;
-    meetsAtHint: string | null;
     createdAt: Date;
     updatedAt: Date;
   }) {
@@ -446,6 +490,10 @@ export class GroupsService {
       name: group.name,
       leaderPersonId: group.leaderPersonId,
       meetsAtHint: group.meetsAtHint,
+      meetingAddress: group.meetingAddress,
+      photoUrl: group.photoUrl,
+      contactWhatsApp: group.contactWhatsApp,
+      publicListed: group.publicListed,
       createdAt: group.createdAt.toISOString(),
       updatedAt: group.updatedAt.toISOString(),
     };
