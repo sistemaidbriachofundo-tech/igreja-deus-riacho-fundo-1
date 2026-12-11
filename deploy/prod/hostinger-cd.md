@@ -8,11 +8,11 @@ Relacionado: #403, #216, PR técnico deste CD, candidato #402 (`scripts/release/
 
 - Só em `refs/heads/production` (também no dispatch), após `promote-ready` + Environment `production`.
 - Dry-run padrão; execute exige DEPLOY + secrets + MFA + evidência HML (SHA **e** digest do artefato).
-- `known_hosts` pinado; sem credencial de banco no CI.
+- `known_hosts` pinado (host exato ou hash `|1|`, sem curinga); sem credencial de banco no CI.
 - Backup Postgres via helper remoto (`pg_dump` + restore em DB isolado + recibo). **Nunca** restaura o dump em produção automaticamente.
 - Pacote `dist/prod/migrations/` obrigatório (`migrationsRequired=true` no release; sem flag de desligar).
 - Promote atômico: `releases/<sha>` + `ln -sfn` + `mv -Tf` no symlink `current`; `shared/` guarda `.env*`, `.htaccess`, `.well-known`.
-- Ordem: DB backup → tree backup → stage API → migrate helper → promote API → compose → verify → portal.
+- Ordem: DB backup → tree backup → stage API → migrate helper → promote API → `docker compose --project-directory` com `--force-recreate` e leitura do SHA dentro do container → verify → portal. O `rsync --delete` só atinge o stage, nunca o `current`.
 - Rollback de symlink + recreate + checagem de SHA/health quando possível.
 
 ## Menor ação do operador Hostinger (provisionamento único)

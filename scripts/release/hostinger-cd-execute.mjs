@@ -123,12 +123,35 @@ export function assertArtifactShaConsistency(artifactDir, expectedSha) {
   };
 }
 
+const PINNED_KNOWN_HOST = /^(?:\|1\|[A-Za-z0-9+/]+=*\|[A-Za-z0-9+/]+=*|[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?) (?:ssh-ed25519|ssh-rsa|ecdsa-sha2-nistp256|ecdsa-sha2-nistp384|ecdsa-sha2-nistp521) [A-Za-z0-9+/=]+$/;
+
+/** Rejeita curinga e known_hosts vazio. Cada linha precisa de host exato ou hash |1|. */
+export function assertPinnedKnownHosts(value) {
+  const text = String(value ?? "");
+  if (!text.trim() || /StrictHostKeyChecking\s*=\s*no|\/dev\/null|\*|\?/.test(text)) {
+    throw new Error("known_hosts precisa ser pinado, sem curinga");
+  }
+  const lines = text.split(/\r?\n/).map((line) => line.trim()).filter((line) => line && !line.startsWith("#"));
+  if (!lines.length || lines.some((line) => !PINNED_KNOWN_HOST.test(line))) {
+    throw new Error("known_hosts precisa ter host exato ou hash |1| e uma chave pública");
+  }
+}
+
+/** O stage com --delete não pode ser o current vivo nem ficar dentro dele. */
+export function assertStagingTarget(stagePath, livePath) {
+  const stage = String(stagePath ?? "");
+  const live = String(livePath ?? "");
+  if (!stage || !live || stage === live || live.startsWith(`${stage}/`) || stage.startsWith(`${live}/`)) {
+    throw new Error("o stage não pode coincidir com o destino vivo");
+  }
+}
+
 export function writeKeyMaterial(env, { web = false } = {}) {
   const hostKey = web && String(env.HOSTINGER_WEB_SSH_HOST ?? "").trim() ? "HOSTINGER_WEB_SSH" : "HOSTINGER_SSH";
   const privateKey = String(env[`${hostKey}_PRIVATE_KEY`] ?? "").trim();
   const knownHosts = String(env[`${hostKey}_KNOWN_HOSTS`] ?? "").trim();
   if (!privateKey) throw new Error(`${hostKey}_PRIVATE_KEY ausente`);
-  if (!knownHosts) throw new Error(`${hostKey}_KNOWN_HOSTS é obrigatório e deve estar pinado`);
+  assertPinnedKnownHosts(knownHosts);
   const dir = mkdtempSync(join(tmpdir(), "idbrf-hostinger-cd-"));
   const keyPath = join(dir, "deploy_key");
   const knownHostsPath = join(dir, "known_hosts");
@@ -316,16 +339,27 @@ export function buildRollbackScript({
   ].join("\n");
 }
 
-export function buildComposeRecreateScript({ composeDir, service, sourceSha, currentLinkPath }) {
+export function buildComposeRecreateScript({
+  composeDir,
+  service,
+  sourceSha,
+  currentLinkPath,
+  containerIdentityPath = "/app/apps/api/dist/release-identity.json",
+}) {
+  const readIdentity = "const fs=require('fs'); const body=JSON.parse(fs.readFileSync(process.argv[1],'utf8')); process.stdout.write(String(body.sourceSha||''));";
   return [
     "set -euo pipefail",
-    `cd ${shellQuote(composeDir)}`,
-    `docker compose up -d --force-recreate --no-deps ${shellQuote(service)}`,
-    "docker compose ps --status running --services | grep -Fx " + shellQuote(service),
-    `IDENTITY=${shellQuote(`${currentLinkPath}/dist/release-identity.json`)}`,
-    "test -f \"$IDENTITY\"",
-    `python3 - <<'PY'\nimport json\np=json.load(open(${JSON.stringify(`${currentLinkPath}/dist/release-identity.json`)}))\nassert p.get("sourceSha")==${JSON.stringify(sourceSha)}\nPY`,
-  ].join(" && ");
+    `COMPOSE_DIR=${shellQuote(composeDir)}`,
+    `SERVICE=${shellQuote(service)}`,
+    `HOST_IDENTITY=${shellQuote(`${currentLinkPath}/dist/release-identity.json`)}`,
+    `CONTAINER_IDENTITY=${shellQuote(containerIdentityPath)}`,
+    `EXPECTED=${shellQuote(sourceSha)}`,
+    "test -f \"$HOST_IDENTITY\"",
+    "docker compose --project-directory \"$COMPOSE_DIR\" up -d --force-recreate --no-deps \"$SERVICE\"",
+    "docker compose --project-directory \"$COMPOSE_DIR\" ps --status running --services | grep -Fx \"$SERVICE\"",
+    `shown=$(docker compose --project-directory "$COMPOSE_DIR" exec -T "$SERVICE" node -e ${shellQuote(readIdentity)} "$CONTAINER_IDENTITY")`,
+    "test \"$shown\" = \"$EXPECTED\"",
+  ].join("\n");
 }
 
 export function buildMigrateHelperScript({
@@ -473,6 +507,8 @@ export async function executeHostingerCd(env, deps = createDefaultDeps(), option
               service,
               sourceSha: rollbackSha && /^[a-f0-9]{40}$/.test(rollbackSha) ? rollbackSha : expectedSha,
               currentLinkPath: apiCurrent,
+              containerIdentityPath: String(env.HOSTINGER_CONTAINER_RELEASE_IDENTITY ?? "").trim()
+                || "/app/apps/api/dist/release-identity.json",
             }),
           );
           if (progress.previousApiRelease && /^[a-f0-9]{40}$/.test(String(rollbackSha))) {
@@ -553,6 +589,8 @@ export async function executeHostingerCd(env, deps = createDefaultDeps(), option
     );
 
     // 3) Stage API into releases staging dir (never rsync --delete into live/current).
+    assertStagingTarget(apiStage, apiCurrent);
+    assertStagingTarget(webStage, webCurrent);
     remoteShell(deps, apiMaterial, `mkdir -p ${shellQuote(apiStage)}`);
     rsyncToRemote(deps, apiMaterial, apiDist, apiStage, { deleteExtra: true });
 
@@ -591,6 +629,8 @@ export async function executeHostingerCd(env, deps = createDefaultDeps(), option
         service,
         sourceSha: expectedSha,
         currentLinkPath: apiCurrent,
+        containerIdentityPath: String(env.HOSTINGER_CONTAINER_RELEASE_IDENTITY ?? "").trim()
+          || "/app/apps/api/dist/release-identity.json",
       }),
     );
     progress.composeRecreated = true;

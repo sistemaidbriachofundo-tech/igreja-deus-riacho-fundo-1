@@ -6,6 +6,9 @@ import { test } from "node:test";
 import {
   assertAllowedRemotePath,
   assertArtifactShaConsistency,
+  assertPinnedKnownHosts,
+  assertStagingTarget,
+  buildComposeRecreateScript,
   buildDbBackupHelperScript,
   buildPromoteScript,
   buildRollbackScript,
@@ -223,7 +226,8 @@ test("execução simulada: DB helper, migrate helper, API antes do portal, symli
     assert.ok(commands.some((line) => line.includes("idbrf-pg-backup-verify")));
     assert.ok(commands.some((line) => line.includes("idbrf-migrate-apply")));
     assert.ok(commands.some((line) => line.includes("ln -sfn")));
-    assert.ok(commands.some((line) => line.includes("docker compose up -d --force-recreate")));
+    assert.ok(commands.some((line) => line.includes("up -d --force-recreate")));
+    assert.ok(commands.some((line) => line.includes("--project-directory") && line.includes("exec -T")));
     const apiPromoteIdx = commands.findIndex(
       (line) => line.includes("ln -sfn") && line.includes("/opt/idbrf/api/releases"),
     );
@@ -253,7 +257,7 @@ test("falha do helper de DB impede promote e não publica", async () => {
 
 test("falha após promote da API dispara rollback de symlink", async () => {
   const artifactDir = makeArtifact();
-  const { commands, deps } = mockDeps({ failOn: "docker compose up -d --force-recreate" });
+  const { commands, deps } = mockDeps({ failOn: "up -d --force-recreate" });
   try {
     await assert.rejects(
       () => executeHostingerCd(completeEnv(artifactDir), deps),
@@ -263,6 +267,25 @@ test("falha após promote da API dispara rollback de symlink", async () => {
   } finally {
     rmSync(artifactDir, { recursive: true, force: true });
   }
+});
+
+test("known_hosts curinga é recusado e o recreate lê o SHA dentro do container", () => {
+  assert.throws(() => assertPinnedKnownHosts("* ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFAKE"), /curinga/);
+  assert.throws(() => assertPinnedKnownHosts("strict"), /chave pública/);
+  assert.doesNotThrow(() => assertPinnedKnownHosts("vps.example ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFAKE"));
+  const script = buildComposeRecreateScript({
+    composeDir: "/opt/idbrf/compose",
+    service: "idbrf-prod",
+    sourceSha: sha,
+    currentLinkPath: "/opt/idbrf/api/current",
+  });
+  assert.match(script, /--project-directory/);
+  assert.match(script, /exec -T/);
+  assert.match(script, /force-recreate/);
+  assert.doesNotMatch(script, /docker compose restart/);
+  assert.throws(() => assertStagingTarget("/opt/idbrf/api/current", "/opt/idbrf/api/current"), /destino vivo/);
+  assert.throws(() => assertStagingTarget("/opt/idbrf/api/current/.cd-stage", "/opt/idbrf/api/current"), /destino vivo/);
+  assert.doesNotThrow(() => assertStagingTarget("/opt/idbrf/api/releases/.cd-stage", "/opt/idbrf/api/current"));
 });
 
 test("digest HML divergente bloqueia execute", async () => {
