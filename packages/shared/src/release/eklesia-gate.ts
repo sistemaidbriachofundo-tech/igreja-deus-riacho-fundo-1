@@ -87,23 +87,44 @@ export interface PagesReleaseDocument {
 
 const FULL_SHA = /^[0-9a-f]{40}$/;
 
-/** O build do Pages nunca se declara concluído. A fase só fecha no veredito do gate. */
+/** Normaliza origem HTTP sem barra final. */
+export function normalizeApiOrigin(raw: string | null | undefined): string | null {
+  const value = (raw ?? "").trim().replace(/\/+$/, "");
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "http:" && url.protocol !== "https:") return null;
+    return `${url.protocol}//${url.host}${url.pathname}`.replace(/\/+$/, "") || null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Manifesto do site estático.
+ * - github-pages (push main): SHA oficial + API HML estável.
+ * - preview: carimba o SHA real do build e a origem efetivamente usada ( candidata / override ),
+ *   sem promover aliases estáveis de QA/HML.
+ * A fase nunca fecha aqui; o gate Eklesia decide.
+ */
 export function pagesReleaseDocument(input: {
   eventName?: string;
   ref?: string;
   sha?: string;
+  apiOrigin?: string | null;
 }): PagesReleaseDocument {
   const sha = (input.sha ?? "").trim().toLowerCase();
   const official =
     input.eventName === "push" &&
     input.ref === "refs/heads/main" &&
     FULL_SHA.test(sha);
+  const previewApi = normalizeApiOrigin(input.apiOrigin);
   return {
     channel: official ? "github-pages" : "preview",
-    sourceSha: official ? sha : null,
+    sourceSha: FULL_SHA.test(sha) ? sha : null,
     phase: "EM_EXECUCAO",
     officialUrl: `${PAGES_ORIGIN}/`,
-    apiOrigin: official ? HML_API_ORIGIN : null,
+    apiOrigin: official ? HML_API_ORIGIN : previewApi,
   };
 }
 

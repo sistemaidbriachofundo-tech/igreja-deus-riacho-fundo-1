@@ -263,6 +263,7 @@ export {
   HML_DATABASE,
   HML_PERSONAS,
   pagesReleaseDocument,
+  normalizeApiOrigin,
   evaluateEklesiaRelease,
   type ReleaseStatus,
   type PersonaId,

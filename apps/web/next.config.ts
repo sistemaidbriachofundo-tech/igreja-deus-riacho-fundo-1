@@ -14,11 +14,19 @@ const devBranches = new Set(["feat/rf1-revisao-18-11", "chatgpt/rf1-pacote-front
 const isRiachoDevPreview = process.env.VERCEL_ENV === "preview" &&
   devBranches.has(process.env.VERCEL_GIT_COMMIT_REF ?? "");
 
+/** Pareamento isolado: só em preview, se NEXT_PUBLIC_CANDIDATE_API_URL estiver setado. Não altera aliases QA/HML. */
+const candidateApiUrl = (process.env.NEXT_PUBLIC_CANDIDATE_API_URL ?? "").trim().replace(/\/+$/, "");
+const previewPairedApi =
+  process.env.VERCEL_ENV === "preview" && candidateApiUrl ? candidateApiUrl : undefined;
+
 const nextConfig: NextConfig = {
   output: "export",
   env: {
     NEXT_PUBLIC_BASE_PATH: basePath,
-    ...(isRiachoDevPreview && {
+    ...(previewPairedApi && {
+      NEXT_PUBLIC_API_URL: previewPairedApi,
+    }),
+    ...(isRiachoDevPreview && !previewPairedApi && {
       NEXT_PUBLIC_API_URL: "https://id-riacho1-api-qa.vercel.app",
       NEXT_PUBLIC_HML_ENABLED: "true",
       NEXT_PUBLIC_MEMBERSHIP_MAP_DEMO: "1",
