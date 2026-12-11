@@ -45,6 +45,23 @@ O webhook de pagamento simulado é bloqueado em produção. Em DEV/HML, configur
 | `PRODUCTION_API_URL` | Variables, `https://api.igrejadeusrf1.com.br` |
 | `PRODUCTION_WEB_URL` | Variables |
 
+## CD Hostinger (Environment `production`)
+
+Nomes apenas — ver `deploy/prod/hostinger-cd.md`. Valores nunca neste repositório.
+
+| Nome | Obrigatório |
+|------|-------------|
+| `HOSTINGER_SSH_HOST` | sim |
+| `HOSTINGER_SSH_USER` | sim |
+| `HOSTINGER_SSH_PRIVATE_KEY` | sim |
+| `HOSTINGER_WEB_REMOTE_PATH` | sim |
+| `HOSTINGER_API_REMOTE_PATH` | sim |
+| `HOSTINGER_SSH_PORT` | não |
+| `HOSTINGER_SSH_KNOWN_HOSTS` | não |
+| `HOSTINGER_BACKUP_MARKER_PATH` | não |
+| `HOSTINGER_ADDITIVE_SQL_PATH` | não |
+| `HOSTINGER_COMPOSE_SERVICE_API` | não |
+
 ## Antes do DNS
 
 - [ ] Backup / ensaio de restore do Postgres prod (vazio ou sintético isolado)

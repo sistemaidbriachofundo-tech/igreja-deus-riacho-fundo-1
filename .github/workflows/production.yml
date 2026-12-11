@@ -2,7 +2,9 @@ name: Production
 
 # Trilho de produção — NÃO publica DNS nem corta tráfego sozinho.
 # Fluxo: PR → production (CI+Sonar hard) → push em production → Environment "production"
-# (aprovação manual) → artefatos. Deploy Hostinger e preflight seguem o checklist.
+# (aprovação manual) → artefatos → dry-run do CD Hostinger.
+# Execução real só com secrets do Environment + confirm_deploy=DEPLOY.
+# Nunca usa pull_request_target. O job hostinger-cd não roda em pull_request.
 
 on:
   push:
@@ -15,6 +17,14 @@ on:
         description: Digite DEPLOY para liberar o job de artefato/deploy (ainda exige Environment production)
         required: true
         default: "NO"
+      hostinger_cd_mode:
+        description: dry-run (padrão) ou execute (só com secrets e confirm_deploy=DEPLOY)
+        required: true
+        default: "dry-run"
+        type: choice
+        options:
+          - dry-run
+          - execute
 
 permissions:
   contents: read
@@ -214,3 +224,48 @@ jobs:
           cat dist/prod/release.json
       - name: Registrar verificação pós-deploy
         run: echo "Após publicar o portal e a API candidatos, execute npm run release:preflight com o SHA publicado."
+
+  # CD Hostinger: dry-run sempre; execute só com aprovação + secrets + DEPLOY.
+  # Não roda em pull_request. Não usa pull_request_target. Não altera DNS.
+  hostinger-cd:
+    name: CD Hostinger (protegido)
+    runs-on: ubuntu-latest
+    needs: [promote-ready]
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.confirm_deploy == 'DEPLOY')
+    environment:
+      name: production
+      url: https://igrejadeusrf1.com.br
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Testes unitários do planejador CD
+        run: node --test scripts/release/hostinger-cd-plan.test.mjs
+      - uses: actions/download-artifact@v4
+        with:
+          name: production-candidate-${{ github.sha }}
+          path: dist/prod
+      - name: Planejar e publicar (dry-run por padrão)
+        env:
+          HOSTINGER_CD_ARTIFACT_DIR: dist/prod
+          HOSTINGER_CD_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.hostinger_cd_mode || 'dry-run' }}
+          HOSTINGER_CD_CONFIRM: ${{ github.event_name == 'workflow_dispatch' && inputs.confirm_deploy || 'NO' }}
+          GITHUB_SHA: ${{ github.sha }}
+          SOURCE_SHA: ${{ github.sha }}
+          PRODUCTION_API_URL: ${{ vars.PRODUCTION_API_URL || 'https://api.igrejadeusrf1.com.br' }}
+          PRODUCTION_WEB_URL: ${{ vars.PRODUCTION_WEB_URL || 'https://igrejadeusrf1.com.br' }}
+          HOSTINGER_SSH_HOST: ${{ secrets.HOSTINGER_SSH_HOST }}
+          HOSTINGER_SSH_USER: ${{ secrets.HOSTINGER_SSH_USER }}
+          HOSTINGER_SSH_PRIVATE_KEY: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
+          HOSTINGER_WEB_REMOTE_PATH: ${{ secrets.HOSTINGER_WEB_REMOTE_PATH }}
+          HOSTINGER_API_REMOTE_PATH: ${{ secrets.HOSTINGER_API_REMOTE_PATH }}
+          HOSTINGER_SSH_PORT: ${{ secrets.HOSTINGER_SSH_PORT }}
+          HOSTINGER_SSH_KNOWN_HOSTS: ${{ secrets.HOSTINGER_SSH_KNOWN_HOSTS }}
+          HOSTINGER_BACKUP_MARKER_PATH: ${{ secrets.HOSTINGER_BACKUP_MARKER_PATH }}
+          HOSTINGER_ADDITIVE_SQL_PATH: ${{ secrets.HOSTINGER_ADDITIVE_SQL_PATH }}
+          HOSTINGER_COMPOSE_SERVICE_API: ${{ secrets.HOSTINGER_COMPOSE_SERVICE_API }}
+          SEED_ON_BOOT: "0"
+        run: node scripts/release/hostinger-cd-execute.mjs
