@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { WorkspaceSearch } from "../ui/WorkspaceSearch";
-import { apiGet } from "../../lib/api";
+import { apiGet, apiPost } from "../../lib/api";
 import { presentMembership, readMinistries, type FormalMember, type MinistryOption } from "../../lib/ministry-desk";
 import { readScopedEscalas, type MinistryEscala } from "../../lib/ministry-presentation";
 import { ministryHref, ministryPanelTitle } from "../../lib/ministry-view";
@@ -48,6 +48,11 @@ export function MinistryOverview({ token }: { token: string }) {
   const [error, setError] = useState(false);
   const [query, setQuery] = useState("");
   const [attempt, setAttempt] = useState(0);
+  const [createName, setCreateName] = useState("");
+  const [createSlug, setCreateSlug] = useState("");
+  const [createLeader, setCreateLeader] = useState("");
+  const [createBusy, setCreateBusy] = useState(false);
+  const [createNotice, setCreateNotice] = useState("");
   useEffect(() => {
     const controller = new AbortController();
     setRows(null);
@@ -75,6 +80,38 @@ export function MinistryOverview({ token }: { token: string }) {
     <div className={s.directory}>
       <PageHeader appearance="workspace" heading="h1" title="Todos os ministérios"
         description="Acompanhe equipes, lideranças e escalas da congregação." />
+      <form className={s.createMinistry} onSubmit={(event: FormEvent) => {
+        event.preventDefault();
+        const name = createName.trim();
+        const slug = (createSlug.trim() || name).toLocaleLowerCase("pt-BR")
+          .normalize("NFD").replace(/\p{Diacritic}/gu, "")
+          .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+        if (!name || !slug) {
+          setCreateNotice("Informe o nome do ministério.");
+          return;
+        }
+        setCreateBusy(true);
+        setCreateNotice("");
+        void apiPost("/ministries", token, {
+          name,
+          slug,
+          ...(createLeader.trim() ? { leaderPersonId: createLeader.trim() } : {}),
+        }).then(() => {
+          setCreateName("");
+          setCreateSlug("");
+          setCreateLeader("");
+          setCreateNotice("Ministério criado.");
+          setAttempt(value => value + 1);
+        }).catch(() => setCreateNotice("Não foi possível criar o ministério."))
+          .finally(() => setCreateBusy(false));
+      }}>
+        <h2>Criar ministério</h2>
+        <label>Nome<input value={createName} onChange={event => setCreateName(event.target.value)} required maxLength={120} /></label>
+        <label>Identificador<input value={createSlug} onChange={event => setCreateSlug(event.target.value)} maxLength={80} placeholder="gerado a partir do nome" /></label>
+        <label>Líder (opcional)<input value={createLeader} onChange={event => setCreateLeader(event.target.value)} maxLength={80} placeholder="Código da pessoa" /></label>
+        <button type="submit" disabled={createBusy}>{createBusy ? "Criando…" : "Criar ministério"}</button>
+        {createNotice && <p role="status">{createNotice}</p>}
+      </form>
       {error ? <Alert appearance="workspace" tone="danger" title="Não foi possível consultar os ministérios.">
         <button type="button" onClick={() => setAttempt(value => value + 1)}>Tentar novamente</button>
       </Alert> : (

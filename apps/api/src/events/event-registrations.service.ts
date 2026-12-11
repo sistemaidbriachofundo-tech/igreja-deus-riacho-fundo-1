@@ -662,17 +662,35 @@ export class EventRegistrationsService {
     const pilot = { organizationId, churchId };
     const isMember = hasAccess(actor.grants, { ...pilot, roleCodes: [ROLE_CODES.MEMBRO] });
     const isGuest = hasAccess(actor.grants, { ...pilot, roleCodes: [ROLE_CODES.CONVIDADO] });
-    if ((!isMember && !isGuest) ||
+    const isStaff = hasAccess(actor.grants, {
+      ...pilot,
+      roleCodes: [
+        ROLE_CODES.PLATFORM_ADMIN,
+        ROLE_CODES.PASTOR,
+        ROLE_CODES.SECRETARIA,
+        ROLE_CODES.LIDER_MINISTERIO,
+        ROLE_CODES.TESOURARIA,
+      ],
+    });
+    if ((!isMember && !isGuest && !isStaff) ||
         (actor.organizationId && actor.organizationId !== organizationId) ||
         (actor.churchId && actor.churchId !== churchId)) {
-      throw new ForbiddenException("A área de eventos exige acesso nesta congregação.");
+      throw new ForbiddenException("É preciso estar vinculado a esta congregação.");
     }
     const person = await this.prisma.person.findFirst({
       where: {
         id: actor.personId, organizationId, status: "ACTIVE",
-        ...(isMember
-          ? { memberships: { some: { organizationId, churchId, status: "ACTIVE" as const } } }
-          : { homeChurchId: churchId, kind: "VISITOR" as const }),
+        ...(isStaff
+          ? {
+              OR: [
+                { memberships: { some: { organizationId, churchId, status: "ACTIVE" as const } } },
+                { memberships: { some: { organizationId, churchId } } },
+                { homeChurchId: churchId },
+              ],
+            }
+          : isMember
+            ? { memberships: { some: { organizationId, churchId, status: "ACTIVE" as const } } }
+            : { homeChurchId: churchId, kind: "VISITOR" as const }),
       },
       select: { id: true, displayName: true, isMinor: true },
     });

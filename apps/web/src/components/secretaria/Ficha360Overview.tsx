@@ -1,5 +1,5 @@
 import { dossierLabel, type PersonDossier, type PersonRecord } from "../secretary-dossier";
-import { ECCLESIASTICAL_ROLES, sortByName, type PersonTimelineEvent } from "@idbrf/shared";
+import { ECCLESIASTICAL_ROLES, registrationCompleteness, sortByName, type PersonTimelineEvent } from "@idbrf/shared";
 import { ECCLESIASTICAL_ROLE_LABELS } from "./EcclesiasticalRoleFields";
 import s from "./ficha360-overview.module.css";
 
@@ -63,18 +63,19 @@ export function Ficha360Overview({person, dossier, canEdit, onTab}: Props) {
   const membership = dossier.memberships[0];
   const roles = ECCLESIASTICAL_ROLES.filter(role => membership?.ecclesiasticalRoles?.includes(role) ||
     (role === "MINISTRY_LEADER" && dossier.ministryLeader));
-  const fields = [
-    ["Nome completo", person.displayName],
-    ["E-mail", person.email],
-    ["Endereço", person.address],
-    ["Data de nascimento", person.birthDate],
-    ["Sexo", person.sex],
-    ["Primeira frequência", person.firstAttendedOn],
-    ["Família", dossier.household?.label],
-    ["Fotografia", person.photoUrl],
-  ] as const;
-  const filled = fields.filter(([,v]) => Boolean(v)).length;
-  const completion = Math.round(filled / fields.length * 100);
+  const completeness = registrationCompleteness({
+    displayName: person.displayName,
+    email: person.email,
+    address: person.address,
+    birthDate: person.birthDate,
+    sex: person.sex,
+    firstAttendedOn: person.firstAttendedOn,
+    householdLabel: dossier.household?.label,
+    photoUrl: person.photoUrl,
+  });
+  const filled = completeness.filled;
+  const completion = completeness.percent;
+  const fields = { length: completeness.total };
   const facts = [
     { label: "Nascimento", value: dateLabel(person.birthDate), helper: person.sex === "FEMALE" ? "Feminino" : person.sex === "MALE" ? "Masculino" : person.sex === "OTHER" ? "Outro" : "Sexo não informado" },
     { label: "Primeira frequência", value: dateLabel(person.firstAttendedOn), helper: "Início da história com a congregação" },

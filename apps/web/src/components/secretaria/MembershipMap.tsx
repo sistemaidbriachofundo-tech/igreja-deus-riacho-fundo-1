@@ -35,7 +35,7 @@ export function MembershipMap({ pastoralView = false }: { pastoralView?: boolean
     secretarySection={pastoral ? undefined : "mapa"} pastoralSection={pastoral ? "mapa" : undefined}>
     <div className={s.page} data-membership-map>
       <PageHeader appearance="workspace" heading="h1" title="Mapa da Membresia"
-        description="Distribuição por região administrativa. Nenhuma casa é marcada."
+        description="Distribuição por região administrativa. Ao abrir a região, a lista mostra nome e endereço do cadastro."
         actions={allowed && !pastoral ? <AppNavLink className={s.peopleLink} href="/app/secretaria/pessoas/">
           <UIIcon name="people" size={16} /> Pessoas
         </AppNavLink> : undefined} />
@@ -109,7 +109,7 @@ function MapWorkspace() {
         <span><strong>{format.format(plotted ?? 0)}</strong> no mapa por região</span>
         <span><strong>{format.format(group.unlocated)}</strong> sem região reconhecida</span>
         {group.regions.length === 0 && group.unlocated > 0 && <p>Nenhuma região administrativa foi reconhecida no texto do endereço. O mapa não geocodifica casa nem inventa coordenada. Região e geocódigo são contagens diferentes.</p>}
-        {group.grouped > 0 && <span><strong>{format.format(group.grouped)}</strong> em regiões com menos de 5 pessoas, sem ponto próprio</span>}
+        {group.grouped > 0 && <span><strong>{format.format(group.grouped)}</strong> em regiões agrupadas</span>}
       </div>}
     </div>
     {load.kind === "ready" && <details className={s.geocode} data-geocode-provider={load.data.geocoding.provider} data-geocode-runtime={load.data.geocoding.runtime}><summary>Privacidade e precisão do mapa</summary><div className={s.geoDetails}>
@@ -129,7 +129,7 @@ function MapWorkspace() {
       <aside className={s.regionPanel} aria-label="Contagens por região" data-region-panel>
         <h2>Distribuição por região</h2><p>Selecione uma região para localizá-la no mapa. Cada marcador reúne pessoas da mesma região.</p>
         {load.kind === "ready" && <p><strong>{format.format(load.data.PENDING_ADMISSION.located + load.data.PENDING_ADMISSION.unlocated)}</strong> em admissão</p>}
-        {group.regions.length === 0 ? <p>Nenhuma região com concentração suficiente neste filtro. O mapa não marca casa.</p> : <ul>
+        {group.regions.length === 0 ? <p>Nenhuma região reconhecida neste filtro.</p> : <ul>
           {pageRegions.map(region => <li key={region.id}><button type="button" className={s.regionSelect} aria-pressed={selectedRegionId===region.id} onClick={()=>setSelectedRegionId(current=>current===region.id?null:region.id)}><span>{region.name}</span><strong>{format.format(region.count)}</strong></button></li>)}
         </ul>}
         {group.regions.length > 0 && <nav className={s.regionPagination} aria-label="Páginas de regiões">
@@ -138,8 +138,23 @@ function MapWorkspace() {
           <span aria-label="Página atual">{currentPage + 1}/{pageCount}</span>
           <button type="button" disabled={currentPage + 1 >= pageCount} onClick={() => setRegionPage(currentPage + 1)} aria-label="Próxima página de regiões">›</button></div>
         </nav>}
-        {group.grouped > 0 && <p>{format.format(group.grouped)} em regiões com menos de 5 pessoas, sem ponto próprio.</p>}
-        {group.unlocated > 0 && <p>{format.format(group.unlocated)} sem região reconhecida. Nenhum endereço residencial é exibido.</p>}
+        {group.unlocated > 0 && <p>{format.format(group.unlocated)} sem região reconhecida.</p>}
+        {selectedRegionId !== null && (() => {
+          const region = group.regions.find(item => item.id === selectedRegionId);
+          if (!region) return null;
+          return <div className={s.residentList} data-region-residents>
+            <h3>{region.name}</h3>
+            <p>Nome e endereço cadastrados nesta região. O ponto no mapa continua sendo o centro da região.</p>
+            {(region.residents?.length ?? 0) === 0 ? <p>Nenhum endereço individual neste filtro.</p> : <ul>
+              {region.residents?.map(person => <li key={person.personId}>
+                <AppNavLink href={"/app/secretaria/pessoas/?pessoa=" + encodeURIComponent(person.personId)}>
+                  <strong>{person.displayName}</strong>
+                </AppNavLink>
+                <span>{person.address?.trim() || "Endereço não informado"}</span>
+              </li>)}
+            </ul>}
+          </div>;
+        })()}
       </aside>
     </div>}
   </>;

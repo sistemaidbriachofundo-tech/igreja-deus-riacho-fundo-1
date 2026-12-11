@@ -236,10 +236,15 @@ export function EventRegistrationForm({ catalog, member, onSessionExpired }: {
       }))]} />
       {modality && <Input label="Pessoas na inscrição" type="number" min={modality.minPartySize} max={modality.maxPartySize}
         value={quantity} required onChange={event => { setQuantity(event.target.valueAsNumber); setLotId(""); }} />}
-      {modality && <Select label="Lote" value={lotId} required onChange={event => setLotId(event.target.value)}
-        options={[{ label: lots.length ? "Selecione" : "Sem vagas para esta opção", value: "" }, ...lots.map(choice => ({
-          label: choice.name + " · " + (choice.priceCents ? formatEventPrice(choice.priceCents) : "Gratuito"), value: choice.id,
-        }))]} />}
+      {modality && <fieldset className={s.lotChoices}>
+        <legend>Lote</legend>
+        {lots.length === 0 && <p>Sem vagas para esta opção</p>}
+        {lots.map(choice => <button type="button" key={choice.id} className={s.lotChoice} aria-pressed={lotId === choice.id} onClick={() => setLotId(choice.id)}>
+          <span>{choice.name}</span>
+          <strong>{choice.priceCents ? formatEventPrice(choice.priceCents) : "Gratuito"}</strong>
+        </button>)}
+        <input type="hidden" name="lotId" value={lotId} required />
+      </fieldset>}
       <Input name="name" label="Nome do participante" autoComplete="name" defaultValue={member.profile.name} minLength={2} maxLength={120} required />
       <Input name="email" label="E-mail para receber o ingresso" type="email" autoComplete="email" defaultValue={member.profile.email} maxLength={254} required />
       {catalog.participantTickets && modality && capacityMatches && quantity > 1 && Array.from({ length: quantity - 1 }, (_, index) => <fieldset className={s.fields} key={index + 2}>
@@ -428,8 +433,14 @@ function RegistrationEvent({ slug, kind }: { slug: string; kind: RegistrationSlu
           {!open ? <h2 id="event-registration">Inscrições indisponíveis neste momento</h2> :
             access.kind === "anonymous" ? <RegistrationAccess slug={slug} /> : <>
               <h2 id="event-registration">Faça sua inscrição</h2>
+              {visibleLots.length > 0 && <ul className={s.publicLots} aria-label="Lotes disponíveis">
+                {visibleLots.map(item => <li key={item.id}>
+                  <span>{item.name}</span>
+                  <strong>{item.priceCents ? formatEventPrice(item.priceCents) : "Gratuito"}</strong>
+                </li>)}
+              </ul>}
               {access.kind === "checking" && <Loading label="Verificando sua conta" />}
-              {access.kind === "denied" && <Alert appearance="workspace" tone="info" title="A inscrição exige acesso de membro ou convidado." />}
+              {access.kind === "denied" && <Alert appearance="workspace" tone="info" title="É preciso estar vinculado a esta congregação para se inscrever." />}
               {access.kind === "unavailable" && <>
                 <Alert appearance="workspace" tone="danger" title="Não foi possível carregar seu acesso." />
                 <Button variant="secondary" onClick={() => {

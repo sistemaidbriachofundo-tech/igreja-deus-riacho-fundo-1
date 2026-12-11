@@ -41,6 +41,12 @@ export const DF_MEMBERSHIP_REGIONS = [
 export const MEMBERSHIP_MAP_STATUSES = ["ACTIVE", "INACTIVE", "PENDING_ADMISSION"] as const;
 export type MembershipMapStatus = (typeof MEMBERSHIP_MAP_STATUSES)[number];
 
+export type MembershipMapResident = {
+  personId: string;
+  displayName: string;
+  address: string | null;
+};
+
 export type MembershipMapRegion = {
   id: number;
   name: string;
@@ -49,6 +55,8 @@ export type MembershipMapRegion = {
   count: number;
   /** Centro oficial da região. Não é coordenada de uma residência. */
   precision?: "administrative-region";
+  /** Nome e endereço do cadastro, só para Secretaria, Pastor e Administração. */
+  residents?: MembershipMapResident[];
 };
 
 export type MembershipMapGroup = {

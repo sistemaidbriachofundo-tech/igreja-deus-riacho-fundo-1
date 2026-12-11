@@ -20,10 +20,10 @@ describe("mapa da membresia no serviço", () => {
     grants: [{ roleCode: "SECRETARIA", organizationId: "org1", churchId: "outra" }],
   };
 
-  it("agrega volume por região, isola a congregação e não devolve endereço", async () => {
+  it("agrega volume por região, isola a congregação e lista endereços autorizados", async () => {
     const rows = [
       ...Array.from({ length: 200 }, (_, index) => ({
-        status: "ACTIVE", person: { address: `Quadra fictícia ${index}, Riacho Fundo I, DF` },
+        status: "ACTIVE", person: { id: `p-${index}`, displayName: `Pessoa ${index}`, address: `Quadra fictícia ${index}, Riacho Fundo I, DF` },
       })),
       ...Array.from({ length: 4 }, () => ({ status: "ACTIVE", person: { address: "Guará II, DF" } })),
       { status: "ACTIVE", person: { address: "Rua de Exemplo, Gama, GO" } },
@@ -41,16 +41,18 @@ describe("mapa da membresia no serviço", () => {
         organizationId: "org1", churchId: "church-rf1",
         status: { in: ["ACTIVE", "INACTIVE", "PENDING_ADMISSION"] },
       }),
-      select: { status: true, person: { select: { address: true } } },
+      select: { status: true, person: { select: { id: true, displayName: true, address: true } } },
     }));
     expect(report.ACTIVE.regions).toEqual([
       expect.objectContaining({ id: 17, name: "Riacho Fundo I", count: 200 }),
+      expect.objectContaining({ id: 10, name: "Guará", count: 4 }),
     ]);
-    expect(report.ACTIVE.grouped).toBe(4);
+    expect(report.ACTIVE.grouped).toBe(0);
+    expect(report.ACTIVE.regions.some(region => region.name === "Guará" && region.count === 4)).toBe(true);
     expect(report.ACTIVE.pending).toBe(1);
-    expect(report.PENDING_ADMISSION.grouped).toBe(1);
+    expect(report.PENDING_ADMISSION.regions.some(region => region.name === "Recanto das Emas")).toBe(true);
     expect(report.INACTIVE.pending).toBe(1);
-    expect(JSON.stringify(report)).not.toMatch(/Quadra fictícia|Guará|Gama|Recanto/);
+    expect(JSON.stringify(report)).toMatch(/Quadra fictícia/);
     expect(report.geocoding.provider).toBe("absent");
     expect(report.geocoding.realGeocoded).toBe(0);
     expect(report.geocoding.fixtureRecognized).toBe(0);

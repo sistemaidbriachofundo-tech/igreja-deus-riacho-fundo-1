@@ -415,6 +415,12 @@ export {
 } from "./friendship-groups";
 
 export {
+  registrationCompleteness,
+  registrationCompletenessPercent,
+  type RegistrationCompletenessInput,
+} from "./registration-completeness";
+
+export {
   DF_MEMBERSHIP_REGIONS,
   MEMBERSHIP_MAP_STATUSES,
   administrativeRegionPoint,
@@ -422,6 +428,7 @@ export {
   type AdministrativeRegionPoint,
   type MembershipMapStatus,
   type MembershipMapRegion,
+  type MembershipMapResident,
   type MembershipMapGroup,
   type MembershipMapResponse,
 } from "./membership-map";

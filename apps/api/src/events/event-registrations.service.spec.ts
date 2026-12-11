@@ -62,6 +62,40 @@ describe("EventRegistrationsService", () => {
     await expect(service.getMyRegistration({ ...actor, churchId: "outra-igreja" }, "r1")).rejects.toMatchObject({ status: 403 });
   });
 
+  it.each(["PLATFORM_ADMIN", "PASTOR", "SECRETARIA"] as const)(
+    "permite inscrição da própria pessoa quando o papel é %s",
+    async (roleCode) => {
+      const actor: AuthUser = {
+        userId: "u-staff", personId: "p-staff", email: "staff@example.test",
+        grants: [{ roleCode, organizationId: pilot.organizationId, churchId: pilot.churchId }],
+      };
+      const db = {
+        person: { findFirst: jest.fn().mockResolvedValue({ id: actor.personId, displayName: "Equipe", isMinor: false }) },
+        eventRegistration: { findMany: jest.fn().mockResolvedValue([]) },
+      };
+      const service = new EventRegistrationsService(db as never, { getPilotChurch: async () => pilot } as never);
+      await expect(service.listMyRegistrations(actor)).resolves.toMatchObject({
+        profile: { name: "Equipe", email: actor.email },
+        registrations: [],
+      });
+      expect(db.person.findFirst).toHaveBeenCalledWith(expect.objectContaining({
+        where: expect.objectContaining({ id: actor.personId, status: "ACTIVE" }),
+      }));
+    },
+  );
+
+  it("recusa inscrição de papel sem vínculo de participante", async () => {
+    const actor: AuthUser = {
+      userId: "u-edit", personId: "p-edit", email: "editor@example.test",
+      grants: [{ roleCode: "EDITOR_SITE", organizationId: pilot.organizationId, churchId: pilot.churchId }],
+    };
+    const service = new EventRegistrationsService({} as never, { getPilotChurch: async () => pilot } as never);
+    await expect(service.listMyRegistrations(actor)).rejects.toMatchObject({
+      status: 403,
+      message: "É preciso estar vinculado a esta congregação.",
+    });
+  });
+
   const guest: AuthUser = {
     userId: "u-convidado", personId: "p-convidado", email: "convidado@example.test",
     grants: [{ roleCode: "CONVIDADO", organizationId: pilot.organizationId, churchId: pilot.churchId }],
@@ -190,7 +224,7 @@ describe("EventRegistrationsService", () => {
       priceCents: 5000,
       status: "OPEN",
     });
-    expect(createdLot.paymentMode).toBe("MOCK_ONLY");
+    expect(createdLot.paymentMode).toBe("CHURCH_PIX");
     expect(createdLot.priceCents).toBe(5000);
   });
 
