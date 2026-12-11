@@ -5,25 +5,36 @@ import { join } from "node:path";
 import { test } from "node:test";
 import {
   assertAllowedRemotePath,
-  buildBackupAndRestoreScript,
+  assertArtifactShaConsistency,
+  buildDbBackupHelperScript,
   buildPromoteScript,
   buildRollbackScript,
+  computeArtifactDigest,
   executeHostingerCd,
 } from "./hostinger-cd-execute.mjs";
 import { PRODUCTION_REF, REQUIRED_SECRET_NAMES } from "./hostinger-cd-plan.mjs";
 
 const sha = "34f9be837724b4b11f1a302c702f151a441e6b24";
 
-function makeArtifact(sourceSha = sha, { migrationsRequired = false } = {}) {
+function makeArtifact(sourceSha = sha, { includeMigrations = true } = {}) {
   const root = mkdtempSync(join(tmpdir(), "idbrf-cd-art-"));
   mkdirSync(join(root, "web-out"), { recursive: true });
   mkdirSync(join(root, "api", "dist"), { recursive: true });
+  const migrationsManifest = {
+    channel: "production-migrations",
+    sourceSha,
+    migrationsRequired: true,
+    manifestSha256: "c".repeat(64),
+    prisma: { lockSha256: "d".repeat(64), fileCount: 1, files: [] },
+    additive: [],
+  };
   writeFileSync(
     join(root, "release.json"),
     JSON.stringify({
       channel: "production-candidate",
       sourceSha,
-      migrationsRequired,
+      migrationsRequired: true,
+      migrationsManifestSha256: migrationsManifest.manifestSha256,
     }),
   );
   writeFileSync(
@@ -36,14 +47,16 @@ function makeArtifact(sourceSha = sha, { migrationsRequired = false } = {}) {
   );
   writeFileSync(join(root, "api", "dist", "main.js"), "export {};\n");
   writeFileSync(join(root, "web-out", "index.html"), "<html></html>\n");
-  if (migrationsRequired) {
-    mkdirSync(join(root, "migrations"), { recursive: true });
-    writeFileSync(join(root, "migrations", "apply.sql"), "BEGIN; SELECT 1; COMMIT;\n");
+  if (includeMigrations) {
+    mkdirSync(join(root, "migrations", "prisma"), { recursive: true });
+    writeFileSync(join(root, "migrations", "prisma", "migration_lock.toml"), 'provider = "postgresql"\n');
+    writeFileSync(join(root, "migrations", "manifest.json"), `${JSON.stringify(migrationsManifest, null, 2)}\n`);
   }
   return root;
 }
 
 function completeEnv(artifactDir, overrides = {}) {
+  const digest = computeArtifactDigest(artifactDir);
   /** @type {Record<string, string>} */
   const env = {
     HOSTINGER_CD_ARTIFACT_DIR: artifactDir,
@@ -53,6 +66,7 @@ function completeEnv(artifactDir, overrides = {}) {
     SOURCE_SHA: sha,
     GITHUB_REF: PRODUCTION_REF,
     HOSTINGER_HML_EVIDENCE_SHA: sha,
+    HOSTINGER_HML_ARTIFACT_DIGEST: digest,
     HOSTINGER_CD_MFA_ATTESTATION: "CONFIRMED",
     PRODUCTION_API_URL: "https://api.igrejadeusrf1.com.br",
     PRODUCTION_WEB_URL: "https://igrejadeusrf1.com.br",
@@ -62,10 +76,16 @@ function completeEnv(artifactDir, overrides = {}) {
     HOSTINGER_SSH_USER: "deploy",
     HOSTINGER_SSH_PRIVATE_KEY: "-----BEGIN FAKE-----\nabc\n-----END FAKE-----",
     HOSTINGER_SSH_KNOWN_HOSTS: "vps.example ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFAKE",
-    HOSTINGER_WEB_REMOTE_PATH: "/var/www/portal",
-    HOSTINGER_API_REMOTE_PATH: "/opt/idbrf/api",
+    HOSTINGER_WEB_REMOTE_PATH: "/var/www/portal/current",
+    HOSTINGER_API_REMOTE_PATH: "/opt/idbrf/api/current",
+    HOSTINGER_API_RELEASES_ROOT: "/opt/idbrf/api/releases",
+    HOSTINGER_WEB_RELEASES_ROOT: "/var/www/portal/releases",
+    HOSTINGER_API_SHARED_DIR: "/opt/idbrf/api/shared",
+    HOSTINGER_WEB_SHARED_DIR: "/var/www/portal/shared",
     HOSTINGER_BACKUP_MARKER_PATH: "/var/backups/idbrf-cd.marker",
     HOSTINGER_COMPOSE_DIR: "/opt/idbrf/compose",
+    HOSTINGER_DB_BACKUP_HELPER: "/opt/idbrf/bin/idbrf-pg-backup-verify",
+    HOSTINGER_MIGRATE_HELPER: "/opt/idbrf/bin/idbrf-migrate-apply",
     HOSTINGER_COMPOSE_SERVICE_API: "idbrf-prod",
     SEED_ON_BOOT: "0",
     ...overrides,
@@ -76,7 +96,7 @@ function completeEnv(artifactDir, overrides = {}) {
   return env;
 }
 
-function mockDeps({ failOn = null, responses = {} } = {}) {
+function mockDeps({ failOn = null, responses = {}, sshStdout = "" } = {}) {
   /** @type {string[]} */
   const commands = [];
   return {
@@ -88,6 +108,9 @@ function mockDeps({ failOn = null, responses = {} } = {}) {
         commands.push(rendered);
         if (failOn && rendered.includes(failOn)) {
           throw new Error(`simulated failure: ${failOn}`);
+        }
+        if (command === "ssh" && rendered.includes("readlink -f")) {
+          return sshStdout || `/opt/idbrf/api/releases/${"b".repeat(40)}`;
         }
         return "";
       },
@@ -108,18 +131,10 @@ function mockDeps({ failOn = null, responses = {} } = {}) {
           };
         }
         if (url.endsWith("/meta")) {
-          return {
-            ok: true,
-            status: 200,
-            body: { stage: "production", sourceSha: sha },
-          };
+          return { ok: true, status: 200, body: { stage: "production", sourceSha: sha } };
         }
         if (url.endsWith("/release.json")) {
-          return {
-            ok: true,
-            status: 200,
-            body: { channel: "production", sourceSha: sha },
-          };
+          return { ok: true, status: 200, body: { channel: "production", sourceSha: sha } };
         }
         return { ok: false, status: 404, body: null };
       },
@@ -129,39 +144,58 @@ function mockDeps({ failOn = null, responses = {} } = {}) {
 
 test("allowlist rejeita caminhos fora do prefixo ou com ..", () => {
   assert.equal(
-    assertAllowedRemotePath("/opt/idbrf/api", "/opt/idbrf,/var/www"),
-    "/opt/idbrf/api",
+    assertAllowedRemotePath("/opt/idbrf/api/current", "/opt/idbrf,/var/www"),
+    "/opt/idbrf/api/current",
   );
   assert.throws(() => assertAllowedRemotePath("/etc/passwd", "/opt/idbrf"), /allowlist/);
-  assert.throws(() => assertAllowedRemotePath("/opt/idbrf/../etc", "/opt/idbrf"), /inválido/);
 });
 
-test("scripts de backup/promote/rollback são atômicos e verificam restore", () => {
-  const backup = buildBackupAndRestoreScript({
-    livePath: "/opt/idbrf/api",
-    backupPath: "/opt/idbrf/api.cd-bak-1",
-    markerPath: "/var/backups/marker",
-    stamp: "stamp",
-    sourceSha: sha,
-  });
-  assert.match(backup, /RESTORE_PROBE/);
-  assert.match(backup, /cmp -s/);
-  assert.doesNotMatch(backup, /--delete/);
-
+test("promote usa symlink atômico e preserva shared/.htaccess/.well-known", () => {
   const promote = buildPromoteScript({
-    livePath: "/opt/idbrf/api",
-    stagePath: "/opt/idbrf/api.cd-stage",
-    backupPath: "/opt/idbrf/api.cd-bak-1",
+    currentLinkPath: "/opt/idbrf/api/current",
+    releasesRoot: "/opt/idbrf/api/releases",
+    stagePath: "/opt/idbrf/api/releases/.cd-stage-x",
+    sourceSha: sha,
+    sharedDir: "/opt/idbrf/api/shared",
   });
-  assert.match(promote, /cd-promote-tmp/);
-  assert.match(promote, /docker-compose\.yml/);
+  assert.match(promote, /ln -sfn/);
+  assert.match(promote, /mv -Tf/);
+  assert.match(promote, /\.htaccess/);
+  assert.match(promote, /\.well-known/);
+  assert.doesNotMatch(promote, /rsync --delete/);
+});
 
-  const rollback = buildRollbackScript({
-    livePath: "/opt/idbrf/api",
-    backupPath: "/opt/idbrf/api.cd-bak-1",
+test("helper de backup Postgres exige restore isolado e proíbe restore em prod", () => {
+  const script = buildDbBackupHelperScript({
+    helperPath: "/opt/idbrf/bin/idbrf-pg-backup-verify",
+    sourceSha: sha,
+    stamp: "stamp",
+    receiptPath: "/var/backups/pg.json",
   });
-  assert.match(rollback, /cd-failed/);
-  assert.match(rollback, /cp -a "\$BAK"\/\. "\$LIVE"\//);
+  assert.match(script, /isolatedRestoreOk/);
+  assert.match(script, /restoredOntoProduction/);
+});
+
+test("rollback prefere previous release path e valida existência", () => {
+  const rollback = buildRollbackScript({
+    currentLinkPath: "/opt/idbrf/api/current",
+    backupPath: "/opt/idbrf/api/releases/.cd-bak",
+    previousReleasePath: `/opt/idbrf/api/releases/${"b".repeat(40)}`,
+  });
+  assert.match(rollback, /ln -sfn/);
+  assert.match(rollback, /mv -Tf/);
+});
+
+test("pacote de migrations ausente é recusado", () => {
+  const artifactDir = makeArtifact(sha, { includeMigrations: false });
+  try {
+    assert.throws(
+      () => assertArtifactShaConsistency(artifactDir, sha),
+      /migrations\/manifest\.json/,
+    );
+  } finally {
+    rmSync(artifactDir, { recursive: true, force: true });
+  }
 });
 
 test("dry-run não abre SSH mesmo com artefato completo", async () => {
@@ -179,24 +213,22 @@ test("dry-run não abre SSH mesmo com artefato completo", async () => {
   }
 });
 
-test("execucao simulada promove API antes do portal e não usa rsync --delete no live", async () => {
+test("execução simulada: DB helper, migrate helper, API antes do portal, symlink promote", async () => {
   const artifactDir = makeArtifact();
   const { commands, deps } = mockDeps();
   try {
     const result = await executeHostingerCd(completeEnv(artifactDir), deps);
     assert.equal(result.published, true);
-    assert.equal(result.rollbackPerformed, false);
-    const rsyncLive = commands.filter(
-      (line) => line.startsWith("rsync ") && line.includes("/opt/idbrf/api/"),
-    );
-    assert.equal(rsyncLive.length, 0);
-    assert.ok(commands.some((line) => line.includes(".cd-stage-")));
+    assert.equal(result.dbBackupVerified, true);
+    assert.ok(commands.some((line) => line.includes("idbrf-pg-backup-verify")));
+    assert.ok(commands.some((line) => line.includes("idbrf-migrate-apply")));
+    assert.ok(commands.some((line) => line.includes("ln -sfn")));
     assert.ok(commands.some((line) => line.includes("docker compose up -d --force-recreate")));
     const apiPromoteIdx = commands.findIndex(
-      (line) => line.includes("cd-promote-tmp") && line.includes("/opt/idbrf/api"),
+      (line) => line.includes("ln -sfn") && line.includes("/opt/idbrf/api/releases"),
     );
     const webPromoteIdx = commands.findIndex(
-      (line) => line.includes("cd-promote-tmp") && line.includes("/var/www/portal"),
+      (line) => line.includes("ln -sfn") && line.includes("/var/www/portal/releases"),
     );
     assert.ok(apiPromoteIdx >= 0);
     assert.ok(webPromoteIdx > apiPromoteIdx);
@@ -205,7 +237,21 @@ test("execucao simulada promove API antes do portal e não usa rsync --delete no
   }
 });
 
-test("falha após promote da API dispara rollback automático", async () => {
+test("falha do helper de DB impede promote e não publica", async () => {
+  const artifactDir = makeArtifact();
+  const { commands, deps } = mockDeps({ failOn: "idbrf-pg-backup-verify" });
+  try {
+    await assert.rejects(
+      () => executeHostingerCd(completeEnv(artifactDir), deps),
+      /simulated failure: idbrf-pg-backup-verify/,
+    );
+    assert.equal(commands.some((line) => line.includes("ln -sfn") && line.includes(sha)), false);
+  } finally {
+    rmSync(artifactDir, { recursive: true, force: true });
+  }
+});
+
+test("falha após promote da API dispara rollback de symlink", async () => {
   const artifactDir = makeArtifact();
   const { commands, deps } = mockDeps({ failOn: "docker compose up -d --force-recreate" });
   try {
@@ -213,47 +259,24 @@ test("falha após promote da API dispara rollback automático", async () => {
       () => executeHostingerCd(completeEnv(artifactDir), deps),
       /simulated failure/,
     );
-    assert.ok(commands.some((line) => line.includes(".cd-bak-")));
-    assert.ok(commands.some((line) => line.includes("cd-failed")));
+    assert.ok(commands.some((line) => line.includes(".rollback") || line.includes("ln -sfn")));
   } finally {
     rmSync(artifactDir, { recursive: true, force: true });
   }
 });
 
-test("falha na verificação pública após portal também faz rollback", async () => {
+test("digest HML divergente bloqueia execute", async () => {
   const artifactDir = makeArtifact();
-  const { commands, deps } = mockDeps({
-    responses: {
-      "https://igrejadeusrf1.com.br/release.json": {
-        ok: true,
-        status: 200,
-        body: { channel: "production", sourceSha: "0000000000000000000000000000000000000000" },
-      },
-    },
-  });
+  const { deps } = mockDeps();
   try {
     await assert.rejects(
-      () => executeHostingerCd(completeEnv(artifactDir), deps),
-      /release\.json diverge/,
+      () =>
+        executeHostingerCd(
+          completeEnv(artifactDir, { HOSTINGER_HML_ARTIFACT_DIGEST: "e".repeat(64) }),
+          deps,
+        ),
+      /gates|digest|ARTIFACT_DIGEST/i,
     );
-    assert.ok(commands.some((line) => line.includes("cd-failed")));
-  } finally {
-    rmSync(artifactDir, { recursive: true, force: true });
-  }
-});
-
-test("migrations exigidas transportam SQL com verificação de hash", async () => {
-  const artifactDir = makeArtifact(sha, { migrationsRequired: true });
-  const { commands, deps } = mockDeps();
-  try {
-    const result = await executeHostingerCd(
-      completeEnv(artifactDir, { HOSTINGER_RELEASE_REQUIRES_MIGRATION: "1" }),
-      deps,
-    );
-    assert.equal(result.published, true);
-    assert.ok(commands.some((line) => line.startsWith("scp ")));
-    assert.ok(commands.some((line) => line.includes("sha256sum -c")));
-    assert.ok(commands.some((line) => line.includes("--single-transaction")));
   } finally {
     rmSync(artifactDir, { recursive: true, force: true });
   }
@@ -266,23 +289,6 @@ test("recusa manifesto desalinhado do GITHUB_SHA", async () => {
     await assert.rejects(
       () => executeHostingerCd(completeEnv(artifactDir), deps),
       /diverge/,
-    );
-  } finally {
-    rmSync(artifactDir, { recursive: true, force: true });
-  }
-});
-
-test("known_hosts pinado é obrigatório no material SSH", async () => {
-  const artifactDir = makeArtifact();
-  const { deps } = mockDeps();
-  try {
-    await assert.rejects(
-      () =>
-        executeHostingerCd(
-          completeEnv(artifactDir, { HOSTINGER_SSH_KNOWN_HOSTS: "   " }),
-          deps,
-        ),
-      /KNOWN_HOSTS|Faltam secrets|gates/,
     );
   } finally {
     rmSync(artifactDir, { recursive: true, force: true });

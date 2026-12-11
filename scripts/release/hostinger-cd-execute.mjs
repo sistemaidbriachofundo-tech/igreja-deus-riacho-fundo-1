@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
  * Executa o CD Hostinger somente após o plano autorizar.
- * Dry-run por padrão: imprime o plano e encerra sem SSH.
- * Staging atômico, backup/restore verificados, rollback automático.
- * Nunca registra o conteúdo de chaves, dumps ou SQL com dados pessoais.
+ * Dry-run por padrão. Staging por releases/ + symlink atômico.
+ * Backup Postgres via helper remoto (sem credencial no CI).
+ * Rollback com validação de SHA/health. Sem restore automático do dump em prod.
  */
 
 import { createHash } from "node:crypto";
@@ -42,10 +42,26 @@ export function assertAllowedRemotePath(remotePath, prefixesCsv) {
   const allowed = prefixes.some(
     (prefix) => normalized === prefix || normalized.startsWith(`${prefix}/`),
   );
-  if (!allowed) {
-    throw new Error(`Caminho remoto fora da allowlist: ${normalized}`);
-  }
+  if (!allowed) throw new Error(`Caminho remoto fora da allowlist: ${normalized}`);
   return normalized;
+}
+
+export function sha256Text(text) {
+  return createHash("sha256").update(String(text)).digest("hex");
+}
+
+export function sha256File(filePath) {
+  return createHash("sha256").update(readFileSync(filePath)).digest("hex");
+}
+
+export function computeArtifactDigest(artifactDir) {
+  const parts = [
+    readFileSync(join(artifactDir, "release.json")),
+    readFileSync(join(artifactDir, "web-out", "release.json")),
+    readFileSync(join(artifactDir, "api", "dist", "release-identity.json")),
+    readFileSync(join(artifactDir, "migrations", "manifest.json")),
+  ];
+  return createHash("sha256").update(Buffer.concat(parts.map((b) => Buffer.from(b)))).digest("hex");
 }
 
 export function readReleaseSha(artifactDir) {
@@ -62,35 +78,53 @@ export function assertArtifactShaConsistency(artifactDir, expectedSha) {
   if (root.sourceSha !== expectedSha) {
     throw new Error("release.json.sourceSha diverge de GITHUB_SHA/SOURCE_SHA");
   }
-  const webReleasePath = join(artifactDir, "web-out", "release.json");
-  if (!existsSync(webReleasePath)) throw new Error("Artefato incompleto: web-out/release.json");
-  const webRelease = JSON.parse(readFileSync(webReleasePath, "utf8"));
+  const webRelease = JSON.parse(readFileSync(join(artifactDir, "web-out", "release.json"), "utf8"));
   if (webRelease.sourceSha !== expectedSha) {
     throw new Error("web-out/release.json.sourceSha diverge do SHA candidato");
   }
-  const apiIdentityPath = join(artifactDir, "api", "dist", "release-identity.json");
-  if (!existsSync(apiIdentityPath)) {
-    throw new Error("Artefato incompleto: api/dist/release-identity.json");
-  }
-  const apiIdentity = JSON.parse(readFileSync(apiIdentityPath, "utf8"));
+  const apiIdentity = JSON.parse(
+    readFileSync(join(artifactDir, "api", "dist", "release-identity.json"), "utf8"),
+  );
   if (apiIdentity.sourceSha !== expectedSha) {
     throw new Error("api release-identity.sourceSha diverge do SHA candidato");
   }
+
+  const migrationsManifestPath = join(artifactDir, "migrations", "manifest.json");
+  if (!existsSync(migrationsManifestPath)) {
+    throw new Error("Pacote obrigatório ausente: migrations/manifest.json");
+  }
+  const migrationsManifest = JSON.parse(readFileSync(migrationsManifestPath, "utf8"));
+  if (migrationsManifest.migrationsRequired !== true) {
+    throw new Error("migrations/manifest.json deve declarar migrationsRequired=true");
+  }
+  if (migrationsManifest.sourceSha !== expectedSha) {
+    throw new Error("migrations/manifest.sourceSha diverge do SHA candidato");
+  }
+  if (root.release.migrationsRequired !== true) {
+    throw new Error("release.json.migrationsRequired deve ser true (guard não desligável)");
+  }
+  if (
+    root.release.migrationsManifestSha256 &&
+    root.release.migrationsManifestSha256 !== migrationsManifest.manifestSha256
+  ) {
+    throw new Error("release.json.migrationsManifestSha256 diverge do manifest empacotado");
+  }
+  if (!existsSync(join(artifactDir, "migrations", "prisma", "migration_lock.toml"))) {
+    throw new Error("Pacote incompleto: migrations/prisma/migration_lock.toml");
+  }
+
   return {
     rootRelease: root.release,
     webRelease,
     apiIdentity,
-    migrationsRequired: root.release.migrationsRequired === true,
+    migrationsManifest,
+    migrationsRequired: true,
+    artifactDigest: computeArtifactDigest(artifactDir),
   };
 }
 
-export function sha256File(filePath) {
-  return createHash("sha256").update(readFileSync(filePath)).digest("hex");
-}
-
 export function writeKeyMaterial(env, { web = false } = {}) {
-  const prefix = web ? "HOSTINGER_WEB_SSH" : "HOSTINGER_SSH";
-  const hostKey = web && String(env.HOSTINGER_WEB_SSH_HOST ?? "").trim() ? prefix : "HOSTINGER_SSH";
+  const hostKey = web && String(env.HOSTINGER_WEB_SSH_HOST ?? "").trim() ? "HOSTINGER_WEB_SSH" : "HOSTINGER_SSH";
   const privateKey = String(env[`${hostKey}_PRIVATE_KEY`] ?? "").trim();
   const knownHosts = String(env[`${hostKey}_KNOWN_HOSTS`] ?? "").trim();
   if (!privateKey) throw new Error(`${hostKey}_PRIVATE_KEY ausente`);
@@ -171,88 +205,140 @@ function rsyncToRemote(deps, material, localDir, remotePath, { deleteExtra = fal
   return deps.run("rsync", args);
 }
 
-function scpToRemote(deps, material, localFile, remoteFile) {
-  const target = `${material.user}@${material.host}:${remoteFile}`;
-  return deps.run("scp", [...sshBase(material), localFile, target]);
+function scpRecursiveToRemote(deps, material, localDir, remoteDir) {
+  remoteShell(deps, material, `mkdir -p ${shellQuote(remoteDir)}`);
+  return deps.run("scp", [
+    ...sshBase(material),
+    "-r",
+    `${localDir}/.`,
+    `${material.user}@${material.host}:${remoteDir}/`,
+  ]);
 }
 
-export function buildBackupAndRestoreScript({
-  livePath,
-  backupPath,
-  markerPath,
-  stamp,
+/** Tree backup still used for release trees; Postgres uses the remote helper. */
+export function buildTreeBackupScript({ livePath, backupPath, stamp, sourceSha }) {
+  return [
+    "set -euo pipefail",
+    `LIVE=${shellQuote(livePath)}`,
+    `BAK=${shellQuote(backupPath)}`,
+    "mkdir -p \"$BAK\"",
+    "if [ -L \"$LIVE\" ]; then cp -P \"$LIVE\" \"$BAK/current.link\"; TARGET=$(readlink -f \"$LIVE\" || true); if [ -n \"$TARGET\" ] && [ -d \"$TARGET\" ]; then cp -a \"$TARGET\"/. \"$BAK/tree\"/; fi; elif [ -d \"$LIVE\" ]; then cp -a \"$LIVE\"/. \"$BAK/tree\"/; else mkdir -p \"$LIVE\"; fi",
+    `printf '%s\\n' ${shellQuote(`${stamp}:${sourceSha}`)} > \"$BAK/.cd-restore-sentinel\"`,
+    "test -s \"$BAK/.cd-restore-sentinel\"",
+  ].join(" && ");
+}
+
+export function buildDbBackupHelperScript({
+  helperPath,
   sourceSha,
+  stamp,
+  receiptPath,
 }) {
   return [
     "set -euo pipefail",
-    `LIVE=${shellQuote(livePath)}`,
-    `BAK=${shellQuote(backupPath)}`,
-    `MARKER=${shellQuote(markerPath)}`,
-    "mkdir -p \"$BAK\"",
-    "if [ -d \"$LIVE\" ] && [ \"$(ls -A \"$LIVE\" 2>/dev/null | wc -l)\" -gt 0 ]; then cp -a \"$LIVE\"/. \"$BAK\"/; else mkdir -p \"$LIVE\"; fi",
-    "SENTINEL=\"$LIVE/.cd-restore-sentinel\"",
-    `printf '%s\\n' ${shellQuote(`${stamp}:${sourceSha}`)} > \"$SENTINEL\"`,
-    "cp -a \"$SENTINEL\" \"$BAK/.cd-restore-sentinel\"",
-    "RESTORE_PROBE=\"${BAK}.restore-probe\"",
-    "rm -rf \"$RESTORE_PROBE\"",
-    "mkdir -p \"$RESTORE_PROBE\"",
-    "cp -a \"$BAK\"/. \"$RESTORE_PROBE\"/",
-    "test -s \"$RESTORE_PROBE/.cd-restore-sentinel\"",
-    "cmp -s \"$SENTINEL\" \"$RESTORE_PROBE/.cd-restore-sentinel\"",
-    "rm -rf \"$RESTORE_PROBE\"",
-    `printf '%s\\n' ${shellQuote(JSON.stringify({ stamp, sourceSha, livePath, backupPath }))} > \"$MARKER\"`,
-    "test -s \"$MARKER\"",
+    `HELPER=${shellQuote(helperPath)}`,
+    "test -x \"$HELPER\"",
+    `RECEIPT=${shellQuote(receiptPath)}`,
+    "mkdir -p \"$(dirname \"$RECEIPT\")\"",
+    `"$HELPER" --source-sha ${shellQuote(sourceSha)} --stamp ${shellQuote(stamp)} --receipt "$RECEIPT"`,
+    "test -s \"$RECEIPT\"",
+    `python3 - <<'PY'\nimport json\nr=json.load(open(${JSON.stringify(receiptPath)}))\nassert r.get("sourceSha")==${JSON.stringify(sourceSha)}\nassert r.get("isolatedRestoreOk") is True\nassert r.get("restoredOntoProduction") is False\nassert r.get("dumpSha256")\nPY`,
   ].join(" && ");
 }
 
-export function buildPromoteScript({ livePath, stagePath, backupPath }) {
+/**
+ * Atomic symlink promote: releases/<sha> prepared, then ln -sfn + mv -Tf on current.
+ * Shared config stays outside the release tree.
+ */
+export function buildPromoteScript({
+  currentLinkPath,
+  releasesRoot,
+  stagePath,
+  sourceSha,
+  sharedDir,
+}) {
+  const releasePath = `${releasesRoot}/${sourceSha}`;
   return [
     "set -euo pipefail",
-    `LIVE=${shellQuote(livePath)}`,
+    `CURRENT=${shellQuote(currentLinkPath)}`,
+    `RELEASES=${shellQuote(releasesRoot)}`,
     `STAGE=${shellQuote(stagePath)}`,
-    `BAK=${shellQuote(backupPath)}`,
+    `RELEASE=${shellQuote(releasePath)}`,
+    `SHARED=${shellQuote(sharedDir || "")}`,
     "test -d \"$STAGE\"",
-    "test -d \"$BAK\"",
-    "mkdir -p \"$LIVE\"",
-    "TMP=\"${LIVE}.cd-promote-tmp\"",
-    "rm -rf \"$TMP\"",
-    "mkdir -p \"$TMP\"",
-    "cp -a \"$STAGE\"/. \"$TMP\"/",
-    // Preserve protected config/persistence already present on live.
-    "for name in .env docker-compose.yml compose.yaml data postgres backups; do",
-    "  if [ -e \"$LIVE/$name\" ] && [ ! -e \"$TMP/$name\" ]; then cp -a \"$LIVE/$name\" \"$TMP/$name\"; fi",
-    "done",
-    "rm -rf \"${LIVE}.cd-old\"",
-    "mv \"$LIVE\" \"${LIVE}.cd-old\"",
-    "mv \"$TMP\" \"$LIVE\"",
-    "rm -rf \"${LIVE}.cd-old\" \"$STAGE\"",
+    "mkdir -p \"$RELEASES\"",
+    "rm -rf \"$RELEASE\"",
+    "mkdir -p \"$RELEASE\"",
+    "cp -a \"$STAGE\"/. \"$RELEASE\"/",
+    "if [ -n \"$SHARED\" ] && [ -d \"$SHARED\" ]; then",
+    "  for name in .env .env.local .env.production .htaccess; do",
+    "    if [ -e \"$SHARED/$name\" ]; then cp -a \"$SHARED/$name\" \"$RELEASE/$name\"; fi",
+    "  done",
+    "  if [ -d \"$SHARED/.well-known\" ]; then rm -rf \"$RELEASE/.well-known\"; cp -a \"$SHARED/.well-known\" \"$RELEASE/.well-known\"; fi",
+    "fi",
+    "TMP_LINK=\"${CURRENT}.new\"",
+    "ln -sfn \"$RELEASE\" \"$TMP_LINK\"",
+    "mv -Tf \"$TMP_LINK\" \"$CURRENT\"",
+    "test -L \"$CURRENT\"",
+    "test \"$(readlink -f \"$CURRENT\")\" = \"$(readlink -f \"$RELEASE\")\"",
+    "rm -rf \"$STAGE\"",
   ].join("\n");
 }
 
-export function buildRollbackScript({ livePath, backupPath }) {
+export function buildRollbackScript({
+  currentLinkPath,
+  backupPath,
+  previousReleasePath,
+}) {
   return [
     "set -euo pipefail",
-    `LIVE=${shellQuote(livePath)}`,
+    `CURRENT=${shellQuote(currentLinkPath)}`,
     `BAK=${shellQuote(backupPath)}`,
-    "test -d \"$BAK\"",
-    "test -s \"$BAK/.cd-restore-sentinel\" || test -n \"$(ls -A \"$BAK\" 2>/dev/null || true)\"",
-    "rm -rf \"${LIVE}.cd-failed\"",
-    "if [ -d \"$LIVE\" ]; then mv \"$LIVE\" \"${LIVE}.cd-failed\"; fi",
-    "mkdir -p \"$LIVE\"",
-    "cp -a \"$BAK\"/. \"$LIVE\"/",
-    "rm -rf \"${LIVE}.cd-failed\"",
-  ].join(" && ");
+    `PREV=${shellQuote(previousReleasePath || "")}`,
+    "if [ -n \"$PREV\" ] && [ -d \"$PREV\" ]; then",
+    "  TMP_LINK=\"${CURRENT}.rollback\"",
+    "  ln -sfn \"$PREV\" \"$TMP_LINK\"",
+    "  mv -Tf \"$TMP_LINK\" \"$CURRENT\"",
+    "elif [ -f \"$BAK/current.link\" ]; then",
+    "  TARGET=$(readlink -f \"$BAK/current.link\" || true)",
+    "  if [ -n \"$TARGET\" ] && [ -d \"$TARGET\" ]; then ln -sfn \"$TARGET\" \"${CURRENT}.rollback\"; mv -Tf \"${CURRENT}.rollback\" \"$CURRENT\"; fi",
+    "elif [ -d \"$BAK/tree\" ]; then",
+    "  rm -rf \"${CURRENT}.cd-failed\"",
+    "  if [ -e \"$CURRENT\" ]; then mv \"$CURRENT\" \"${CURRENT}.cd-failed\"; fi",
+    "  mkdir -p \"$CURRENT\"",
+    "  cp -a \"$BAK/tree\"/. \"$CURRENT\"/",
+    "  rm -rf \"${CURRENT}.cd-failed\"",
+    "else",
+    "  echo \"backup insuficiente para rollback\" >&2",
+    "  exit 1",
+    "fi",
+    "test -e \"$CURRENT\"",
+  ].join("\n");
 }
 
-export function buildComposeRecreateScript({ composeDir, service, sourceSha }) {
+export function buildComposeRecreateScript({ composeDir, service, sourceSha, currentLinkPath }) {
   return [
     "set -euo pipefail",
     `cd ${shellQuote(composeDir)}`,
     `docker compose up -d --force-recreate --no-deps ${shellQuote(service)}`,
-    // Prove the recreate finished and the API tree advertises the candidate SHA when present.
     "docker compose ps --status running --services | grep -Fx " + shellQuote(service),
-    `if [ -f ${shellQuote(`${composeDir}/../.cd-expected-sha`)} ]; then true; fi`,
-    `printf '%s\\n' ${shellQuote(sourceSha)} > /tmp/idbrf-expected-sha-${sourceSha.slice(0, 12)}`,
+    `IDENTITY=${shellQuote(`${currentLinkPath}/dist/release-identity.json`)}`,
+    "test -f \"$IDENTITY\"",
+    `python3 - <<'PY'\nimport json\np=json.load(open(${JSON.stringify(`${currentLinkPath}/dist/release-identity.json`)}))\nassert p.get("sourceSha")==${JSON.stringify(sourceSha)}\nPY`,
+  ].join(" && ");
+}
+
+export function buildMigrateHelperScript({
+  helperPath,
+  bundleDir,
+  sourceSha,
+  manifestSha,
+}) {
+  return [
+    "set -euo pipefail",
+    `HELPER=${shellQuote(helperPath)}`,
+    "test -x \"$HELPER\"",
+    `"$HELPER" --bundle-dir ${shellQuote(bundleDir)} --source-sha ${shellQuote(sourceSha)} --manifest-sha ${shellQuote(manifestSha)}`,
   ].join(" && ");
 }
 
@@ -265,18 +351,23 @@ export async function executeHostingerCd(env, deps = createDefaultDeps(), option
   const artifactDir = (options.artifactDir ?? env.HOSTINGER_CD_ARTIFACT_DIR ?? "dist/prod").trim();
   const expectedSha = (env.SOURCE_SHA ?? env.GITHUB_SHA ?? "").trim();
   const consistency = assertArtifactShaConsistency(artifactDir, expectedSha);
-  const plan = buildHostingerCdPlan(env, {
-    artifactDir,
-    sourceSha: expectedSha,
-    migrationsRequired:
-      consistency.migrationsRequired || (env.HOSTINGER_RELEASE_REQUIRES_MIGRATION ?? "").trim() === "1",
-  });
+  const plan = buildHostingerCdPlan(
+    { ...env, HOSTINGER_LOCAL_ARTIFACT_DIGEST: consistency.artifactDigest },
+    {
+      artifactDir,
+      sourceSha: expectedSha,
+      artifactDigest: consistency.artifactDigest,
+      migrationsRequired: true,
+    },
+  );
 
   const summary = {
     ...plan,
     artifactVerified: true,
     manifestsAligned: true,
+    artifactDigest: consistency.artifactDigest,
     rollbackPerformed: false,
+    dbBackupVerified: false,
     published: false,
   };
   process.stdout.write(`${JSON.stringify(summary, null, 2)}\n`);
@@ -297,75 +388,138 @@ export async function executeHostingerCd(env, deps = createDefaultDeps(), option
 
   const webOut = join(artifactDir, "web-out");
   const apiDist = join(artifactDir, "api");
+  const migrationsDir = join(artifactDir, "migrations");
   if (!existsSync(webOut) || !existsSync(apiDist)) {
     throw new Error("Artefato incompleto: web-out/ e api/ são obrigatórios");
   }
 
   const prefixes = String(env.HOSTINGER_ALLOWED_REMOTE_PREFIXES);
-  const webRemote = assertAllowedRemotePath(env.HOSTINGER_WEB_REMOTE_PATH, prefixes);
-  const apiRemote = assertAllowedRemotePath(env.HOSTINGER_API_REMOTE_PATH, prefixes);
+  const webCurrent = assertAllowedRemotePath(env.HOSTINGER_WEB_REMOTE_PATH, prefixes);
+  const apiCurrent = assertAllowedRemotePath(env.HOSTINGER_API_REMOTE_PATH, prefixes);
+  const apiReleases = assertAllowedRemotePath(env.HOSTINGER_API_RELEASES_ROOT, prefixes);
+  const webReleases = assertAllowedRemotePath(env.HOSTINGER_WEB_RELEASES_ROOT, prefixes);
   const backupMarker = assertAllowedRemotePath(env.HOSTINGER_BACKUP_MARKER_PATH, prefixes);
   const composeDir = assertAllowedRemotePath(env.HOSTINGER_COMPOSE_DIR, prefixes);
+  const dbHelper = assertAllowedRemotePath(env.HOSTINGER_DB_BACKUP_HELPER, prefixes);
+  const migrateHelper = assertAllowedRemotePath(env.HOSTINGER_MIGRATE_HELPER, prefixes);
+  const apiShared = String(env.HOSTINGER_API_SHARED_DIR ?? "").trim()
+    ? assertAllowedRemotePath(env.HOSTINGER_API_SHARED_DIR, prefixes)
+    : "";
+  const webShared = String(env.HOSTINGER_WEB_SHARED_DIR ?? "").trim()
+    ? assertAllowedRemotePath(env.HOSTINGER_WEB_SHARED_DIR, prefixes)
+    : "";
   const service = String(env.HOSTINGER_COMPOSE_SERVICE_API ?? "idbrf-prod").trim() || "idbrf-prod";
   const stamp = deps.nowIso().replace(/[:.]/g, "-");
-  const apiBackup = `${apiRemote}.cd-bak-${stamp}`;
-  const webBackup = `${webRemote}.cd-bak-${stamp}`;
-  const apiStage = `${apiRemote}.cd-stage-${expectedSha}`;
-  const webStage = `${webRemote}.cd-stage-${expectedSha}`;
+  const apiBackup = `${apiReleases}/.cd-bak-${stamp}`;
+  const webBackup = `${webReleases}/.cd-bak-${stamp}`;
+  const apiStage = `${apiReleases}/.cd-stage-${expectedSha}`;
+  const webStage = `${webReleases}/.cd-stage-${expectedSha}`;
+  const remoteMigrationBundle = `/tmp/idbrf-migrations-${expectedSha}`;
+  const dbReceipt = `${backupMarker}.pg.json`;
 
   const apiMaterial = writeKeyMaterial(env, { web: false });
   const webMaterial =
-    plan.topology === "split-portal"
-      ? writeKeyMaterial(env, { web: true })
-      : apiMaterial;
+    plan.topology === "split-portal" ? writeKeyMaterial(env, { web: true }) : apiMaterial;
 
-  /** @type {{ apiBackup: boolean; webBackup: boolean; apiPromoted: boolean; webPromoted: boolean; composeRecreated: boolean }} */
+  /** @type {{ previousApiRelease: string; previousWebRelease: string; apiBackup: boolean; webBackup: boolean; dbBackup: boolean; apiPromoted: boolean; webPromoted: boolean; composeRecreated: boolean }} */
   const progress = {
+    previousApiRelease: "",
+    previousWebRelease: "",
     apiBackup: false,
     webBackup: false,
+    dbBackup: false,
     apiPromoted: false,
     webPromoted: false,
     composeRecreated: false,
   };
 
-  const rollback = () => {
+  const rollback = async () => {
     const errors = [];
     try {
-      if (progress.webBackup) {
-        remoteShell(deps, webMaterial, buildRollbackScript({ livePath: webRemote, backupPath: webBackup }));
+      if (progress.webBackup || progress.webPromoted) {
+        remoteShell(
+          deps,
+          webMaterial,
+          buildRollbackScript({
+            currentLinkPath: webCurrent,
+            backupPath: webBackup,
+            previousReleasePath: progress.previousWebRelease,
+          }),
+        );
       }
     } catch (error) {
       errors.push(`web:${error instanceof Error ? error.message : String(error)}`);
     }
     try {
-      if (progress.apiBackup) {
-        remoteShell(deps, apiMaterial, buildRollbackScript({ livePath: apiRemote, backupPath: apiBackup }));
+      if (progress.apiBackup || progress.apiPromoted) {
+        remoteShell(
+          deps,
+          apiMaterial,
+          buildRollbackScript({
+            currentLinkPath: apiCurrent,
+            backupPath: apiBackup,
+            previousReleasePath: progress.previousApiRelease,
+          }),
+        );
         if (progress.composeRecreated || progress.apiPromoted) {
+          const rollbackSha = progress.previousApiRelease
+            ? progress.previousApiRelease.split("/").pop()
+            : "rollback";
           remoteShell(
             deps,
             apiMaterial,
-            buildComposeRecreateScript({ composeDir, service, sourceSha: "rollback" }),
+            buildComposeRecreateScript({
+              composeDir,
+              service,
+              sourceSha: rollbackSha && /^[a-f0-9]{40}$/.test(rollbackSha) ? rollbackSha : expectedSha,
+              currentLinkPath: apiCurrent,
+            }),
           );
+          if (progress.previousApiRelease && /^[a-f0-9]{40}$/.test(String(rollbackSha))) {
+            await verifyApiPublished(env, String(rollbackSha), deps);
+          }
         }
       }
     } catch (error) {
       errors.push(`api:${error instanceof Error ? error.message : String(error)}`);
     }
     summary.rollbackPerformed = true;
-    if (errors.length) {
-      throw new Error(`Rollback parcial com erros: ${errors.join(" | ")}`);
-    }
+    if (errors.length) throw new Error(`Rollback parcial com erros: ${errors.join(" | ")}`);
   };
 
   try {
-    // 1) Backup + restore verification BEFORE touching live services.
+    progress.previousApiRelease = remoteShell(
+      deps,
+      apiMaterial,
+      `readlink -f ${shellQuote(apiCurrent)} 2>/dev/null || true`,
+    ).trim();
+    progress.previousWebRelease = remoteShell(
+      deps,
+      webMaterial,
+      `readlink -f ${shellQuote(webCurrent)} 2>/dev/null || true`,
+    ).trim();
+
+    // 1) Postgres backup + isolated restore via operator helper (no DB secret in CI).
     remoteShell(
       deps,
       apiMaterial,
-      buildBackupAndRestoreScript({
-        livePath: apiRemote,
+      buildDbBackupHelperScript({
+        helperPath: dbHelper,
+        sourceSha: expectedSha,
+        stamp,
+        receiptPath: dbReceipt,
+      }),
+    );
+    progress.dbBackup = true;
+    summary.dbBackupVerified = true;
+
+    // 2) Tree backups of current releases (for symlink rollback).
+    remoteShell(
+      deps,
+      apiMaterial,
+      buildTreeBackupScript({
+        livePath: apiCurrent,
         backupPath: apiBackup,
-        markerPath: backupMarker,
         stamp,
         sourceSha: expectedSha,
       }),
@@ -374,93 +528,101 @@ export async function executeHostingerCd(env, deps = createDefaultDeps(), option
     remoteShell(
       deps,
       webMaterial,
-      buildBackupAndRestoreScript({
-        livePath: webRemote,
+      buildTreeBackupScript({
+        livePath: webCurrent,
         backupPath: webBackup,
-        markerPath: `${backupMarker}.web`,
         stamp,
         sourceSha: expectedSha,
       }),
     );
     progress.webBackup = true;
-
-    // 2) Stage API (never rsync --delete into live).
-    remoteShell(deps, apiMaterial, `mkdir -p ${shellQuote(apiStage)}`);
-    rsyncToRemote(deps, apiMaterial, apiDist, apiStage, { deleteExtra: true });
     remoteShell(
       deps,
       apiMaterial,
-      `set -euo pipefail; test -f ${shellQuote(`${apiStage}/dist/release-identity.json`)}; python3 - <<'PY'\nimport json\np=json.load(open(${JSON.stringify(`${apiStage}/dist/release-identity.json`)}))\nassert p.get("sourceSha")==${JSON.stringify(expectedSha)}\nPY`,
+      `printf '%s\\n' ${shellQuote(
+        JSON.stringify({
+          stamp,
+          sourceSha: expectedSha,
+          dbReceipt,
+          apiBackup,
+          webBackup,
+          previousApiRelease: progress.previousApiRelease,
+          previousWebRelease: progress.previousWebRelease,
+        }),
+      )} > ${shellQuote(backupMarker)}`,
     );
 
-    // 3) Migrations: only from versioned artifact bundle, transported with hash check.
-    if (plan.migrationsRequired) {
-      const sqlPath = join(artifactDir, "migrations", "apply.sql");
-      if (!existsSync(sqlPath)) {
-        throw new Error("Release exige migrations, mas dist/prod/migrations/apply.sql está ausente");
-      }
-      const digest = sha256File(sqlPath);
-      const remoteSql = `/tmp/idbrf-migrate-${expectedSha}.sql`;
-      scpToRemote(deps, apiMaterial, sqlPath, remoteSql);
-      remoteShell(
-        deps,
-        apiMaterial,
-        [
-          "set -euo pipefail",
-          `test -n "\${PRODUCTION_DATABASE_URL:-}"`,
-          `echo ${shellQuote(digest)}  ${shellQuote(remoteSql)} | sha256sum -c -`,
-          `psql "$PRODUCTION_DATABASE_URL" -v ON_ERROR_STOP=1 --single-transaction -f ${shellQuote(remoteSql)}`,
-          `rm -f ${shellQuote(remoteSql)}`,
-        ].join(" && "),
-      );
-    }
+    // 3) Stage API into releases staging dir (never rsync --delete into live/current).
+    remoteShell(deps, apiMaterial, `mkdir -p ${shellQuote(apiStage)}`);
+    rsyncToRemote(deps, apiMaterial, apiDist, apiStage, { deleteExtra: true });
 
-    // 4) Promote API, then recreate compose from the known compose directory.
+    // 4) Transport migrations bundle and apply via remote helper (Prisma + additive).
+    scpRecursiveToRemote(deps, apiMaterial, migrationsDir, remoteMigrationBundle);
     remoteShell(
       deps,
       apiMaterial,
-      buildPromoteScript({ livePath: apiRemote, stagePath: apiStage, backupPath: apiBackup }),
+      buildMigrateHelperScript({
+        helperPath: migrateHelper,
+        bundleDir: remoteMigrationBundle,
+        sourceSha: expectedSha,
+        manifestSha: consistency.migrationsManifest.manifestSha256,
+      }),
+    );
+    remoteShell(deps, apiMaterial, `rm -rf ${shellQuote(remoteMigrationBundle)}`);
+
+    // 5) Atomic symlink promote for API, then compose recreate proving SHA.
+    remoteShell(
+      deps,
+      apiMaterial,
+      buildPromoteScript({
+        currentLinkPath: apiCurrent,
+        releasesRoot: apiReleases,
+        stagePath: apiStage,
+        sourceSha: expectedSha,
+        sharedDir: apiShared,
+      }),
     );
     progress.apiPromoted = true;
     remoteShell(
       deps,
       apiMaterial,
-      [
-        buildComposeRecreateScript({ composeDir, service, sourceSha: expectedSha }),
-        `test -f ${shellQuote(`${apiRemote}/dist/release-identity.json`)}`,
-        `python3 - <<'PY'\nimport json\np=json.load(open(${JSON.stringify(`${apiRemote}/dist/release-identity.json`)}))\nassert p.get("sourceSha")==${JSON.stringify(expectedSha)}\nPY`,
-      ].join(" && "),
+      buildComposeRecreateScript({
+        composeDir,
+        service,
+        sourceSha: expectedSha,
+        currentLinkPath: apiCurrent,
+      }),
     );
     progress.composeRecreated = true;
-
     await verifyApiPublished(env, expectedSha, deps);
 
-    // 5) Portal only after API is healthy (shared-vps or split-portal SSH).
+    // 6) Portal only after API is healthy.
     remoteShell(deps, webMaterial, `mkdir -p ${shellQuote(webStage)}`);
     rsyncToRemote(deps, webMaterial, webOut, webStage, { deleteExtra: true });
     remoteShell(
       deps,
       webMaterial,
-      `set -euo pipefail; test -f ${shellQuote(`${webStage}/release.json`)}; python3 - <<'PY'\nimport json\np=json.load(open(${JSON.stringify(`${webStage}/release.json`)}))\nassert p.get("sourceSha")==${JSON.stringify(expectedSha)}\nPY`,
-    );
-    remoteShell(
-      deps,
-      webMaterial,
-      buildPromoteScript({ livePath: webRemote, stagePath: webStage, backupPath: webBackup }),
+      buildPromoteScript({
+        currentLinkPath: webCurrent,
+        releasesRoot: webReleases,
+        stagePath: webStage,
+        sourceSha: expectedSha,
+        sharedDir: webShared,
+      }),
     );
     progress.webPromoted = true;
 
     await verifyPublished(env, expectedSha, deps);
     summary.published = true;
     console.log(
-      "CD Hostinger concluído com staging atômico, backup/restore verificados, recreate do compose e checagem de SHA/MFA.",
+      "CD Hostinger concluído: backup Postgres isolado, migrations versionadas, promote por symlink e checagem SHA/MFA.",
     );
     return summary;
   } catch (error) {
-    console.error("Falha no CD Hostinger; iniciando rollback automático a partir do backup verificado.");
+    console.error("Falha no CD Hostinger; iniciando rollback automático (sem restore do dump em produção).");
     try {
-      rollback();
-      console.error("Rollback automático concluído.");
+      await rollback();
+      console.error("Rollback automático concluído e validado quando possível.");
     } catch (rollbackError) {
       console.error(rollbackError instanceof Error ? rollbackError.message : String(rollbackError));
     }

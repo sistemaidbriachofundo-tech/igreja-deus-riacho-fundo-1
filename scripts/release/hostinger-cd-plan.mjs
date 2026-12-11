@@ -2,7 +2,6 @@
 /**
  * Planeja o CD protegido até a Hostinger existente.
  * Dry-run por padrão. Não imprime valores de segredos.
- * Não altera DNS, não cria provedores e não abre Postgres/SSH root à internet.
  */
 
 import { pathToFileURL } from "node:url";
@@ -14,14 +13,20 @@ export const REQUIRED_SECRET_NAMES = Object.freeze([
   "HOSTINGER_SSH_KNOWN_HOSTS",
   "HOSTINGER_WEB_REMOTE_PATH",
   "HOSTINGER_API_REMOTE_PATH",
+  "HOSTINGER_API_RELEASES_ROOT",
+  "HOSTINGER_WEB_RELEASES_ROOT",
   "HOSTINGER_BACKUP_MARKER_PATH",
   "HOSTINGER_COMPOSE_DIR",
   "HOSTINGER_ALLOWED_REMOTE_PREFIXES",
+  "HOSTINGER_DB_BACKUP_HELPER",
+  "HOSTINGER_MIGRATE_HELPER",
 ]);
 
 export const OPTIONAL_SECRET_NAMES = Object.freeze([
   "HOSTINGER_SSH_PORT",
   "HOSTINGER_COMPOSE_SERVICE_API",
+  "HOSTINGER_API_SHARED_DIR",
+  "HOSTINGER_WEB_SHARED_DIR",
   "HOSTINGER_WEB_SSH_HOST",
   "HOSTINGER_WEB_SSH_USER",
   "HOSTINGER_WEB_SSH_PRIVATE_KEY",
@@ -33,11 +38,16 @@ export const REQUIRED_VARIABLE_NAMES = Object.freeze([
   "PRODUCTION_API_URL",
   "PRODUCTION_WEB_URL",
   "HOSTINGER_TOPOLOGY",
+  "HOSTINGER_HML_EVIDENCE_SHA",
+  "HOSTINGER_HML_ARTIFACT_DIGEST",
 ]);
 
 export const PROTECTED_REMOTE_EXCLUDES = Object.freeze([
   ".env",
   ".env.*",
+  ".htaccess",
+  ".well-known/",
+  "acme-challenge/",
   "docker-compose.yml",
   "docker-compose.*.yml",
   "compose.yaml",
@@ -47,6 +57,9 @@ export const PROTECTED_REMOTE_EXCLUDES = Object.freeze([
   "data/",
   "postgres/",
   "backups/",
+  "shared/",
+  "releases/",
+  "current",
   ".cd-stage-*/",
   ".cd-bak-*/",
 ]);
@@ -55,7 +68,12 @@ export const PRODUCTION_REF = "refs/heads/production";
 
 /**
  * @param {Record<string, string | undefined>} env
- * @param {{ artifactDir?: string; sourceSha?: string; migrationsRequired?: boolean }} [options]
+ * @param {{
+ *   artifactDir?: string;
+ *   sourceSha?: string;
+ *   artifactDigest?: string;
+ *   migrationsRequired?: boolean;
+ * }} [options]
  */
 export function buildHostingerCdPlan(env, options = {}) {
   const mode = (env.HOSTINGER_CD_MODE ?? "dry-run").trim().toLowerCase();
@@ -64,11 +82,12 @@ export function buildHostingerCdPlan(env, options = {}) {
   const artifactDir = (options.artifactDir ?? env.HOSTINGER_CD_ARTIFACT_DIR ?? "dist/prod").trim();
   const githubRef = (env.GITHUB_REF ?? "").trim();
   const hmlEvidenceSha = (env.HOSTINGER_HML_EVIDENCE_SHA ?? "").trim();
+  const hmlArtifactDigest = (env.HOSTINGER_HML_ARTIFACT_DIGEST ?? "").trim();
+  const localArtifactDigest = (options.artifactDigest ?? env.HOSTINGER_LOCAL_ARTIFACT_DIGEST ?? "").trim();
   const mfaAttestation = (env.HOSTINGER_CD_MFA_ATTESTATION ?? "").trim();
   const topology = (env.HOSTINGER_TOPOLOGY ?? "").trim().toLowerCase();
-  const migrationsRequired =
-    options.migrationsRequired === true ||
-    (env.HOSTINGER_RELEASE_REQUIRES_MIGRATION ?? "").trim() === "1";
+  // Pacote de migrations é obrigatório no artefato; não há flag de desligar.
+  const migrationsRequired = options.migrationsRequired !== false;
 
   const missingSecrets = REQUIRED_SECRET_NAMES.filter((name) => !String(env[name] ?? "").trim());
   const presentOptional = OPTIONAL_SECRET_NAMES.filter((name) => Boolean(String(env[name] ?? "").trim()));
@@ -77,7 +96,11 @@ export function buildHostingerCdPlan(env, options = {}) {
   const confirmOk = confirm === "DEPLOY";
   const refOk = githubRef === PRODUCTION_REF;
   const shaOk = /^[a-f0-9]{40}$/.test(sourceSha);
-  const hmlOk = shaOk && hmlEvidenceSha === sourceSha;
+  const hmlShaOk = shaOk && hmlEvidenceSha === sourceSha;
+  const digestOk =
+    /^[a-f0-9]{64}$/.test(hmlArtifactDigest) &&
+    /^[a-f0-9]{64}$/.test(localArtifactDigest) &&
+    hmlArtifactDigest === localArtifactDigest;
   const mfaOk = mfaAttestation === "CONFIRMED";
   const topologyOk = topology === "shared-vps" || topology === "split-portal";
   const splitPortalNeedsWebSsh =
@@ -92,24 +115,20 @@ export function buildHostingerCdPlan(env, options = {}) {
     confirmOk &&
     refOk &&
     shaOk &&
-    hmlOk &&
+    hmlShaOk &&
+    digestOk &&
     mfaOk &&
     topologyOk &&
+    migrationsRequired &&
     !splitPortalNeedsWebSsh &&
     missingSecrets.length === 0 &&
     missingVariables.length === 0;
 
   /** @type {string[]} */
   const blockers = [];
-  if (!shaOk) {
-    blockers.push("Informe SOURCE_SHA ou GITHUB_SHA com 40 caracteres hex.");
-  }
-  if (missingVariables.length) {
-    blockers.push(`Faltam variables: ${missingVariables.join(", ")}.`);
-  }
-  if (topology && !topologyOk) {
-    blockers.push("HOSTINGER_TOPOLOGY deve ser shared-vps ou split-portal.");
-  }
+  if (!shaOk) blockers.push("Informe SOURCE_SHA ou GITHUB_SHA com 40 caracteres hex.");
+  if (missingVariables.length) blockers.push(`Faltam variables: ${missingVariables.join(", ")}.`);
+  if (topology && !topologyOk) blockers.push("HOSTINGER_TOPOLOGY deve ser shared-vps ou split-portal.");
   if (executeRequested && !confirmOk) {
     blockers.push("HOSTINGER_CD_CONFIRM deve ser exatamente DEPLOY para executar.");
   }
@@ -119,11 +138,19 @@ export function buildHostingerCdPlan(env, options = {}) {
   if (executeRequested && missingSecrets.length) {
     blockers.push(`Faltam secrets do Environment production: ${missingSecrets.join(", ")}.`);
   }
-  if (executeRequested && !hmlOk) {
+  if (executeRequested && !hmlShaOk) {
     blockers.push("HOSTINGER_HML_EVIDENCE_SHA deve coincidir com o SHA candidato homologado.");
+  }
+  if (executeRequested && !digestOk) {
+    blockers.push(
+      "HOSTINGER_HML_ARTIFACT_DIGEST deve coincidir com o digest sha256 do artefato local (prova de mesma árvore).",
+    );
   }
   if (executeRequested && !mfaOk) {
     blockers.push("HOSTINGER_CD_MFA_ATTESTATION deve ser CONFIRMED (aprovação MFA do operador).");
+  }
+  if (executeRequested && !migrationsRequired) {
+    blockers.push("Pacote de migrations obrigatório ausente no artefato.");
   }
   if (executeRequested && splitPortalNeedsWebSsh) {
     blockers.push(
@@ -135,18 +162,14 @@ export function buildHostingerCdPlan(env, options = {}) {
   }
 
   const steps = [
-    "Conferir artefato production-candidate: release.json, web-out/release.json e api release-identity == GITHUB_SHA",
-    "Exigir GITHUB_REF=refs/heads/production, Environment production, MFA do operador e evidência HML do mesmo SHA",
-    "Validar caminhos remotos contra HOSTINGER_ALLOWED_REMOTE_PREFIXES (sem tocar fora da allowlist)",
-    "Criar backup real (.cd-bak-<stamp>), gravar HOSTINGER_BACKUP_MARKER_PATH e verificar restore antes de promover",
-    "Staging atômico da API (.cd-stage-<sha>) com excludes de configuração/persistência; promover só depois da checagem",
-    migrationsRequired
-      ? "Transportar migrations/apply.sql versionado, verificar sha256 na VPS e aplicar em transação única"
-      : "Confirmar release sem migrationsRequired; recusar SQL remoto sem bundle versionado no artefato",
-    "docker compose no HOSTINGER_COMPOSE_DIR com recreate; comprovar que o container carrega o SHA novo",
-    "Staging/promote do portal (shared-vps no mesmo SSH ou split-portal com SSH do portal) só após API saudável",
-    "Verificar /health, /ready (MFA bloqueante), /meta e /release.json com igualdade de SHA",
-    "Em falha após backup: rollback automático a partir de .cd-bak-<stamp> (web e API) e recreate do compose",
+    "Conferir artefato: release/web/api SHA + migrations/manifest.json obrigatório com digests",
+    "Exigir GITHUB_REF=production, Environment, MFA, HML SHA e digest do mesmo tree/artefato",
+    "Chamar helper remoto de pg_dump + restore isolado (sem credencial no CI); gravar recibo no marker",
+    "Staging em releases/<sha>; promote atômico via ln -sfn + mv -Tf no symlink current",
+    "Preservar shared/.env*, .htaccess, .well-known/ACME e volumes fora da árvore de release",
+    "Aplicar Prisma + SQL aditivo via helper remoto idbrf-migrate-apply com verificação de hash",
+    "docker compose no HOSTINGER_COMPOSE_DIR; comprovar SHA da release apontada por current",
+    "Portal só após API saudável; rollback de symlink + health/SHA antigo se falhar",
   ];
 
   return {
@@ -156,9 +179,10 @@ export function buildHostingerCdPlan(env, options = {}) {
     canExecute,
     sourceSha: sourceSha || null,
     artifactDir,
+    artifactDigest: localArtifactDigest || null,
     githubRef: githubRef || null,
     topology: topologyOk ? topology : null,
-    migrationsRequired,
+    migrationsRequired: true,
     dnsCutover: false,
     seedOnBoot: false,
     pullRequestTarget: false,
@@ -174,15 +198,16 @@ export function buildHostingerCdPlan(env, options = {}) {
     blockers,
     provisioning: {
       once: [
-        "Criar Environment GitHub `production` com required reviewers",
-        "Cadastrar secrets apenas com os nomes listados (valores só no Environment, nunca no git)",
-        "Pin de HOSTINGER_SSH_KNOWN_HOSTS (e WEB_* em split-portal); sem StrictHostKeyChecking=accept-new",
-        "Restringir a chave SSH a um usuário de deploy sem root e sem Postgres exposto",
-        "Definir HOSTINGER_ALLOWED_REMOTE_PREFIXES e HOSTINGER_COMPOSE_DIR alinhados à topologia existente",
-        "Garantir que o runner deste job só rode em refs/heads/production após promote-ready",
+        "Instalar helpers deploy/prod/remote/idbrf-pg-backup-verify.sh e idbrf-migrate-apply.sh na VPS",
+        "Criar db.env local (só na VPS) + schema.prisma compartilhado; nunca no GitHub Actions",
+        "Converter API/portal para layout releases/<sha> + current (symlink) + shared/",
+        "Cadastrar secrets/variables listados no Environment production (valores só no painel)",
+        "Pin de known_hosts; registrar digest HML do artefato aprovado",
       ],
+      minimalOperatorAction:
+        "Na VPS: instalar os 2 helpers, criar /opt/idbrf/shared/db.env (URL local), layout releases/current/shared, e no GitHub Environment production colar só os nomes/valores de SSH+paths+helpers+digest HML. Não liberar execute antes do review.",
       reusableExecutorHint:
-        "A issue #216 registrou publicação pelo worker local Marques. Esse executor autorizado pode concluir o primeiro provisionamento se os secrets ainda não existirem no Environment.",
+        "A issue #216 registrou o worker local Marques; ele pode concluir o provisionamento único se os secrets ainda não existirem.",
       doNotExecuteUntilHardened: true,
     },
   };

@@ -1,106 +1,84 @@
 # CD protegido GitHub Actions → Hostinger
 
-Fecha a lacuna do `production.yml`, que até então só gerava o artefato `production-candidate-<sha>` e deixava a publicação Hostinger humana. Este trilho **não** altera DNS, **não** cria provedores e **não** mistura o candidato funcional do PR #402.
+Fecha a lacuna do `production.yml` com publicação Hostinger protegida. **Não** altera DNS, **não** cria provedores e **não** mistura o candidato funcional do PR #402.
 
-Relacionado: issue #403 (escopo), issue #216 (executor local Marques já usado para publicar `web-out`), PR técnico deste CD, candidato funcional #402.
+Relacionado: #403, #216, PR técnico deste CD, candidato #402 (`scripts/release/prod-*.sql` entra no pacote quando presente na árvore).
 
-## Princípios de segurança
+## Princípios
 
-- Job de deploy só em `refs/heads/production` (também em `workflow_dispatch`), após `promote-ready` e Environment GitHub `production`.
-- Nunca roda em `pull_request` e não usa `pull_request_target`.
-- Dry-run por padrão (`HOSTINGER_CD_MODE=dry-run`).
-- Execução só com `HOSTINGER_CD_MODE=execute` **e** `HOSTINGER_CD_CONFIRM=DEPLOY` **e** secrets/variables presentes **e** MFA do operador **e** evidência HML do mesmo SHA.
-- `HOSTINGER_SSH_KNOWN_HOSTS` obrigatório e pinado (`StrictHostKeyChecking=yes`).
-- Backup real + restore verificado **antes** de promover; rollback automático no código se a publicação falhar.
-- Staging atômico (`.cd-stage-<sha>`) e promote; **nunca** `rsync --delete` direto no live.
-- Ordem fixa: backup → API (stage/promote) → migrations versionadas se exigidas → `docker compose` no `HOSTINGER_COMPOSE_DIR` → verificação API/MFA → portal.
-- Caminhos remotos restritos a `HOSTINGER_ALLOWED_REMOTE_PREFIXES`; configs/persistência preservadas.
-- Topologia explícita: `shared-vps` ou `split-portal` (portal pode ter SSH separado da VPS da API).
-- Segredos só no Environment `production`. Nunca no git, issues ou logs.
-- `SEED_ON_BOOT` permanece desligado.
-- Artefato: `release.json`, `web-out/release.json` e `api/dist/release-identity.json` devem coincidir com `GITHUB_SHA`.
+- Só em `refs/heads/production` (também no dispatch), após `promote-ready` + Environment `production`.
+- Dry-run padrão; execute exige DEPLOY + secrets + MFA + evidência HML (SHA **e** digest do artefato).
+- `known_hosts` pinado; sem credencial de banco no CI.
+- Backup Postgres via helper remoto (`pg_dump` + restore em DB isolado + recibo). **Nunca** restaura o dump em produção automaticamente.
+- Pacote `dist/prod/migrations/` obrigatório (`migrationsRequired=true` no release; sem flag de desligar).
+- Promote atômico: `releases/<sha>` + `ln -sfn` + `mv -Tf` no symlink `current`; `shared/` guarda `.env*`, `.htaccess`, `.well-known`.
+- Ordem: DB backup → tree backup → stage API → migrate helper → promote API → compose → verify → portal.
+- Rollback de symlink + recreate + checagem de SHA/health quando possível.
 
-## Provisionamento único (se o acesso ainda não estiver no Environment)
+## Menor ação do operador Hostinger (provisionamento único)
 
-Cadastre **somente nomes** abaixo no Environment `production`. Os valores ficam no painel do GitHub, nunca neste repositório. **Não habilitar execute nem provisionar acesso** até o PR técnico deste CD estar aprovado com os testes de rollback.
+1. Copiar para a VPS (modo `750`, dono = usuário de deploy):
+   - `deploy/prod/remote/idbrf-pg-backup-verify.sh` → ex. `/opt/idbrf/bin/idbrf-pg-backup-verify`
+   - `deploy/prod/remote/idbrf-migrate-apply.sh` → ex. `/opt/idbrf/bin/idbrf-migrate-apply`
+2. Criar **só na VPS** `/opt/idbrf/shared/db.env` com `PRODUCTION_DATABASE_URL=...` (nunca no GitHub) e colocar `schema.prisma` de produção em `/opt/idbrf/shared/prisma/schema.prisma`.
+3. Converter API/portal para layout:
+   - `.../releases/<sha>/`
+   - `.../current` → symlink
+   - `.../shared/` (configs, `.htaccess`, ACME)
+4. No Environment GitHub `production`, cadastrar secrets/variables abaixo (valores só no painel).
+5. Após homologar um artefato em HML, gravar `HOSTINGER_HML_EVIDENCE_SHA` (= SHA40) e `HOSTINGER_HML_ARTIFACT_DIGEST` (= digest do mesmo tree).
+6. **Não** liberar `hostinger_cd_mode=execute` antes do review deste PR.
 
-### Variables
+Alternativa já usada na #216: o worker Marques pode fazer os passos 1–4.
+
+## Variables
 
 | Nome | Forma |
 |------|-------|
-| `PRODUCTION_API_URL` | `https://api.igrejadeusrf1.com.br` |
-| `PRODUCTION_WEB_URL` | `https://igrejadeusrf1.com.br` |
+| `PRODUCTION_API_URL` | URL pública da API |
+| `PRODUCTION_WEB_URL` | URL pública do portal |
 | `HOSTINGER_TOPOLOGY` | `shared-vps` ou `split-portal` |
-| `HOSTINGER_HML_EVIDENCE_SHA` | SHA40 do conteúdo homologado (igual ao candidato) |
-| `HOSTINGER_CD_MFA_ATTESTATION` | `CONFIRMED` apenas após MFA do operador na aprovação |
-| `HOSTINGER_RELEASE_REQUIRES_MIGRATION` | `0` ou `1` |
+| `HOSTINGER_HML_EVIDENCE_SHA` | SHA40 homologado |
+| `HOSTINGER_HML_ARTIFACT_DIGEST` | sha256 do tree (release+web+api+migrations manifest) |
+| `HOSTINGER_CD_MFA_ATTESTATION` | `CONFIRMED` após MFA do operador |
 
-### Secrets obrigatórios
-
-| Nome | Uso |
-|------|-----|
-| `HOSTINGER_SSH_HOST` | Host da VPS da API |
-| `HOSTINGER_SSH_USER` | Usuário de deploy (não root) |
-| `HOSTINGER_SSH_PRIVATE_KEY` | Chave privada restrita ao deploy |
-| `HOSTINGER_SSH_KNOWN_HOSTS` | Linha(s) pinadas de known_hosts |
-| `HOSTINGER_WEB_REMOTE_PATH` | Diretório do portal estático já usado |
-| `HOSTINGER_API_REMOTE_PATH` | Diretório da API já usado pelo compose |
-| `HOSTINGER_BACKUP_MARKER_PATH` | Marcador gravado após backup/restore verificados |
-| `HOSTINGER_COMPOSE_DIR` | Diretório do compose na VPS |
-| `HOSTINGER_ALLOWED_REMOTE_PREFIXES` | Prefixos absolutos permitidos (CSV) |
-
-### Secrets opcionais / split-portal
+## Secrets obrigatórios
 
 | Nome | Uso |
 |------|-----|
-| `HOSTINGER_SSH_PORT` | Porta SSH da VPS (padrão 22) |
-| `HOSTINGER_COMPOSE_SERVICE_API` | Serviço compose (padrão `idbrf-prod`) |
-| `HOSTINGER_WEB_SSH_HOST` | Host do portal quando `split-portal` |
-| `HOSTINGER_WEB_SSH_USER` | Usuário SSH do portal |
-| `HOSTINGER_WEB_SSH_PRIVATE_KEY` | Chave do portal |
-| `HOSTINGER_WEB_SSH_KNOWN_HOSTS` | known_hosts pinado do portal |
-| `HOSTINGER_WEB_SSH_PORT` | Porta SSH do portal |
+| `HOSTINGER_SSH_*` + `KNOWN_HOSTS` | VPS da API |
+| `HOSTINGER_WEB_REMOTE_PATH` | Symlink `current` do portal |
+| `HOSTINGER_API_REMOTE_PATH` | Symlink `current` da API |
+| `HOSTINGER_WEB_RELEASES_ROOT` / `HOSTINGER_API_RELEASES_ROOT` | Raiz `releases/` |
+| `HOSTINGER_BACKUP_MARKER_PATH` | Recibo agregado pré-promote |
+| `HOSTINGER_COMPOSE_DIR` | Diretório compose |
+| `HOSTINGER_ALLOWED_REMOTE_PREFIXES` | Allowlist CSV |
+| `HOSTINGER_DB_BACKUP_HELPER` | Path do helper pg_dump/verify |
+| `HOSTINGER_MIGRATE_HELPER` | Path do helper Prisma+SQL |
 
-Se esses secrets ainda não existirem, o dry-run do workflow lista exatamente os nomes faltantes. A issue #216 documenta que o computador Marques já publicou o front com conexão Hostinger autorizada; esse executor pode fazer o provisionamento único dos secrets no Environment, sem republicar o conteúdo deste repositório.
+Opcionais: portas, `HOSTINGER_*_SHARED_DIR`, `HOSTINGER_COMPOSE_SERVICE_API`, e `HOSTINGER_WEB_SSH_*` se `split-portal`.
 
-## Migrations
+## Pacote de migrations
 
-Quando `migrationsRequired` no `release.json` ou `HOSTINGER_RELEASE_REQUIRES_MIGRATION=1`:
+O job Build sempre roda `scripts/release/pack-production-migrations.mjs`:
 
-1. O artefato deve conter `dist/prod/migrations/apply.sql` versionado.
-2. O executor calcula sha256, copia para a VPS, confere o hash e aplica com `psql --single-transaction`.
-3. Não há SQL remoto “solto” sem transporte/hash.
+- Copia `packages/db/prisma/migrations` → `dist/prod/migrations/prisma`
+- Inclui `scripts/release/prod-*.sql` → `dist/prod/migrations/additive/`
+- Grava `manifest.json` com hashes e força `release.json.migrationsRequired=true`
 
-## Dry-run local
+O apply remoto usa o helper (Prisma migrate deploy + SQL aditivo em transação). Sem pacote, o CD falha.
 
-```bash
-SOURCE_SHA=$(git rev-parse HEAD) \
-PRODUCTION_API_URL=https://api.igrejadeusrf1.com.br \
-PRODUCTION_WEB_URL=https://igrejadeusrf1.com.br \
-HOSTINGER_TOPOLOGY=shared-vps \
-node scripts/release/hostinger-cd-plan.mjs
-```
-
-Testes simulados (incluindo falha e rollback):
+## Testes locais
 
 ```bash
-node --test scripts/release/hostinger-cd-plan.test.mjs scripts/release/hostinger-cd-execute.test.mjs
+node --test \
+  scripts/release/hostinger-cd-plan.test.mjs \
+  scripts/release/pack-production-migrations.test.mjs \
+  scripts/release/hostinger-cd-execute.test.mjs
 ```
-
-## Execução protegida
-
-1. Homologar o mesmo SHA em HML e registrar em `HOSTINGER_HML_EVIDENCE_SHA`.
-2. Promover SHA para a branch `production` (PR com review).
-3. Workflow Production: lint → typecheck → test → build → segurança → Sonar gate.
-4. Aprovar Environment `production` no job `promote-ready` com MFA do operador (`HOSTINGER_CD_MFA_ATTESTATION=CONFIRMED`).
-5. Job `hostinger-cd` sempre avalia o plano; execute só com todos os gates.
-6. Pós-deploy: `/health`, `/ready` (MFA + Prisma), `/meta`, `/release.json` com o mesmo SHA.
-7. Rollback automático a partir de `.cd-bak-<stamp>` se qualquer etapa pós-backup falhar.
 
 ## O que este CD não faz
 
-- Não publica o candidato #402 sozinho (código de produto permanece naquele PR).
-- Não altera DNS/Traefik.
-- Não reutiliza secrets de HML/Vercel.
-- Não abre Docker socket, SSH root ou porta 5432 à internet.
-- Não executa produção sem gates, backup verificável, known_hosts pinado e secrets.
+- Não publica #402 sozinho; não altera DNS; não reutiliza secrets HML/Vercel.
+- Não coloca URL do Postgres no Actions; não restaura dump em produção.
+- Não executa produção sem review + provisionamento + gates.

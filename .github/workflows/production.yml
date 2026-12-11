@@ -153,13 +153,18 @@ jobs:
             \"ref\": \"${GITHUB_REF_NAME}\",
             \"builtAt\": \"$(date -u +%Y-%m-%dT%H:%M:%SZ)\",
             \"phase\": \"CANDIDATE\",
-            \"dnsCutover\": false
+            \"dnsCutover\": false,
+            \"migrationsRequired\": true
           }" > dist/prod/release.json
           cp -a apps/web/out dist/prod/web-out
           node -e 'for (const path of process.argv.slice(1)) if (require("./" + path).sourceSha !== process.env.GITHUB_SHA) throw new Error("SHA divergente: " + path)' apps/api/dist/release-identity.json dist/prod/web-out/release.json
           mkdir -p dist/prod/api
           cp -a apps/api/dist dist/prod/api/dist
           cp -a apps/api/package.json dist/prod/api/package.json
+          SOURCE_SHA="${GITHUB_SHA}" HOSTINGER_CD_ARTIFACT_DIR=dist/prod node scripts/release/pack-production-migrations.mjs
+          test -f dist/prod/migrations/manifest.json
+          test -f dist/prod/migrations/prisma/migration_lock.toml
+          node -e 'const r=require("./dist/prod/release.json"); if (r.migrationsRequired!==true) throw new Error("migrationsRequired obrigatório"); if (!r.migrationsManifestSha256) throw new Error("migrationsManifestSha256 ausente")'
       - uses: actions/upload-artifact@v4
         with:
           name: production-candidate-${{ github.sha }}
@@ -243,8 +248,8 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
-      - name: Testes unitários do planejador e do executor CD
-        run: node --test scripts/release/hostinger-cd-plan.test.mjs scripts/release/hostinger-cd-execute.test.mjs
+      - name: Testes unitários do planejador, packer e executor CD
+        run: node --test scripts/release/hostinger-cd-plan.test.mjs scripts/release/pack-production-migrations.test.mjs scripts/release/hostinger-cd-execute.test.mjs
       - uses: actions/download-artifact@v4
         with:
           name: production-candidate-${{ github.sha }}
@@ -258,9 +263,9 @@ jobs:
           SOURCE_SHA: ${{ github.sha }}
           GITHUB_REF: ${{ github.ref }}
           HOSTINGER_HML_EVIDENCE_SHA: ${{ vars.HOSTINGER_HML_EVIDENCE_SHA }}
+          HOSTINGER_HML_ARTIFACT_DIGEST: ${{ vars.HOSTINGER_HML_ARTIFACT_DIGEST }}
           HOSTINGER_CD_MFA_ATTESTATION: ${{ vars.HOSTINGER_CD_MFA_ATTESTATION }}
           HOSTINGER_TOPOLOGY: ${{ vars.HOSTINGER_TOPOLOGY }}
-          HOSTINGER_RELEASE_REQUIRES_MIGRATION: ${{ vars.HOSTINGER_RELEASE_REQUIRES_MIGRATION || '0' }}
           PRODUCTION_API_URL: ${{ vars.PRODUCTION_API_URL || 'https://api.igrejadeusrf1.com.br' }}
           PRODUCTION_WEB_URL: ${{ vars.PRODUCTION_WEB_URL || 'https://igrejadeusrf1.com.br' }}
           HOSTINGER_SSH_HOST: ${{ secrets.HOSTINGER_SSH_HOST }}
@@ -269,9 +274,15 @@ jobs:
           HOSTINGER_SSH_KNOWN_HOSTS: ${{ secrets.HOSTINGER_SSH_KNOWN_HOSTS }}
           HOSTINGER_WEB_REMOTE_PATH: ${{ secrets.HOSTINGER_WEB_REMOTE_PATH }}
           HOSTINGER_API_REMOTE_PATH: ${{ secrets.HOSTINGER_API_REMOTE_PATH }}
+          HOSTINGER_API_RELEASES_ROOT: ${{ secrets.HOSTINGER_API_RELEASES_ROOT }}
+          HOSTINGER_WEB_RELEASES_ROOT: ${{ secrets.HOSTINGER_WEB_RELEASES_ROOT }}
+          HOSTINGER_API_SHARED_DIR: ${{ secrets.HOSTINGER_API_SHARED_DIR }}
+          HOSTINGER_WEB_SHARED_DIR: ${{ secrets.HOSTINGER_WEB_SHARED_DIR }}
           HOSTINGER_BACKUP_MARKER_PATH: ${{ secrets.HOSTINGER_BACKUP_MARKER_PATH }}
           HOSTINGER_COMPOSE_DIR: ${{ secrets.HOSTINGER_COMPOSE_DIR }}
           HOSTINGER_ALLOWED_REMOTE_PREFIXES: ${{ secrets.HOSTINGER_ALLOWED_REMOTE_PREFIXES }}
+          HOSTINGER_DB_BACKUP_HELPER: ${{ secrets.HOSTINGER_DB_BACKUP_HELPER }}
+          HOSTINGER_MIGRATE_HELPER: ${{ secrets.HOSTINGER_MIGRATE_HELPER }}
           HOSTINGER_SSH_PORT: ${{ secrets.HOSTINGER_SSH_PORT }}
           HOSTINGER_COMPOSE_SERVICE_API: ${{ secrets.HOSTINGER_COMPOSE_SERVICE_API }}
           HOSTINGER_WEB_SSH_HOST: ${{ secrets.HOSTINGER_WEB_SSH_HOST }}
