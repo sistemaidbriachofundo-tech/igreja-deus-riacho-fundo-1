@@ -30,6 +30,14 @@ const nextConfig: NextConfig = {
   images: {
     unoptimized: true,
   },
+  webpack: (config) => {
+    // unzipper only loads the S3 client inside Open.s3_v3; the spreadsheet export never uses it.
+    config.resolve.alias = {
+      ...config.resolve.alias,
+      "@aws-sdk/client-s3": false,
+    };
+    return config;
+  },
   basePath: basePath || undefined,
   assetPrefix: basePath || undefined,
 };
