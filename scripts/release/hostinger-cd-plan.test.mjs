@@ -22,6 +22,14 @@ function baseEnv(overrides = {}) {
   };
 }
 
+test("nenhuma variável desliga o pacote de migrations", () => {
+  const plan = buildHostingerCdPlan(baseEnv({ MIGRATIONS_REQUIRED: "false" }), {
+    migrationsRequired: false,
+    artifactDigest: digest,
+  });
+  assert.equal(plan.migrationsRequired, true);
+});
+
 test("dry-run é o modo padrão e não exige secrets", () => {
   const plan = buildHostingerCdPlan(baseEnv(), {
     artifactDir: "dist/prod",

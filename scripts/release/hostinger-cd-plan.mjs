@@ -86,8 +86,8 @@ export function buildHostingerCdPlan(env, options = {}) {
   const localArtifactDigest = (options.artifactDigest ?? env.HOSTINGER_LOCAL_ARTIFACT_DIGEST ?? "").trim();
   const mfaAttestation = (env.HOSTINGER_CD_MFA_ATTESTATION ?? "").trim();
   const topology = (env.HOSTINGER_TOPOLOGY ?? "").trim().toLowerCase();
-  // Pacote de migrations é obrigatório no artefato; não há flag de desligar.
-  const migrationsRequired = options.migrationsRequired !== false;
+  // Guard fixo: nenhuma variável de ambiente desliga o pacote de migrations.
+  const migrationsRequired = true;
 
   const missingSecrets = REQUIRED_SECRET_NAMES.filter((name) => !String(env[name] ?? "").trim());
   const presentOptional = OPTIONAL_SECRET_NAMES.filter((name) => Boolean(String(env[name] ?? "").trim()));
@@ -199,13 +199,13 @@ export function buildHostingerCdPlan(env, options = {}) {
     provisioning: {
       once: [
         "Instalar helpers deploy/prod/remote/idbrf-pg-backup-verify.sh e idbrf-migrate-apply.sh na VPS",
-        "Criar db.env local (só na VPS) + schema.prisma compartilhado; nunca no GitHub Actions",
+        "Criar /opt/idbrf/shared/db.env só na VPS (URL local); o schema.prisma vai no artefato",
         "Converter API/portal para layout releases/<sha> + current (symlink) + shared/",
         "Cadastrar secrets/variables listados no Environment production (valores só no painel)",
         "Pin de known_hosts; registrar digest HML do artefato aprovado",
       ],
       minimalOperatorAction:
-        "Na VPS: instalar os 2 helpers, criar /opt/idbrf/shared/db.env (URL local), layout releases/current/shared, e no GitHub Environment production colar só os nomes/valores de SSH+paths+helpers+digest HML. Não liberar execute antes do review.",
+        "Na VPS: instalar os 2 helpers em /opt/idbrf/bin, criar /opt/idbrf/shared/db.env e o layout releases/current/shared. No Environment production, gravar os nomes de SSH/paths/helpers e o digest sha256 do artefato já aprovado em HML (computeArtifactDigest). Não liberar execute antes do review.",
       reusableExecutorHint:
         "A issue #216 registrou o worker local Marques; ele pode concluir o provisionamento único se os secrets ainda não existirem.",
       doNotExecuteUntilHardened: true,

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -13,6 +14,10 @@ test("empacota prisma + sql aditivo e marca migrationsRequired no release", () =
     mkdirSync(join(repoRoot, "packages/db/prisma/migrations/20260101000000_demo"), {
       recursive: true,
     });
+    writeFileSync(
+      join(repoRoot, "packages/db/prisma/schema.prisma"),
+      "generator client {\n  provider = \"prisma-client-js\"\n}\n",
+    );
     writeFileSync(
       join(repoRoot, "packages/db/prisma/migrations/migration_lock.toml"),
       'provider = "postgresql"\n',
@@ -39,8 +44,16 @@ test("empacota prisma + sql aditivo e marca migrationsRequired no release", () =
     assert.match(result.manifestSha256, /^[a-f0-9]{64}$/);
 
     const release = JSON.parse(readFileSync(join(artifactDir, "release.json"), "utf8"));
+    const manifestBytes = readFileSync(join(artifactDir, "migrations", "manifest.json"));
+    const applySql = readFileSync(join(artifactDir, "migrations", "apply.sql"), "utf8");
     assert.equal(release.migrationsRequired, true);
+    assert.equal(
+      release.migrationsManifestSha256,
+      createHash("sha256").update(manifestBytes).digest("hex"),
+    );
     assert.equal(release.migrationsManifestSha256, result.manifestSha256);
+    assert.match(applySql, /SELECT 1/);
+    assert.match(applySql, /prod-demo\.sql/);
     assert.deepEqual(release.migrationsAdditive, ["prod-demo.sql"]);
   } finally {
     rmSync(repoRoot, { recursive: true, force: true });

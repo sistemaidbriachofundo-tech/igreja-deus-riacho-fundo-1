@@ -55,13 +55,22 @@ export function sha256File(filePath) {
 }
 
 export function computeArtifactDigest(artifactDir) {
-  const parts = [
-    readFileSync(join(artifactDir, "release.json")),
-    readFileSync(join(artifactDir, "web-out", "release.json")),
-    readFileSync(join(artifactDir, "api", "dist", "release-identity.json")),
-    readFileSync(join(artifactDir, "migrations", "manifest.json")),
+  const files = [
+    "release.json",
+    "web-out/release.json",
+    "api/dist/release-identity.json",
+    "migrations/manifest.json",
+    "migrations/apply.sql",
+    "migrations/schema.prisma",
   ];
-  return createHash("sha256").update(Buffer.concat(parts.map((b) => Buffer.from(b)))).digest("hex");
+  const hash = createHash("sha256");
+  for (const rel of files) {
+    hash.update(rel);
+    hash.update("\0");
+    hash.update(readFileSync(join(artifactDir, rel)));
+    hash.update("\0");
+  }
+  return hash.digest("hex");
 }
 
 export function readReleaseSha(artifactDir) {
@@ -90,10 +99,20 @@ export function assertArtifactShaConsistency(artifactDir, expectedSha) {
   }
 
   const migrationsManifestPath = join(artifactDir, "migrations", "manifest.json");
+  const applySqlPath = join(artifactDir, "migrations", "apply.sql");
+  const schemaPath = join(artifactDir, "migrations", "schema.prisma");
   if (!existsSync(migrationsManifestPath)) {
     throw new Error("Pacote obrigatório ausente: migrations/manifest.json");
   }
-  const migrationsManifest = JSON.parse(readFileSync(migrationsManifestPath, "utf8"));
+  if (!existsSync(applySqlPath)) {
+    throw new Error("Pacote obrigatório ausente: migrations/apply.sql");
+  }
+  if (!existsSync(schemaPath)) {
+    throw new Error("Pacote obrigatório ausente: migrations/schema.prisma");
+  }
+  const manifestBytes = readFileSync(migrationsManifestPath);
+  const manifestSha256 = sha256File(migrationsManifestPath);
+  const migrationsManifest = JSON.parse(manifestBytes.toString("utf8"));
   if (migrationsManifest.migrationsRequired !== true) {
     throw new Error("migrations/manifest.json deve declarar migrationsRequired=true");
   }
@@ -103,11 +122,18 @@ export function assertArtifactShaConsistency(artifactDir, expectedSha) {
   if (root.release.migrationsRequired !== true) {
     throw new Error("release.json.migrationsRequired deve ser true (guard não desligável)");
   }
-  if (
-    root.release.migrationsManifestSha256 &&
-    root.release.migrationsManifestSha256 !== migrationsManifest.manifestSha256
-  ) {
+  if (!/^[a-f0-9]{64}$/.test(String(root.release.migrationsManifestSha256 ?? ""))) {
+    throw new Error("release.json.migrationsManifestSha256 é obrigatório");
+  }
+  if (root.release.migrationsManifestSha256 !== manifestSha256) {
     throw new Error("release.json.migrationsManifestSha256 diverge do manifest empacotado");
+  }
+  const applySqlSha256 = sha256File(applySqlPath);
+  if (migrationsManifest.applySqlSha256 !== applySqlSha256) {
+    throw new Error("apply.sql diverge do manifesto");
+  }
+  if (migrationsManifest.schemaSha256 !== sha256File(schemaPath)) {
+    throw new Error("schema.prisma diverge do manifesto");
   }
   if (!existsSync(join(artifactDir, "migrations", "prisma", "migration_lock.toml"))) {
     throw new Error("Pacote incompleto: migrations/prisma/migration_lock.toml");
@@ -118,6 +144,7 @@ export function assertArtifactShaConsistency(artifactDir, expectedSha) {
     webRelease,
     apiIdentity,
     migrationsManifest,
+    manifestSha256,
     migrationsRequired: true,
     artifactDigest: computeArtifactDigest(artifactDir),
   };
@@ -265,7 +292,7 @@ export function buildDbBackupHelperScript({
     "mkdir -p \"$(dirname \"$RECEIPT\")\"",
     `"$HELPER" --source-sha ${shellQuote(sourceSha)} --stamp ${shellQuote(stamp)} --receipt "$RECEIPT"`,
     "test -s \"$RECEIPT\"",
-    `python3 - <<'PY'\nimport json\nr=json.load(open(${JSON.stringify(receiptPath)}))\nassert r.get("sourceSha")==${JSON.stringify(sourceSha)}\nassert r.get("isolatedRestoreOk") is True\nassert r.get("restoredOntoProduction") is False\nassert r.get("dumpSha256")\nPY`,
+    `python3 - <<'PY'\nimport json\nr=json.load(open(${JSON.stringify(receiptPath)}))\nassert r.get("sourceSha")==${JSON.stringify(sourceSha)}\nassert r.get("stamp")==${JSON.stringify(stamp)}\nassert r.get("window")==${JSON.stringify(stamp)}\nassert r.get("isolatedRestoreOk") is True\nassert r.get("restoredOntoProduction") is False\nassert isinstance(r.get("dumpSha256"), str) and len(r["dumpSha256"])==64\nassert str(r.get("isolatedDb","")).startswith("idbrf_cd_restore_")\nPY`,
   ].join(" && ");
 }
 
@@ -294,8 +321,8 @@ export function buildPromoteScript({
     "mkdir -p \"$RELEASE\"",
     "cp -a \"$STAGE\"/. \"$RELEASE\"/",
     "if [ -n \"$SHARED\" ] && [ -d \"$SHARED\" ]; then",
-    "  for name in .env .env.local .env.production .htaccess; do",
-    "    if [ -e \"$SHARED/$name\" ]; then cp -a \"$SHARED/$name\" \"$RELEASE/$name\"; fi",
+    "  for path in \"$SHARED\"/.env \"$SHARED\"/.env.* \"$SHARED\"/.htaccess; do",
+    "    if [ -e \"$path\" ]; then cp -a \"$path\" \"$RELEASE/$(basename \"$path\")\"; fi",
     "  done",
     "  if [ -d \"$SHARED/.well-known\" ]; then rm -rf \"$RELEASE/.well-known\"; cp -a \"$SHARED/.well-known\" \"$RELEASE/.well-known\"; fi",
     "fi",
@@ -603,7 +630,7 @@ export async function executeHostingerCd(env, deps = createDefaultDeps(), option
         helperPath: migrateHelper,
         bundleDir: remoteMigrationBundle,
         sourceSha: expectedSha,
-        manifestSha: consistency.migrationsManifest.manifestSha256,
+        manifestSha: consistency.manifestSha256,
       }),
     );
     remoteShell(deps, apiMaterial, `rm -rf ${shellQuote(remoteMigrationBundle)}`);

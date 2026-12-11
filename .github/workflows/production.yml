@@ -163,8 +163,10 @@ jobs:
           cp -a apps/api/package.json dist/prod/api/package.json
           SOURCE_SHA="${GITHUB_SHA}" HOSTINGER_CD_ARTIFACT_DIR=dist/prod node scripts/release/pack-production-migrations.mjs
           test -f dist/prod/migrations/manifest.json
+          test -f dist/prod/migrations/apply.sql
+          test -f dist/prod/migrations/schema.prisma
           test -f dist/prod/migrations/prisma/migration_lock.toml
-          node -e 'const r=require("./dist/prod/release.json"); if (r.migrationsRequired!==true) throw new Error("migrationsRequired obrigatório"); if (!r.migrationsManifestSha256) throw new Error("migrationsManifestSha256 ausente")'
+          node -e 'const fs=require("fs"); const crypto=require("crypto"); const r=require("./dist/prod/release.json"); const manifest=fs.readFileSync("dist/prod/migrations/manifest.json"); const hash=crypto.createHash("sha256").update(manifest).digest("hex"); if (r.migrationsRequired!==true) throw new Error("migrationsRequired obrigatório"); if (r.migrationsManifestSha256!==hash) throw new Error("migrationsManifestSha256 diverge"); const body=JSON.parse(manifest); const apply=crypto.createHash("sha256").update(fs.readFileSync("dist/prod/migrations/apply.sql")).digest("hex"); if (body.applySqlSha256!==apply) throw new Error("apply.sql diverge");'
       - uses: actions/upload-artifact@v4
         with:
           name: production-candidate-${{ github.sha }}
@@ -249,7 +251,7 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
       - name: Testes unitários do planejador, packer e executor CD
-        run: node --test scripts/release/hostinger-cd-plan.test.mjs scripts/release/pack-production-migrations.test.mjs scripts/release/hostinger-cd-execute.test.mjs
+        run: node --test scripts/release/hostinger-cd-plan.test.mjs scripts/release/pack-production-migrations.test.mjs scripts/release/hostinger-cd-execute.test.mjs scripts/release/hostinger-remote-helpers.test.mjs
       - uses: actions/download-artifact@v4
         with:
           name: production-candidate-${{ github.sha }}

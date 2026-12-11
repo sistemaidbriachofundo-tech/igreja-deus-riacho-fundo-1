@@ -54,8 +54,12 @@ export function packProductionMigrations(options = {}) {
   }
 
   const prismaMigrations = join(repoRoot, "packages/db/prisma/migrations");
+  const schemaSource = join(repoRoot, "packages/db/prisma/schema.prisma");
   if (!existsSync(prismaMigrations)) {
     throw new Error(`Prisma migrations ausentes: ${prismaMigrations}`);
+  }
+  if (!existsSync(schemaSource)) {
+    throw new Error(`schema.prisma ausente: ${schemaSource}`);
   }
 
   const outDir = join(artifactDir, "migrations");
@@ -64,9 +68,10 @@ export function packProductionMigrations(options = {}) {
   mkdirSync(prismaOut, { recursive: true });
   mkdirSync(additiveOut, { recursive: true });
   cpSync(prismaMigrations, prismaOut, { recursive: true });
+  copyFileSync(schemaSource, join(outDir, "schema.prisma"));
 
   const additiveDir = options.additiveGlobDir ?? join(repoRoot, "scripts/release");
-  /** @type {{ name: string; sha256: string }[]} */
+  /** @type {{ name: string; sha256: string; sql: string }[]} */
   const additiveFiles = [];
   if (existsSync(additiveDir)) {
     for (const name of readdirSync(additiveDir).sort()) {
@@ -74,7 +79,7 @@ export function packProductionMigrations(options = {}) {
       const source = join(additiveDir, name);
       const target = join(additiveOut, name);
       copyFileSync(source, target);
-      additiveFiles.push({ name, sha256: sha256File(target) });
+      additiveFiles.push({ name, sha256: sha256File(target), sql: readFileSync(target, "utf8") });
     }
   }
 
@@ -82,23 +87,39 @@ export function packProductionMigrations(options = {}) {
     .map((filePath) => ({
       path: relative(prismaOut, filePath).replaceAll("\\", "/"),
       sha256: sha256File(filePath),
+      sql: readFileSync(filePath, "utf8"),
     }))
     .sort((a, b) => a.path.localeCompare(b.path));
 
   const lock = prismaFiles.find((item) => item.path === "migration_lock.toml");
   if (!lock) throw new Error("migration_lock.toml ausente no pacote");
 
+  const applySql = [
+    "-- idbrf-apply",
+    `-- sourceSha: ${sourceSha}`,
+    "-- Prova versionada. O helper aplica o trecho Prisma com prisma migrate deploy",
+    "-- e só o SQL aditivo com psql --single-transaction, depois de conferir estes hashes.",
+    "",
+    ...prismaFiles
+      .filter((file) => file.path.endsWith("migration.sql"))
+      .flatMap((file) => [`-- >>> prisma/${file.path}`, file.sql.trimEnd(), ""]),
+    ...additiveFiles.flatMap((file) => [`-- >>> additive/${file.name}`, file.sql.trimEnd(), ""]),
+  ].join("\n");
+  writeFileSync(join(outDir, "apply.sql"), applySql.endsWith("\n") ? applySql : `${applySql}\n`);
+
   const manifest = {
     channel: "production-migrations",
     sourceSha,
     migrationsRequired: true,
     packedAt: new Date().toISOString(),
+    applySqlSha256: sha256File(join(outDir, "apply.sql")),
+    schemaSha256: sha256File(join(outDir, "schema.prisma")),
     prisma: {
       lockSha256: lock.sha256,
       fileCount: prismaFiles.length,
-      files: prismaFiles,
+      files: prismaFiles.map(({ path, sha256: fileSha }) => ({ path, sha256: fileSha })),
     },
-    additive: additiveFiles,
+    additive: additiveFiles.map(({ name, sha256: fileSha }) => ({ name, sha256: fileSha })),
     notes:
       "Pacote obrigatório do candidato. Apply remoto via helper idbrf-migrate-apply (Prisma + SQL aditivo). Sem credenciais no CI.",
   };
@@ -106,8 +127,6 @@ export function packProductionMigrations(options = {}) {
   const manifestPath = join(outDir, "manifest.json");
   writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
   const manifestSha256 = sha256File(manifestPath);
-  manifest.manifestSha256 = manifestSha256;
-  writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
 
   const releasePath = join(artifactDir, "release.json");
   if (!existsSync(releasePath)) {

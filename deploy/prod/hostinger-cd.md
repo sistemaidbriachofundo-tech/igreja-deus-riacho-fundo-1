@@ -17,16 +17,17 @@ Relacionado: #403, #216, PR técnico deste CD, candidato #402 (`scripts/release/
 
 ## Menor ação do operador Hostinger (provisionamento único)
 
-1. Copiar para a VPS (modo `750`, dono = usuário de deploy):
-   - `deploy/prod/remote/idbrf-pg-backup-verify.sh` → ex. `/opt/idbrf/bin/idbrf-pg-backup-verify`
-   - `deploy/prod/remote/idbrf-migrate-apply.sh` → ex. `/opt/idbrf/bin/idbrf-migrate-apply`
-2. Criar **só na VPS** `/opt/idbrf/shared/db.env` com `PRODUCTION_DATABASE_URL=...` (nunca no GitHub) e colocar `schema.prisma` de produção em `/opt/idbrf/shared/prisma/schema.prisma`.
-3. Converter API/portal para layout:
-   - `.../releases/<sha>/`
-   - `.../current` → symlink
-   - `.../shared/` (configs, `.htaccess`, ACME)
-4. No Environment GitHub `production`, cadastrar secrets/variables abaixo (valores só no painel).
-5. Após homologar um artefato em HML, gravar `HOSTINGER_HML_EVIDENCE_SHA` (= SHA40) e `HOSTINGER_HML_ARTIFACT_DIGEST` (= digest do mesmo tree).
+1. Copiar para a VPS (modo `750`, dono = usuário de deploy), sem alterar o site que já está no ar:
+   - `deploy/prod/remote/idbrf-pg-backup-verify.sh` → `/opt/idbrf/bin/idbrf-pg-backup-verify`
+   - `deploy/prod/remote/idbrf-migrate-apply.sh` → `/opt/idbrf/bin/idbrf-migrate-apply`
+2. Criar **só na VPS** `/opt/idbrf/shared/db.env` com `PRODUCTION_DATABASE_URL=...`. Esse arquivo não entra no GitHub. O `schema.prisma` vai no artefato; não é preciso copiá-lo à parte.
+3. Apontar a API e o portal para o layout `releases/<sha>/` + symlink `current` + `shared/` (`.env*`, `.htaccess`, `.well-known`). Volumes de banco e uploads ficam fora de `releases/`.
+4. No Environment `production`, cadastrar os nomes da tabela abaixo. Valores só no painel.
+5. No artefato que a HML já aprovou, calcular o digest do tree e gravar as variables:
+   ```bash
+   node --input-type=module -e 'import { computeArtifactDigest } from "./scripts/release/hostinger-cd-execute.mjs"; console.log(computeArtifactDigest("dist/prod"))'
+   ```
+   `HOSTINGER_HML_EVIDENCE_SHA` é o SHA40 desse artefato. `HOSTINGER_HML_ARTIFACT_DIGEST` é o sha256 impresso (inclui `release.json`, manifests web/API, `migrations/manifest.json`, `apply.sql` e `schema.prisma`).
 6. **Não** liberar `hostinger_cd_mode=execute` antes do review deste PR.
 
 Alternativa já usada na #216: o worker Marques pode fazer os passos 1–4.
@@ -62,9 +63,9 @@ Opcionais: portas, `HOSTINGER_*_SHARED_DIR`, `HOSTINGER_COMPOSE_SERVICE_API`, e 
 
 O job Build sempre roda `scripts/release/pack-production-migrations.mjs`:
 
-- Copia `packages/db/prisma/migrations` → `dist/prod/migrations/prisma`
-- Inclui `scripts/release/prod-*.sql` → `dist/prod/migrations/additive/`
-- Grava `manifest.json` com hashes e força `release.json.migrationsRequired=true`
+- Copia `packages/db/prisma/migrations` → `dist/prod/migrations/prisma` e `schema.prisma` ao lado
+- Gera `dist/prod/migrations/apply.sql` (prova versionada) e `manifest.json` com hashes
+- Força `release.json.migrationsRequired=true` com o sha256 do manifesto final. Não há variável para desligar.
 
 O apply remoto usa o helper (Prisma migrate deploy + SQL aditivo em transação). Sem pacote, o CD falha.
 

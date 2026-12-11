@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Helper remoto instalado UMA VEZ na VPS pelo operador Hostinger (não roda no CI).
-# Faz pg_dump com credencial local da VPS, restaura em banco isolado de ensaio,
-# grava recibo (SHA + janela) e DESTROI o banco de ensaio.
-# NUNCA restaura o dump em cima da base de produção.
+# pg_dump com a credencial local da VPS, restaura num banco isolado no mesmo servidor,
+# grava recibo (SHA + stamp da janela) e destrói o banco de ensaio.
+# Nunca imprime a URL e nunca restaura o dump em cima da base de produção.
 set -euo pipefail
 
 SOURCE_SHA=""
@@ -20,45 +20,83 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-[[ -n "$SOURCE_SHA" && -n "$STAMP" && -n "$RECEIPT" ]] || {
-  echo "uso: $0 --source-sha SHA --stamp STAMP --receipt PATH" >&2
-  exit 2
-}
 [[ "$SOURCE_SHA" =~ ^[a-f0-9]{40}$ ]] || { echo "SHA inválido" >&2; exit 2; }
-[[ -f "$ENV_FILE" ]] || { echo "env local ausente: $ENV_FILE" >&2; exit 2; }
+[[ "$STAMP" =~ ^[A-Za-z0-9._-]{1,80}$ ]] || { echo "stamp inválido" >&2; exit 2; }
+[[ -n "$RECEIPT" ]] || { echo "recibo ausente" >&2; exit 2; }
+[[ -f "$ENV_FILE" ]] || { echo "env local ausente" >&2; exit 2; }
 # shellcheck disable=SC1090
 source "$ENV_FILE"
 [[ -n "${PRODUCTION_DATABASE_URL:-}" ]] || { echo "PRODUCTION_DATABASE_URL ausente no env local" >&2; exit 2; }
 
-mkdir -p "$DUMP_DIR"
-DUMP_FILE="$DUMP_DIR/idbrf-prod-${STAMP}.dump"
-ISOLATED_DB="idbrf_cd_restore_${STAMP//[^a-zA-Z0-9]/_}"
-ISOLATED_DB="${ISOLATED_DB:0:63}"
+export SOURCE_SHA STAMP RECEIPT DUMP_DIR PRODUCTION_DATABASE_URL
+python3 - <<'PY'
+import hashlib, json, os, subprocess
+from urllib.parse import unquote, urlparse
 
-pg_dump --format=custom --no-owner --no-acl --file="$DUMP_FILE" "$PRODUCTION_DATABASE_URL"
-test -s "$DUMP_FILE"
-DUMP_SHA="$(sha256sum "$DUMP_FILE" | awk '{print $1}')"
+url = os.environ["PRODUCTION_DATABASE_URL"]
+parsed = urlparse(url)
+prod_db = unquote((parsed.path or "").lstrip("/").split("?", 1)[0])
+if not prod_db or not all(ch.isalnum() or ch == "_" for ch in prod_db):
+    raise SystemExit("nome do banco de produção recusado")
+stamp = os.environ["STAMP"]
+safe = "".join(ch if ch.isalnum() else "_" for ch in stamp)[:40]
+isolated = f"idbrf_cd_restore_{safe}"[:63]
+if isolated == prod_db:
+    raise SystemExit("banco isolado coincidiria com produção")
 
-# Banco de ensaio isolado (não é produção).
-dropdb --if-exists "$ISOLATED_DB" || true
-createdb "$ISOLATED_DB"
-pg_restore --no-owner --no-acl --dbname="$ISOLATED_DB" "$DUMP_FILE"
-TABLE_COUNT="$(psql -d "$ISOLATED_DB" -Atc "SELECT count(*) FROM information_schema.tables WHERE table_schema='public'")"
-[[ "$TABLE_COUNT" -gt 0 ]] || { echo "restore isolado sem tabelas" >&2; exit 1; }
-dropdb "$ISOLATED_DB"
+env = os.environ.copy()
+env["PGHOST"] = parsed.hostname or "127.0.0.1"
+env["PGPORT"] = str(parsed.port or 5432)
+env["PGUSER"] = unquote(parsed.username or "")
+if parsed.password is not None:
+    env["PGPASSWORD"] = unquote(parsed.password)
+env.pop("PRODUCTION_DATABASE_URL", None)
 
-umask 077
-printf '%s\n' "{
-  \"kind\": \"postgres-backup-verify\",
-  \"sourceSha\": \"$SOURCE_SHA\",
-  \"stamp\": \"$STAMP\",
-  \"dumpSha256\": \"$DUMP_SHA\",
-  \"dumpPath\": \"$DUMP_FILE\",
-  \"isolatedRestoreOk\": true,
-  \"isolatedDbDropped\": true,
-  \"restoredOntoProduction\": false,
-  \"tableCountSample\": $TABLE_COUNT,
-  \"window\": \"pre-promote\"
-}" > "$RECEIPT"
-test -s "$RECEIPT"
-echo "recibo ok: $RECEIPT"
+dump_dir = os.environ.get("DUMP_DIR") or "/var/backups/idbrf"
+os.makedirs(dump_dir, mode=0o700, exist_ok=True)
+dump = os.path.join(dump_dir, f"idbrf-prod-{safe}.dump")
+
+def run(args, database):
+    local = env.copy()
+    local["PGDATABASE"] = database
+    subprocess.check_call(args, env=local)
+
+run(["pg_dump", "--format=custom", "--no-owner", "--no-acl", "--file", dump, "--dbname", prod_db], prod_db)
+if not os.path.isfile(dump) or os.path.getsize(dump) == 0:
+    raise SystemExit("dump vazio")
+
+def psql(database, sql):
+    run(["psql", "-d", database, "-v", "ON_ERROR_STOP=1", "-c", sql], database)
+
+psql("postgres", f'DROP DATABASE IF EXISTS "{isolated}"')
+psql("postgres", f'CREATE DATABASE "{isolated}"')
+try:
+    run(["pg_restore", "--no-owner", "--no-acl", "--dbname", isolated, dump], isolated)
+    count_raw = subprocess.check_output(
+        ["psql", "-d", isolated, "-At", "-c", "SELECT count(*) FROM information_schema.tables WHERE table_schema='public'"],
+        env={**env, "PGDATABASE": isolated},
+    ).decode().strip()
+    if not count_raw.isdigit() or int(count_raw) <= 0:
+        raise SystemExit("restore isolado sem tabelas")
+    table_count = int(count_raw)
+finally:
+    psql("postgres", f'DROP DATABASE IF EXISTS "{isolated}"')
+
+digest = hashlib.sha256(open(dump, "rb").read()).hexdigest()
+receipt = {
+    "kind": "postgres-backup-verify",
+    "sourceSha": os.environ["SOURCE_SHA"],
+    "stamp": stamp,
+    "window": stamp,
+    "dumpSha256": digest,
+    "isolatedRestoreOk": True,
+    "isolatedDbDropped": True,
+    "restoredOntoProduction": False,
+    "isolatedDb": isolated,
+    "tableCountSample": table_count,
+}
+os.umask(0o077)
+with open(os.environ["RECEIPT"], "w", encoding="utf-8") as handle:
+    handle.write(json.dumps(receipt) + "\n")
+print("recibo ok")
+PY

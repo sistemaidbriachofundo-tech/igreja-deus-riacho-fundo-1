@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -19,27 +20,14 @@ import { PRODUCTION_REF, REQUIRED_SECRET_NAMES } from "./hostinger-cd-plan.mjs";
 
 const sha = "34f9be837724b4b11f1a302c702f151a441e6b24";
 
-function makeArtifact(sourceSha = sha, { includeMigrations = true } = {}) {
+function sha256(text) {
+  return createHash("sha256").update(text).digest("hex");
+}
+
+function makeArtifact(sourceSha = sha, { includeMigrations = true, migrationsRequired = true } = {}) {
   const root = mkdtempSync(join(tmpdir(), "idbrf-cd-art-"));
   mkdirSync(join(root, "web-out"), { recursive: true });
   mkdirSync(join(root, "api", "dist"), { recursive: true });
-  const migrationsManifest = {
-    channel: "production-migrations",
-    sourceSha,
-    migrationsRequired: true,
-    manifestSha256: "c".repeat(64),
-    prisma: { lockSha256: "d".repeat(64), fileCount: 1, files: [] },
-    additive: [],
-  };
-  writeFileSync(
-    join(root, "release.json"),
-    JSON.stringify({
-      channel: "production-candidate",
-      sourceSha,
-      migrationsRequired: true,
-      migrationsManifestSha256: migrationsManifest.manifestSha256,
-    }),
-  );
   writeFileSync(
     join(root, "web-out", "release.json"),
     JSON.stringify({ channel: "production", sourceSha }),
@@ -50,11 +38,36 @@ function makeArtifact(sourceSha = sha, { includeMigrations = true } = {}) {
   );
   writeFileSync(join(root, "api", "dist", "main.js"), "export {};\n");
   writeFileSync(join(root, "web-out", "index.html"), "<html></html>\n");
+  let manifestSha256 = "c".repeat(64);
   if (includeMigrations) {
     mkdirSync(join(root, "migrations", "prisma"), { recursive: true });
+    const applySql = "-- idbrf-apply\nSELECT 1;\n";
+    const schema = "generator client {\n  provider = \"prisma-client-js\"\n}\n";
+    writeFileSync(join(root, "migrations", "apply.sql"), applySql);
+    writeFileSync(join(root, "migrations", "schema.prisma"), schema);
     writeFileSync(join(root, "migrations", "prisma", "migration_lock.toml"), 'provider = "postgresql"\n');
-    writeFileSync(join(root, "migrations", "manifest.json"), `${JSON.stringify(migrationsManifest, null, 2)}\n`);
+    const migrationsManifest = {
+      channel: "production-migrations",
+      sourceSha,
+      migrationsRequired: true,
+      applySqlSha256: sha256(applySql),
+      schemaSha256: sha256(schema),
+      prisma: { lockSha256: "d".repeat(64), fileCount: 1, files: [] },
+      additive: [],
+    };
+    const body = `${JSON.stringify(migrationsManifest, null, 2)}\n`;
+    writeFileSync(join(root, "migrations", "manifest.json"), body);
+    manifestSha256 = sha256(body);
   }
+  writeFileSync(
+    join(root, "release.json"),
+    JSON.stringify({
+      channel: "production-candidate",
+      sourceSha,
+      migrationsRequired,
+      migrationsManifestSha256: manifestSha256,
+    }),
+  );
   return root;
 }
 
@@ -163,9 +176,11 @@ test("promote usa symlink atômico e preserva shared/.htaccess/.well-known", () 
   });
   assert.match(promote, /ln -sfn/);
   assert.match(promote, /mv -Tf/);
+  assert.match(promote, /\.env\.\*/);
   assert.match(promote, /\.htaccess/);
   assert.match(promote, /\.well-known/);
   assert.doesNotMatch(promote, /rsync --delete/);
+  assert.doesNotMatch(promote, /rm -rf "\$SHARED"/);
 });
 
 test("helper de backup Postgres exige restore isolado e proíbe restore em prod", () => {
@@ -177,6 +192,8 @@ test("helper de backup Postgres exige restore isolado e proíbe restore em prod"
   });
   assert.match(script, /isolatedRestoreOk/);
   assert.match(script, /restoredOntoProduction/);
+  assert.match(script, /stamp/);
+  assert.match(script, /idbrf_cd_restore_/);
 });
 
 test("rollback prefere previous release path e valida existência", () => {
@@ -187,6 +204,22 @@ test("rollback prefere previous release path e valida existência", () => {
   });
   assert.match(rollback, /ln -sfn/);
   assert.match(rollback, /mv -Tf/);
+});
+
+test("guard de migrations não aceita pacote sem apply.sql nem flag desligada", () => {
+  const missingSql = makeArtifact();
+  try {
+    rmSync(join(missingSql, "migrations", "apply.sql"));
+    assert.throws(() => assertArtifactShaConsistency(missingSql, sha), /apply\.sql/);
+  } finally {
+    rmSync(missingSql, { recursive: true, force: true });
+  }
+  const disabled = makeArtifact(sha, { migrationsRequired: false });
+  try {
+    assert.throws(() => assertArtifactShaConsistency(disabled, sha), /não desligável/);
+  } finally {
+    rmSync(disabled, { recursive: true, force: true });
+  }
 });
 
 test("pacote de migrations ausente é recusado", () => {
