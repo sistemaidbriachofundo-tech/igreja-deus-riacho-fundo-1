@@ -54,13 +54,18 @@ Nomes apenas — ver `deploy/prod/hostinger-cd.md`. Valores nunca neste reposit�
 | `HOSTINGER_SSH_HOST` | sim |
 | `HOSTINGER_SSH_USER` | sim |
 | `HOSTINGER_SSH_PRIVATE_KEY` | sim |
+| `HOSTINGER_SSH_KNOWN_HOSTS` | sim |
 | `HOSTINGER_WEB_REMOTE_PATH` | sim |
 | `HOSTINGER_API_REMOTE_PATH` | sim |
+| `HOSTINGER_BACKUP_MARKER_PATH` | sim |
+| `HOSTINGER_COMPOSE_DIR` | sim |
+| `HOSTINGER_ALLOWED_REMOTE_PREFIXES` | sim |
+| `HOSTINGER_TOPOLOGY` (variable) | sim |
+| `HOSTINGER_HML_EVIDENCE_SHA` (variable) | sim para execute |
+| `HOSTINGER_CD_MFA_ATTESTATION` (variable) | sim para execute |
 | `HOSTINGER_SSH_PORT` | não |
-| `HOSTINGER_SSH_KNOWN_HOSTS` | não |
-| `HOSTINGER_BACKUP_MARKER_PATH` | não |
-| `HOSTINGER_ADDITIVE_SQL_PATH` | não |
 | `HOSTINGER_COMPOSE_SERVICE_API` | não |
+| `HOSTINGER_WEB_SSH_*` | sim se `split-portal` |
 
 ## Antes do DNS
 

@@ -204,7 +204,7 @@ jobs:
     name: Candidato pronto (sem DNS)
     runs-on: ubuntu-latest
     needs: [sonar, build, security]
-    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.confirm_deploy == 'DEPLOY')
+    if: github.ref == 'refs/heads/production' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.confirm_deploy == 'DEPLOY'))
     environment:
       name: production
       url: https://igrejadeusrf1.com.br
@@ -225,13 +225,14 @@ jobs:
       - name: Registrar verificação pós-deploy
         run: echo "Após publicar o portal e a API candidatos, execute npm run release:preflight com o SHA publicado."
 
-  # CD Hostinger: dry-run sempre; execute só com aprovação + secrets + DEPLOY.
+  # CD Hostinger: dry-run sempre; execute só com aprovação + secrets + DEPLOY + ref production.
   # Não roda em pull_request. Não usa pull_request_target. Não altera DNS.
+  # NÃO provisionar execute até os testes de rollback/staging estarem verdes neste PR.
   hostinger-cd:
     name: CD Hostinger (protegido)
     runs-on: ubuntu-latest
     needs: [promote-ready]
-    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.confirm_deploy == 'DEPLOY')
+    if: github.ref == 'refs/heads/production' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.confirm_deploy == 'DEPLOY'))
     environment:
       name: production
       url: https://igrejadeusrf1.com.br
@@ -242,30 +243,41 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
-      - name: Testes unitários do planejador CD
-        run: node --test scripts/release/hostinger-cd-plan.test.mjs
+      - name: Testes unitários do planejador e do executor CD
+        run: node --test scripts/release/hostinger-cd-plan.test.mjs scripts/release/hostinger-cd-execute.test.mjs
       - uses: actions/download-artifact@v4
         with:
           name: production-candidate-${{ github.sha }}
           path: dist/prod
-      - name: Planejar e publicar (dry-run por padrão)
+      - name: Planejar e publicar (dry-run por padrão; execute bloqueado sem gates)
         env:
           HOSTINGER_CD_ARTIFACT_DIR: dist/prod
           HOSTINGER_CD_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.hostinger_cd_mode || 'dry-run' }}
           HOSTINGER_CD_CONFIRM: ${{ github.event_name == 'workflow_dispatch' && inputs.confirm_deploy || 'NO' }}
           GITHUB_SHA: ${{ github.sha }}
           SOURCE_SHA: ${{ github.sha }}
+          GITHUB_REF: ${{ github.ref }}
+          HOSTINGER_HML_EVIDENCE_SHA: ${{ vars.HOSTINGER_HML_EVIDENCE_SHA }}
+          HOSTINGER_CD_MFA_ATTESTATION: ${{ vars.HOSTINGER_CD_MFA_ATTESTATION }}
+          HOSTINGER_TOPOLOGY: ${{ vars.HOSTINGER_TOPOLOGY }}
+          HOSTINGER_RELEASE_REQUIRES_MIGRATION: ${{ vars.HOSTINGER_RELEASE_REQUIRES_MIGRATION || '0' }}
           PRODUCTION_API_URL: ${{ vars.PRODUCTION_API_URL || 'https://api.igrejadeusrf1.com.br' }}
           PRODUCTION_WEB_URL: ${{ vars.PRODUCTION_WEB_URL || 'https://igrejadeusrf1.com.br' }}
           HOSTINGER_SSH_HOST: ${{ secrets.HOSTINGER_SSH_HOST }}
           HOSTINGER_SSH_USER: ${{ secrets.HOSTINGER_SSH_USER }}
           HOSTINGER_SSH_PRIVATE_KEY: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
+          HOSTINGER_SSH_KNOWN_HOSTS: ${{ secrets.HOSTINGER_SSH_KNOWN_HOSTS }}
           HOSTINGER_WEB_REMOTE_PATH: ${{ secrets.HOSTINGER_WEB_REMOTE_PATH }}
           HOSTINGER_API_REMOTE_PATH: ${{ secrets.HOSTINGER_API_REMOTE_PATH }}
-          HOSTINGER_SSH_PORT: ${{ secrets.HOSTINGER_SSH_PORT }}
-          HOSTINGER_SSH_KNOWN_HOSTS: ${{ secrets.HOSTINGER_SSH_KNOWN_HOSTS }}
           HOSTINGER_BACKUP_MARKER_PATH: ${{ secrets.HOSTINGER_BACKUP_MARKER_PATH }}
-          HOSTINGER_ADDITIVE_SQL_PATH: ${{ secrets.HOSTINGER_ADDITIVE_SQL_PATH }}
+          HOSTINGER_COMPOSE_DIR: ${{ secrets.HOSTINGER_COMPOSE_DIR }}
+          HOSTINGER_ALLOWED_REMOTE_PREFIXES: ${{ secrets.HOSTINGER_ALLOWED_REMOTE_PREFIXES }}
+          HOSTINGER_SSH_PORT: ${{ secrets.HOSTINGER_SSH_PORT }}
           HOSTINGER_COMPOSE_SERVICE_API: ${{ secrets.HOSTINGER_COMPOSE_SERVICE_API }}
+          HOSTINGER_WEB_SSH_HOST: ${{ secrets.HOSTINGER_WEB_SSH_HOST }}
+          HOSTINGER_WEB_SSH_USER: ${{ secrets.HOSTINGER_WEB_SSH_USER }}
+          HOSTINGER_WEB_SSH_PRIVATE_KEY: ${{ secrets.HOSTINGER_WEB_SSH_PRIVATE_KEY }}
+          HOSTINGER_WEB_SSH_KNOWN_HOSTS: ${{ secrets.HOSTINGER_WEB_SSH_KNOWN_HOSTS }}
+          HOSTINGER_WEB_SSH_PORT: ${{ secrets.HOSTINGER_WEB_SSH_PORT }}
           SEED_ON_BOOT: "0"
         run: node scripts/release/hostinger-cd-execute.mjs
