@@ -476,16 +476,16 @@
 }
 
 /* V3 public identity: clean photographic navigation; /app remains untouched. */
-.header{left:0;top:0;transform:none;max-width:none;width:100%;border:0;border-bottom:1px solid #ffffff36;border-radius:0;background:#0d2029d6;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:none;min-height:88px}
+.header{left:0;top:0;transform:none;max-width:none;width:100%;border:0;border-bottom:1px solid #ffffff36;border-radius:0;background:#000000d6;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:none;min-height:88px}
 .headerInner{min-height:88px;max-width:1550px;padding:0 clamp(24px,6vw,90px)}
 .header .headerVisit{border-radius:4px;box-shadow:none;background:#f2c67d;padding:15px 20px}
 .header .desktopNav a{color:#f5f8f6;opacity:.95;font-weight:700}
 .header .brandInverse{color:#fff}
 .header .mobileMenuPanel{border-radius:10px}
-.portal .contactCta{background:#183039;border-radius:0;min-height:370px}
+.portal .contactCta{background:#111111;border-radius:0;min-height:370px}
 .portal .contactCta h2{font-size:clamp(37px,5vw,69px)}
 .portal .lightButton{border-radius:4px}
-.portal .footer{background:#101e25}
+.portal .footer{background:#000}
 .portal .footerLabel{color:#e6bb7a}
 .portal .footerLinks a{color:#e9ebea}
 .portal .eventCard{grid-template-columns:76px 1fr 47px}
@@ -495,8 +495,8 @@
 @media(max-width:420px){.header,.headerInner{min-height:67px}.headerInner{padding:0 13px}.header .headerVisit{font-size:9px;padding:11px 10px}.portal .eventCard{grid-template-columns:49px 1fr 29px;gap:10px}.portal .eventInfo h3{font-size:17px}}
 
 /* V3+ — assinatura futurista sóbria: navegação flutuante e microinterações. */
-.portal .header{position:fixed;z-index:95;top:0;left:0;right:0;width:100%;background:linear-gradient(180deg,rgba(9,28,35,.84),rgba(9,28,35,.52));border-bottom:1px solid rgba(244,215,161,.19);backdrop-filter:blur(16px) saturate(1.2);-webkit-backdrop-filter:blur(16px) saturate(1.2);transition:min-height .25s,background .25s,box-shadow .25s}
-.portal .header[data-scrolled="true"]{background:rgba(11,31,38,.94);box-shadow:0 18px 38px rgba(0,20,25,.25);border-color:rgba(236,196,137,.27)}
+.portal .header{position:fixed;z-index:95;top:0;left:0;right:0;width:100%;background:linear-gradient(180deg,rgba(0,0,0,.84),rgba(0,0,0,.52));border-bottom:1px solid rgba(244,215,161,.19);backdrop-filter:blur(16px) saturate(1.2);-webkit-backdrop-filter:blur(16px) saturate(1.2);transition:min-height .25s,background .25s,box-shadow .25s}
+.portal .header[data-scrolled="true"]{background:rgba(0,0,0,.94);box-shadow:0 18px 38px rgba(0,0,0,.25);border-color:rgba(236,196,137,.27)}
 .portal .header[data-scrolled="true"] .headerInner{min-height:70px}
 .portal .header .headerVisit{border:1px solid rgba(253,225,180,.4);background:linear-gradient(120deg,#f3d095,#edb975);transition:transform .25s,box-shadow .25s,background .25s}
 .portal .header .headerVisit:hover{transform:translateY(-2px);box-shadow:0 7px 30px #d6ad6940}
@@ -522,4 +522,5 @@
 /* Editorial navigation with six public destinations. */
 @media(min-width:751px) and (max-width:1280px){.portal .desktopNav{gap:clamp(8px,1.05vw,16px)}.portal .desktopNav a{font-size:11px}.portal .headerInner{padding-left:clamp(15px,2vw,26px);padding-right:clamp(15px,2vw,26px)}}
 
-.brandInverse .logo { filter: invert(1); }
+/* Marca oficial é preta; no fundo escuro vira branco puro (sem tom azul). */
+.brandInverse .logo { filter: brightness(0) invert(1); }

@@ -81,9 +81,12 @@ describe("grupos publicados com a massa legada do DEV", () => {
     const failed = renderToStaticMarkup(<FriendshipGroupsView view={{ status: "unavailable" }} />);
     expect(empty).toContain("Grupos de Amizade");
     expect(empty).toContain("Nenhum grupo publicado no momento.");
-    expect(empty).toContain("Encontrar um grupo");
+    expect(empty).toContain("a recepção pode indicar um grupo");
+    expect(empty).not.toContain("Encontrar um grupo");
+    expect(empty).not.toContain("/login");
     expect(failed).toContain("Não foi possível carregar os grupos publicados agora.");
-    expect(failed).toContain('href="/login"');
+    expect(failed).toContain("Tente de novo em instantes.");
+    expect(failed).not.toContain("/login");
     expect(failed).toContain('id="grupos-de-amizade"');
   });
 

@@ -17,6 +17,10 @@ const STAFF = [
 const EMAIL_KEY = /^[a-z0-9._+-]{1,64}@example\.test$/;
 const EVP_KEY = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+const CNPJ_KEY = /^\d{14}$/;
+const CPF_KEY = /^\d{11}$/;
+const REAL_EMAIL_KEY = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 export function assertPilotPixKey(value: string): string {
   const key = value.trim();
   if (EMAIL_KEY.test(key.toLowerCase())) return key.toLowerCase();
@@ -27,8 +31,17 @@ export function assertPilotPixKey(value: string): string {
   } catch {
     // A chave não é telefone de teste.
   }
+  const digits = key.replace(/\D/g, "");
+  const production = process.env.IDBRF_RUNTIME_STAGE === "production";
+  if (production) {
+    if (CNPJ_KEY.test(digits)) return digits;
+    if (CPF_KEY.test(digits)) return digits;
+    if (REAL_EMAIL_KEY.test(key) && !key.toLowerCase().endsWith("@example.test")) return key.toLowerCase();
+  }
   throw new BusinessException(
-    "No piloto a chave Pix é um e-mail @example.test, um EVP ou um telefone de teste.",
+    production
+      ? "Informe uma chave Pix válida (CNPJ, CPF, e-mail ou telefone)."
+      : "No piloto a chave Pix é um e-mail @example.test, um EVP ou um telefone de teste.",
     "PIX_KEY_NOT_ALLOWED",
     400,
   );

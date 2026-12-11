@@ -1159,7 +1159,9 @@ export class EventRegistrationsService {
         orderBy: [{ sortOrder: "asc" }, { code: "asc" }],
       }),
       this.prisma.eventLot.findMany({
-        where: { eventId, status: "OPEN", OR: [{ priceCents: 0 }, { receivingAccount: { active: true } }] },
+        // Lote pago entra no catálogo mesmo sem conta Pix vinculada:
+        // o pagamento manual (EVENT_MANUAL_PIX_KEY / confirmação da secretaria) cobre esse caso.
+        where: { eventId, status: "OPEN" },
         orderBy: [{ sortOrder: "asc" }, { code: "asc" }],
       }),
       this.prisma.eventLodgingOption.findMany({
@@ -1996,7 +1998,9 @@ export class EventRegistrationsService {
       paymentProvider: row.paymentProvider === "MERCADO_PAGO" ? ("MERCADO_PAGO" as const) : ("PIX" as const),
       paymentMode: row.paymentProvider === "MERCADO_PAGO"
         ? ("MERCADO_PAGO" as const)
-        : row.receivingAccountId ? ("CHURCH_PIX" as const) : ("MOCK_ONLY" as const),
+        : row.receivingAccountId || process.env.EVENT_MANUAL_PIX_KEY?.trim()
+          ? ("CHURCH_PIX" as const)
+          : row.priceCents === 0 ? ("FREE" as const) : ("CHURCH_PIX" as const),
     };
   }
 

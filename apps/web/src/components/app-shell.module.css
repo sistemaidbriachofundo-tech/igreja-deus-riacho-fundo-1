@@ -1034,7 +1034,7 @@
   .mobileNav[data-member] .mobileActive svg { background: var(--mobile-tint, var(--app-success-bg)); }
 }
 
-.brandEmblem, .smallLogo { filter: invert(1); }
+.brandEmblem, .smallLogo { filter: brightness(0) invert(1); }
 
 /* RF1 2.0: coerência de navegação, contraste e alvos de toque (somente área interna). */
 .frame { --app-control-radius: 9px; --app-radius: 12px; --app-gutter: clamp(14px,2.2vw,28px); --app-max: 1480px; }

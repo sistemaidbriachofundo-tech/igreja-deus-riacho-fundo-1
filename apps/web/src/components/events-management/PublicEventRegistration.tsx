@@ -404,9 +404,10 @@ function RegistrationEvent({ slug, kind }: { slug: string; kind: RegistrationSlu
   const catalog = result && "catalog" in result ? result.catalog : null;
   const choices = catalog ? eventRegistrationChoices(catalog) : [];
   const open = choices.length > 0;
-  const free = open && catalog !== null && catalog.lots
-    .filter(lot => choices.some(choice => availableEventLots([lot], choice.id, choice.minPartySize).length))
-    .every(lot => lot.priceCents === 0);
+  const visibleLots = catalog?.lots.filter(lot =>
+    choices.some(choice => availableEventLots([lot], choice.id, choice.minPartySize).length),
+  ) ?? [];
+  const free = open && visibleLots.length > 0 && visibleLots.every(lot => lot.priceCents === 0);
   const accountLink = access.kind === "ready"
     ? { href: memberEventsHref(), label: "Minhas inscrições" }
     : access.kind === "denied"

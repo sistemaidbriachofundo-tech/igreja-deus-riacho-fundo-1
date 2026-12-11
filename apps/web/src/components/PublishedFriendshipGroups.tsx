@@ -92,9 +92,13 @@ export function FriendshipGroupsView({ view }: { view: View }) {
       <p>Encontros abertos da igreja. O mapa marca a região aproximada, nunca a casa de alguém.</p>
     </header>
     {view.status === "loading" && <p className={s.empty} role="status">Carregando grupos de amizade…</p>}
-    {view.status === "unavailable" && <p className={s.empty} role="alert">Não foi possível carregar os grupos publicados agora.</p>}
-    {view.status === "ready" && groups.length === 0 && <p className={s.empty}>Nenhum grupo publicado no momento.</p>}
-    {view.status !== "ready" || groups.length === 0 ? <p><Link href="/login/">Encontrar um grupo</Link></p> : <>
+    {view.status === "unavailable" && <p className={s.empty} role="alert">Não foi possível carregar os grupos publicados agora. Tente de novo em instantes.</p>}
+    {view.status === "ready" && groups.length === 0 && (
+      <p className={s.empty} role="status">
+        Nenhum grupo publicado no momento. No culto, a recepção pode indicar um grupo perto de você.
+      </p>
+    )}
+    {view.status === "ready" && groups.length > 0 ? <>
       <div className={s.toolbar}>
         <label>Busca
           <input value={query} aria-label="Buscar grupo" placeholder="Nome, região ou horário" onChange={event => { setQuery(event.target.value); setIndex(0); }} />
@@ -131,7 +135,7 @@ export function FriendshipGroupsView({ view }: { view: View }) {
           {group.name}{group.regionName ? "" : " · sem região no mapa"}
         </button>)}
       </div>
-    </>}
+    </> : null}
   </section>;
 }
 
