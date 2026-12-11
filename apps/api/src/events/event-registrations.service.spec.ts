@@ -190,7 +190,7 @@ describe("EventRegistrationsService", () => {
       priceCents: 5000,
       status: "OPEN",
     });
-    expect(createdLot.paymentMode).toBe("MOCK_ONLY");
+    expect(createdLot.paymentMode).toBe("CHURCH_PIX");
     expect(createdLot.priceCents).toBe(5000);
   });
 
