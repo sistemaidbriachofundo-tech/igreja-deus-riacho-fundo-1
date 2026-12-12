@@ -10,9 +10,9 @@
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "vitest run --passWithNoTests && node --test scripts/synthetic-auth-policy.test.mjs scripts/production-login.test.mjs",
+    "test": "vitest run --passWithNoTests && node --test scripts/synthetic-auth-policy.test.mjs scripts/production-login.test.mjs scripts/write-build-release.test.mjs",
     "stub:auth": "node scripts/synthetic-auth-stub.mjs",
-    "postbuild": "node scripts/verify-export.mjs"
+    "postbuild": "node scripts/write-build-release.mjs && node scripts/verify-export.mjs"
   },
   "dependencies": {
     "@fontsource/source-sans-pro": "5.3.0",

@@ -88,6 +88,29 @@
   box-shadow: 0 12px 32px #183a2510;
 }
 .eventAction h2 { font-size: clamp(1.5rem, 2.6vw, 1.95rem); letter-spacing: -.02em; }
+.publicLots, .lotChoices { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; width: 100%; border: 0; }
+.publicLots li, .lotChoice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 14px 16px;
+  border: 1px solid var(--event-line);
+  border-radius: 14px;
+  background: linear-gradient(135deg, #f7faf6, #fff);
+  color: inherit;
+  text-align: left;
+  animation: lotChoiceIn .32s ease both;
+  transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease;
+}
+.lotChoice { cursor: pointer; font: inherit; }
+.lotChoice:hover, .publicLots li:hover { transform: translateY(-1px); box-shadow: 0 8px 18px #183a2512; }
+.lotChoice[aria-pressed="true"] { border-color: var(--event-green); box-shadow: 0 0 0 2px #1d4c3922; }
+.publicLots span, .lotChoice span { color: var(--event-muted); font-size: .9rem; }
+.publicLots strong, .lotChoice strong { font-size: 1.28rem; letter-spacing: -.03em; color: var(--event-green); }
+.lotChoices legend { margin-bottom: 8px; font-weight: 700; }
+@keyframes lotChoiceIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
 .eventAction .panel { padding: 4px 0 0; border: 0; border-radius: 0; }
 .eventAction .fields { grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .eventAction button[type="submit"] { width: 100%; background: var(--event-green); color: #fff; }

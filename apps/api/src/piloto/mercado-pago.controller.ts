@@ -10,7 +10,15 @@ import { MercadoPagoService } from "./mercado-pago.service";
 export class MercadoPagoController {
   constructor(private readonly payments: MercadoPagoService) {}
 
-  @Roles(ROLE_CODES.MEMBRO, ROLE_CODES.CONVIDADO, ROLE_CODES.TESOURARIA)
+  @Roles(
+    ROLE_CODES.MEMBRO,
+    ROLE_CODES.CONVIDADO,
+    ROLE_CODES.TESOURARIA,
+    ROLE_CODES.PLATFORM_ADMIN,
+    ROLE_CODES.PASTOR,
+    ROLE_CODES.SECRETARIA,
+    ROLE_CODES.LIDER_MINISTERIO,
+  )
   @Post("member-events/registrations/:registrationId/mercado-pago/checkout")
   checkout(@CurrentUser() actor: AuthUser, @Param("registrationId") registrationId: string) {
     return this.payments.checkout(actor, registrationId);

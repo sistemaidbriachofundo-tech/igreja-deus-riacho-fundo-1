@@ -5,7 +5,7 @@ import {
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
-import { canManageMemberships, type EcclesiasticalRole } from "@idbrf/shared";
+import { canManageMemberships, registrationCompletenessPercent, type EcclesiasticalRole } from "@idbrf/shared";
 import type { AuthUser } from "../auth/types/auth-user";
 import { BusinessException } from "../common/business.exception";
 import { civilDateKey, civilDateNoon } from "../common/civil-date";
@@ -83,8 +83,14 @@ export class MembershipsService {
             email: true,
             status: true,
             householdId: true,
+            address: true,
+            birthDate: true,
+            sex: true,
+            firstAttendedOn: true,
             kind: true,
             isMinor: true,
+            household: { select: { label: true } },
+            photo: { select: { personId: true } },
             ...membershipLeadershipSelect(pilot),
           },
         },
@@ -108,7 +114,7 @@ export class MembershipsService {
         name: pilot.churchName,
       },
       memberships: rows.map((row) => {
-        const { ministryLeads, ministryMemberships, ...person } = row.person;
+        const { ministryLeads, ministryMemberships, household, photo, address, birthDate, sex, firstAttendedOn, ...person } = row.person;
         return {
           id: row.id,
           status: row.status,
@@ -116,7 +122,20 @@ export class MembershipsService {
           notes: row.notes,
           ecclesiasticalRoles: row.ecclesiasticalRoles,
           ministryLeader: Boolean(ministryLeads?.length || ministryMemberships?.length),
-          person,
+          person: {
+            ...person,
+            completenessPercent: registrationCompletenessPercent({
+              displayName: person.displayName,
+              email: person.email,
+              address,
+              birthDate,
+              sex,
+              firstAttendedOn,
+              householdLabel: household?.label,
+              householdId: person.householdId,
+              hasPhoto: Boolean(photo),
+            }),
+          },
           activeCredentialId: row.credentials[0]?.id ?? null,
         };
       }),

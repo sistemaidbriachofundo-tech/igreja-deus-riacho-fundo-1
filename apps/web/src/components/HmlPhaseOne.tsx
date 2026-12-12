@@ -40,7 +40,7 @@ type Membership = {
   status: string;
   joinedAt: string;
   notes: string | null;
-  person: { id: string; displayName: string; email: string | null; status: string; householdId: string | null };
+  person: { id: string; displayName: string; email: string | null; status: string; householdId: string | null; completenessPercent?: number };
   activeCredentialId: string | null;
   ecclesiasticalRoles?: EcclesiasticalRole[];
   ministryLeader?: boolean;
@@ -204,6 +204,8 @@ export function HmlPhaseOne({ view, CredentialPreview, initialSecretarySection =
   const [membershipStatus, setMembershipStatus] = useState("");
   const [churchFunction, setChurchFunction] = useState<EcclesiasticalRole | null>(null);
   const [familyFilter, setFamilyFilter] = useState("");
+  const [incompleteOnly, setIncompleteOnly] = useState(false);
+  const [sortIncomplete, setSortIncomplete] = useState(false);
   const [secretarySection, setSecretarySection] = useState<SecretarySection>(initialSecretarySection);
   const [showHistory, setShowHistory] = useState(false);
   const [admissionStage, setAdmissionStage] = useState("");
@@ -364,12 +366,16 @@ export function HmlPhaseOne({ view, CredentialPreview, initialSecretarySection =
       total: loadedGroups.people ? activeMembers.filter(member => memberHasFunction(member, role)).length : null,
     }));
   }, [memberships, loadedGroups.people]);
-  const filtered = sortByName(memberships.filter(membership =>
+  const filteredBase = memberships.filter(membership =>
     (!churchFunction || (membership.status === "ACTIVE" && membership.person.status === "ACTIVE" && memberHasFunction(membership, churchFunction))) &&
     (!familyFilter || membership.person.householdId === familyFilter) &&
     (!membershipStatus || membership.status === membershipStatus) &&
+    (!incompleteOnly || (membership.person.completenessPercent ?? 100) < 100) &&
     directoryTextIncludes([membership.person.displayName, membership.person.email ?? "", label(membership.status)], query)
-  ), membership => membership.person.displayName);
+  );
+  const filtered = sortIncomplete
+    ? [...filteredBase].sort((a, b) => (a.person.completenessPercent ?? 100) - (b.person.completenessPercent ?? 100) || a.person.displayName.localeCompare(b.person.displayName, "pt-BR"))
+    : sortByName(filteredBase, membership => membership.person.displayName);
   const selectedFamily = households.find(household => household.id === familyFilter);
 
   const admissionName = (admission: Admission) => membershipByPerson.get(admission.personId)?.person.displayName ?? admission.personName;
@@ -776,6 +782,7 @@ export function HmlPhaseOne({ view, CredentialPreview, initialSecretarySection =
                               <div>
                                 <strong>{person.displayName}</strong>
                                 {person.email && <small>{person.email}</small>}
+                                {typeof person.completenessPercent === "number" && <small>Cadastro {person.completenessPercent}%</small>}
                                 {roles.length > 0 && <small className={s.personFunctions}>{roles.map(role => ECCLESIASTICAL_ROLE_LABELS[role]).join(" · ")}</small>}
                               </div>
                             </div>
@@ -797,6 +804,10 @@ export function HmlPhaseOne({ view, CredentialPreview, initialSecretarySection =
                   )}
                   advanced={secretary ? <>
                     <div className={s.peopleFilters} role="group" aria-label="Filtrar cadastro de pessoas">
+                      <div className={ui.workspaceChoices} role="group" aria-label="Completude do cadastro">
+                        <button type="button" aria-pressed={incompleteOnly} onClick={() => { setIncompleteOnly(value => !value); setListPage(0); }}>Cadastros incompletos</button>
+                        <button type="button" aria-pressed={sortIncomplete} onClick={() => { setSortIncomplete(value => !value); setListPage(0); }}>Ordenar por completude</button>
+                      </div>
                       <div className={ui.workspaceChoices} role="group" aria-label="Situação das pessoas">
                         {[["", "Todas"], ["ACTIVE", "Ativas"], ["INACTIVE", "Inativas"], ["PENDING_ADMISSION", "Em admissão"], ["TRANSFERRED", "Transferidos"]].map(([status, title]) =>
                           <button key={status} type="button" aria-pressed={membershipStatus === status}

@@ -189,8 +189,12 @@ export function EventRegistrationDesk({ event, token, accounts, canReconcile, ca
     <h2>Inscrições do evento</h2>
     {notice && <Alert appearance="workspace" tone={notice.error ? "danger" : "success"} title={notice.text} />}
     {published && <a className={s.link} href={withBasePath("/eventos/inscricao/?evento=" + encodeURIComponent(event.slug))}>Abrir inscrição pública</a>}
-    {lots.length > 0 && <ul className={s.lotList}>{lots.map(lot => <li key={lot.id}>
-      <strong>{lot.name}</strong><span>{lot.priceCents > 0 ? formatEventPrice(lot.priceCents) : "Gratuito"} · {lot.status === "OPEN" ? "Aberto" : "Fechado"}</span>
+    {lots.length > 0 && <ul className={s.lotBands} aria-label="Lotes do evento">{lots.map(lot => <li key={lot.id} data-status={lot.status}>
+      <div>
+        <strong>{lot.name}</strong>
+        <span>{lot.status === "OPEN" ? "Inscrições abertas" : "Lote fechado"}</span>
+      </div>
+      <em>{lot.priceCents > 0 ? formatEventPrice(lot.priceCents) : "Gratuito"}</em>
     </li>)}</ul>}
     {canManage && <details className={s.registrationStep} open={modalities.length === 0}><summary>Adicionar tipo de inscrição</summary>
       <form className={s.grid} onSubmit={createModality}>

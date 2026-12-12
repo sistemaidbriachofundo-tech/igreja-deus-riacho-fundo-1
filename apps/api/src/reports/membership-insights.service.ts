@@ -93,7 +93,7 @@ export class MembershipInsightsService {
         status: { in: [...MEMBERSHIP_MAP_STATUSES] },
         person: { organizationId: pilot.organizationId },
       },
-      select: { status: true, person: { select: { address: true } } },
+      select: { status: true, person: { select: { id: true, displayName: true, address: true } } },
     });
     return {
       ...buildMembershipMap(memberships),

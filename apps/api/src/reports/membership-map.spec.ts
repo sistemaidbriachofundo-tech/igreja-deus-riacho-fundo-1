@@ -19,8 +19,8 @@ describe("Mapa da Membresia", () => {
     expect(membershipRegionId(address)).toBe(region);
   });
 
-  it("entrega contagens por vínculo e agrupa regiões pequenas sem devolver endereços", () => {
-    const row = (address: string | null, status = "ACTIVE") => ({ status, person: { address } });
+  it("entrega contagens por vínculo e lista nome e endereço de cada região", () => {
+    const row = (address: string | null, status = "ACTIVE") => ({ status, person: { id: address ?? "sem", displayName: "Pessoa mapa", address } });
     const report = buildMembershipMap([
       ...Array.from({ length: 6 }, (_, i) => row(`Quadra fictícia ${i}, Riacho Fundo I, DF`)),
       row("Rua de Exemplo, Guará II"), row("Areal"), row("QNL s/n"), row(null),
@@ -29,21 +29,26 @@ describe("Mapa da Membresia", () => {
       row("Riacho Fundo I", "TRANSFERRED"),
     ]);
 
-    expect(report.ACTIVE).toEqual({
-      regions: [{ id: 17, name: "Riacho Fundo I", count: 6, latitude: expect.any(Number), longitude: expect.any(Number), precision: "administrative-region" }],
-      pending: 2,
-      grouped: 2,
-      located: 8,
-      unlocated: 2,
-      individualCoordinates: 0,
-    });
-    expect(report.PENDING_ADMISSION).toEqual({ regions: [], pending: 0, grouped: 1, located: 1, unlocated: 0, individualCoordinates: 0 });
-    expect(report.INACTIVE).toEqual({ regions: [], pending: 0, grouped: 1, located: 1, unlocated: 0, individualCoordinates: 0 });
+    expect(report.ACTIVE.regions.map(region => [region.id, region.name, region.count])).toEqual([
+      [17, "Riacho Fundo I", 6],
+      [10, "Guará", 1],
+      [20, "Águas Claras", 1],
+    ]);
+    expect(report.ACTIVE.pending).toBe(2);
+    expect(report.ACTIVE.grouped).toBe(0);
+    expect(report.ACTIVE.located).toBe(8);
+    expect(report.ACTIVE.unlocated).toBe(2);
+    expect(report.ACTIVE.individualCoordinates).toBe(0);
+    expect(report.PENDING_ADMISSION.regions.map(region => [region.name, region.count])).toEqual([["Recanto das Emas", 1]]);
+    expect(report.PENDING_ADMISSION.grouped).toBe(0);
+    expect(report.INACTIVE.regions.map(region => [region.name, region.count])).toEqual([["Riacho Fundo I", 1]]);
+    expect(report.INACTIVE.grouped).toBe(0);
     const official = new Set(DF_MEMBERSHIP_REGIONS.map(([, , latitude, longitude]) => `${latitude},${longitude}`));
     for (const region of report.ACTIVE.regions) {
       expect(official.has(`${region.latitude},${region.longitude}`)).toBe(true);
     }
-    expect(JSON.stringify(report)).not.toMatch(/Quadra fictícia|Guará|Areal|TRANSFERRED|address|personId/);
+    expect(report.ACTIVE.regions[0]?.residents?.[0]).toEqual(expect.objectContaining({ displayName: "Pessoa mapa", address: expect.any(String) }));
+    expect(JSON.stringify(report)).not.toMatch(/TRANSFERRED/);
   });
 
   it("agrega as regiões demonstrativas sem casa e sem geocódigo", () => {

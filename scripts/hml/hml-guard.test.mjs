@@ -105,21 +105,23 @@ test("não promove deployment com /ready 200 e mfaBlocking falso", () => {
   assert.equal(otherSha.promotable, false);
 });
 
-test("o manifesto de preview não carimba SHA nem conclui a fase", () => {
+test("o manifesto de preview carimba SHA e apiOrigin sem concluir a fase", () => {
   const dir = mkdtempSync(join(tmpdir(), "eklesia-release-"));
   const destination = join(dir, "release.json");
+  const sha = "a".repeat(40);
   const result = run("node", [writeScript], {
     RELEASE_JSON_PATH: destination,
     GITHUB_EVENT_NAME: "pull_request",
     GITHUB_REF: "refs/pull/133/merge",
-    GITHUB_SHA: "a".repeat(40),
+    GITHUB_SHA: sha,
+    NEXT_PUBLIC_API_URL: "https://candidate-api.example.test/",
   });
   assert.equal(result.status, 0);
   const document = JSON.parse(readFileSync(destination, "utf8"));
   assert.equal(document.channel, "preview");
-  assert.equal(document.sourceSha, null);
+  assert.equal(document.sourceSha, sha);
   assert.equal(document.phase, "EM_EXECUCAO");
-  assert.equal(document.apiOrigin, null);
+  assert.equal(document.apiOrigin, "https://candidate-api.example.test");
 });
 
 test("o fixture com contrato divergente permanece em execução", () => {

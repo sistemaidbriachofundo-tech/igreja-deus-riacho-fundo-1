@@ -7,7 +7,15 @@ import { EventRegistrationsService } from "./event-registrations.service";
 import { PublicRegistrationBody } from "./registration.dto";
 
 @Controller("member-events")
-@Roles(ROLE_CODES.MEMBRO, ROLE_CODES.CONVIDADO)
+@Roles(
+  ROLE_CODES.MEMBRO,
+  ROLE_CODES.CONVIDADO,
+  ROLE_CODES.PLATFORM_ADMIN,
+  ROLE_CODES.PASTOR,
+  ROLE_CODES.SECRETARIA,
+  ROLE_CODES.LIDER_MINISTERIO,
+  ROLE_CODES.TESOURARIA,
+)
 export class MemberEventsController {
   constructor(private readonly registrations: EventRegistrationsService) {}
 

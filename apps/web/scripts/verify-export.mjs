@@ -116,13 +116,25 @@ if (!existsSync(releasePath)) {
       failures.push("release.json não pode declarar a fase concluída");
     }
     const official = process.env.GITHUB_EVENT_NAME === "push" && process.env.GITHUB_REF === "refs/heads/main";
+    const fullSha = /^[0-9a-f]{40}$/;
     if (official) {
       if (release.channel !== "github-pages") failures.push("channel do Pages oficial incorreto");
       if (release.sourceSha !== process.env.GITHUB_SHA) {
         failures.push("sourceSha do Pages não é o SHA do workflow");
       }
-    } else if (release.sourceSha !== null) {
-      failures.push("Build fora do push da main não pode carimbar sourceSha oficial");
+    } else if (release.channel === "preview" || release.channel === "production") {
+      if (!fullSha.test(String(release.sourceSha ?? ""))) {
+        failures.push("preview/production exigem sourceSha de 40 hex");
+      }
+      const candidate = (process.env.NEXT_PUBLIC_CANDIDATE_API_URL || "").trim().replace(/\/+$/, "");
+      const configured = (process.env.NEXT_PUBLIC_API_URL || "").trim().replace(/\/+$/, "");
+      const expectedApi =
+        process.env.VERCEL_ENV === "preview" && candidate ? candidate : configured;
+      if (expectedApi && release.apiOrigin !== expectedApi) {
+        failures.push("apiOrigin do release.json diverge da origem efetivamente usada no build");
+      }
+    } else if (release.channel === "github-pages") {
+      failures.push("channel github-pages só é válido no push da main");
     }
   } catch {
     failures.push("release.json inválido");
