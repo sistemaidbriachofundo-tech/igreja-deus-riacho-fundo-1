@@ -45,6 +45,27 @@ O webhook de pagamento simulado é bloqueado em produção. Em DEV/HML, configur
 | `PRODUCTION_API_URL` | Variables, `https://api.igrejadeusrf1.com.br` |
 | `PRODUCTION_WEB_URL` | Variables |
 
+## CD Hostinger (Environment `production`)
+
+Nomes apenas — ver `deploy/prod/hostinger-cd.md`. Valores nunca neste repositório.
+
+| Nome | Obrigatório |
+|------|-------------|
+| `HOSTINGER_SSH_HOST` / `USER` / `PRIVATE_KEY` / `KNOWN_HOSTS` | sim |
+| `HOSTINGER_WEB_REMOTE_PATH` / `API_REMOTE_PATH` (`current`) | sim |
+| `HOSTINGER_WEB_RELEASES_ROOT` / `API_RELEASES_ROOT` | sim |
+| `HOSTINGER_BACKUP_MARKER_PATH` | sim |
+| `HOSTINGER_COMPOSE_DIR` | sim |
+| `HOSTINGER_ALLOWED_REMOTE_PREFIXES` | sim |
+| `HOSTINGER_DB_BACKUP_HELPER` / `HOSTINGER_MIGRATE_HELPER` | sim |
+| `HOSTINGER_TOPOLOGY` (variable) | sim |
+| `HOSTINGER_HML_EVIDENCE_SHA` + `HOSTINGER_HML_ARTIFACT_DIGEST` | sim para execute |
+| `HOSTINGER_CD_MFA_ATTESTATION` (variable) | sim para execute |
+| `HOSTINGER_*_SHARED_DIR` | recomendado |
+| `HOSTINGER_WEB_SSH_*` | sim se `split-portal` |
+
+Menor ação do operador: instalar os 2 helpers em `deploy/prod/remote/`, criar `db.env`+layout `releases/current/shared` na VPS, cadastrar secrets/vars no Environment. Detalhes em `deploy/prod/hostinger-cd.md`.
+
 ## Antes do DNS
 
 - [ ] Backup / ensaio de restore do Postgres prod (vazio ou sintético isolado)

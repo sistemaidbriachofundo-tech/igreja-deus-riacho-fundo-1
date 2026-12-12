@@ -2,7 +2,9 @@ name: Production
 
 # Trilho de produção — NÃO publica DNS nem corta tráfego sozinho.
 # Fluxo: PR → production (CI+Sonar hard) → push em production → Environment "production"
-# (aprovação manual) → artefatos. Deploy Hostinger e preflight seguem o checklist.
+# (aprovação manual) → artefatos → dry-run do CD Hostinger.
+# Execução real só com secrets do Environment + confirm_deploy=DEPLOY.
+# Nunca usa pull_request_target. O job hostinger-cd não roda em pull_request.
 
 on:
   push:
@@ -15,6 +17,14 @@ on:
         description: Digite DEPLOY para liberar o job de artefato/deploy (ainda exige Environment production)
         required: true
         default: "NO"
+      hostinger_cd_mode:
+        description: dry-run (padrão) ou execute (só com secrets e confirm_deploy=DEPLOY)
+        required: true
+        default: "dry-run"
+        type: choice
+        options:
+          - dry-run
+          - execute
 
 permissions:
   contents: read
@@ -143,13 +153,20 @@ jobs:
             \"ref\": \"${GITHUB_REF_NAME}\",
             \"builtAt\": \"$(date -u +%Y-%m-%dT%H:%M:%SZ)\",
             \"phase\": \"CANDIDATE\",
-            \"dnsCutover\": false
+            \"dnsCutover\": false,
+            \"migrationsRequired\": true
           }" > dist/prod/release.json
           cp -a apps/web/out dist/prod/web-out
           node -e 'for (const path of process.argv.slice(1)) if (require("./" + path).sourceSha !== process.env.GITHUB_SHA) throw new Error("SHA divergente: " + path)' apps/api/dist/release-identity.json dist/prod/web-out/release.json
           mkdir -p dist/prod/api
           cp -a apps/api/dist dist/prod/api/dist
           cp -a apps/api/package.json dist/prod/api/package.json
+          SOURCE_SHA="${GITHUB_SHA}" HOSTINGER_CD_ARTIFACT_DIR=dist/prod node scripts/release/pack-production-migrations.mjs
+          test -f dist/prod/migrations/manifest.json
+          test -f dist/prod/migrations/apply.sql
+          test -f dist/prod/migrations/schema.prisma
+          test -f dist/prod/migrations/prisma/migration_lock.toml
+          node -e 'const fs=require("fs"); const crypto=require("crypto"); const r=require("./dist/prod/release.json"); const manifest=fs.readFileSync("dist/prod/migrations/manifest.json"); const hash=crypto.createHash("sha256").update(manifest).digest("hex"); if (r.migrationsRequired!==true) throw new Error("migrationsRequired obrigatório"); if (r.migrationsManifestSha256!==hash) throw new Error("migrationsManifestSha256 diverge"); const body=JSON.parse(manifest); const apply=crypto.createHash("sha256").update(fs.readFileSync("dist/prod/migrations/apply.sql")).digest("hex"); if (body.applySqlSha256!==apply) throw new Error("apply.sql diverge");'
       - uses: actions/upload-artifact@v4
         with:
           name: production-candidate-${{ github.sha }}
@@ -194,7 +211,7 @@ jobs:
     name: Candidato pronto (sem DNS)
     runs-on: ubuntu-latest
     needs: [sonar, build, security]
-    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.confirm_deploy == 'DEPLOY')
+    if: github.ref == 'refs/heads/production' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.confirm_deploy == 'DEPLOY'))
     environment:
       name: production
       url: https://igrejadeusrf1.com.br
@@ -214,3 +231,66 @@ jobs:
           cat dist/prod/release.json
       - name: Registrar verificação pós-deploy
         run: echo "Após publicar o portal e a API candidatos, execute npm run release:preflight com o SHA publicado."
+
+  # CD Hostinger: dry-run sempre; execute só com aprovação + secrets + DEPLOY + ref production.
+  # Não roda em pull_request. Não usa pull_request_target. Não altera DNS.
+  # NÃO provisionar execute até os testes de rollback/staging estarem verdes neste PR.
+  hostinger-cd:
+    name: CD Hostinger (protegido)
+    runs-on: ubuntu-latest
+    needs: [promote-ready]
+    if: github.ref == 'refs/heads/production' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.confirm_deploy == 'DEPLOY'))
+    environment:
+      name: production
+      url: https://igrejadeusrf1.com.br
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Testes unitários do planejador, packer e executor CD
+        run: node --test scripts/release/hostinger-cd-plan.test.mjs scripts/release/pack-production-migrations.test.mjs scripts/release/hostinger-cd-execute.test.mjs scripts/release/hostinger-remote-helpers.test.mjs
+      - uses: actions/download-artifact@v4
+        with:
+          name: production-candidate-${{ github.sha }}
+          path: dist/prod
+      - name: Planejar e publicar (dry-run por padrão; execute bloqueado sem gates)
+        env:
+          HOSTINGER_CD_ARTIFACT_DIR: dist/prod
+          HOSTINGER_CD_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.hostinger_cd_mode || 'dry-run' }}
+          HOSTINGER_CD_CONFIRM: ${{ github.event_name == 'workflow_dispatch' && inputs.confirm_deploy || 'NO' }}
+          GITHUB_SHA: ${{ github.sha }}
+          SOURCE_SHA: ${{ github.sha }}
+          GITHUB_REF: ${{ github.ref }}
+          HOSTINGER_HML_EVIDENCE_SHA: ${{ vars.HOSTINGER_HML_EVIDENCE_SHA }}
+          HOSTINGER_HML_ARTIFACT_DIGEST: ${{ vars.HOSTINGER_HML_ARTIFACT_DIGEST }}
+          HOSTINGER_CD_MFA_ATTESTATION: ${{ vars.HOSTINGER_CD_MFA_ATTESTATION }}
+          HOSTINGER_TOPOLOGY: ${{ vars.HOSTINGER_TOPOLOGY }}
+          PRODUCTION_API_URL: ${{ vars.PRODUCTION_API_URL || 'https://api.igrejadeusrf1.com.br' }}
+          PRODUCTION_WEB_URL: ${{ vars.PRODUCTION_WEB_URL || 'https://igrejadeusrf1.com.br' }}
+          HOSTINGER_SSH_HOST: ${{ secrets.HOSTINGER_SSH_HOST }}
+          HOSTINGER_SSH_USER: ${{ secrets.HOSTINGER_SSH_USER }}
+          HOSTINGER_SSH_PRIVATE_KEY: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
+          HOSTINGER_SSH_KNOWN_HOSTS: ${{ secrets.HOSTINGER_SSH_KNOWN_HOSTS }}
+          HOSTINGER_WEB_REMOTE_PATH: ${{ secrets.HOSTINGER_WEB_REMOTE_PATH }}
+          HOSTINGER_API_REMOTE_PATH: ${{ secrets.HOSTINGER_API_REMOTE_PATH }}
+          HOSTINGER_API_RELEASES_ROOT: ${{ secrets.HOSTINGER_API_RELEASES_ROOT }}
+          HOSTINGER_WEB_RELEASES_ROOT: ${{ secrets.HOSTINGER_WEB_RELEASES_ROOT }}
+          HOSTINGER_API_SHARED_DIR: ${{ secrets.HOSTINGER_API_SHARED_DIR }}
+          HOSTINGER_WEB_SHARED_DIR: ${{ secrets.HOSTINGER_WEB_SHARED_DIR }}
+          HOSTINGER_BACKUP_MARKER_PATH: ${{ secrets.HOSTINGER_BACKUP_MARKER_PATH }}
+          HOSTINGER_COMPOSE_DIR: ${{ secrets.HOSTINGER_COMPOSE_DIR }}
+          HOSTINGER_ALLOWED_REMOTE_PREFIXES: ${{ secrets.HOSTINGER_ALLOWED_REMOTE_PREFIXES }}
+          HOSTINGER_DB_BACKUP_HELPER: ${{ secrets.HOSTINGER_DB_BACKUP_HELPER }}
+          HOSTINGER_MIGRATE_HELPER: ${{ secrets.HOSTINGER_MIGRATE_HELPER }}
+          HOSTINGER_SSH_PORT: ${{ secrets.HOSTINGER_SSH_PORT }}
+          HOSTINGER_COMPOSE_SERVICE_API: ${{ secrets.HOSTINGER_COMPOSE_SERVICE_API }}
+          HOSTINGER_WEB_SSH_HOST: ${{ secrets.HOSTINGER_WEB_SSH_HOST }}
+          HOSTINGER_WEB_SSH_USER: ${{ secrets.HOSTINGER_WEB_SSH_USER }}
+          HOSTINGER_WEB_SSH_PRIVATE_KEY: ${{ secrets.HOSTINGER_WEB_SSH_PRIVATE_KEY }}
+          HOSTINGER_WEB_SSH_KNOWN_HOSTS: ${{ secrets.HOSTINGER_WEB_SSH_KNOWN_HOSTS }}
+          HOSTINGER_WEB_SSH_PORT: ${{ secrets.HOSTINGER_WEB_SSH_PORT }}
+          SEED_ON_BOOT: "0"
+        run: node scripts/release/hostinger-cd-execute.mjs
