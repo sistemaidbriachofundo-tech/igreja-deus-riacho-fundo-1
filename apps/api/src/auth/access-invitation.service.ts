@@ -3,6 +3,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { effectiveSettingValue } from "@idbrf/shared";
 import { MailService } from "../mail/mail.service";
 import { readPublicSmtpConfig, smtpSendEnabled } from "../mail/smtp-config";
+import { renderAccessEmail } from "../mail/transactional-email-layout";
 import { clampPasswordResetHours } from "../piloto/system-settings.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { hashPassword } from "./auth.service";
@@ -54,12 +55,6 @@ export function inviteEmailConfig() {
     preview,
     transport: transport === "test" || transport === "smtp" ? transport : "resend",
   };
-}
-
-function escapeHtml(value: string) {
-  return value.replace(/[&<>"']/g, letter => ({
-    "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;",
-  })[letter] ?? letter);
 }
 
 /**
@@ -141,24 +136,28 @@ export class AccessInvitationService {
       if (!this.mail) {
         throw new ServiceUnavailableException("Transporte de e-mail indisponível.");
       }
-      const title = reset ? "Redefina sua senha do Sistema Riacho 1" : "Ative seu acesso ao Sistema Riacho 1";
-      const instruction = reset
-        ? "Foi solicitada a recuperação de acesso à sua conta."
-        : "Foi criado um acesso para você no Sistema Igreja de Deus — Riacho Fundo I.";
+      const message = renderAccessEmail({
+        purpose: reset ? "PASSWORD_RESET" : "ACTIVATION",
+        name: input.name,
+        link: link.toString(),
+        expiresInHours,
+      });
       await this.mail.deliverOnce({
         idempotencyKey: `access-invite:${input.inviteId}`,
         to: input.email,
-        subject: title,
-        text: `Defina a senha pelo link de uso único, válido por ${expiresInHours} h.\n${link.toString()}\n\n${instruction}`,
+        subject: message.subject,
+        text: message.text,
+        html: message.html,
       });
       await this.markDelivered(input.inviteId);
       return { sent: true, email: input.email, expiresInHours, transport: config.transport };
     }
-    const title = reset ? "Redefina sua senha do Sistema Riacho 1" : "Ative seu acesso ao Sistema Riacho 1";
-    const instruction = reset
-      ? "Foi solicitada a recuperação de acesso à sua conta."
-      : "Foi criado um acesso para você no Sistema Igreja de Deus — Riacho Fundo I.";
-    const firstName = input.name.trim().split(/\s+/)[0] || "pessoa";
+    const message = renderAccessEmail({
+      purpose: reset ? "PASSWORD_RESET" : "ACTIVATION",
+      name: input.name,
+      link: link.toString(),
+      expiresInHours,
+    });
     let response: Response;
     try {
       response = await fetch("https://api.resend.com/emails", {
@@ -167,9 +166,9 @@ export class AccessInvitationService {
         body: JSON.stringify({
           from: config.from,
           to: [input.email],
-          subject: title,
-          text: `Olá, ${firstName}!\n\n${instruction}\n\nDefina a sua senha pelo link abaixo, válido por ${expiresInHours} h e de uso único:\n${link.toString()}\n\nSe não reconhece a solicitação, ignore esta mensagem.\n\nEquipe de Secretaria — Riacho Fundo I`,
-          html: `<div style="font-family:Arial,sans-serif;color:#214a38;max-width:550px;margin:auto;padding:25px"><h1 style="color:#1e573f">Bem-vindo ao Sistema Riacho 1</h1><p>Olá, ${escapeHtml(firstName)}!</p><p>${escapeHtml(instruction)}</p><p><a href="${escapeHtml(link.toString())}" style="display:inline-block;background:#205c43;color:white;padding:14px 22px;border-radius:10px;text-decoration:none;font-weight:bold">Definir minha senha</a></p><p>Este link vale por ${expiresInHours} h e pode ser utilizado apenas uma vez. Se você não solicitou este acesso, ignore esta mensagem.</p></div>`,
+          subject: message.subject,
+          text: message.text,
+          html: message.html,
         }),
         signal: AbortSignal.timeout(10000),
       });
