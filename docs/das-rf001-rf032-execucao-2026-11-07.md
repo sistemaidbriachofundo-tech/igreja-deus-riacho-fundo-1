@@ -84,3 +84,7 @@
 5. Relatório com `testado`, `falhou`, `pendente`, evidência e próximo bloqueio por RF.
 
 **Definição de pronto:** usuário autorizado faz a operação, recupera o estado persistido, passa por permissões do servidor, existe teste positivo e negativo e há evidência rastreável. Nenhum percentual pode ser atribuído só porque a API declara uma rota.
+
+## Atualização de produção — 12/12/2026
+
+Publicação Hostinger existente no SHA `8704cb3ccd2715562c109e682fe6454576e9c6bb` (PRs #402+#404). Evidências em `docs/prod-go-live-2026-12-12.md`. Portal e API oficiais alinhados; MFA blocking ativo; SQL aditivo de ministérios/protocolos aplicado. CD GitHub→Hostinger mergeado; secrets SSH do Environment `production` ainda pendentes para execute automático.

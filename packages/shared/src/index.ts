@@ -118,6 +118,8 @@ export {
   checkBalancedLines,
   nextDualApprovalStage,
   parseSyntheticCsvLines,
+  isBankStatementAccount,
+  isMercadoPagoStatementAccount,
   isValidCompetence,
   type LedgerAccountTypeCode,
   type LedgerEntryStatusCode,
@@ -133,6 +135,13 @@ export {
 } from "./finance/ledger-rules";
 
 export {
+  sanitizeStatementText,
+  statementIdentity,
+  dedupeStatementLines,
+  type StatementLineIdentity,
+} from "./finance/statement-text";
+
+export {
   parseOfxLines,
   parseOfxAmountToCents,
   parseOfxDate,
@@ -144,7 +153,9 @@ export {
   assertAdmissionStepAllowed,
   nextAdmissionStep,
   isCredentialEligible,
+  missingRequiredAdmissionDocuments,
   type AdmissionChecklistState,
+  type AdmissionDocumentRequirementRule,
 } from "./admission-rules";
 
 export {
@@ -153,13 +164,17 @@ export {
   ADMISSION_STATUSES,
   ADMISSION_MODALITIES,
   ADMISSION_STEP_ORDER,
+  SERVICE_ORDER_STATUSES,
   MEMBERSHIP_STATUSES,
+  ECCLESIASTICAL_ROLES,
+  type EcclesiasticalRole,
   CREDENTIAL_STATUSES,
   API_ENDPOINT_STATUS,
   type ApiContractVersion,
   type AdmissionStatus,
   type AdmissionModality,
   type AdmissionStep,
+  type ServiceOrderStatus,
   type MembershipStatusContract,
   type CredentialStatusContract,
   type ApiEndpointKey,
@@ -203,6 +218,11 @@ export {
   type PersonDossierResponse,
   type AdmissionDocumentMetaDto,
   type AdmissionDocumentsListResponse,
+  type AdmissionDocumentRequirementDto,
+  type ServiceOrderItemDto,
+  type ServiceOrderDto,
+  type ServiceOrderListResponse,
+  type ServiceOrderWriteRequest,
   type MetaResponse,
   type IndicatorsSummaryDto,
   type AuditLogEntryDto,
@@ -243,6 +263,7 @@ export {
   HML_DATABASE,
   HML_PERSONAS,
   pagesReleaseDocument,
+  normalizeApiOrigin,
   evaluateEklesiaRelease,
   type ReleaseStatus,
   type PersonaId,
@@ -330,3 +351,97 @@ export {
   type AuditWriteInput,
 } from "./security-f11/audit-write";
 export type { RosterPreviewDto, RosterPreviewPosition } from "./roster-preview";
+export {
+  normalizeWhatsAppDigits,
+  containsEmailAddress,
+  buildWhatsAppUrl,
+  buildMailtoUrl,
+  rosterInviteWhatsAppText,
+  type WhatsAppLinkInput,
+  type MailtoLinkInput,
+} from "./contact-deep-links";
+export { sortByName } from "./alphabetical";
+export {
+  PUBLIC_PASSWORD_RESET_MESSAGE,
+  publicPasswordResetBody,
+  normalizeResumeEventSlug,
+  credentialColorRule,
+  officeDocumentKind,
+  scopeCovers,
+  effectiveSettingValue,
+  windowsOverlap,
+  BIRTHDAY_TIME_ZONES,
+  isBirthdayTimeZone,
+  zonedCivilParts,
+  saoPauloParts,
+  parseBrasiliaHour,
+  isBeforeConfiguredHour,
+  louvorWeekBounds,
+  sameLouvorWeek,
+  eventCoversLocalDay,
+  paymentSettlement,
+  decideTicketScan,
+  type CredentialColorRule,
+  type OperationalScopeKind,
+  type SettingRevisionWindow,
+  type TicketScanResult,
+} from "./piloto-pacote";
+
+export {
+  CULT_SERVICE_LABELS,
+  LOUVOR_FUNCTION_TEMPLATE,
+  LOUVOR_QUALIFICATION_LABELS,
+  cultServiceLabel,
+  displayRosterTitle,
+  isUnqualifiedLouvorVacancy,
+  louvorMinistrySlug,
+  louvorPositionRules,
+  replaceGenericLouvorPositions,
+  rosterDraftTitle,
+  type LouvorFunctionTemplate,
+  type LouvorPositionDraft,
+} from "./louvor-functions";
+
+export {
+  GROUP_PUBLIC_CONTACT_PURPOSE,
+  LEGACY_QA_FRIENDSHIP_SNAPSHOT,
+  authorizedWhatsAppContact,
+  discloseGroupContact,
+  projectPublicFriendshipGroup,
+  safeGroupId,
+  type GroupContactConsentProof,
+  type GroupContactScope,
+  type LegacyFriendshipGroup,
+  type PublicFriendshipGroup,
+} from "./friendship-groups";
+
+export {
+  registrationCompleteness,
+  registrationCompletenessPercent,
+  type RegistrationCompletenessInput,
+} from "./registration-completeness";
+
+export {
+  DF_MEMBERSHIP_REGIONS,
+  MEMBERSHIP_MAP_STATUSES,
+  administrativeRegionPoint,
+  locateAdministrativeRegion,
+  type AdministrativeRegionPoint,
+  type MembershipMapStatus,
+  type MembershipMapRegion,
+  type MembershipMapResident,
+  type MembershipMapGroup,
+  type MembershipMapResponse,
+} from "./membership-map";
+export {
+  REAL_GEOCODER_ABSENT_REASON,
+  readGeocoderAdapter,
+  readGeocoderRuntime,
+  summarizeAddressGeocoding,
+  type AddressGeocodingReport,
+  type AddressProvenance,
+  type AddressRecord,
+  type GeocoderAdapter,
+  type GeocoderRuntime,
+  type MembershipMapPayload,
+} from "./address-geocoder";

@@ -117,7 +117,7 @@ export function EditorialStudio() {
   }
   const currentEvent = events.find(item => item.id === eventId);
   return (
-    <AppShell active="editorial" editorial meta="Mídia e conteúdo">
+    <AppShell active={null} meta="Mídia e conteúdo">
       <div className={s.page}>
         <PageHeader appearance="workspace" heading="h1" title="Mídia e conteúdo"
           actions={<AppNavLink className={ui.workspaceSecondary} href="/app/site/#capa">

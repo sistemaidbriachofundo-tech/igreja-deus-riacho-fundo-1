@@ -1,22 +1,27 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { AppShell, AppNavLink, usePersonaAccess, UIIcon } from "./AppShell";
-import { apiGet, loadStoredToken } from "../lib/api";
+import { sortByName } from "@idbrf/shared";
+import { useEffect, useState, type FormEvent } from "react";
+import { AppShell, usePersonaAccess, UIIcon } from "./AppShell";
+import { Button, PageHeader } from "./ui";
+import ui from "./ui/ui.module.css";
+import { FriendshipGroupMap } from "./FriendshipGroupMap";
+import { GroupRequests } from "./GroupRequests";
+import { apiGet, apiPatch, apiPost, loadStoredToken } from "../lib/api";
+import { dasError } from "../lib/das-operations";
 import { readPanel } from "../lib/panel-read";
+import { JourneyOperations, PeopleSearch, type ConnectionPerson } from "./JourneyOperations";
 import s from "./connection-desk.module.css";
 
-type Track = { id: string; name: string; description: string | null };
-type Group = { id: string; name: string; meetsAtHint: string | null; memberCount: number; leaderAssigned: boolean };
-type Stage = { id: string; title: string; sortOrder: number };
-type Walk = { id: string; mentorPersonId: string | null; status: string };
-type State = {
-  status: "loading" | "ready" | "unavailable";
-  track: Track | null; stages: Stage[]; enrollments: Walk[]; groups: Group[];
-  tracksError: boolean; groupsError: boolean;
+type Track = { id: string; name: string; code?: string | null; description: string | null };
+type Group = {
+  id: string; name: string; meetsAtHint: string | null; memberCount: number; leaderAssigned: boolean;
+  leader?: ConnectionPerson; meetingAddress?: string; photoUrl?: string; contactWhatsApp?: string; publicListed?: boolean;
 };
-const initial: State = { status: "loading", track: null, stages: [], enrollments: [], groups: [], tracksError: false, groupsError: false };
-export const CONNECTION_ROLES = ["PLATFORM_ADMIN", "SECRETARIA", "PASTOR", "LIDER_MINISTERIO"] as const;
+type Stage = { id: string; title: string; sortOrder: number; description?: string | null };
+type Walk = { id: string; personId: string; personName: string | null; mentorPersonId: string | null; mentorName: string | null; status: string; currentStageId?: string | null; updatedAt?: string; groups: Array<{ id: string; name: string }> };
+type Read<T> = { status: "loading" } | { status: "error" } | { status: "ready"; data: T };
+type Journey = { track: Track; stages: Stage[] | null; enrollments: Walk[] | null };
 
 /**
  * Exibe somente dados retornados pela API autenticada; não fabrica responsável,
@@ -29,94 +34,230 @@ export function ConnectionDesk() {
 function ConnectionContent() {
   const access = usePersonaAccess();
   const roles = access.kind === "ready" ? access.roles : [];
-  const permitted = roles.some(role => CONNECTION_ROLES.includes(role as typeof CONNECTION_ROLES[number]));
-  const [state, setState] = useState<State>(initial);
+  const permitted = access.canManageConnection === true;
+  const canLeadGroups = roles.some(role => role === "PASTOR" || role === "PLATFORM_ADMIN" || role === "LIDER_MINISTERIO");
+  const [token, setToken] = useState("");
+  const [journey, setJourney] = useState<Read<Journey | null>>({ status: "loading" });
+  const [groups, setGroups] = useState<Read<Group[]>>({ status: "loading" });
+  const [attempt, setAttempt] = useState(0);
+  const [fault, setFault] = useState("");
+  const [groupEditor, setGroupEditor] = useState<Group | "new" | null>(null);
+  const [groupLeader, setGroupLeader] = useState<ConnectionPerson | null | undefined>();
+  const [groupFeedback, setGroupFeedback] = useState("");
+  const [groupError, setGroupError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [request, setRequest] = useState<"enroll" | "stages" | null>(null);
   const roleKey = roles.join("|");
 
   useEffect(() => {
     if (access.kind !== "ready" || !permitted) return;
     const token = loadStoredToken();
     if (!token) return;
+    setToken(token);
     let active = true;
-    const read = (path: string) => readPanel(token, path, () => apiGet<unknown>(path, token));
-    setState(initial);
-    void Promise.allSettled([read("/discipleship/tracks"), read("/small-groups")]).then(async ([tracksRes, groupsRes]) => {
+    const read = (path: string) => readPanel(token, path, () => apiGet<unknown>(path, token), { fresh: attempt > 0 });
+    setJourney({ status: "loading" });
+    setGroups({ status: "loading" });
+    if (canLeadGroups) {
+      void read("/small-groups").then(payload => {
+        if (active) setGroups({ status: "ready", data: parseGroups(payload) });
+      }).catch(() => { if (active) setGroups({ status: "error" }); });
+    } else if (active) setGroups({ status: "ready", data: [] });
+    void read("/discipleship/tracks").then(async payload => {
       if (!active) return;
-      const tracks = tracksRes.status === "fulfilled" ? parseTracks(tracksRes.value) : [];
-      const track = tracks.find(t => /conex[aã]o/i.test(t.name)) ?? null;
-      const groups = groupsRes.status === "fulfilled" ? parseGroups(groupsRes.value) : [];
-      let stages: Stage[] = [];
-      let enrollments: Walk[] = [];
-      if (track) {
-        const results = await Promise.allSettled([
-          read("/discipleship/tracks/" + encodeURIComponent(track.id) + "/stages"),
-          read("/discipleship/enrollments?trackId=" + encodeURIComponent(track.id)),
-        ]);
-        if (results[0].status === "fulfilled") stages = parseStages(results[0].value);
-        if (results[1].status === "fulfilled") enrollments = parseWalks(results[1].value);
+      const tracks = parseTracks(payload);
+      const track = tracks.find(item => item.code === "conexao")
+        ?? tracks.find(item => item.code === undefined && /^(?:trilha\s+(?:da\s+)?)?conex[aã]o$/i.test(item.name));
+      if (!track) {
+        setJourney({ status: "ready", data: null });
+        return;
       }
-      if (active) setState({
-        status: "ready", track, stages, enrollments, groups,
-        tracksError: tracksRes.status === "rejected", groupsError: groupsRes.status === "rejected",
-      });
-    }).catch(() => { if (active) setState({ ...initial, status: "unavailable" }); });
+      const id = encodeURIComponent(track.id);
+      const [stages, enrollments] = await Promise.allSettled([
+        read("/discipleship/tracks/" + id + "/stages"),
+        read("/discipleship/enrollments?trackId=" + id),
+      ]);
+      if (active) setJourney({ status: "ready", data: {
+        track,
+        stages: stages.status === "fulfilled" ? parseStages(stages.value) : null,
+        enrollments: enrollments.status === "fulfilled" ? parseWalks(enrollments.value) : null,
+      } });
+    }).catch(() => { if (active) setJourney({ status: "error" }); });
     return () => { active = false; };
-  }, [access.kind, permitted, roleKey]);
+  }, [access.kind, permitted, canLeadGroups, roleKey, attempt]);
+
+  useEffect(() => {
+    if (access.kind !== "ready" || !permitted) return;
+    const id = window.location.hash.slice(1);
+    if (["trilha", "grupos", "pedidos"].includes(id)) document.getElementById(id)?.scrollIntoView({ block: "start" });
+  }, [access.kind, permitted]);
+
+  const [pane, setPane] = useState<"trilha" | "grupos" | "pedidos">("trilha");
+  useEffect(() => {
+    const sync = () => {
+      const id = window.location.hash.replace(/^#/, "");
+      if (id === "trilha" || id === "grupos" || id === "pedidos") setPane(id);
+    };
+    sync();
+    window.addEventListener("hashchange", sync);
+    return () => window.removeEventListener("hashchange", sync);
+  }, []);
 
   if (access.kind !== "ready" || !permitted) return null;
+  const tracking = journey.status === "ready" ? journey.data : null;
+  const canRetry = journey.status === "error" || groups.status === "error"
+    || (tracking && (tracking.stages === null || tracking.enrollments === null));
+  async function createConnection() {
+    setBusy(true);
+    setFault("");
+    try {
+      await apiPost("/discipleship/tracks", token, { name: "Trilha da Conexão" });
+      setAttempt(value => value + 1);
+    } catch (error) {
+      setFault(dasError(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function saveGroup(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!groupEditor || busy) return;
+    const form = new FormData(event.currentTarget);
+    const body = {
+      name: String(form.get("name")).trim(),
+      meetsAtHint: String(form.get("schedule")).trim(),
+      meetingAddress: String(form.get("address")).trim(),
+      photoUrl: String(form.get("photo")).trim(),
+      contactWhatsApp: String(form.get("contact")).replace(/\D/g, ""),
+      publicListed: form.get("publicListed") === "on",
+      ...(groupLeader !== undefined ? { leaderPersonId: groupLeader?.id ?? null } : {}),
+    };
+    setBusy(true);
+    setGroupError("");
+    try {
+      if (groupEditor === "new") await apiPost("/small-groups", token, body);
+      else await apiPatch("/small-groups/" + encodeURIComponent(groupEditor.id), token, body);
+      setGroupFeedback(groupEditor === "new" ? "Grupo cadastrado." : "Grupo atualizado.");
+      setGroupEditor(null);
+      try {
+        setGroups({ status: "ready", data: parseGroups(await apiGet("/small-groups", token)) });
+      } catch {
+        setGroups({ status: "error" });
+      }
+    } catch (error) {
+      setGroupError(dasError(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+  function editGroup(group: Group | "new") {
+    setGroupEditor(group);
+    setGroupLeader(undefined);
+    setGroupFeedback("");
+    setGroupError("");
+  }
+
+  function openPane(id: "trilha" | "grupos" | "pedidos") {
+    setPane(id);
+    const url = new URL(window.location.href);
+    url.hash = id;
+    window.history.replaceState(null, "", url);
+  }
   return <div className={s.page}>
-    <header className={s.heading}>
-      <span className={s.kicker}>CUIDADO E PERTENCIMENTO</span>
-      <h1>Conexão e caminhada</h1>
-      <p>Da primeira visita à integração. Uma jornada acompanhada por pessoas, não apenas por etapas do sistema.</p>
-    </header>
+    <nav className={s.sectionNav} aria-label="Partes da Conexão">
+      <button type="button" aria-current={pane === "trilha" ? "page" : undefined} onClick={() => openPane("trilha")}>Trilha da Conexão</button>
+      <button type="button" aria-current={pane === "grupos" ? "page" : undefined} onClick={() => openPane("grupos")}>Grupos de Amizade</button>
+      <button type="button" aria-current={pane === "pedidos" ? "page" : undefined} onClick={() => openPane("pedidos")}>Pedidos de entrada</button>
+    </nav>
+    <PageHeader appearance="workspace" heading="h1" title="Conexão e Trilhas"
+      description="Acompanhe a integração e organize os Grupos de Amizade."
+      actions={<>
+        {canLeadGroups && token && tracking?.stages && tracking.enrollments && <button type="button" className={ui.workspaceSecondary} onClick={() => { setRequest("stages"); openPane("trilha"); }}>Gerenciar trilhas</button>}
+        {token && tracking?.stages && tracking.enrollments && <button type="button" className={ui.workspacePrimary} onClick={() => { setRequest("enroll"); openPane("trilha"); }}>Matricular</button>}
+        {canRetry ? <Button variant="secondary" onClick={() => setAttempt(value => value + 1)}>Tentar novamente</Button> : null}
+      </>} />
 
-    <div className={s.leaderNote}>
-      <UIIcon name="people" size={23}/>
-      <div><strong>Liderança da Trilha Conexão</strong>
-        <p>A igreja terá um líder responsável pelo acompanhamento. A pessoa ainda não foi indicada neste sistema; a designação deve ser formalizada antes de iniciar a operação.</p>
-      </div>
-    </div>
-
-    <section className={s.section} aria-labelledby="trilha-conexao">
+    <section id="trilha" hidden={pane !== "trilha"} className={s.section} aria-labelledby="trilha-conexao">
       <div className={s.sectionTitle}>
-        <span className={s.kicker}>01 · DA DECISÃO AO PERTENCIMENTO</span>
-        <h2 id="trilha-conexao">Trilha Conexão</h2>
+        <h2 id="trilha-conexao"><span className={s.sectionIcon}><UIIcon name="layers" size={22} /></span>Trilha da Conexão</h2>
       </div>
-      {state.status === "loading" ? <div className={s.load} role="status" aria-label="Carregando trilha"><span/></div> :
-      state.tracksError ? <p className={s.notice} role="alert">Não foi possível consultar a trilha. Nenhum acompanhamento foi estimado.</p> :
-      state.track ? <>
-        <p className={s.note}>{state.track.description || "Etapas de acolhimento e integração cadastradas pela igreja."}</p>
-        <div className={s.progressRow}>
-          <div><strong>{state.enrollments.length}</strong><span>Pessoas acompanhadas</span></div>
-          <div><strong>{state.enrollments.filter(w => w.mentorPersonId).length}</strong><span>Com mentor registrado</span></div>
-          <div><strong>{state.enrollments.filter(w => w.status === "COMPLETED").length}</strong><span>Trilhas concluídas</span></div>
+      {journey.status === "loading" ? <div className={s.load} role="status" aria-label="Carregando trilha"><span/></div> :
+      journey.status === "error" ? <p className={s.notice} role="alert">Não foi possível consultar a trilha.</p> :
+      tracking ? <>
+        {tracking.track.description && <p className={s.note}>{tracking.track.description}</p>}
+        {tracking.enrollments ? <div className={s.progressRow}>
+          <div><strong>{tracking.enrollments.length}</strong><span>Pessoas acompanhadas</span></div>
+          <div><strong>{tracking.enrollments.filter(w => w.mentorPersonId).length}</strong><span>Com discipulador</span></div>
+          <div><strong>{tracking.enrollments.filter(w => w.status === "COMPLETED").length}</strong><span>Trilhas concluídas</span></div>
+        </div> : <p className={s.notice} role="alert">A lista de acompanhamentos está indisponível.</p>}
+        {tracking.stages === null && <p className={s.notice} role="alert">As etapas da trilha estão indisponíveis.</p>}
+        {tracking.stages?.length === 0 && <p className={s.notice}>Nenhuma etapa cadastrada.</p>}
+        {token && tracking.stages && tracking.enrollments && <JourneyOperations
+          token={token} trackId={tracking.track.id} initialPeople={tracking.enrollments} initialStages={tracking.stages}
+          canStructure={canLeadGroups}
+          focusAction={request}
+          groups={groups.status === "ready" ? groups.data : []}
+          onPeopleChange={enrollments => setJourney({ status: "ready", data: { ...tracking, enrollments } })}
+          onStagesChange={stages => setJourney({ status: "ready", data: { ...tracking, stages } })}
+        />}
+      </> : <div>
+        <p className={s.notice}>A Trilha Conexão aguarda cadastro pela liderança.</p>
+        {token && canLeadGroups && journey.status === "ready" && <button type="button" className={s.retry} disabled={busy} onClick={() => void createConnection()}>Criar Trilha da Conexão</button>}
+        {fault && <p role="alert">{fault}</p>}
+      </div>}
+    </section>
+
+    <section id="grupos" hidden={pane !== "grupos"} className={s.section} aria-labelledby="grupos-amizade">
+      <div className={s.sectionTitle}>
+        <h2 id="grupos-amizade"><span className={s.sectionIcon}><UIIcon name="people" size={22} /></span>Grupos de Amizade</h2>
+        {token && canLeadGroups && <button className={s.primaryAction} type="button" onClick={() => editGroup("new")}>
+          <UIIcon name="plus" size={17} /> Novo grupo
+        </button>}
+      </div>
+      {!canLeadGroups && <p className={s.notice}>O cadastro e a edição dos grupos continuam com a liderança da Conexão. A secretaria acompanha as trilhas desta congregação.</p>}
+      {canLeadGroups && groups.status === "ready" && <FriendshipGroupMap groups={groups.data.flatMap(group => group.meetingAddress ? [{ id: group.id, name: group.name, address: group.meetingAddress }] : [])} />}
+      {groupFeedback && <p className={s.notice} role="status">{groupFeedback}</p>}
+      {groupError && <p className={s.notice} role="alert">{groupError}</p>}
+      {groupEditor && <div className={s.groupEdit} key={groupEditor === "new" ? "new" : groupEditor.id}>
+        <h3>{groupEditor === "new" ? "Cadastrar grupo" : "Editar " + groupEditor.name}</h3>
+        <form id="grupo-form" className={s.operationForm} onSubmit={saveGroup}>
+        <label>Nome do grupo<input name="name" required maxLength={100} defaultValue={groupEditor === "new" ? "" : groupEditor.name} autoFocus /></label>
+        <label>Dia e horário<input name="schedule" maxLength={180} defaultValue={groupEditor === "new" ? "" : groupEditor.meetsAtHint ?? ""} placeholder="Ex. terças, 19h30" /></label>
+        <label>Endereço do encontro<input name="address" maxLength={200} defaultValue={groupEditor === "new" ? "" : groupEditor.meetingAddress} /></label>
+        <label>WhatsApp do grupo ou responsável<input name="contact" type="tel" maxLength={24} autoComplete="off" defaultValue={groupEditor === "new" ? "" : groupEditor.contactWhatsApp} /></label>
+        <label>URL da foto (HTTPS)<input name="photo" type="url" maxLength={500} defaultValue={groupEditor === "new" ? "" : groupEditor.photoUrl} /></label>
+        <label className={s.groupPublish}>
+          <input name="publicListed" type="checkbox" defaultChecked={groupEditor !== "new" && groupEditor.publicListed} />
+          <span>Publicar no site. O mapa mostra só a região aproximada. O WhatsApp fica no cadastro interno e não aparece no site nem no catálogo.</span>
+        </label>
+        </form>
+        <p><strong>Responsável</strong> · {groupLeader === undefined && groupEditor !== "new" ? groupEditor.leader?.displayName ?? "A definir" : groupLeader?.displayName ?? "A definir"}</p>
+        <PeopleSearch token={token} label="Buscar responsável pelo nome" onSelect={setGroupLeader} />
+        <div className={s.requestActions}>
+          <button type="submit" form="grupo-form" className={s.primaryAction} disabled={busy}>{busy ? "Salvando…" : "Salvar grupo"}</button>
+          <button type="button" className={s.retry} disabled={busy} onClick={() => { setGroupEditor(null); setGroupError(""); }}>Cancelar</button>
         </div>
-        <ol className={s.steps}>
-          {state.stages.map(stage => <li key={stage.id}><span>{String(stage.sortOrder).padStart(2, "0")}</span><strong>{stage.title}</strong></li>)}
-        </ol>
-        {!state.stages.length && <p className={s.notice}>A trilha existe no banco, mas ainda não tem etapas cadastradas.</p>}
-      </> : <p className={s.notice}>A Trilha Conexão ainda não foi cadastrada no banco. Sua sequência deve ser aprovada pelo líder antes de registrar etapas e pessoas.</p>}
-      <p className={s.subnote}>O material enviado pela igreja orienta a jornada: recepção, primeiro cuidado, Primeiros Passos, batismo, integração e DNA e Serviço. As etapas exibidas acima vêm exclusivamente dos registros oficiais do sistema.</p>
-    </section>
-
-    <section className={s.section} aria-labelledby="grupos-amizade">
-      <div className={s.sectionTitle}>
-        <span className={s.kicker}>02 · RELACIONAMENTOS QUE PERMANECEM</span>
-        <h2 id="grupos-amizade">Grupos de Amizade</h2>
-        <p>Consulta interna para secretaria e liderança. Esses dados não aparecem no portal público.</p>
-      </div>
-      {state.status === "loading" ? <div className={s.load} role="status" aria-label="Carregando grupos"><span/></div> :
-      state.groupsError ? <p className={s.notice} role="alert">Não foi possível consultar os grupos agora.</p> :
-      state.groups.length ? <div className={s.groups}>{state.groups.map(group => <article key={group.id} className={s.group}>
+      </div>}
+      {canLeadGroups && (groups.status === "loading" ? <div className={s.load} role="status" aria-label="Carregando grupos"><span/></div> :
+      groups.status === "error" ? <p className={s.notice} role="alert">Não foi possível consultar os grupos agora.</p> :
+      groups.data.length ? <div className={s.groups} data-botanical="true">{groups.data.map(group => <article key={group.id} className={s.group}>
+        {group.photoUrl && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img className={s.groupPhoto} src={group.photoUrl} alt="" loading="lazy" />
+        )}
         <h3>{group.name}</h3>
-        <p>{group.meetsAtHint || "Horário ainda não informado"}</p>
-        <div><span>{group.memberCount} participantes registrados</span><small>{group.leaderAssigned ? "Responsável cadastrado" : "Responsável ainda não definido"}</small></div>
+        <p><UIIcon name="calendar" size={16} />{group.meetsAtHint || "Horário ainda não informado"}</p>
+        {group.meetingAddress && <p>{group.meetingAddress}</p>}
+        <div className={s.groupDetails}>
+          <span><UIIcon name="people" size={16} />{group.memberCount} {group.memberCount === 1 ? "participante" : "participantes"}</span>
+          <small><UIIcon name="badge" size={16} />{group.leader?.displayName ?? (group.leaderAssigned ? "Responsável cadastrado" : "Responsável a definir")}</small>
+          <small>{group.publicListed ? "Visível no portal" : "Exibido na área logada"}</small>
+        </div>
+        {token && <button className={s.retry} type="button" onClick={() => editGroup(group)}>Editar grupo <UIIcon name="arrow" size={15} /><span className={s.srOnly}> {group.name}</span></button>}
       </article>)}</div> :
-      <p className={s.notice}>Nenhum Grupo de Amizade cadastrado nesta congregação.</p>}
+      <p className={s.notice}>Nenhum Grupo de Amizade cadastrado nesta congregação.</p>)}
     </section>
-    <p className={s.footerNote}>Acesso restrito por perfil e congregação. Matrículas, mentores e frequência são consultados na API autorizada.</p>
-    <AppNavLink href="/app/ministerios/" className={s.back}><UIIcon name="arrow" size={16}/> Voltar aos ministérios</AppNavLink>
+    {token && <div id="pedidos" hidden={pane !== "pedidos"}><GroupRequests manage token={token} /></div>}
   </div>;
 }
 
@@ -129,7 +270,7 @@ export function parseTracks(value: unknown): Track[] {
   if (!Array.isArray(rows)) return [];
   return rows.flatMap(row => {
     const data = record(row); const id = valueText(data?.id), name = valueText(data?.name);
-    return id && name ? [{id, name, description: valueText(data?.description) || null}] : [];
+    return id && name ? [{ id, name, code: data?.code === undefined ? undefined : valueText(data.code) || null, description: valueText(data?.description) || null }] : [];
   });
 }
 export function parseGroups(value: unknown): Group[] {
@@ -138,9 +279,14 @@ export function parseGroups(value: unknown): Group[] {
   return rows.flatMap(row => {
     const data = record(row); const id = valueText(data?.id), name = valueText(data?.name);
     if (!id || !name) return [];
+    const leaderId = valueText(data?.leaderPersonId), leaderName = valueText(data?.leaderName);
     return [{ id, name, meetsAtHint: valueText(data?.meetsAtHint) || null,
       memberCount: Array.isArray(data?.members) ? data.members.length : 0,
-      leaderAssigned: Boolean(valueText(data?.leaderPersonId)) }];
+      ...(data?.meetingAddress ? { meetingAddress: valueText(data.meetingAddress) } : {}),
+      ...(data?.photoUrl ? { photoUrl: valueText(data.photoUrl) } : {}),
+      ...(data?.contactWhatsApp ? { contactWhatsApp: valueText(data.contactWhatsApp) } : {}),
+      ...(data?.publicListed === true ? { publicListed: true } : {}),
+      leaderAssigned: Boolean(leaderId), ...(leaderId && leaderName ? { leader: { id: leaderId, displayName: leaderName } } : {}) }];
   });
 }
 export function parseStages(value: unknown): Stage[] {
@@ -149,7 +295,7 @@ export function parseStages(value: unknown): Stage[] {
   return rows.flatMap(row => {
     const d = record(row); const id = valueText(d?.id), title = valueText(d?.title);
     const sortOrder = typeof d?.sortOrder === "number" ? d.sortOrder : 0;
-    return id && title ? [{id,title,sortOrder}] : [];
+    return id && title ? [{id,title,sortOrder, description: valueText(d?.description) || null}] : [];
   }).sort((a,b)=>a.sortOrder-b.sortOrder);
 }
 export function parseWalks(value: unknown): Walk[] {
@@ -157,6 +303,18 @@ export function parseWalks(value: unknown): Walk[] {
   if (!Array.isArray(rows)) return [];
   return rows.flatMap(row => {
     const d = record(row); const id=valueText(d?.id);
-    return id ? [{ id, mentorPersonId: valueText(d?.mentorPersonId)||null, status: valueText(d?.status) }] : [];
+    return id ? [{
+      id, personId: valueText(d?.personId), personName: valueText(d?.personName) || null,
+      mentorPersonId: valueText(d?.mentorPersonId) || null, mentorName: valueText(d?.mentorName) || null,
+      currentStageId: valueText(d?.currentStageId) || null,
+      status: valueText(d?.status),
+      ...(typeof d?.updatedAt === "string" && d.updatedAt ? { updatedAt: d.updatedAt } : {}),
+      groups: Array.isArray(d?.groups) ? d.groups.flatMap(item => {
+        const group = record(item);
+        const groupId = valueText(group?.id);
+        const groupName = valueText(group?.name);
+        return groupId && groupName ? [{ id: groupId, name: groupName }] : [];
+      }) : [],
+    }] : [];
   });
 }

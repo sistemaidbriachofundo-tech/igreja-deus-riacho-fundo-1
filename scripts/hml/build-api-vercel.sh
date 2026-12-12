@@ -14,6 +14,10 @@ if [[ "${VERCEL_PROJECT_NAME:-id-riacho1-api-hml}" != "id-riacho1-api-hml" ]]; t
   echo "BLOQUEADO: o projeto Vercel não é id-riacho1-api-hml" >&2
   exit 2
 fi
+if [[ "${F11_MFA_BLOCKING:-}" != "true" ]]; then
+  echo "BLOQUEADO: o ambiente efetivo de HML exige F11_MFA_BLOCKING=true. Este script não altera MFA de produção." >&2
+  exit 2
+fi
 SOURCE_SHA="$(git rev-parse HEAD)"
 export SOURCE_SHA
 echo "SOURCE_SHA=${SOURCE_SHA}"

@@ -25,9 +25,12 @@
     "homolog:eklesia": "node scripts/hml/eklesia-release-gate.mjs",
     "homolog:revitalizacao": "node --import tsx scripts/hml/release-inventory.mjs && node --import tsx scripts/hml/release-revitalization-gate.mjs",
     "hml:migrate": "node --import tsx scripts/hml/release-migrate-guard.mjs",
-    "test": "npm run test --workspaces --if-present && node --test scripts/hml/hml-guard.test.mjs scripts/hml/presentation/seed-hml.test.mjs",
+    "test": "npm run test --workspaces --if-present && node --test scripts/hml/hml-guard.test.mjs scripts/hml/presentation/seed-hml.test.mjs scripts/qa/seed-complete-dev.test.mjs scripts/hml/anonymize-refresh.test.mjs scripts/hml/authenticated-journeys.test.mjs scripts/release/hostinger-cd-plan.test.mjs scripts/release/pack-production-migrations.test.mjs scripts/release/hostinger-cd-execute.test.mjs scripts/release/hostinger-remote-helpers.test.mjs",
     "release:preflight": "node scripts/release/production-preflight.mjs",
-    "release:f11-preflight": "node scripts/release/f11-preflight.mjs"
+    "release:f11-preflight": "node scripts/release/f11-preflight.mjs",
+    "release:pack-migrations": "node scripts/release/pack-production-migrations.mjs",
+    "release:hostinger-cd-plan": "node scripts/release/hostinger-cd-plan.mjs",
+    "release:hostinger-cd": "node scripts/release/hostinger-cd-execute.mjs"
   },
   "engines": {
     "node": ">=20"
@@ -38,10 +41,29 @@
       "postcss": "8.5.32"
     },
     "@prisma/config": {
-      "deepmerge-ts": "8.0.0"
+      "deepmerge-ts": "8.0.0",
+      "effect": "3.22.1"
     },
+    "effect": "3.22.5",
     "@vercel/cli-config": {
       "zod": "4.6.6"
-    }
+    },
+    "exceljs": {
+      "uuid": "11.1.1",
+      "unzipper": "0.12.5"
+    },
+    "unzipper": "0.12.5",
+    "cross-spawn": "7.1.2",
+    "uuid": "11.1.1"
+  },
+  "dependencies": {
+    "cross-spawn": "7.1.2",
+    "unzipper": "0.12.5",
+    "uuid": "11.1.1"
+  },
+  "optionalDependencies": {
+    "@img/sharp-linux-x64": "0.35.5",
+    "@img/sharp-libvips-linux-x64": "1.3.4",
+    "@rollup/rollup-linux-x64-gnu": "4.67.5"
   }
 }

@@ -5,19 +5,29 @@ import { useEffect, useMemo, useState } from "react";
 import { ApiRequestError, apiGet, apiPost, loadStoredToken, type LoginResult } from "../../lib/api";
 import { churchLocalToISO, dasError } from "../../lib/das-operations";
 import { withBasePath } from "../../lib/paths";
+import { ministryHref } from "../../lib/ministry-view";
 import {
   findSameDayBlocks,
   parseMinistryList,
   parseMyAgenda,
   parseRosterList,
+  parseRosterScope,
   pickSurfaceMinistry,
   rostersForMinistry,
   type PersonalAssignment,
   type MinistryView,
+  type RosterModuleOption,
   type RosterView,
   type ServingSurfaceId,
 } from "../../lib/serving-rosters";
+import { AppNavLink } from "../AppShell";
+import { ConnectionJourney } from "./ConnectionJourney";
+import { MonthlyServiceSurvey } from "./MonthlyServiceSurvey";
+import { RosterNotifications } from "./RosterNotifications";
+import { GroupRequests } from "../GroupRequests";
 import { MemberSpace } from "./MemberSpace";
+import { ServingTeamInvitations } from "./ServingTeamInvitations";
+import { MonthlyRosterPreview } from "../ministry/MonthlyRosterPreview";
 import { MinistryRosterDesk } from "./MinistryRosterDesk";
 import { ServingFrame } from "./ServingFrame";
 import styles from "./serving.module.css";
@@ -47,6 +57,10 @@ export function ServingWorkspace({ surface }: { surface: Surface }) {
   const [user, setUser] = useState<LoginResult["user"] | null>(null);
   const [ministries, setMinistries] = useState<MinistryView[]>([]);
   const [rosters, setRosters] = useState<RosterView[]>([]);
+  const [modules, setModules] = useState<RosterModuleOption[]>([]);
+  const [manageMonth, setManageMonth] = useState(false);
+  const [monthOpen, setMonthOpen] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [agenda, setAgenda] = useState<PersonalAssignment[]>([]);
@@ -64,16 +78,20 @@ export function ServingWorkspace({ surface }: { surface: Surface }) {
       return;
     }
     let cancelled = false;
-    setPhase("loading");
+    setRefreshing(true);
+    setPhase(current => current === "ready" ? current : "loading");
     void (async () => {
       try {
-        const me = await apiGet<LoginResult["user"]>("/auth/me", stored);
+        const profile = apiGet<LoginResult["user"]>("/auth/me", stored);
+        const [me, agendaBody] = surface === "membro"
+          ? await Promise.all([profile, apiGet<unknown>("/rosters/me", stored)])
+          : [await profile, null];
         if (cancelled) return;
         setScopeDenied(false);
+        setModules([]);
+        setManageMonth(false);
         if (surface === "membro") {
-          const body = await apiGet<unknown>("/rosters/me", stored);
-          if (cancelled) return;
-          const parsed = parseMyAgenda(body);
+          const parsed = parseMyAgenda(agendaBody);
           if (parsed.personId !== me.personId) {
             throw new Error("Formato inesperado: a agenda não é da pessoa autenticada.");
           }
@@ -106,11 +124,18 @@ export function ServingWorkspace({ surface }: { surface: Surface }) {
           if (parsedRosters.some((roster) => roster.ministryId !== selected.id)) {
             throw new Error("Formato inesperado: a resposta trouxe escala de outro ministério.");
           }
+          const scope = parseRosterScope(rosterBody, selected.id);
           setRosters(parsedRosters);
+          setModules(scope.modules);
+          setManageMonth(scope.manageRosterMonth);
+          if (!scope.manageRosterMonth) setMonthOpen(false);
         } catch (error) {
           if (error instanceof ApiRequestError && error.status === 403) {
             if (cancelled) return;
             setRosters([]);
+            setModules([]);
+            setManageMonth(false);
+            setMonthOpen(false);
             setScopeDenied(true);
             setToken(stored);
             setUser(me);
@@ -125,8 +150,10 @@ export function ServingWorkspace({ surface }: { surface: Surface }) {
       } catch (error) {
         if (!cancelled) {
           setNotice(servingError(error));
-          setPhase("error");
+          setPhase(current => current === "ready" ? "ready" : "error");
         }
+      } finally {
+        if (!cancelled) setRefreshing(false);
       }
     })();
     return () => {
@@ -152,8 +179,16 @@ export function ServingWorkspace({ surface }: { surface: Surface }) {
     setNotice("");
     try {
       await action();
+      if (surface === "membro") {
+        const parsed = parseMyAgenda(await apiGet<unknown>("/rosters/me", token));
+        if (parsed.personId !== user?.personId) {
+          throw new Error("A sessão mudou. Abra a agenda novamente.");
+        }
+        setAgenda(parsed.assignments);
+      } else {
+        setReload((value) => value + 1);
+      }
       setNotice(success);
-      setReload((value) => value + 1);
     } catch (error) {
       setNotice(servingError(error));
     } finally {
@@ -164,7 +199,7 @@ export function ServingWorkspace({ surface }: { surface: Surface }) {
   const copy = COPY[surface];
 
   return (
-    <ServingFrame title={copy.title} lead={copy.lead}>
+    <ServingFrame title={copy.title} lead={copy.lead} personal={surface === "membro"}>
       {phase === "disabled" && (
         <section className={styles.card} role="status">
           <h2>Escalas indisponíveis neste endereço</h2>
@@ -181,34 +216,82 @@ export function ServingWorkspace({ surface }: { surface: Surface }) {
           Carregando escalas…
         </section>
       )}
+      {refreshing && phase === "ready" && (
+        <p className={styles.notice} role="status">Atualizando escalas…</p>
+      )}
       {phase === "error" && (
         <p className={styles.conflict} role="alert">
           {notice}
         </p>
       )}
       {phase === "ready" && user && surface === "membro" && (
-        <MemberSpace
-          assignments={agenda}
-          busy={busy}
-          notice={notice}
-          onConfirm={(assignmentId) =>
-            void run(
-              () => apiPost(`/rosters/assignments/${encodeURIComponent(assignmentId)}/confirm`, token),
-              "Participação confirmada.",
-            )
-          }
-          onDecline={(assignmentId) =>
-            void run(
-              () => apiPost(`/rosters/assignments/${encodeURIComponent(assignmentId)}/decline`, token),
-              "Você recusou esta escala.",
-            )
-          }
-        />
+        <>
+          <nav className={styles.memberShortcuts} aria-label="Atalhos do membro">
+            <AppNavLink href="/app/membros/carteirinha/">Carteirinha</AppNavLink>
+            <a href="#member-next-roster">Escalas</a>
+            <AppNavLink href="/app/#grupos-de-amizade">Grupos</AppNavLink>
+            <AppNavLink href="/app/pedir-oracao/">Oração</AppNavLink>
+          </nav>
+          <MemberSpace
+            assignments={agenda}
+            busy={busy}
+            notice={notice}
+            invitations={<>
+              <ServingTeamInvitations token={token} onAccepted={() => setReload(value => value + 1)} />
+              <RosterNotifications token={token} mode="invites" onAccepted={() => setReload(value => value + 1)} />
+            </>}
+            availability={<MonthlyServiceSurvey token={token} />}
+            onConfirm={(assignmentId) =>
+              void run(
+                () => apiPost(`/rosters/assignments/${encodeURIComponent(assignmentId)}/confirm`, token),
+                "Presença confirmada.",
+              )
+            }
+            onDecline={(assignmentId) =>
+              void run(
+                () => apiPost(`/rosters/assignments/${encodeURIComponent(assignmentId)}/decline`, token),
+                "Recusa registrada.",
+              )
+            }
+          />
+          <GroupRequests token={token} />
+          <details className={styles.card}>
+            <summary>Outros pedidos (oração, trilha e grupos)</summary>
+            <section className={styles.secondaryBlock}>
+              <h2>Oração</h2>
+              <AppNavLink href="/app/pedir-oracao/">Pedir oração</AppNavLink>
+            </section>
+            <ConnectionJourney />
+            {user.canManageConnection !== true && roles.some(role => ["MEMBRO", "LIDER_MINISTERIO", "SECRETARIA"].includes(role)) &&
+              <GroupRequests manage hideEmpty token={token} />}
+          </details>
+        </>
       )}
       {phase === "ready" && user && surface !== "membro" && scopeDenied && (
         <section className={styles.blocked} role="alert" data-scope="forbidden">
           <h2>Sem permissão neste ministério</h2>
           <p>Peça à Secretaria para verificar seu acesso.</p>
+        </section>
+      )}
+      {phase === "ready" && user && (surface === "louvor" || surface === "atmosfera") && ministry && !scopeDenied && (
+        <section className={styles.card} aria-label={`Mesa mensal de ${COPY[surface].title}`}>
+          {manageMonth && (
+            monthOpen
+              ? <MonthlyRosterPreview
+                  token={token}
+                  ministryId={ministry.id}
+                  modules={modules}
+                  louvor={surface === "louvor"}
+                  onRefresh={() => setReload(value => value + 1)}
+                  onClose={() => setMonthOpen(false)}
+                />
+              : <button type="button" className={styles.primary} onClick={() => setMonthOpen(true)}>
+                  Gerar escala do mês
+                </button>
+          )}
+          <AppNavLink href={ministryHref(ministry.id, "escalas")}>
+            Abrir mesa mensal de {COPY[surface].title}
+          </AppNavLink>
         </section>
       )}
       {phase === "ready" && user && surface !== "membro" && !scopeDenied && (
@@ -262,7 +345,7 @@ export function ServingWorkspace({ surface }: { surface: Surface }) {
           onConfirm={(assignmentId) =>
             void run(
               () => apiPost(`/rosters/assignments/${encodeURIComponent(assignmentId)}/confirm`, token),
-              "Participação confirmada.",
+              "Presença confirmada.",
             )
           }
           onDecline={(assignmentId) =>

@@ -79,7 +79,7 @@ function render(tab: "visao" | "integrantes" | "escalas" | "atividades" | "recur
           {
             id: "esc-homens-01",
             title: "Recepção de sábado",
-            serviceAt: "2026-11-14T19:00:00.000Z",
+            serviceAt: `${new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit" }).format(new Date())}-14T19:00:00.000Z`,
             status: "PUBLISHED",
             functions: ["Recepção"],
             assignedCount: 2,
@@ -105,6 +105,53 @@ function render(tab: "visao" | "integrantes" | "escalas" | "atividades" | "recur
 }
 
 describe("experiência de ministérios", () => {
+  it("exibe os módulos e as escalas gerais dentro do Atmosfera", () => {
+    const atmosfera = { id: "atmosfera", name: "Atmosfera", slug: "atmosfera" };
+    const currentMonth = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit" }).format(new Date());
+    const html = renderToStaticMarkup(<MinistryExperience
+      {...quiet}
+      token="synthetic"
+      desk={{ ...ready, ministry: atmosfera, ministries: [atmosfera, ...ready.ministries] }}
+      tab="escalas"
+      escalaId="antiga"
+      escalas={{ kind: "ready", permissions: { scope: "ministry", manageRosterMonth: true, manageModuleMemberships: true },
+        modules: [{ id: "recepcao", name: "Recepção" }], items: [
+        { id: "antiga", title: "Culto geral existente", serviceAt: currentMonth + "-15T13:00:00.000Z", status: "DRAFT", functions: [], assignedCount: 0 },
+        { id: "nova", moduleId: "recepcao", title: "Culto de domingo à noite", serviceAt: currentMonth + "-15T22:00:00.000Z", status: "DRAFT", functions: [], assignedCount: 0 },
+      ] }}
+      activities={{ kind: "hidden" }}
+    />);
+    expect(html).toContain("Gerar escala do mês");
+    expect(html).toContain("Painel deste ministério");
+    expect(html).toContain("Publicar escala do mês");
+    expect(html).toContain('value="recepcao">Recepção');
+    expect(html).toContain("Baixar PDF da escala Culto geral existente");
+    expect(html).toContain("Baixar Excel da escala Culto geral existente");
+    expect(html).toContain("Exportar Excel");
+    expect(html).not.toContain("Portal do Voluntário");
+    expect(html).toContain("Culto geral existente");
+    expect(html).toContain("Culto de domingo à noite");
+  });
+
+  it("restringe o líder de módulo ao próprio painel e não oferece a geração da congregação", () => {
+    const atmosfera = { id: "atmosfera", name: "Atmosfera", slug: "atmosfera" };
+    const html = renderToStaticMarkup(<MinistryExperience
+      {...quiet}
+      token="synthetic"
+      desk={{ ...ready, ministry: atmosfera, ministries: [atmosfera] }}
+      tab="escalas"
+      escalas={{ kind: "ready", permissions: { scope: "modules", manageRosterMonth: false, manageModuleMemberships: false },
+        modules: [{ id: "recepcao", name: "Recepção" }], items: [] }}
+      activities={{ kind: "hidden" }}
+    />);
+    expect(html).toContain("Painel deste módulo");
+    expect(html).toContain("Recepção");
+    expect(html).not.toContain("Gerar escala do mês");
+    expect(html).not.toContain("Publicar escala do mês");
+    expect(html).not.toContain("Conexão");
+    expect(html).not.toContain("Todos os ministérios");
+  });
+
   it("abre Homens com as cinco abas, sem caixa na navegação e sem jargão", () => {
     const html = render("visao");
     expect(html).toContain("Homens");
@@ -156,9 +203,45 @@ describe("experiência de ministérios", () => {
     expect(atividades).not.toContain("Saldo ainda indisponível");
 
     const recursos = render("recursos");
-    expect(recursos).toContain("Saldo ainda indisponível");
+    expect(recursos).toContain("Não foi possível consultar o saldo do ministério");
     expect(recursos).not.toContain("R$");
     expect(recursos).not.toContain("Pedidos internos");
+  });
+
+  it("mostra saldo, entradas, despesas e extrato sem dado de outro ministério", () => {
+    const html = renderToStaticMarkup(
+      <MinistryExperience
+        desk={{
+          ...ready,
+          finance: {
+            kind: "ready",
+            balanceCents: 4500,
+            incomeCents: 6000,
+            expenseCents: 1500,
+            entries: [{
+              id: "mov-1",
+              entryDate: "2026-11-02",
+              competence: "2026-11",
+              kind: "entrada",
+              amountCents: 6000,
+              description: "Oferta sintética",
+            }],
+          },
+        }}
+        escalas={{ kind: "hidden" }}
+        activities={{ kind: "hidden" }}
+        tab="recursos"
+        {...quiet}
+      />,
+    );
+    expect(html).toContain("Saldo em caixa");
+    expect(html).toContain("Entradas");
+    expect(html).toContain("Despesas");
+    expect(html).toContain("Extrato");
+    expect(html).toContain("Oferta sintética");
+    expect(html).toContain("R$");
+    expect(html).not.toContain("min-mulheres");
+    expect(html).not.toContain("@");
   });
 
   it("responde 403 sem integrantes, escala ou saldo", () => {

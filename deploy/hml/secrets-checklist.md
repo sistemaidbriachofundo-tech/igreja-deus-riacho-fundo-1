@@ -10,6 +10,9 @@
 | `JWT_SECRET` | ≥32 chars, **sem** prefixo `dev-only-` | `.env.hml` |
 | `CORS_ORIGIN` | CSV HTTPS do FE HML (ex. Pages preview / domínio FE) | `.env.hml` |
 | `NODE_ENV` | `production` (já no compose HML) | compose |
+| `IDBRF_RUNTIME_STAGE` | `hml` no projeto `id-riacho1-api-hml` | ambiente do deploy |
+| `F11_MFA_BLOCKING` | `true` no ambiente efetivo do deploy HML. Não alterar o MFA da API de produção | ambiente do deploy |
+| `AUTH_STATE_STORE` | `prisma` | ambiente do deploy |
 
 ## Recomendados
 

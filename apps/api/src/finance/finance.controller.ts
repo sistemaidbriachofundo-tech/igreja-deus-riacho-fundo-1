@@ -35,6 +35,7 @@ import { CurrentUser } from "../auth/decorators/current-user.decorator";
 import { Roles } from "../auth/decorators/roles.decorator";
 import type { AuthUser } from "../auth/types/auth-user";
 import { RequireAccess } from "../auth/decorators/require-access.decorator";
+import { mockBankProbe } from "./bank-adapters";
 import { FinanceService } from "./finance.service";
 
 class CreateAccountBody {
@@ -136,9 +137,10 @@ class CreateEntryBody {
 }
 
 class RejectEntryBody {
-  @IsOptional()
   @IsString()
-  reason?: string;
+  @MinLength(6)
+  @MaxLength(500)
+  reason!: string;
 }
 
 class CreateExpenseBody {
@@ -169,6 +171,26 @@ class CreateExpenseBody {
   @IsOptional()
   @IsString()
   costCenterId?: string;
+}
+
+class MarkPayablePaidBody {
+  @IsIn(["CASH", "EXTERNAL", "EXISTING"])
+  method!: "CASH" | "EXTERNAL" | "EXISTING";
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(10)
+  paidOn?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(128)
+  cashAccountId?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(128)
+  settlementId?: string;
 }
 
 class MatchBankLineBody {
@@ -313,6 +335,19 @@ export class FinanceController {
     return this.finance.listBankAdapters();
   }
 
+  @Post("bank-adapters/:code/mock-probe")
+  mockProbe(@Param("code") code: string) {
+    try {
+      return mockBankProbe(code);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "";
+      if (message.startsWith("INVALID_BANK_ADAPTER")) {
+        throw new BadRequestException("Adaptador bancário desconhecido.");
+      }
+      throw new BadRequestException("A sonda mock aceita BRB, Sicoob ou o adaptador MOCK. Nenhum banco foi contactado.");
+    }
+  }
+
   @Roles(ROLE_CODES.TESOURARIA, ROLE_CODES.PLATFORM_ADMIN)
   @Get("accounts")
   listAccounts(@CurrentUser() user: AuthUser) {
@@ -366,6 +401,16 @@ export class FinanceController {
     return this.finance.listCostCenters(user);
   }
 
+  @Get("cost-centers/ministry-options")
+  listMinistryCostCenterOptions(@CurrentUser() user: AuthUser) {
+    return this.finance.listMinistryCostCenterOptions(user);
+  }
+
+  @Post("cost-centers/ministry/:ministryId")
+  configureMinistryCostCenter(@CurrentUser() user: AuthUser, @Param("ministryId") ministryId: string) {
+    return this.finance.configureMinistryCostCenter(user, ministryId);
+  }
+
   @Post("cost-centers")
   createCostCenter(@CurrentUser() user: AuthUser, @Body() body: CodeNameBody) {
     return this.finance.createCostCenter(user, body);
@@ -381,12 +426,53 @@ export class FinanceController {
   }
 
   @Roles(ROLE_CODES.TESOURARIA, ROLE_CODES.PLATFORM_ADMIN)
+  @Get("balances")
+  balances(@CurrentUser() user: AuthUser, @Query("asOf") asOf?: string) {
+    return this.finance.balances(user, asOf);
+  }
+
+  @Roles(ROLE_CODES.TESOURARIA, ROLE_CODES.PLATFORM_ADMIN)
+  @Get("statements/export")
+  async exportStatement(
+    @CurrentUser() user: AuthUser,
+    @Query("format") format: string | undefined,
+    @Query("from") from: string | undefined,
+    @Query("to") to: string | undefined,
+    @Query("accountId") accountId: string | undefined,
+    @Query("channel") channel: string | undefined,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    if (format !== "pdf" && format !== "xls") {
+      throw new BadRequestException("Informe o formato pdf ou xls.");
+    }
+    const file = await this.finance.exportStatement(user, format, { from, to, accountId, channel });
+    res.setHeader("Content-Type", file.contentType);
+    res.setHeader("Content-Disposition", `attachment; filename="${file.filename}"`);
+    res.setHeader("Cache-Control", "private, no-store");
+    return new StreamableFile(file.bytes);
+  }
+
+  @Roles(ROLE_CODES.TESOURARIA, ROLE_CODES.PLATFORM_ADMIN)
   @Get("entries")
   listEntries(
     @CurrentUser() user: AuthUser,
     @Query("status") status?: string,
+    @Query("bucket") bucket?: string,
+    @Query("from") from?: string,
+    @Query("to") to?: string,
+    @Query("accountId") accountId?: string,
+    @Query("channel") channel?: string,
   ) {
-    return this.finance.listEntries(user, status);
+    const view = bucket === "payables" || bucket === "settled" ? bucket : undefined;
+    if (bucket && !view) {
+      throw new BadRequestException("O recorte do extrato deve ser payables ou settled.");
+    }
+    return this.finance.listEntries(user, status, view, { from, to, accountId, channel });
+  }
+
+  @Post("entries/:entryId/mark-paid")
+  markPayablePaid(@CurrentUser() user: AuthUser, @Param("entryId") entryId: string, @Body() body: MarkPayablePaidBody) {
+    return this.finance.markPayablePaid(user, entryId, body);
   }
 
   @Post("entries")
@@ -404,8 +490,16 @@ export class FinanceController {
   @Roles(ROLE_CODES.TESOURARIA, ROLE_CODES.PASTOR)
   @RequireAccess({ resource: "ledger", action: "approve" })
   @Get("expense-approvals")
-  listExpenseApprovals(@CurrentUser() user: AuthUser) {
-    return this.finance.listExpenseApprovals(user);
+  listExpenseApprovals(
+    @CurrentUser() user: AuthUser,
+    @Query("despesa") focusId?: string,
+    @Query("history") history?: string,
+  ) {
+    return this.finance.listExpenseApprovals(
+      user,
+      typeof focusId === "string" && focusId.length <= 128 ? focusId : undefined,
+      history === "1",
+    );
   }
 
   @Get("entries/:entryId")
@@ -431,6 +525,8 @@ export class FinanceController {
     return this.finance.approveEntry(user, entryId);
   }
 
+  @Roles(ROLE_CODES.TESOURARIA, ROLE_CODES.PASTOR)
+  @RequireAccess({ resource: "ledger", action: "approve" })
   @Post("entries/:entryId/reject")
   rejectEntry(
     @CurrentUser() user: AuthUser,
@@ -448,6 +544,8 @@ export class FinanceController {
     return this.finance.reverseEntry(user, entryId);
   }
 
+  @Roles(ROLE_CODES.TESOURARIA, ROLE_CODES.PASTOR, ROLE_CODES.PLATFORM_ADMIN)
+  @RequireAccess({ resource: "expense_attachments", action: "read" })
   @Get("entries/:entryId/attachments")
   listAttachments(
     @CurrentUser() user: AuthUser,
@@ -474,6 +572,8 @@ export class FinanceController {
     return this.finance.uploadAttachment(user, entryId, file);
   }
 
+  @Roles(ROLE_CODES.TESOURARIA, ROLE_CODES.PASTOR, ROLE_CODES.PLATFORM_ADMIN)
+  @RequireAccess({ resource: "expense_attachments", action: "read" })
   @Get("entries/:entryId/attachments/:attachmentId")
   async downloadAttachment(
     @CurrentUser() user: AuthUser,
@@ -503,9 +603,10 @@ export class FinanceController {
     return this.finance.removeAttachment(user, entryId, attachmentId);
   }
 
+  @Roles(ROLE_CODES.TESOURARIA, ROLE_CODES.PLATFORM_ADMIN)
   @Get("imports")
-  listImports(@CurrentUser() user: AuthUser) {
-    return this.finance.listImports(user);
+  listImports(@CurrentUser() user: AuthUser, @Query("bankStatements") bankStatements?: string) {
+    return this.finance.listImports(user, bankStatements === "true");
   }
 
   @Post("imports")
@@ -513,6 +614,33 @@ export class FinanceController {
     return this.finance.createImport(user, body);
   }
 
+  @Roles(ROLE_CODES.TESOURARIA, ROLE_CODES.PLATFORM_ADMIN)
+  @Post("imports/ofx")
+  @UseInterceptors(FileInterceptor("file", {
+    limits: { fileSize: 2 * 1024 * 1024, files: 1, fields: 1 },
+  }))
+  uploadBankStatement(
+    @CurrentUser() user: AuthUser,
+    @Body("accountId") accountId: string,
+    @UploadedFile() file?: { originalname: string; buffer: Buffer },
+  ) {
+    return this.finance.uploadBankStatement(user, accountId, file);
+  }
+
+  @Roles(ROLE_CODES.TESOURARIA, ROLE_CODES.PLATFORM_ADMIN)
+  @Post("imports/mercado-pago")
+  @UseInterceptors(FileInterceptor("file", {
+    limits: { fileSize: 2 * 1024 * 1024, files: 1, fields: 1 },
+  }))
+  uploadMercadoPagoReleases(
+    @CurrentUser() user: AuthUser,
+    @Body("accountId") accountId: string,
+    @UploadedFile() file?: { originalname: string; buffer: Buffer },
+  ) {
+    return this.finance.uploadBankStatement(user, accountId, file, "CSV");
+  }
+
+  @Roles(ROLE_CODES.TESOURARIA, ROLE_CODES.PLATFORM_ADMIN)
   @Get("imports/:batchId")
   getImport(@CurrentUser() user: AuthUser, @Param("batchId") batchId: string) {
     return this.finance.getImport(user, batchId);
@@ -623,6 +751,16 @@ export class FinanceController {
     @Param("reconciliationId") reconciliationId: string,
   ) {
     return this.finance.closeReconciliation(user, reconciliationId);
+  }
+
+  @Roles(ROLE_CODES.TESOURARIA, ROLE_CODES.PLATFORM_ADMIN)
+  @Get("bank-lines/suggestions")
+  suggestBankMatches(
+    @CurrentUser() user: AuthUser,
+    @Query("from") from?: string,
+    @Query("to") to?: string,
+  ) {
+    return this.finance.suggestBankMatches(user, { from, to });
   }
 
   @Post("bank-lines/:lineId/match")

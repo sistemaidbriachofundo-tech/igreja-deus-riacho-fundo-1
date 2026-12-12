@@ -17,16 +17,22 @@ describe("painel de ministério", () => {
 
   it("preserva contexto por id, aceita link legado e prefere o parâmetro canônico", () => {
     expect(parseMinistryRoute("?ministry=min-mulheres&aba=integrantes")).toEqual({
-      ministryId: "min-mulheres", tab: "integrantes", escalaId: undefined,
+      ministryId: "min-mulheres", tab: "integrantes", escalaId: undefined, eventId: undefined,
     });
     expect(parseMinistryRoute("?ministerio=min-adolescentes")).toEqual({
-      ministryId: "min-adolescentes", tab: "visao", escalaId: undefined,
+      ministryId: "min-adolescentes", tab: "visao", escalaId: undefined, eventId: undefined,
     });
     expect(parseMinistryRoute("?ministerio=min-antigo&ministry=min-homens&aba=escalas&escala=esc-01")).toEqual({
-      ministryId: "min-homens", tab: "escalas", escalaId: "esc-01",
+      ministryId: "min-homens", tab: "escalas", escalaId: "esc-01", eventId: undefined,
     });
+    expect(parseMinistryRoute("?ministry=min-homens&aba=escalas&evento=evt-sint")).toEqual({
+      ministryId: "min-homens", tab: "escalas", escalaId: undefined, eventId: "evt-sint",
+    });
+    expect(ministryHref("min-homens", "escalas", undefined, "evt-sint")).toBe(
+      "/app/ministerios/?ministry=min-homens&aba=escalas&evento=evt-sint",
+    );
     expect(parseMinistryRoute("?ministry=min-homens&aba=invalida")).toEqual({
-      ministryId: "min-homens", tab: "visao", escalaId: undefined,
+      ministryId: "min-homens", tab: "visao", escalaId: undefined, eventId: undefined,
     });
   });
 

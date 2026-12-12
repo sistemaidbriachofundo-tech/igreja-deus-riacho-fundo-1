@@ -8,6 +8,14 @@ import { EventRegistrationsService } from "./event-registrations.service";
 import type { AuthUser } from "../auth/types/auth-user";
 
 describe("EventRegistrationsService", () => {
+  const mockSecret = "fixture-only-payment-key-with-more-than-32-characters";
+
+  beforeEach(() => {
+    jest.replaceProperty(process, "env", { ...process.env, EVENT_PAYMENT_WEBHOOK_SECRET: mockSecret });
+  });
+
+  afterEach(() => jest.restoreAllMocks());
+
   const pilot = {
     organizationId: "org1",
     churchId: "church-rf1",
@@ -28,6 +36,77 @@ describe("EventRegistrationsService", () => {
       },
     ],
   };
+
+  it("busca ingresso e Pix somente para a pessoa da sessão e a congregação", async () => {
+    const actor: AuthUser = {
+      userId: "u-membro", personId: "p-membro", email: "membro@example.test",
+      grants: [{ roleCode: "MEMBRO", organizationId: pilot.organizationId, churchId: pilot.churchId }],
+    };
+    const db = {
+      person: { findFirst: jest.fn(async ({ where }: { where: { id: string } }) => ({ id: where.id })) },
+      eventRegistration: { findFirst: jest.fn().mockResolvedValue({
+        id: "r1", status: "PENDING_PAYMENT", checkInCode: "a".repeat(32),
+        event: { status: "PUBLISHED", name: "Encontro" },
+        paymentIntents: [{ amountCents: 1000, pixCopiaECola: "pix-da-inscricao", pixTxid: "ref" }],
+      }) },
+    };
+    const service = new EventRegistrationsService(db as never, { getPilotChurch: async () => pilot } as never);
+    await expect(service.getMyRegistration(actor, "r1")).resolves.toMatchObject({
+      eventName: "Encontro", paymentIntent: { mode: "CHURCH_PIX", pixCopiaECola: "pix-da-inscricao" },
+    });
+    expect(db.eventRegistration.findFirst).toHaveBeenCalledWith(expect.objectContaining({
+      where: { id: "r1", registrantPersonId: actor.personId, organizationId: pilot.organizationId, churchId: pilot.churchId },
+    }));
+    db.eventRegistration.findFirst.mockResolvedValueOnce(null);
+    await expect(service.getMyRegistration({ ...actor, personId: "outra-pessoa" }, "r1")).rejects.toBeInstanceOf(NotFoundException);
+    await expect(service.getMyRegistration({ ...actor, churchId: "outra-igreja" }, "r1")).rejects.toMatchObject({ status: 403 });
+  });
+
+  it.each(["PLATFORM_ADMIN", "PASTOR", "SECRETARIA"] as const)(
+    "permite inscrição da própria pessoa quando o papel é %s",
+    async (roleCode) => {
+      const actor: AuthUser = {
+        userId: "u-staff", personId: "p-staff", email: "staff@example.test",
+        grants: [{ roleCode, organizationId: pilot.organizationId, churchId: pilot.churchId }],
+      };
+      const db = {
+        person: { findFirst: jest.fn().mockResolvedValue({ id: actor.personId, displayName: "Equipe", isMinor: false }) },
+        eventRegistration: { findMany: jest.fn().mockResolvedValue([]) },
+      };
+      const service = new EventRegistrationsService(db as never, { getPilotChurch: async () => pilot } as never);
+      await expect(service.listMyRegistrations(actor)).resolves.toMatchObject({
+        profile: { name: "Equipe", email: actor.email },
+        registrations: [],
+      });
+      expect(db.person.findFirst).toHaveBeenCalledWith(expect.objectContaining({
+        where: expect.objectContaining({ id: actor.personId, status: "ACTIVE" }),
+      }));
+    },
+  );
+
+  it("recusa inscrição de papel sem vínculo de participante", async () => {
+    const actor: AuthUser = {
+      userId: "u-edit", personId: "p-edit", email: "editor@example.test",
+      grants: [{ roleCode: "EDITOR_SITE", organizationId: pilot.organizationId, churchId: pilot.churchId }],
+    };
+    const service = new EventRegistrationsService({} as never, { getPilotChurch: async () => pilot } as never);
+    await expect(service.listMyRegistrations(actor)).rejects.toMatchObject({
+      status: 403,
+      message: "É preciso estar vinculado a esta congregação.",
+    });
+  });
+
+  const guest: AuthUser = {
+    userId: "u-convidado", personId: "p-convidado", email: "convidado@example.test",
+    grants: [{ roleCode: "CONVIDADO", organizationId: pilot.organizationId, churchId: pilot.churchId }],
+  };
+
+  function guestService(...[prisma, pilotService, mail]: ConstructorParameters<typeof EventRegistrationsService>) {
+    return new EventRegistrationsService({
+      person: { findFirst: jest.fn().mockResolvedValue({ id: guest.personId, isMinor: false }) },
+      ...(prisma as object),
+    } as never, pilotService, mail);
+  }
 
   const now = new Date("2026-11-07T12:00:00Z");
   const event = {
@@ -145,19 +224,19 @@ describe("EventRegistrationsService", () => {
       priceCents: 5000,
       status: "OPEN",
     });
-    expect(createdLot.paymentMode).toBe("MOCK_ONLY");
+    expect(createdLot.paymentMode).toBe("CHURCH_PIX");
     expect(createdLot.priceCents).toBe(5000);
   });
 
-  it("rejects public registration with real PII fields", async () => {
-    const service = new EventRegistrationsService(
+  it("rejects extra personal data on a guest registration", async () => {
+    const service = guestService(
       {
         portalEvent: { findFirst: jest.fn().mockResolvedValue(event) },
       } as never,
       { getPilotChurch: jest.fn().mockResolvedValue(pilot) } as never,
     );
     await expect(
-      service.createPublicRegistration("retiro-demo", {
+      service.createMemberRegistration(guest, "retiro-demo", {
         displayName: "Demo",
         modalityId: "mod1",
         lotId: "lot1",
@@ -176,12 +255,12 @@ describe("EventRegistrationsService", () => {
         aggregate: jest.fn().mockResolvedValue({ _sum: { partySize: 0 } }),
       },
     };
-    const service = new EventRegistrationsService(
+    const service = guestService(
       prisma as never,
       { getPilotChurch: jest.fn().mockResolvedValue(pilot) } as never,
     );
     await expect(
-      service.createPublicRegistration("retiro-demo", {
+      service.createMemberRegistration(guest, "retiro-demo", {
         displayName: "Menor Demo",
         modalityId: "mod1",
         lotId: "lot1",
@@ -214,19 +293,29 @@ describe("EventRegistrationsService", () => {
       },
       ...withTx(tx),
     };
-    const service = new EventRegistrationsService(
+    const mail = { deliverOnce: jest.fn() };
+    const service = guestService(
       prisma as never,
       { getPilotChurch: jest.fn().mockResolvedValue(pilot) } as never,
+      mail as never,
     );
-    const result = await service.createPublicRegistration("retiro-demo", {
+    const result = await service.createMemberRegistration(guest, "retiro-demo", {
       displayName: "Demo Participante",
       modalityId: "mod1",
       lotId: "lot1",
       isMinor: false,
+      notificationEmail: "inscrito@example.test",
     });
     expect(result.status).toBe("PENDING_PAYMENT");
+    expect(mail.deliverOnce).not.toHaveBeenCalled();
     expect(result.paymentIntent?.mode).toBe("MOCK_ONLY");
     expect(result.paymentIntent?.id).toBe("pi1");
+    expect(tx.eventRegistration.create).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ registrantPersonId: guest.personId }),
+    }));
+    expect(tx.auditLog.create).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ actorUserId: guest.userId, action: "event_registration.create_member" }),
+    }));
   });
 
   it("confirms mock webhook and replays idempotently", async () => {
@@ -285,11 +374,10 @@ describe("EventRegistrationsService", () => {
       { getPilotChurch: jest.fn().mockResolvedValue(pilot) } as never,
     );
 
-    const secret = "event-payment-mock-dev-secret";
     const idem = "idem-key-001";
     const status = "CONFIRMED_MOCK" as const;
     const canonical = `${idem}:pi1:${status}`;
-    const signature = createHmac("sha256", secret)
+    const signature = createHmac("sha256", mockSecret)
       .update(canonical)
       .digest("hex");
 
@@ -311,6 +399,44 @@ describe("EventRegistrationsService", () => {
     });
     expect(replay.idempotentReplay).toBe(true);
     expect(replay.resultStatus).toBe("CONFIRMED_MOCK");
+  });
+
+  it.each(["production", "missing-secret"])("blocks the mock payment endpoint before database access: %s", async mode => {
+    if (mode === "production") process.env.IDBRF_RUNTIME_STAGE = "production";
+    else delete process.env.EVENT_PAYMENT_WEBHOOK_SECRET;
+
+    const service = new EventRegistrationsService({} as never, {} as never);
+    await expect(service.handleMockPaymentWebhook({
+      idempotencyKey: "payment-fixture-001",
+      paymentIntentId: "fixture",
+      status: "CONFIRMED_MOCK",
+      signatureHeader: undefined,
+    })).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it("manually confirms a payment in production with the staff audit in the same transaction", async () => {
+    process.env.IDBRF_RUNTIME_STAGE = "production";
+    delete process.env.EVENT_PAYMENT_WEBHOOK_SECRET;
+    const pendingRegistration = { ...registration, id: "reg1", eventId: event.id, status: "PENDING_PAYMENT" };
+    const intent = { id: "pi-manual", status: "PENDING", registration: pendingRegistration, ...pilot, eventId: event.id };
+    const tx = {
+      eventPaymentWebhookReceipt: { findUnique: jest.fn().mockResolvedValue(null), create: jest.fn() },
+      eventPaymentIntent: { update: jest.fn() },
+      eventRegistration: { update: jest.fn().mockResolvedValue({ ...pendingRegistration, status: "CONFIRMED", paymentStatus: "CONFIRMED_MOCK" }) },
+      auditLog: { create: jest.fn() },
+    };
+    const prisma = {
+      portalEvent: { findFirst: jest.fn().mockResolvedValue(event) },
+      eventRegistration: { findFirst: jest.fn().mockResolvedValue(pendingRegistration) },
+      eventPaymentIntent: { findFirst: jest.fn().mockResolvedValue(intent) },
+      eventPaymentWebhookReceipt: { findUnique: jest.fn().mockResolvedValue(null) },
+      ...withTx(tx),
+    };
+    const service = new EventRegistrationsService(prisma as never, { getPilotChurch: async () => pilot } as never);
+    await expect(service.confirmManualPayment(secretaria, "reg1")).resolves.toMatchObject({ resultStatus: "CONFIRMED_MOCK" });
+    expect(tx.auditLog.create).toHaveBeenCalledWith({ data: expect.objectContaining({
+      actorUserId: secretaria.userId, action: "event_payment.manual_confirm",
+    }) });
   });
 
   it("rejects webhook with bad signature", async () => {
@@ -340,7 +466,10 @@ describe("EventRegistrationsService", () => {
       checkedInAt: now,
     };
     const tx = {
-      eventRegistration: { update: jest.fn().mockResolvedValue(checked) },
+      eventRegistration: {
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        findUniqueOrThrow: jest.fn().mockResolvedValue(checked),
+      },
       auditLog: { create: jest.fn() },
     };
     const prisma = {
@@ -373,7 +502,11 @@ describe("EventRegistrationsService", () => {
       cancelledAt: now,
     };
     const tx = {
-      eventRegistration: { update: jest.fn().mockResolvedValue(cancelled) },
+      $queryRaw: jest.fn(),
+      eventRegistration: {
+        findUniqueOrThrow: jest.fn().mockResolvedValue(registration),
+        update: jest.fn().mockResolvedValue(cancelled),
+      },
       eventPaymentIntent: { updateMany: jest.fn() },
       auditLog: { create: jest.fn() },
     };
@@ -392,14 +525,14 @@ describe("EventRegistrationsService", () => {
   });
 
   it("returns 404 for unknown public event slug", async () => {
-    const service = new EventRegistrationsService(
+    const service = guestService(
       {
         portalEvent: { findFirst: jest.fn().mockResolvedValue(null) },
       } as never,
       { getPilotChurch: jest.fn().mockResolvedValue(pilot) } as never,
     );
     await expect(
-      service.createPublicRegistration("inexistente", {
+      service.createMemberRegistration(guest, "inexistente", {
         displayName: "X",
         modalityId: "mod1",
         lotId: "lot1",
@@ -419,12 +552,12 @@ describe("EventRegistrationsService", () => {
         aggregate: jest.fn().mockResolvedValue({ _sum: { partySize: 1 } }),
       },
     };
-    const service = new EventRegistrationsService(
+    const service = guestService(
       prisma as never,
       { getPilotChurch: jest.fn().mockResolvedValue(pilot) } as never,
     );
     await expect(
-      service.createPublicRegistration("retiro-demo", {
+      service.createMemberRegistration(guest, "retiro-demo", {
         displayName: "Demo",
         modalityId: "mod1",
         lotId: "lot1",
@@ -688,6 +821,34 @@ describe("EventRegistrationsService", () => {
     ).rejects.toThrow(/não confere/);
   });
 
+  it("returns the first committed check-in and skips a duplicate audit on concurrent requests", async () => {
+    const confirmed = { ...registration, status: "CONFIRMED" };
+    const checkedIn = { ...confirmed, status: "CHECKED_IN", checkedInAt: now };
+    const tx = {
+      eventRegistration: {
+        updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+        findUniqueOrThrow: jest.fn().mockResolvedValue(checkedIn),
+      },
+      auditLog: { create: jest.fn() },
+    };
+    const service = new EventRegistrationsService(
+      {
+        eventRegistration: { findFirst: jest.fn().mockResolvedValue(confirmed) },
+        portalEvent: { findFirst: jest.fn().mockResolvedValue(event) },
+        ...withTx(tx),
+      } as never,
+      { getPilotChurch: jest.fn().mockResolvedValue(pilot) } as never,
+    );
+
+    const result = await service.checkIn(secretaria, "reg1", confirmed.checkInCode);
+
+    expect(result.checkedInAt).toBe(now.toISOString());
+    expect(tx.eventRegistration.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: expect.objectContaining({ status: "CONFIRMED" }) }),
+    );
+    expect(tx.auditLog.create).not.toHaveBeenCalled();
+  });
+
   it("cancel is idempotent when already cancelled", async () => {
     const cancelled = {
       ...registration,
@@ -742,10 +903,9 @@ describe("EventRegistrationsService", () => {
       }),
     ).rejects.toThrow(/status mock/);
 
-    const secret = "event-payment-mock-dev-secret";
     const idem = "idem-key-404";
     const status = "FAILED_MOCK" as const;
-    const signature = createHmac("sha256", secret)
+    const signature = createHmac("sha256", mockSecret)
       .update(`${idem}:pi-missing:${status}`)
       .digest("hex");
     await expect(
@@ -803,10 +963,9 @@ describe("EventRegistrationsService", () => {
       prisma as never,
       { getPilotChurch: jest.fn().mockResolvedValue(pilot) } as never,
     );
-    const secret = "event-payment-mock-dev-secret";
     const idem = "idem-fail-001";
     const status = "FAILED_MOCK" as const;
-    const signature = createHmac("sha256", secret)
+    const signature = createHmac("sha256", mockSecret)
       .update(`${idem}:pi1:${status}`)
       .digest("hex");
     const result = await service.handleMockPaymentWebhook({
@@ -851,20 +1010,43 @@ describe("EventRegistrationsService", () => {
     );
     const catalog = await service.publicCatalogForEvent("e1");
     expect(catalog.paymentMode).toBe("MOCK_ONLY");
+    expect(catalog.settlementPolicy?.kind).toBe("EXTERNAL_MANUAL");
     expect(catalog.rf022LodgingPending).toBe(false);
     expect(catalog.requiresGuardianAuthorizationForMinors).toBe(true);
-    expect(catalog.lots.map((l) => l.id)).toEqual(["lot1"]);
+    expect(catalog.lots.map((l: { id: string }) => l.id)).toEqual(["lot1"]);
     expect(catalog.modalities[0].remaining).toBe(10);
+  });
+
+  it("só indica inscrição aberta quando existe uma combinação disponível para o tamanho mínimo", async () => {
+    const free = { ...lot, priceCents: 0, receivingAccount: null };
+    const catalog = { modalities: [modality], lodgingOptions: [], mealOptions: [], transportOptions: [] };
+    const prisma = {
+      portalEvent: { findMany: jest.fn().mockResolvedValue([
+        { ...catalog, id: "open", lots: [free] },
+        { ...catalog, id: "no-lot", lots: [] },
+        { ...catalog, id: "no-pix", lots: [{ ...lot, id: "paid", receivingAccount: { active: false } }] },
+        { ...catalog, id: "full", lots: [{ ...free, id: "full-lot", capacity: 1 }] },
+        { ...catalog, id: "no-resource", lots: [free], mealOptions: [{ id: "meal", capacity: 1 }] },
+        { ...catalog, id: "no-pair", lots: [{ ...free, capacity: 1 }], modalities: [{ ...modality, minPartySize: 2 }] },
+      ]) },
+      eventRegistration: { groupBy: jest.fn().mockResolvedValue([
+        { modalityId: "mod1", lotId: "full-lot", mealOptionId: "meal", _sum: { partySize: 1 } },
+      ]) },
+    };
+    const service = new EventRegistrationsService(prisma as never, {} as never);
+    expect(await service.openPublicRegistrationEvents(["open", "no-lot", "no-pix", "full", "no-resource", "no-pair"], now))
+      .toEqual(new Set(["open"]));
+    expect(prisma.eventRegistration.groupBy).toHaveBeenCalledTimes(1);
   });
 
   it("rejects guardian on adult and partySize out of range", async () => {
     const prisma = basePrisma();
-    const service = new EventRegistrationsService(
+    const service = guestService(
       prisma as never,
       { getPilotChurch: jest.fn().mockResolvedValue(pilot) } as never,
     );
     await expect(
-      service.createPublicRegistration("retiro-demo", {
+      service.createMemberRegistration(guest, "retiro-demo", {
         displayName: "Adulto",
         modalityId: "mod1",
         lotId: "lot1",
@@ -873,7 +1055,7 @@ describe("EventRegistrationsService", () => {
       }),
     ).rejects.toThrow(/só é permitido para menores/);
     await expect(
-      service.createPublicRegistration("retiro-demo", {
+      service.createMemberRegistration(guest, "retiro-demo", {
         displayName: "Demo",
         modalityId: "mod1",
         lotId: "lot1",
@@ -888,12 +1070,12 @@ describe("EventRegistrationsService", () => {
     const prismaClosed = basePrisma({
       eventLot: { findFirst: jest.fn().mockResolvedValue(closedLot) },
     });
-    const serviceClosed = new EventRegistrationsService(
+    const serviceClosed = guestService(
       prismaClosed as never,
       { getPilotChurch: jest.fn().mockResolvedValue(pilot) } as never,
     );
     await expect(
-      serviceClosed.createPublicRegistration("retiro-demo", {
+      serviceClosed.createMemberRegistration(guest, "retiro-demo", {
         displayName: "Demo",
         modalityId: "mod1",
         lotId: "lot1",
@@ -906,12 +1088,12 @@ describe("EventRegistrationsService", () => {
         aggregate: jest.fn().mockResolvedValue({ _sum: { partySize: 1 } }),
       },
     });
-    const serviceFull = new EventRegistrationsService(
+    const serviceFull = guestService(
       prismaFull as never,
       { getPilotChurch: jest.fn().mockResolvedValue(pilot) } as never,
     );
     await expect(
-      serviceFull.createPublicRegistration("retiro-demo", {
+      serviceFull.createMemberRegistration(guest, "retiro-demo", {
         displayName: "Demo",
         modalityId: "mod1",
         lotId: "lot1",
@@ -923,24 +1105,24 @@ describe("EventRegistrationsService", () => {
     const prisma = basePrisma({
       eventModality: { findFirst: jest.fn().mockResolvedValue(null) },
     });
-    const service = new EventRegistrationsService(
+    const service = guestService(
       prisma as never,
       { getPilotChurch: jest.fn().mockResolvedValue(pilot) } as never,
     );
     await expect(
-      service.createPublicRegistration("retiro-demo", {
+      service.createMemberRegistration(guest, "retiro-demo", {
         displayName: "Demo",
         modalityId: "mod1",
       }),
     ).rejects.toThrow(/modalidade inválida|lotId/);
 
     const prismaLot = basePrisma();
-    const serviceLot = new EventRegistrationsService(
+    const serviceLot = guestService(
       prismaLot as never,
       { getPilotChurch: jest.fn().mockResolvedValue(pilot) } as never,
     );
     await expect(
-      serviceLot.createPublicRegistration("retiro-demo", {
+      serviceLot.createMemberRegistration(guest, "retiro-demo", {
         displayName: "Demo",
         modalityId: "mod1",
         lotId: undefined,
@@ -972,25 +1154,25 @@ describe("EventRegistrationsService", () => {
         }),
       },
     });
-    const service = new EventRegistrationsService(
+    const service = guestService(
       prisma as never,
       { getPilotChurch: jest.fn().mockResolvedValue(pilot) } as never,
     );
     await expect(
-      service.createPublicRegistration("retiro-demo", {
+      service.createMemberRegistration(guest, "retiro-demo", {
         displayName: "A",
         modalityId: "mod1",
         lotId: "lot1",
       }),
     ).rejects.toThrow(/displayName/);
     await expect(
-      service.createPublicRegistration("retiro-demo", {
+      service.createMemberRegistration(guest, "retiro-demo", {
         displayName: "Demo",
         lotId: "lot1",
       }),
     ).rejects.toThrow(/modalityId/);
     await expect(
-      service.createPublicRegistration("retiro-demo", {
+      service.createMemberRegistration(guest, "retiro-demo", {
         displayName: "Demo",
         modalityId: "mod1",
         lotId: "lot1",
@@ -1007,12 +1189,12 @@ describe("EventRegistrationsService", () => {
         }),
       },
     });
-    const service = new EventRegistrationsService(
+    const service = guestService(
       prisma as never,
       { getPilotChurch: jest.fn().mockResolvedValue(pilot) } as never,
     );
     await expect(
-      service.createPublicRegistration("retiro-demo", {
+      service.createMemberRegistration(guest, "retiro-demo", {
         displayName: "Demo",
         modalityId: "mod1",
         lotId: "lot1",
@@ -1119,6 +1301,7 @@ describe("EventRegistrationsService", () => {
         aggregate: jest.fn().mockResolvedValue({ _sum: { partySize: 0 } }),
         create: jest.fn().mockResolvedValue(confirmed),
       },
+      eventParticipantTicket: { createMany: jest.fn() },
       auditLog: { create: jest.fn() },
     };
     const prismaReg = {
@@ -1131,11 +1314,11 @@ describe("EventRegistrationsService", () => {
       },
       ...withTx(txReg),
     };
-    const serviceReg = new EventRegistrationsService(
+    const serviceReg = guestService(
       prismaReg as never,
       { getPilotChurch: jest.fn().mockResolvedValue(pilot) } as never,
     );
-    const result = await serviceReg.createPublicRegistration("retiro-demo", {
+    const result = await serviceReg.createMemberRegistration(guest, "retiro-demo", {
       displayName: "Casal Demo",
       modalityId: "mod-couple",
       lotId: "lot1",
@@ -1143,6 +1326,9 @@ describe("EventRegistrationsService", () => {
     });
     expect(result.status).toBe("CONFIRMED");
     expect(result.paymentIntent).toBeNull();
+    expect(result.tickets.map(ticket => ticket.position)).toEqual([1, 2]);
+    expect(new Set(result.tickets.map(ticket => ticket.code)).size).toBe(2);
+    expect(txReg.eventParticipantTicket.createMany).toHaveBeenCalledTimes(1);
   });
 
   describe("RF-022 lodging/meal/transport + guardian authorization", () => {
@@ -1297,12 +1483,12 @@ describe("EventRegistrationsService", () => {
           aggregate: jest.fn().mockResolvedValue({ _sum: { partySize: 0 } }),
         },
       };
-      const service = new EventRegistrationsService(
+      const service = guestService(
         prisma as never,
         { getPilotChurch: jest.fn().mockResolvedValue(pilot) } as never,
       );
       await expect(
-        service.createPublicRegistration("retiro-demo", {
+        service.createMemberRegistration(guest, "retiro-demo", {
           displayName: "Demo",
           modalityId: "mod1",
           lotId: "lot1",
@@ -1315,12 +1501,12 @@ describe("EventRegistrationsService", () => {
           aggregate: jest.fn().mockResolvedValue({ _sum: { partySize: 2 } }),
         },
       };
-      const serviceCap = new EventRegistrationsService(
+      const serviceCap = guestService(
         prismaCap as never,
         { getPilotChurch: jest.fn().mockResolvedValue(pilot) } as never,
       );
       await expect(
-        serviceCap.createPublicRegistration("retiro-demo", {
+        serviceCap.createMemberRegistration(guest, "retiro-demo", {
           displayName: "Demo",
           modalityId: "mod1",
           lotId: "lot1",
@@ -1382,13 +1568,13 @@ describe("EventRegistrationsService", () => {
         },
         ...withTx(tx),
       };
-      const service = new EventRegistrationsService(
+      const service = guestService(
         prisma as never,
         { getPilotChurch: jest.fn().mockResolvedValue(pilot) } as never,
       );
 
       await expect(
-        service.createPublicRegistration("retiro-demo", {
+        service.createMemberRegistration(guest, "retiro-demo", {
           displayName: "Menor Demo",
           modalityId: "mod1",
           lotId: "lot1",
@@ -1400,7 +1586,7 @@ describe("EventRegistrationsService", () => {
         }),
       ).rejects.toThrow(/guardianAcknowledged/);
 
-      const created = await service.createPublicRegistration("retiro-demo", {
+      const created = await service.createMemberRegistration(guest, "retiro-demo", {
         displayName: "Menor Demo",
         modalityId: "mod1",
         lotId: "lot1",
@@ -1471,6 +1657,16 @@ describe("EventRegistrationsService", () => {
       const prismaAuth = {
         eventRegistration: {
           findFirst: jest.fn().mockResolvedValue(pendingReg),
+          findUnique: jest.fn().mockResolvedValue({
+            ...authorizedReg,
+            partySize: 1,
+            displayName: "Menor Demo",
+            notificationEmail: null,
+            checkInCode: "b".repeat(32),
+            participantRoster: null,
+            event: { name: "Retiro", ticketPolicy: "REGISTRATION" },
+            tickets: [],
+          }),
         },
         portalEvent: { findFirst: jest.fn().mockResolvedValue(event) },
         ...withTx(txAuth),
@@ -1506,7 +1702,8 @@ describe("EventRegistrationsService", () => {
 
       const txCheck = {
         eventRegistration: {
-          update: jest.fn().mockResolvedValue(checkedIn),
+          updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+          findUniqueOrThrow: jest.fn().mockResolvedValue(checkedIn),
         },
         auditLog: { create: jest.fn() },
       };

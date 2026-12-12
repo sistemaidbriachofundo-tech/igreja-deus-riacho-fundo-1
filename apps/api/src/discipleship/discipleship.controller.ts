@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  Header,
   Param,
   Patch,
   Post,
@@ -54,6 +55,17 @@ class CreateStageBody {
   sortOrder?: number;
 }
 
+class EditStageBody {
+  @IsString()
+  @MinLength(1)
+  @MaxLength(100)
+  title!: string;
+
+  @IsString()
+  @MaxLength(280)
+  description!: string;
+}
+
 class CreateEnrollmentBody {
   @IsString()
   @MinLength(1)
@@ -74,6 +86,20 @@ class UpdateEnrollmentStatusBody {
   status!: string;
 }
 
+class UpdateMentorBody {
+  @IsOptional()
+  @IsString()
+  @MinLength(1)
+  mentorPersonId!: string | null;
+}
+
+class RegisterMentorBody {
+  @IsString()
+  @MinLength(1)
+  @MaxLength(120)
+  personId!: string;
+}
+
 class RecordProgressBody {
   @IsString()
   @MinLength(1)
@@ -89,30 +115,57 @@ class RecordProgressBody {
   note?: string;
 }
 
-const LEAD_ROLES = [
-  ROLE_CODES.SECRETARIA,
+/**
+ * Permissões da trilha, por operação. Grupos de amizade não entram aqui.
+ * - Leitura (GET trilhas, pessoas, etapas, mentores, matrículas e progresso):
+ *   pastor, liderança, administração e secretaria da própria congregação.
+ * - Matrícula (POST /enrollments, PATCH da situação e do mentor): os mesmos.
+ * - Estrutura (POST trilha, etapa e mentor; PATCH etapa; POST progresso):
+ *   pastor, liderança e administração. A secretaria não cria a trilha.
+ */
+const TRACK_LEAD = [
   ROLE_CODES.PASTOR,
   ROLE_CODES.LIDER_MINISTERIO,
   ROLE_CODES.PLATFORM_ADMIN,
 ] as const;
+const TRACK_READ = [...TRACK_LEAD, ROLE_CODES.SECRETARIA] as const;
 
 @Controller("discipleship")
 export class DiscipleshipController {
   constructor(private readonly discipleship: DiscipleshipService) {}
 
-  @Roles(...LEAD_ROLES)
+  @Roles(...TRACK_LEAD)
   @Post("tracks")
   createTrack(@CurrentUser() user: AuthUser, @Body() body: CreateTrackBody) {
     return this.discipleship.createTrack(user, body);
   }
 
-  @Roles(...LEAD_ROLES)
+  @Roles(...TRACK_READ)
   @Get("tracks")
   listTracks(@CurrentUser() user: AuthUser) {
     return this.discipleship.listTracks(user);
   }
 
-  @Roles(...LEAD_ROLES)
+  @Roles(...TRACK_READ)
+  @Header("Cache-Control", "private, no-store")
+  @Get("people")
+  searchPeople(@CurrentUser() user: AuthUser, @Query("q") q = "") {
+    return this.discipleship.searchPeople(user, q);
+  }
+
+  @Roles(...TRACK_READ)
+  @Get("tracks/:trackId/mentors")
+  listMentors(@CurrentUser() user: AuthUser, @Param("trackId") trackId: string) {
+    return this.discipleship.listMentors(user, trackId);
+  }
+
+  @Roles(...TRACK_LEAD)
+  @Post("tracks/:trackId/mentors")
+  registerMentor(@CurrentUser() user: AuthUser, @Param("trackId") trackId: string, @Body() body: RegisterMentorBody) {
+    return this.discipleship.registerMentor(user, trackId, body.personId);
+  }
+
+  @Roles(...TRACK_LEAD)
   @Post("tracks/:trackId/stages")
   createStage(
     @CurrentUser() user: AuthUser,
@@ -122,7 +175,14 @@ export class DiscipleshipController {
     return this.discipleship.createStage(user, trackId, body);
   }
 
-  @Roles(...LEAD_ROLES)
+  @Roles(...TRACK_LEAD)
+  @Patch("tracks/:trackId/stages/:stageId")
+  editStage(@CurrentUser() user: AuthUser, @Param("trackId") trackId: string,
+    @Param("stageId") stageId: string, @Body() body: EditStageBody) {
+    return this.discipleship.editStage(user, trackId, stageId, body);
+  }
+
+  @Roles(...TRACK_READ)
   @Get("tracks/:trackId/stages")
   listStages(
     @CurrentUser() user: AuthUser,
@@ -131,13 +191,13 @@ export class DiscipleshipController {
     return this.discipleship.listStages(user, trackId);
   }
 
-  @Roles(...LEAD_ROLES)
+  @Roles(...TRACK_READ)
   @Post("enrollments")
   enroll(@CurrentUser() user: AuthUser, @Body() body: CreateEnrollmentBody) {
     return this.discipleship.enroll(user, body);
   }
 
-  @Roles(...LEAD_ROLES)
+  @Roles(...TRACK_READ)
   @Get("enrollments")
   listEnrollments(
     @CurrentUser() user: AuthUser,
@@ -152,7 +212,19 @@ export class DiscipleshipController {
     });
   }
 
-  @Roles(...LEAD_ROLES)
+  @Roles(ROLE_CODES.MEMBRO, ROLE_CODES.CONVIDADO)
+  @Header("Cache-Control", "private, no-store")
+  @Post("me/connection")
+  enrollInConnection(@CurrentUser() user: AuthUser) {
+    return this.discipleship.enrollInConnection(user);
+  }
+
+  @Get("me/connection")
+  myConnection(@CurrentUser() user: AuthUser) {
+    return this.discipleship.myConnectionJourney(user);
+  }
+
+  @Roles(...TRACK_READ)
   @Patch("enrollments/:enrollmentId")
   updateEnrollmentStatus(
     @CurrentUser() user: AuthUser,
@@ -166,7 +238,13 @@ export class DiscipleshipController {
     );
   }
 
-  @Roles(...LEAD_ROLES)
+  @Roles(...TRACK_READ)
+  @Patch("enrollments/:enrollmentId/mentor")
+  updateMentor(@CurrentUser() user: AuthUser, @Param("enrollmentId") id: string, @Body() body: UpdateMentorBody) {
+    return this.discipleship.updateMentor(user, id, body.mentorPersonId);
+  }
+
+  @Roles(...TRACK_LEAD)
   @Post("enrollments/:enrollmentId/progress")
   recordProgress(
     @CurrentUser() user: AuthUser,
@@ -176,7 +254,7 @@ export class DiscipleshipController {
     return this.discipleship.recordProgress(user, enrollmentId, body);
   }
 
-  @Roles(...LEAD_ROLES)
+  @Roles(...TRACK_READ)
   @Get("enrollments/:enrollmentId/progress")
   getProgress(
     @CurrentUser() user: AuthUser,

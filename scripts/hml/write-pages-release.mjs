@@ -11,7 +11,11 @@ const destination = process.env.RELEASE_JSON_PATH
 const document = pagesReleaseDocument({
   eventName: process.env.GITHUB_EVENT_NAME,
   ref: process.env.GITHUB_REF,
-  sha: process.env.GITHUB_SHA,
+  sha: process.env.GITHUB_SHA ?? process.env.VERCEL_GIT_COMMIT_SHA ?? process.env.SOURCE_SHA,
+  apiOrigin:
+    process.env.NEXT_PUBLIC_CANDIDATE_API_URL ??
+    process.env.NEXT_PUBLIC_API_URL ??
+    null,
 });
 
 writeFileSync(destination, `${JSON.stringify(document, null, 2)}\n`);

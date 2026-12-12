@@ -1,8 +1,11 @@
 "use client";
 
-import type { KeyboardEvent } from "react";
-import { RosterActions, RosterEditor, type RosterActionsProps } from "./RosterEditor";
+import { useState, type KeyboardEvent } from "react";
+import { cashMonthBars, cashMovement } from "../../lib/rf1-layout";
+import { MinistryEventScale } from "./MinistryEventScale";
+import { RosterShowcase } from "./RosterShowcase";
 import { withBasePath } from "../../lib/paths";
+import { SERVING_SURFACES } from "../../lib/serving-rosters";
 import type {
   ConversionResult,
   DeskReady,
@@ -19,7 +22,6 @@ import {
   MINISTRY_TABS,
   activeFormalMembers,
   activityStatusLabel,
-  escalaStatusLabel,
   formatChurchWhen,
   ministryHref,
   ministryPanelTitle,
@@ -28,7 +30,7 @@ import {
   type MinistryTabId,
 } from "../../lib/ministry-view";
 import { MinistryMembershipCatalog } from "../MinistryMembershipCatalog";
-import { UIIcon } from "../AppShell";
+import { AppNavLink, UIIcon } from "../AppShell";
 import { PersonPortrait } from "../PersonPortrait";
 import { PageHeader } from "../ui/PageHeader";
 import ui from "../ui/ui.module.css";
@@ -46,6 +48,7 @@ type Props = {
   activities: ActivityPanel;
   tab: MinistryTabId;
   escalaId?: string;
+  eventId?: string;
   conversion: ConversionResult | null;
   convertingId: string | null;
   change: MembershipChange | null;
@@ -116,8 +119,9 @@ function ReadyExperience({
   desk,
   escalas,
   activities,
-  tab,
+  tab: requestedTab,
   escalaId,
+  eventId,
   conversion,
   convertingId,
   change,
@@ -137,20 +141,25 @@ function ReadyExperience({
       : null;
   const schedule = visibleSchedule(desk);
   const leaders = leadershipOf(desk);
+  const isAtmosfera = desk.ministry.slug === "atmosfera";
   const shortcut = servingShortcut(desk.ministry.slug);
+  const rosterPanel = escalas.kind === "ready" ? escalas : undefined;
+  const moduleOnly = rosterPanel?.permissions?.scope === "modules";
+  const tabs = moduleOnly ? MINISTRY_TABS.filter(item => item.id === "escalas" || item.id === "integrantes") : MINISTRY_TABS;
+  const tab = tabs.some(item => item.id === requestedTab) ? requestedTab : "escalas";
 
   function onTabKey(event: KeyboardEvent<HTMLDivElement>) {
-    const current = MINISTRY_TABS.findIndex((item) => item.id === tab);
+    const current = tabs.findIndex((item) => item.id === tab);
     if (current < 0) return;
     let next = current;
-    if (event.key === "ArrowRight") next = (current + 1) % MINISTRY_TABS.length;
+    if (event.key === "ArrowRight") next = (current + 1) % tabs.length;
     else if (event.key === "ArrowLeft")
-      next = (current - 1 + MINISTRY_TABS.length) % MINISTRY_TABS.length;
+      next = (current - 1 + tabs.length) % tabs.length;
     else if (event.key === "Home") next = 0;
-    else if (event.key === "End") next = MINISTRY_TABS.length - 1;
+    else if (event.key === "End") next = tabs.length - 1;
     else return;
     event.preventDefault();
-    const id = MINISTRY_TABS[next].id;
+    const id = tabs[next].id;
     onTab(id);
     document.getElementById(`ministry-tab-${id}`)?.focus();
   }
@@ -162,7 +171,11 @@ function ReadyExperience({
         heading="h1"
         title={desk.ministry.name}
         description={desk.ministry.description || undefined}
-        actions={
+        actions={!moduleOnly || desk.ministries.length > 1 ? (
+          <div className={styles.ministryActions}>
+          <AppNavLink className={ui.workspaceQuiet} href="/app/ministerios/">
+            <UIIcon name="layers" size={16} /> Todos os ministérios
+          </AppNavLink>
           <label className={styles.ministryPicker}>
             Acessar ministério
             <select
@@ -176,7 +189,8 @@ function ReadyExperience({
               ))}
             </select>
           </label>
-        }
+          </div>
+        ) : undefined}
       />
       <article
         className={styles.panel}
@@ -189,7 +203,7 @@ function ReadyExperience({
           aria-label={title}
           onKeyDown={onTabKey}
         >
-          {MINISTRY_TABS.map((item) => {
+          {tabs.map((item) => {
             const selected = item.id === tab;
             return (
               <button
@@ -214,23 +228,24 @@ function ReadyExperience({
           id={`ministry-panel-${tab}`}
           aria-labelledby={`ministry-tab-${tab}`}
           className={styles.tabPanel}
+          data-tab={tab}
           tabIndex={0}
         >
           {tab === "visao" ? (
             <section className={styles.overview}>
               <ul className={styles.stats}>
                 <li>
-                  <span>Integrantes formais</span>
+                  <span><UIIcon name="people" size={16} /> Integrantes formais</span>
                   <strong>
                     {count === null ? "Indisponível" : String(count)}
                   </strong>
                 </li>
                 <li>
-                  <span>Interesses, sem vínculo</span>
+                  <span><UIIcon name="mail" size={16} /> Interesses, sem vínculo</span>
                   <strong>{desk.interests.length}</strong>
                 </li>
                 <li>
-                  <span>Escalas deste ministério</span>
+                  <span><UIIcon name="calendar" size={16} /> Escalas deste ministério</span>
                   <strong>
                     {escalas.kind === "ready"
                       ? String(escalas.items.length)
@@ -304,28 +319,50 @@ function ReadyExperience({
               onConvert={onConvert}
               onAdmit={onAdmit}
               onEnd={onEnd}
+              rosterModules={isAtmosfera || moduleOnly ? rosterPanel?.modules ?? [] : undefined}
+              rosterItems={isAtmosfera || moduleOnly ? rosterPanel?.items : undefined}
+              manageRosterModules={rosterPanel?.permissions?.manageModuleMemberships}
+              moduleOnly={moduleOnly}
+              onModulesSaved={onRefresh}
             />
           ) : null}
 
           {tab === "escalas" ? (
-            <EscalaList
+            <>
+            {token && eventId ? (
+              <MinistryEventScale
+                token={token}
+                ministryId={desk.ministry.id}
+                ministryName={desk.ministry.name}
+                eventId={eventId}
+                roles={roles ?? []}
+                actorPersonId=""
+              />
+            ) : null}
+            <RosterShowcase
+              key={desk.ministry.id}
               ministryId={desk.ministry.id}
+              ministryName={desk.ministry.name}
               panel={escalas}
               escalaId={escalaId}
               shortcut={shortcut}
+              volunteerPortal={isAtmosfera}
+              louvor={SERVING_SURFACES.louvor.slugs.some(slug => slug === desk.ministry.slug)}
+              memberCount={count}
               onOpen={onOpenEscala}
               actions={token ? {
                 token,
                 ministryId: desk.ministry.id,
-                members: desk.membership.kind === "ready" ? activeFormalMembers(desk.membership.members) : [],
+                members: desk.membership.kind === "ready" ? desk.membership.members.filter(member => member.status === "ATIVO") : [],
                 onRefresh,
                 onOpen: onOpenEscala,
               } : undefined}
             />
+            </>
           ) : null}
 
           {tab === "atividades" ? (
-            <ActivityList panel={activities} schedule={schedule} />
+            <ActivityList panel={activities} schedule={schedule} ministryId={desk.ministry.id} />
           ) : null}
 
           {tab === "recursos" ? (
@@ -390,110 +427,7 @@ function leadershipOf(desk: DeskReady): Array<{ name: string; role: string }> {
   }));
 }
 
-function EscalaList({
-  ministryId,
-  panel,
-  escalaId,
-  shortcut,
-  onOpen,
-  actions,
-}: {
-  ministryId: string;
-  panel: EscalaPanel;
-  escalaId?: string;
-  shortcut: { href: string; label: string } | null;
-  onOpen: (escalaId?: string) => void;
-  actions?: RosterActionsProps;
-}) {
-  if (
-    panel.kind === "hidden" ||
-    panel.kind === "denied" ||
-    panel.kind === "unavailable"
-  ) {
-    return (
-      <p className={styles.note} role="status">
-        {panel.kind === "hidden"
-          ? "As escalas deste ministério não foram consultadas."
-          : panel.message}
-      </p>
-    );
-  }
-  return (
-    <div className={styles.scheduleList}>
-      {actions && <RosterEditor {...actions} />}
-      {shortcut && (
-        <div className={styles.shortcuts}>
-          <a
-            className={ui.workspaceSecondary}
-            href={withBasePath(shortcut.href)}
-          >
-            {shortcut.label}
-          </a>
-        </div>
-      )}
-      {panel.items.length === 0 ? (
-        <p className={styles.note}>Nenhuma escala deste ministério.</p>
-      ) : (
-        panel.items.map((escala) => {
-          const expanded = escala.id === escalaId;
-          const detailId = `funcoes-${escala.id}`;
-          const nextId = expanded ? undefined : escala.id;
-          return (
-            <article
-              key={escala.id}
-              id={`escala-${escala.id}`}
-              className={
-                expanded
-                  ? `${styles.escala} ${styles.escalaCurrent}`
-                  : styles.escala
-              }
-            >
-              <header>
-                <h2>{escala.title}</h2>
-                <span>{escalaStatusLabel(escala.status)}</span>
-              </header>
-              <p>
-                {formatChurchWhen(escala.serviceAt)} ·{" "}
-                {escala.assignedCount === 1
-                  ? "1 pessoa escalada"
-                  : `${escala.assignedCount} pessoas escaladas`}
-              </p>
-              <a
-                className={ui.workspaceSecondary}
-                href={withBasePath(ministryHref(ministryId, "escalas", nextId))}
-                aria-expanded={expanded}
-                aria-controls={expanded ? detailId : undefined}
-                onClick={(event) => {
-                  event.preventDefault();
-                  onOpen(nextId);
-                }}
-              >
-                {expanded ? "Fechar detalhes" : "Abrir esta escala"}
-              </a>
-              {expanded && (
-                <div className={styles.escalaDetails} id={detailId}>
-                  {actions && <RosterActions {...actions} roster={escala} />}
-                  {(!actions || !escala.positions?.length) && <h3>Funções na escala</h3>}
-                  {(!actions || !escala.positions?.length) && (escala.functions.length ? (
-                    <ul>
-                      {escala.functions.map((name) => (
-                        <li key={name}>{name}</li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <p>Funções ainda não definidas.</p>
-                  ))}
-                </div>
-              )}
-            </article>
-          );
-        })
-      )}
-    </div>
-  );
-}
-
-function ActivityList({ panel, schedule }: { panel: ActivityPanel; schedule: string | null }) {
+function ActivityList({ panel, schedule, ministryId }: { panel: ActivityPanel; schedule: string | null; ministryId: string }) {
   return (
     <div className={styles.stack}>
       <article className={styles.escala}>
@@ -502,7 +436,7 @@ function ActivityList({ panel, schedule }: { panel: ActivityPanel; schedule: str
       </article>
       {panel.kind === "ready" ? (
         panel.items.length === 0 ? (
-          <p className={styles.note}>Nenhuma atividade publicada só deste ministério.</p>
+          <p className={styles.note}>Nenhum evento associado a este ministério.</p>
         ) : (
           panel.items.map((activity) => (
             <article key={activity.id} className={styles.escala}>
@@ -512,6 +446,9 @@ function ActivityList({ panel, schedule }: { panel: ActivityPanel; schedule: str
               </header>
               <p>{formatChurchWhen(activity.startsAt)}</p>
               {activity.locationText ? <p>{activity.locationText}</p> : null}
+              <a className={ui.workspaceSecondary} href={withBasePath(ministryHref(ministryId, "escalas", undefined, activity.id))}>
+                Escala deste ministério no evento
+              </a>
             </article>
           ))
         )
@@ -524,19 +461,39 @@ function ActivityList({ panel, schedule }: { panel: ActivityPanel; schedule: str
   );
 }
 
+function kindLabel(kind: "entrada" | "despesa" | "transferencia" | "estorno") {
+  if (kind === "entrada") return "Entrada";
+  if (kind === "despesa") return "Despesa";
+  if (kind === "estorno") return "Estorno";
+  return "Transferência";
+}
+
 function MinistryCash({ finance }: { finance: FinancePanel }) {
+  const [month, setMonth] = useState("");
   const currency = new Intl.NumberFormat("pt-BR", {
     style: "currency",
     currency: "BRL",
   });
+  const movement = finance.kind === "ready"
+    ? cashMovement({ balanceCents: finance.balanceCents, incomeCents: finance.incomeCents, expenseCents: finance.expenseCents })
+    : null;
+  const bars = finance.kind === "ready" ? cashMonthBars(finance.entries) : [];
+  const entries = finance.kind === "ready"
+    ? finance.entries.filter(entry => !month || entry.entryDate.startsWith(month))
+    : [];
+  const peak = Math.max(1, ...bars.flatMap(bar => [bar.incomeCents, bar.expenseCents]));
   return (
     <section className={styles.cash} aria-labelledby="caixa-title">
-      <h2 id="caixa-title">Caixa do ministério</h2>
-      {finance.kind === "ready" ? (
+      <h2 id="caixa-title"><UIIcon name="wallet" size={20} /> Caixa do ministério</h2>
+      {finance.kind === "ready" && movement ? (
         <ul className={styles.stats}>
-          <li>
+          <li data-cash-net={movement.netCents} data-cash-reconciled="false">
+            <span>Movimento líquido</span>
+            <strong>{currency.format(movement.netCents / 100)}</strong>
+          </li>
+          <li data-cash-balance={movement.balanceCents}>
             <span>Saldo em caixa</span>
-            <strong>{currency.format(finance.balanceCents / 100)}</strong>
+            <strong>{currency.format(movement.balanceCents / 100)}</strong>
           </li>
           <li>
             <span>Entradas</span>
@@ -547,11 +504,46 @@ function MinistryCash({ finance }: { finance: FinancePanel }) {
             <strong>{currency.format(finance.expenseCents / 100)}</strong>
           </li>
         </ul>
+      ) : null}
+      {bars.length > 0 && <div className={styles.cashChart} aria-label="Receitas e despesas por mês">
+        {bars.map(bar => <button key={bar.month} type="button" aria-pressed={month === bar.month}
+          onClick={() => setMonth(current => current === bar.month ? "" : bar.month)}>
+          <span>{bar.month}</span>
+          <i style={{ width: `${Math.round((100 * bar.incomeCents) / peak)}%` }} data-kind="entrada" />
+          <i style={{ width: `${Math.round((100 * bar.expenseCents) / peak)}%` }} data-kind="despesa" />
+        </button>)}
+      </div>}
+      {finance.kind === "ready" && finance.balanceCents !== finance.incomeCents - finance.expenseCents && (
+        <p>
+          O saldo em caixa soma só as contas 1.1 aprovadas neste centro de custo e neste período.
+          Entradas e despesas vêm das contas de receita e despesa. A diferença não foi transformada em saldo.
+        </p>
+      )}
+      {finance.kind === "ready" ? (
+        <div className={styles.statement}>
+          <h3>Extrato</h3>
+          {entries.length === 0 ? (
+            <p>Nenhum lançamento aprovado neste período.</p>
+          ) : (
+            <ul>
+              {entries.map((entry) => (
+                <li key={entry.id}>
+                  <span>{entry.entryDate.split("-").reverse().join("/")}</span>
+                  <span>{entry.description}</span>
+                  <span>{kindLabel(entry.kind)}</span>
+                  <strong>{currency.format(entry.amountCents / 100)}</strong>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       ) : (
         <p>
           {finance.kind === "denied"
             ? "Seu perfil não tem acesso ao caixa."
-            : "Saldo ainda indisponível."}
+            : finance.kind === "unconfigured"
+              ? "A Tesouraria ainda precisa configurar o centro de custo deste ministério."
+              : "Não foi possível consultar o saldo do ministério."}
         </p>
       )}
     </section>

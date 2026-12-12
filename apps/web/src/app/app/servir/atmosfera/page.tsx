@@ -9,5 +9,9 @@ export const metadata: Metadata = {
 };
 
 export default function AtmosferaPage() {
-  return <AppShell active="escalas" meta="Escalas · Atmosfera"><ServingWorkspace surface="atmosfera" /></AppShell>;
+  return (
+    <AppShell active="atmosfera" meta="Escalas · Atmosfera">
+      <ServingWorkspace surface="atmosfera" />
+    </AppShell>
+  );
 }

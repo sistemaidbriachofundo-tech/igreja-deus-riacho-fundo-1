@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { nextPublicService } from "./public-service-schedule";
 import { PortalJourney } from "../components/PortalJourney";
 import { MinisterioEmFoco } from "../components/MinisterioEmFoco";
 import { FirstVisitFeature, VisitQuestions } from "../components/FirstVisit";
@@ -12,16 +13,35 @@ import { PortalHeader, PortalFooter, PublicPage } from "../components/PublicPort
 import { PortalFaithGallery } from "../components/PortalFaithGallery";
 
 describe("portal v3+ — camadas de experiência", () => {
-  it("reproduz a direção de arte aprovada com componentes funcionais", () => {
+  it("usa a frase como título da capa e abre o Waze em outra aba", () => {
     const html = renderToStaticMarkup(<PortalCinematicHero />);
-    expect(html).toContain("Igreja de Deus");
-    expect(html).toContain("Riacho Fundo I");
-    expect(html).not.toContain("Quero visitar");
-    expect(html).toContain("Horários dos cultos");
-    expect(html.match(/<a /g)).toHaveLength(1);
+    const heading = html.match(/<h1[^>]*>(.*?)<\/h1>/)?.[1] ?? "";
+    expect(heading.replace(/<[^>]*>/g, "")).toBe("Uma igreja para Deus, para as famílias, enviada ao mundo.");
+    expect(heading).toContain("rf1-missao-vetorial.svg");
+    expect(html).not.toContain("Brasília, DF");
+    expect(html).not.toContain("Quero conhecer");
+    expect(html).not.toContain("Criar conta");
+    expect(html).toContain("Como chegar");
+    expect(html).toContain("Toda quinta-feira");
+    expect(html).toContain('dateTime="20:00">20h');
+    expect(html).toContain('dateTime="10:00">10h');
+    expect(html).toContain('dateTime="19:00">19h');
+    expect(html).toContain('aria-label="Horários dos cultos, endereço e grupos de amizade"');
+    expect(html).toContain('href="#agenda"');
+    expect(html).toContain('href="#grupos-de-amizade"');
+    expect(html).toContain("https://www.waze.com/");
+    expect(html).toContain('target="_blank" rel="noopener noreferrer"');
     expect(html).not.toContain('aria-label="Explorar os cinco ministérios"');
     expect(html).not.toContain('href="/ministerios');
     expect(html).not.toContain("Culto de Celebração");
+  });
+
+  it("calcula o próximo culto no horário de Brasília", () => {
+    expect(nextPublicService(new Date("2026-11-15T12:59:00Z")).label).toBe("10h");
+    expect(nextPublicService(new Date("2026-11-15T13:00:00Z")).label).toBe("19h");
+    expect(nextPublicService(new Date("2026-11-15T22:01:00Z")).name).toBe("Culto da Família");
+    expect(nextPublicService(new Date("2026-11-19T22:59:00Z")).label).toBe("20h");
+    expect(nextPublicService(new Date("2026-11-19T23:00:00Z")).label).toBe("10h");
   });
 
   it("exibe as oito fotos novas com descrições acessíveis", () => {

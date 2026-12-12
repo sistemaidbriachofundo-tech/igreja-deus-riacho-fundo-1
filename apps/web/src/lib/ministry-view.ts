@@ -9,7 +9,7 @@ export const MINISTRY_TABS = [
   { id: "visao", label: "Visão geral" },
   { id: "integrantes", label: "Integrantes" },
   { id: "escalas", label: "Escalas" },
-  { id: "atividades", label: "Atividades" },
+  { id: "atividades", label: "Atividades e eventos" },
   { id: "recursos", label: "Gestão e caixa" },
 ] as const;
 
@@ -79,19 +79,21 @@ export function visibleSchedule(desk: DeskReady): string | null {
 }
 
 /** A URL canônica usa ministry; links antigos com ministerio continuam válidos. */
-export function parseMinistryRoute(search: string): { ministryId?: string; tab: MinistryTabId; escalaId?: string } {
+export function parseMinistryRoute(search: string): { ministryId?: string; tab: MinistryTabId; escalaId?: string; eventId?: string } {
   const params = new URLSearchParams(search);
   const ministryId = params.get("ministry")?.trim() || params.get("ministerio")?.trim() || undefined;
   const tab = params.get("aba");
   const escalaId = params.get("escala")?.trim() || undefined;
-  return { ministryId, tab: isMinistryTab(tab) ? tab : "visao", escalaId };
+  const eventId = params.get("evento")?.trim() || undefined;
+  return { ministryId, tab: isMinistryTab(tab) ? tab : "visao", escalaId, eventId };
 }
 
-export function ministryHref(ministryId: string, tab: MinistryTabId = "visao", escalaId?: string): string {
+export function ministryHref(ministryId: string, tab: MinistryTabId = "visao", escalaId?: string, eventId?: string): string {
   const params = new URLSearchParams();
   params.set("ministry", ministryId);
   params.set("aba", tab);
   if (escalaId) params.set("escala", escalaId);
+  if (eventId) params.set("evento", eventId);
   return `/app/ministerios/?${params.toString()}`;
 }
 
@@ -103,9 +105,6 @@ export function meuEspacoHref(): string {
 export function servingShortcut(slug: string | undefined): { href: string; label: string } | null {
   if (slug === "louvor" || slug === "louvor-demo") {
     return { href: "/app/servir/louvor/", label: "Abrir escalas de Louvor" };
-  }
-  if (slug === "atmosfera") {
-    return { href: "/app/servir/atmosfera/", label: "Abrir escalas de Atmosfera" };
   }
   return null;
 }

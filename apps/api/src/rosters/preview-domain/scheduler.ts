@@ -20,7 +20,7 @@ function pairScore(ids: readonly string[], slot: SlotDemand, history: readonly E
   return score;
 }
 /** Sugestão determinística; nunca publica nem atribui no banco. */
-export function rankCandidates(slot: SlotDemand, candidates: readonly Candidate[], history: readonly ExistingAssignment[], rules: Rules): RankedCandidate[] {
+export function rankCandidates(slot: SlotDemand, candidates: readonly Candidate[], history: readonly ExistingAssignment[], rules: Rules, tieKey = (id: string) => id): RankedCandidate[] {
   const result: RankedCandidate[]=[];
   const alreadySeen=new Set<string>();
   for(const candidate of candidates){
@@ -31,21 +31,19 @@ export function rankCandidates(slot: SlotDemand, candidates: readonly Candidate[
     alreadySeen.add(key);
     result.push({candidate,personIds:decision.personIds,score:pairScore(decision.personIds,slot,history,rules)});
   }
-  return result.sort((a,b)=>a.score-b.score || a.candidate.personId.localeCompare(b.candidate.personId));
+  return result.sort((a,b)=>a.score-b.score || tieKey(a.candidate.personId).localeCompare(tieKey(b.candidate.personId)));
 }
 export interface DraftAssignment {slotId:string; rosterId:string; personId:string; partnerPersonId:string|null; score:number}
 export interface PreviewResult {drafts:DraftAssignment[]; unfilled: Array<{slotId:string; reasons:string[]}>}
 /** Gera rascunho em memória. Persistência transacional e verificação de concorrência ficam no NestJS. */
-export function previewSlots(slots: readonly SlotDemand[], candidates: readonly Candidate[], existing: readonly ExistingAssignment[], rules: Rules): PreviewResult {
+export function previewSlots(slots: readonly SlotDemand[], candidates: readonly Candidate[], existing: readonly ExistingAssignment[], rules: Rules, tieKey?: (id: string) => string): PreviewResult {
   const temporary:ExistingAssignment[]=[...existing];
   const drafts:DraftAssignment[]=[];
   const unfilled:PreviewResult['unfilled']=[];
-  for(const slot of [...slots].sort((a,b)=>a.serviceAt.localeCompare(b.serviceAt)||a.slotId.localeCompare(b.slotId))){
-    const eligible=rankCandidates(slot,candidates,temporary,rules);
+  for(const slot of [...slots].sort((a,b)=>a.serviceAt.localeCompare(b.serviceAt) || (a.priority ?? 0) - (b.priority ?? 0) || a.slotId.localeCompare(b.slotId))){
+    const eligible=rankCandidates(slot,candidates,temporary,rules,tieKey);
     if(!eligible.length){
-      const failures=new Map<RejectionCode,number>();
-      for(const p of candidates) for(const reason of evaluateCandidate(p,slot,candidates,temporary,rules).reasons) failures.set(reason,(failures.get(reason)??0)+1);
-      unfilled.push({slotId:slot.slotId,reasons:[...failures].sort((a,b)=>b[1]-a[1]).slice(0,5).map(x=>x[0])});
+      unfilled.push({slotId:slot.slotId,reasons:openReasons(slot,candidates,temporary,rules)});
       continue;
     }
     const pick=eligible[0];
@@ -55,4 +53,18 @@ export function previewSlots(slots: readonly SlotDemand[], candidates: readonly 
       personId:pick.personIds[0],partnerPersonId:pick.personIds[1]??null});
   }
   return {drafts,unfilled};
+}
+
+const NOISE: ReadonlySet<RejectionCode> = new Set(["POSITION_NOT_QUALIFIED", "ROLE_NOT_APPROVED", "NOT_IN_MINISTRY", "OUT_OF_CHURCH", "INACTIVE"]);
+
+/** A vaga aberta explica quem poderia ocupá-la. O restante da equipe não esconde bloqueio nem descanso. */
+function openReasons(slot: SlotDemand, candidates: readonly Candidate[], history: readonly ExistingAssignment[], rules: Rules): RejectionCode[] {
+  const decisions = candidates.map(candidate => evaluateCandidate(candidate, slot, candidates, history, rules));
+  const inScope = decisions.filter(decision => decision.reasons.length > 0 && decision.reasons.every(reason => !NOISE.has(reason)));
+  const source = inScope.length ? inScope : decisions;
+  const failures = new Map<RejectionCode, number>();
+  for (const decision of source) {
+    for (const reason of decision.reasons) failures.set(reason, (failures.get(reason) ?? 0) + 1);
+  }
+  return [...failures].sort((left, right) => right[1] - left[1] || left[0].localeCompare(right[0])).slice(0, 5).map(item => item[0]);
 }

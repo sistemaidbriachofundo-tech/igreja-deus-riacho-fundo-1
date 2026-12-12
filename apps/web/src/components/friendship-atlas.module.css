@@ -1,0 +1,87 @@
+.section {
+  min-width: 0;
+  padding: clamp(28px, 4vw, 64px) clamp(15px, 3.4vw, 54px);
+  background: #f4f5f0;
+  color: #162d28;
+  scroll-margin-top: 72px;
+}
+.header h2 {
+  margin: 0 0 8px;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(32px, 4vw, 56px);
+  font-weight: 500;
+  line-height: 1;
+  color: #102f2a;
+}
+.header p, .empty { margin: 0 0 12px; color: #54665e; }
+.toolbar, .filters div, .nav { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+.toolbar { margin: 12px 0; }
+.toolbar label, .filters label { display: grid; gap: 6px; min-width: min(100%, 220px); font-weight: 700; }
+.toolbar input, .filters select, .toolbar button, .filters summary, .nav button, .index button, .cta {
+  min-height: 44px;
+  border-radius: 12px;
+  font: inherit;
+}
+.toolbar input, .filters select { border: 1px solid #d8e0d9; background: #fff; color: #162d28; padding: 8px 10px; }
+.toolbar button, .nav button, .index button {
+  border: 1px solid #d8e0d9;
+  background: #fff;
+  color: #163d36;
+  padding: 8px 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.filters { margin: 0 0 14px; }
+.filters summary { display: inline-flex; align-items: center; cursor: pointer; font-weight: 700; }
+.filters div { margin-top: 10px; }
+.atlas {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 14px;
+  padding: 18px;
+  min-width: 0;
+  border: 1px solid #d8e0d9;
+  border-radius: 14px;
+  background: #fff;
+}
+.ficha {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  min-height: 245px;
+  padding: 16px;
+  border-radius: 16px;
+  overflow: hidden;
+}
+.ficha img { width: 100%; max-height: 140px; object-fit: cover; border-radius: 12px; }
+.ornament { width: 80px; height: 48px; color: currentColor; opacity: .7; }
+.kicker { margin: 0; font-size: 13px; font-weight: 700; }
+.fichaTitle {
+  margin: 0;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(38px, 4.5vw, 68px);
+  font-weight: 500;
+  line-height: .95;
+  overflow-wrap: anywhere;
+}
+.ficha p { margin: 0; }
+.cta {
+  display: inline-flex;
+  align-items: center;
+  margin-top: auto;
+  padding: 0 18px;
+  border-radius: 999px;
+  background: #163d36;
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+}
+.index { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.index button[aria-current="true"] { background: #163d36; color: #fff; }
+@media (max-width: 768px) {
+  .atlas { grid-template-columns: minmax(0, 1fr); }
+  .ficha { min-height: 165px; }
+  .fichaTitle { font-size: 39px; }
+}

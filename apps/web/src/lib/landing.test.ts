@@ -15,6 +15,11 @@ describe("portal V1: Início, Quem somos, Agenda e Login", () => {
     expect(home).toContain("<PublishedAgenda");
     expect(home).toContain('id="quem-somos"');
     expect(home).toContain('id="agenda"');
+    expect(home).toContain("<PublishedFriendshipGroups");
+    expect(home.indexOf('id="agenda"')).toBeLessThan(home.indexOf("<PublishedFriendshipGroups"));
+    expect(home.indexOf("<PublishedFriendshipGroups")).toBeLessThan(home.indexOf("<PortalFaithGallery"));
+    expect(home.indexOf("<PortalFaithGallery")).toBeLessThan(home.indexOf("<PortalVideoShowcase"));
+    expect(read("components/PublicSectionLink.tsx")).toContain('id: "grupos-de-amizade"');
     expect(read("components/PortalCinematicHero.tsx")).toContain('id="inicio"');
     expect(shell).toContain('href="/login/"');
     expect(shell).toContain('href: "/#quem-somos"');
@@ -27,6 +32,8 @@ describe("portal V1: Início, Quem somos, Agenda e Login", () => {
     const agenda = read("app/eventos/page.tsx");
     expect(about).toContain('sectionId="quem-somos"');
     expect(agenda).toContain('sectionId="agenda"');
+    expect(read("app/quem-somos/page.tsx")).toContain('sectionId="quem-somos"');
+    expect(read("app/agenda/page.tsx")).toContain('sectionId="agenda"');
     for (const name of ["contato", "visita", "ministerios", "novidades", "status", "design-system", "w1-estudio"]) {
       expect(existsSync(file("app/" + name + "/page.tsx")), name).toBe(false);
     }
@@ -60,12 +67,19 @@ describe("portal V1: Início, Quem somos, Agenda e Login", () => {
     // Capa real enviada para a homologação, mantendo o restante do cadastro do Work.
     expect(existsSync(join(images, "fachada-igreja-riacho-fundo.jpg"))).toBe(true);
     expect(read("lib/site-layout.ts")).toContain('"/images/fachada-igreja-riacho-fundo.jpg"');
-    expect(read("components/PortalCinematicHero.tsx")).toContain("PUBLIC_FACADE_IMAGE");
+    const hero = read("components/PortalCinematicHero.tsx");
+    expect(hero).toContain("resolveSitePhoto(hero.imageUrl)");
+    expect(hero).not.toContain("setSlide");
     expect(shell).toContain("officialLogoAsset");
     expect(css).toContain("prefers-reduced-motion");
     expect(shell).toContain("Pular para o conteúdo");
     expect(read("components/PortalDesktopNavigation.tsx")).toContain('aria-label="Navegação do site público"');
     expect(read("components/PublicSectionLink.tsx")).toContain('id: "quem-somos"');
+    expect(read("app/agenda/page.tsx")).toContain('sectionId="agenda"');
+    expect(read("app/quem-somos/page.tsx")).toContain('sectionId="quem-somos"');
+    expect(read("components/PublicPortal.tsx")).toContain('href="/#quem-somos"');
+    expect(read("components/PublicPortal.tsx")).not.toContain('href="/visita/"');
+    expect(read("components/PublicLiveSections.tsx")).not.toContain('href="/novidades/"');
     expect(read("components/MobilePortalMenu.tsx")).toContain('aria-label="Navegação do site público no celular"');
   });
 });

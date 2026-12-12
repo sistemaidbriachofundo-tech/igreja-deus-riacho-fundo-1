@@ -45,7 +45,7 @@ export const BLOCKED_INTEGRATIONS = [
   {
     id: "messages",
     issue: "#128",
-    text: "Confirmar, recusar, designar e substituir por esta tela não envia WhatsApp, e-mail ou push. A substituição fica pendente até a pessoa aceitar em Meu Espaço. Publicar ainda pode gravar outbox mock no endpoint legado.",
+    text: "Confirmar, recusar, designar e substituir não disparam mensagem pela plataforma. O botão WhatsApp abre o aplicativo (ou WhatsApp Web) com texto pronto — o líder envia. A substituição fica pendente até a pessoa aceitar em Meu Espaço.",
   },
   {
     id: "design-system",
@@ -91,7 +91,17 @@ export type SlotView = {
   roleLabel: string;
   requiresCouple: boolean;
   sortOrder: number;
+  sector?: string | null;
+  zone?: string | null;
+  side?: string | null;
   assignments: AssignmentView[];
+};
+
+export type RosterModuleOption = { id: string; name: string };
+
+export type RosterScopeView = {
+  modules: RosterModuleOption[];
+  manageRosterMonth: boolean;
 };
 
 export type RosterView = {
@@ -260,8 +270,26 @@ function parseSlot(value: unknown): SlotView {
     roleLabel: requiredString(row.roleLabel, "nome da função"),
     requiresCouple: row.requiresCouple,
     sortOrder,
+    ...(optionalString(row.sector) ? { sector: optionalString(row.sector) } : {}),
+    ...(optionalString(row.zone) ? { zone: optionalString(row.zone) } : {}),
+    ...(optionalString(row.side) ? { side: optionalString(row.side) } : {}),
     assignments: assignments.map(parseAssignment),
   };
+}
+
+export function parseRosterScope(payload: unknown, ministryId: string): RosterScopeView {
+  const body = asRecord(payload);
+  if (!body || body.ministryId !== ministryId) return { modules: [], manageRosterMonth: false };
+  const permissions = asRecord(body.permissions);
+  const modules = Array.isArray(body.modules)
+    ? body.modules.flatMap((value) => {
+        const row = asRecord(value);
+        const id = optionalString(row?.id);
+        const name = optionalString(row?.name);
+        return id && name ? [{ id, name }] : [];
+      })
+    : [];
+  return { modules, manageRosterMonth: permissions?.manageRosterMonth === true };
 }
 
 function parseAssignment(value: unknown): AssignmentView {
@@ -436,13 +464,24 @@ export function findSameDayBlocks(rosters: readonly RosterView[]): SimultaneousB
 export type PersonalAssignment = {
   id: string;
   status: AssignmentStatus;
+  substituteForId?: string;
   participation: "assignee" | "partner";
   roleLabel: string;
+  sector?: string | null;
+  zone?: string | null;
+  side?: string | null;
   title: string;
   serviceAt: string;
   rosterStatus: RosterStatus;
   ministryName: string | null;
   ministrySlug: string | null;
+  moduleName?: string;
+  locationName?: string;
+  arrivalContactName?: string;
+  arrivalInstructions?: string;
+  companionName?: string;
+  ownResponseStatus?: "PENDING" | "CONFIRMED" | "DECLINED";
+  companionResponseStatus?: "PENDING" | "CONFIRMED" | "DECLINED";
   sameDayConflict: boolean;
 };
 
@@ -465,6 +504,10 @@ export function parseMyAgenda(payload: unknown): {
   };
 }
 
+function isResponseStatus(value: unknown): value is "PENDING" | "CONFIRMED" | "DECLINED" {
+  return value === "PENDING" || value === "CONFIRMED" || value === "DECLINED";
+}
+
 function parsePersonalAssignment(value: unknown): PersonalAssignment {
   const row = asRecord(value);
   if (!row) throw new Error("Formato inesperado: item da agenda inválido.");
@@ -479,16 +522,27 @@ function parsePersonalAssignment(value: unknown): PersonalAssignment {
   if (!Number.isFinite(Date.parse(serviceAt))) {
     throw new Error("Formato inesperado: horário da agenda inválido.");
   }
+  const substituteForId = optionalString(row.substituteForId);
   return {
     id: requiredString(row.id, "atribuição"),
     status: oneOf(row.status, ASSIGNMENT_STATUSES, "estado da atribuição"),
+    ...(substituteForId ? { substituteForId } : {}),
     participation,
     roleLabel: requiredString(row.roleLabel, "função"),
+    ...(row.sector ? { sector: optionalString(row.sector) } : {}),
+    ...(row.zone ? { zone: optionalString(row.zone) } : {}),
+    ...(row.side ? { side: optionalString(row.side) } : {}),
     title: requiredString(row.title, "título da escala"),
     serviceAt,
     rosterStatus: oneOf(row.rosterStatus, ROSTER_STATUSES, "estado da escala"),
     ministryName: optionalString(row.ministryName),
     ministrySlug: optionalString(row.ministrySlug),
+    ...Object.fromEntries(
+      (["moduleName", "locationName", "arrivalContactName", "arrivalInstructions", "companionName"] as const)
+        .flatMap(key => { const value = optionalString(row[key]); return value ? [[key, value]] : []; }),
+    ),
+    ...(isResponseStatus(row.ownResponseStatus) ? { ownResponseStatus: row.ownResponseStatus } : {}),
+    ...(isResponseStatus(row.companionResponseStatus) ? { companionResponseStatus: row.companionResponseStatus } : {}),
     sameDayConflict: row.sameDayConflict,
   };
 }

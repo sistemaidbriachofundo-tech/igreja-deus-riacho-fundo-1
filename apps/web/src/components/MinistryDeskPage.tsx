@@ -21,21 +21,25 @@ import { PageHeader } from "./ui/PageHeader";
 import ui from "./ui/ui.module.css";
 import styles from "./ministry-membership-catalog.module.css";
 
-type Route = { ministryId?: string; tab: MinistryTabId; escalaId?: string };
+type Route = { ministryId?: string; tab: MinistryTabId; escalaId?: string; eventId?: string };
 
 function writeRoute(route: Route) {
   const url = route.ministryId
-    ? withBasePath(ministryHref(route.ministryId, route.tab, route.escalaId))
+    ? withBasePath(ministryHref(route.ministryId, route.tab, route.escalaId, route.eventId))
     : withBasePath("/app/ministerios/");
   window.history.pushState(null, "", url);
 }
 
-export function MinistryDeskPage() {
+export function MinistryDeskPage({ ministrySlug }: { ministrySlug?: string } = {}) {
   const { roles } = usePersonaAccess();
   const [token, setToken] = useState<string | null>(null);
-  const route = parseMinistryRoute(useSearchParams().toString());
+  const search = useSearchParams().toString();
+  const parsed = parseMinistryRoute(search);
+  const route = ministrySlug ? { ...parsed, ministryId: undefined, tab: "escalas" as const } : parsed;
   const overview = !route.ministryId && route.tab === "visao";
-  const [board, setBoard] = useState<MinistryBoardData | null>(null);
+  const boardKey = route.ministryId ?? ministrySlug ?? "";
+  const [loadedBoard, setLoadedBoard] = useState<{ key: string; data: MinistryBoardData } | null>(null);
+  const board = loadedBoard?.key === boardKey ? loadedBoard.data : null;
   const [conversion, setConversion] = useState<ConversionResult | null>(null);
   const [change, setChange] = useState<MembershipChange | null>(null);
   const [convertingId, setConvertingId] = useState<string | null>(null);
@@ -49,28 +53,28 @@ export function MinistryDeskPage() {
   useEffect(() => {
     if (!token || overview) return;
     let cancelled = false;
-    setBoard(null);
     void loadMinistryBoard({
       token,
       baseUrl: getApiBaseUrl(),
       ministryId: route.ministryId,
+      ministrySlug,
     })
       .then((next) => {
-        if (!cancelled) setBoard(next);
+        if (!cancelled) setLoadedBoard({ key: boardKey, data: next });
       })
       .catch(() => {
         if (!cancelled) {
-          setBoard({
+          setLoadedBoard({ key: boardKey, data: {
             desk: { kind: "error", message: "A consulta dos ministérios autorizados não respondeu." },
             escalas: { kind: "hidden" },
             activities: { kind: "hidden" },
-          });
+          } });
         }
       });
     return () => {
       cancelled = true;
     };
-  }, [token, overview, route.ministryId, reloadKey]);
+  }, [token, overview, route.ministryId, ministrySlug, boardKey, reloadKey]);
 
   function go(next: Route) {
     setConversion(null);
@@ -186,6 +190,7 @@ export function MinistryDeskPage() {
       activities={board.activities}
       tab={route.tab}
       escalaId={route.escalaId}
+      eventId={route.eventId}
       conversion={conversion}
       convertingId={convertingId}
       change={change}
@@ -195,6 +200,7 @@ export function MinistryDeskPage() {
         go({
           ministryId: route.ministryId ?? (board.desk.kind === "ready" ? board.desk.ministry.id : undefined),
           tab,
+          eventId: tab === "escalas" ? route.eventId : undefined,
         })
       }
       onOpenEscala={(escalaId) =>

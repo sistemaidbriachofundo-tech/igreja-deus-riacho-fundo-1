@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post, Query } from "@nestjs/common";
+import { Body, Controller, Get, Param, Patch, Post, Query } from "@nestjs/common";
 import { ROLE_CODES } from "@idbrf/shared";
 import {
   IsArray,
@@ -6,6 +6,8 @@ import {
   IsIn,
   IsOptional,
   IsString,
+  MaxLength,
+  Matches,
   MinLength,
   ValidateNested,
 } from "class-validator";
@@ -18,15 +20,37 @@ import { GroupsService } from "./groups.service";
 class CreateGroupBody {
   @IsString()
   @MinLength(1)
+  @MaxLength(100)
   name!: string;
 
   @IsOptional()
   @IsString()
-  leaderPersonId?: string;
+  leaderPersonId?: string | null;
 
   @IsOptional()
   @IsString()
+  @MaxLength(180)
   meetsAtHint?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  meetingAddress?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  @Matches(/^($|https:\/\/\S+)$/i, { message: "Informe uma URL HTTPS para a foto." })
+  photoUrl?: string;
+
+  @IsOptional()
+  @IsString()
+  @Matches(/^($|[+]?\d{10,15})$/, { message: "Informe o WhatsApp com DDD, usando só números." })
+  contactWhatsApp?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  publicListed?: boolean;
 }
 
 class AddMemberBody {
@@ -71,7 +95,6 @@ export class GroupsController {
   constructor(private readonly groups: GroupsService) {}
 
   @Roles(
-    ROLE_CODES.SECRETARIA,
     ROLE_CODES.PASTOR,
     ROLE_CODES.LIDER_MINISTERIO,
     ROLE_CODES.PLATFORM_ADMIN,
@@ -81,8 +104,13 @@ export class GroupsController {
     return this.groups.create(user, body);
   }
 
+  @Roles(ROLE_CODES.PASTOR, ROLE_CODES.LIDER_MINISTERIO, ROLE_CODES.PLATFORM_ADMIN)
+  @Patch(":groupId")
+  edit(@CurrentUser() user: AuthUser, @Param("groupId") groupId: string, @Body() body: CreateGroupBody) {
+    return this.groups.edit(user, groupId, body);
+  }
+
   @Roles(
-    ROLE_CODES.SECRETARIA,
     ROLE_CODES.PASTOR,
     ROLE_CODES.LIDER_MINISTERIO,
     ROLE_CODES.PLATFORM_ADMIN,
@@ -93,7 +121,6 @@ export class GroupsController {
   }
 
   @Roles(
-    ROLE_CODES.SECRETARIA,
     ROLE_CODES.PASTOR,
     ROLE_CODES.LIDER_MINISTERIO,
     ROLE_CODES.PLATFORM_ADMIN,
@@ -109,7 +136,6 @@ export class GroupsController {
   }
 
   @Roles(
-    ROLE_CODES.SECRETARIA,
     ROLE_CODES.PASTOR,
     ROLE_CODES.LIDER_MINISTERIO,
     ROLE_CODES.PLATFORM_ADMIN,
@@ -124,7 +150,6 @@ export class GroupsController {
   }
 
   @Roles(
-    ROLE_CODES.SECRETARIA,
     ROLE_CODES.PASTOR,
     ROLE_CODES.LIDER_MINISTERIO,
     ROLE_CODES.PLATFORM_ADMIN,
