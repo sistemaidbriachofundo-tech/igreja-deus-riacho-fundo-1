@@ -217,7 +217,7 @@ jobs:
       url: https://igrejadeusrf1.com.br
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: production-candidate-${{ github.sha }}
           path: dist/prod
@@ -252,7 +252,7 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
       - name: Testes unitários do planejador, packer e executor CD
         run: node --test scripts/release/hostinger-cd-plan.test.mjs scripts/release/pack-production-migrations.test.mjs scripts/release/hostinger-cd-execute.test.mjs scripts/release/hostinger-remote-helpers.test.mjs
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: production-candidate-${{ github.sha }}
           path: dist/prod
