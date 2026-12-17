@@ -6,18 +6,20 @@ import { officialLogoAsset } from "../lib/brand";
 import s from "./public-portal.module.css";
 import { MobilePortalMenu } from "./MobilePortalMenu";
 import { PortalDesktopNavigation } from "./PortalDesktopNavigation";
+import { UIIcon } from "./ui/UIIcon";
 import { PortalButton } from "./PortalButton";
-import { PublicHashFocus, PortalSectionLink } from "./PublicSectionLink";
+import { PortalBroadcastHeaderLink, PortalBroadcastProvider } from "./PortalBroadcast";
+import { PublicHashFocus, PortalSectionLink, type PublicSectionId } from "./PublicSectionLink";
 import d from "./portal-design-system.module.css";
 
 export { s as portalStyles };
 
 function Logo({ inverse = false }: { inverse?: boolean }) {
   return (
-    <Link href="/" className={`${inverse ? s.brandInverse : s.brand} ${d.brand}`} aria-label="Igreja de Deus no Riacho Fundo I — página inicial">
+    <Link href="/" className={`${inverse ? s.brandInverse : s.brand} ${d.brand}`}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={withBasePath(officialLogoAsset)} alt="" width={48} height={48} className={s.logo} />
-      <span><strong>IGREJA DE DEUS</strong><small>RIACHO FUNDO I</small></span>
+      <span><strong>IGREJA DE DEUS</strong>{" "}<small>RIACHO FUNDO I</small></span>
     </Link>
   );
 }
@@ -26,24 +28,35 @@ const navigation = [
   { href: "/#inicio", label: "Início" },
   { href: "/#quem-somos", label: "Quem somos" },
   { href: "/#agenda", label: "Agenda" },
+  { href: "/#grupos-de-amizade", label: "Grupos de Amizade" },
 ];
 
-export function PortalHeader({ light = false }: { light?: boolean }) {
+type AccountLink = { href: string; label: string };
+const defaultAccountLink: AccountLink = { href: "/login/", label: "Login" };
+
+export function PortalHeader({
+  light = false, overlay = false, section, accountLink = defaultAccountLink,
+}: {
+  light?: boolean; overlay?: boolean; section?: PublicSectionId; accountLink?: AccountLink;
+}) {
   return (
-    <header className={d.masthead} id="topo" data-appearance={light ? "light" : "dark"}>
+    <header className={d.masthead} id="topo" data-appearance={light ? "light" : "dark"} data-overlay={overlay || undefined}>
       <div className={d.mastheadInner}>
         <Logo inverse />
-        <PortalDesktopNavigation />
+        <PortalDesktopNavigation section={section} />
         <div className={d.headerControls}>
-          <Link href="/login/" className={d.headerLogin}>Login</Link>
-          <MobilePortalMenu links={navigation} />
+          {!light && <PortalBroadcastHeaderLink home={overlay} />}
+          <Link href={accountLink.href} className={d.headerLogin}>
+            {!light && <UIIcon name="badge" size={17} />}{accountLink.label}
+          </Link>
+          <MobilePortalMenu links={light ? [...navigation, accountLink] : navigation} section={section} />
         </div>
       </div>
     </header>
   );
 }
 
-export function PortalFooter() {
+export function PortalFooter({ accountLink }: { accountLink?: AccountLink } = {}) {
   return (
     <footer className={`${s.footer} ${d.footer}`}>
       <div className={s.footerTop}>
@@ -56,7 +69,8 @@ export function PortalFooter() {
             <PortalSectionLink sectionId="inicio">Início</PortalSectionLink>
             <PortalSectionLink sectionId="quem-somos">Quem somos</PortalSectionLink>
             <PortalSectionLink sectionId="agenda">Agenda</PortalSectionLink>
-            <Link href="/login/">Login</Link>
+            <PortalSectionLink sectionId="grupos-de-amizade">Grupos de Amizade</PortalSectionLink>
+            {accountLink ? <Link href={accountLink.href}>{accountLink.label}</Link> : <Link href="/login/">Login</Link>}
           </div>
           <div><span className={s.footerLabel}>Redes sociais</span>
             <a href={youtubeChannelUrl} target="_blank" rel="noopener noreferrer">YouTube</a>
@@ -69,8 +83,23 @@ export function PortalFooter() {
   );
 }
 
-export function PublicPage({ children, lightHeader = false }: { children: ReactNode; lightHeader?: boolean }) {
-  return <div className={`${s.portal} ${d.theme}`}><a className={s.skipLink} href="#conteudo">Pular para o conteúdo</a><PortalHeader light={lightHeader} /><PublicHashFocus />{children}<PortalFooter /></div>;
+export function PublicPage({
+  children, lightHeader = false, overlayHeader = false, section, accountLink,
+}: {
+  children: ReactNode; lightHeader?: boolean; overlayHeader?: boolean;
+  section?: PublicSectionId; accountLink?: AccountLink;
+}) {
+  return (
+    <PortalBroadcastProvider>
+      <div className={`${s.portal} ${d.theme}`}>
+        <a className={s.skipLink} href="#conteudo">Pular para o conteúdo</a>
+        <PortalHeader light={lightHeader} overlay={overlayHeader} section={section} accountLink={accountLink} />
+        <PublicHashFocus />
+        {children}
+        <PortalFooter accountLink={accountLink} />
+      </div>
+    </PortalBroadcastProvider>
+  );
 }
 
 export function Eyebrow({ children, light = false }: { children: ReactNode; light?: boolean }) {
@@ -121,5 +150,5 @@ export function EventCard({ event }: { event: PortalEvent }) {
 }
 
 export function ContactCTA({ title = "Sua história também tem lugar aqui.", text = "Quer conhecer a igreja ou encontrar um lugar para fazer parte? Comece por aqui." }: { title?: string; text?: string }) {
-  return <section className={s.contactCta}><div className={s.contactCtaHalo} /><div><Eyebrow light>VOCÊ É BEM-VINDO</Eyebrow><h2>{title}</h2><p>{text}</p></div><PortalButton href="/visita/" variant="gold">Quero conhecer a igreja</PortalButton></section>;
+  return <section className={s.contactCta}><div className={s.contactCtaHalo} /><div><Eyebrow light>VOCÊ É BEM-VINDO</Eyebrow><h2>{title}</h2><p>{text}</p></div><PortalButton href="/#quem-somos" variant="gold">Quero conhecer a igreja</PortalButton></section>;
 }

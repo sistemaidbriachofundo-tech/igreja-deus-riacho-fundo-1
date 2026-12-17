@@ -53,6 +53,7 @@ enum AdmissionModality {
   TRANSFERENCIA
   RECONCILIACAO
   OUTRO
+  ACLAMACAO
 }
 
 enum AdmissionStep {
@@ -98,6 +99,7 @@ model Organization {
   eventRegistrations EventRegistration[]
   eventPaymentIntents EventPaymentIntent[]
   eventPaymentWebhookReceipts EventPaymentWebhookReceipt[]
+  churchReceivingAccounts ChurchReceivingAccount[]
   costCenters    CostCenter[]
   funds          Fund[]
   budgets        Budget[]
@@ -115,6 +117,14 @@ model Organization {
   pushDeviceTokens PushDeviceToken[]
   ministryMemberships MinistryMembership[]
   securityPolicies SecurityPolicy[]
+  rosterModuleLeaders MinistryRosterModuleLeader[]
+  rosterModuleMemberships MinistryRosterModuleMembership[]
+  rosterMemberInvitations MinistryRosterMemberInvitation[]
+  rosterSlotInvitations RosterSlotInvitation[]
+  serviceOccurrences ChurchServiceOccurrence[]
+  servingPreferences VolunteerServingPreference[]
+  serviceOrders ServiceOrder[]
+  admissionDocumentRequirements AdmissionDocumentRequirement[]
   @@map("organizations")
 }
 
@@ -155,6 +165,7 @@ model Church {
   eventRegistrations EventRegistration[]
   eventPaymentIntents EventPaymentIntent[]
   eventPaymentWebhookReceipts EventPaymentWebhookReceipt[]
+  churchReceivingAccounts ChurchReceivingAccount[]
   costCenters    CostCenter[]
   funds          Fund[]
   budgets        Budget[]
@@ -170,8 +181,24 @@ model Church {
   pastoralRetentionPolicies PastoralRetentionPolicy[]
   churchAssets ChurchAsset[]
   pushDeviceTokens PushDeviceToken[]
+  rosterAvailabilityResponses RosterAvailabilityResponse[]
+  rosterNotices RosterNotice[]
+  rosterPushSubscriptions RosterPushSubscription[]
+  appNotices AppNotice[]
+  workspaceNotificationReads WorkspaceNotificationRead[]
+
   @@unique([organizationId, slug])
   ministryMemberships MinistryMembership[]
+  rosterModuleLeaders MinistryRosterModuleLeader[]
+  rosterModuleMemberships MinistryRosterModuleMembership[]
+  rosterMemberInvitations MinistryRosterMemberInvitation[]
+  rosterSlotInvitations RosterSlotInvitation[]
+  rosterNoticeDeliveries RosterNoticeDelivery[]
+  serviceOccurrences ChurchServiceOccurrence[]
+  servingPreferences VolunteerServingPreference[]
+  serviceOrders ServiceOrder[]
+  serviceOrderPolicy ServiceOrderPolicy?
+  admissionDocumentRequirements AdmissionDocumentRequirement[]
   @@map("churches")
 }
 
@@ -200,6 +227,8 @@ model Person {
   householdId          String?      @map("household_id")
   displayName          String       @map("display_name")
   email                String?
+  /// Telefone da própria pessoa. Quem grava é Minha Conta; o PATCH da Secretaria continua recusando o campo.
+  phone                String?      @map("phone")
   address              String?
   birthDate            DateTime?    @db.Date @map("birth_date")
   baptismDate          DateTime?    @db.Date @map("baptism_date")
@@ -224,6 +253,7 @@ model Person {
   user          User?
   memberships   ChurchMembership[]
   credentials   MemberCredential[]
+  eventRegistrations EventRegistration[]
   admissions    AdmissionProtocol[]
   transfers     MembershipTransfer[]
   churchLetters ChurchLetter[]
@@ -231,8 +261,11 @@ model Person {
   ministryLeads Ministry[] @relation("MinistryLeader")
   smallGroupLeads SmallGroup[] @relation("SmallGroupLeader")
   smallGroupMemberships SmallGroupMember[]
+  smallGroupJoinRequests SmallGroupJoinRequest[]
   discipleshipEnrollments DiscipleshipEnrollment[]
   discipleshipMentorships DiscipleshipEnrollment[] @relation("DiscipleshipMentor")
+  discipleshipMentorRegistrations DiscipleshipMentorRegistration[]
+  serviceOrderResponsibilities ServiceOrderItem[] @relation("ServiceOrderItemResponsible")
   rosterAssignments RosterAssignment[] @relation("RosterAssignee")
   rosterPartnerships RosterAssignment[] @relation("RosterPartner")
   volunteerInterests VolunteerInterest[]
@@ -254,6 +287,17 @@ model Person {
   @@index([organizationId, email])
   @@index([legalGuardianPersonId])
   ministryMemberships MinistryMembership[]
+  rosterAvailabilityResponses RosterAvailabilityResponse[]
+  rosterNotices RosterNotice[]
+  rosterPushSubscriptions RosterPushSubscription[]
+  appNotices AppNotice[]
+  rosterModuleLeaders MinistryRosterModuleLeader[]
+  rosterModuleMemberships MinistryRosterModuleMembership[]
+  rosterMemberInvitations MinistryRosterMemberInvitation[]
+  rosterSlotInvitations RosterSlotInvitation[]
+  rosterSlotInvitationsAsPartner RosterSlotInvitation[] @relation("RosterSlotInvitationPartner")
+  rosterAssignmentResponses RosterAssignmentResponse[]
+  servingPreferences VolunteerServingPreference[]
   @@map("persons")
 }
 
@@ -309,15 +353,21 @@ model User {
   budgetsCreated Budget[] @relation("BudgetCreator")
   accountingPeriodsClosed AccountingPeriod[] @relation("AccountingPeriodCloser")
   ledgerEntryAttachmentsUploaded LedgerEntryAttachment[] @relation("LedgerAttachmentUploader")
+  serviceOrdersCreated ServiceOrder[] @relation("ServiceOrderCreator")
+  serviceOrdersApproved ServiceOrder[] @relation("ServiceOrderApprover")
+  serviceOrdersPublished ServiceOrder[] @relation("ServiceOrderPublisher")
+
+  workspaceNotificationReads WorkspaceNotificationRead[]
 
   @@map("users")
 }
 
-/// Convite de ativação: só o hash do segredo fica persistido, validade limitada e uso único.
+/// Link de ativação ou recuperação: somente o hash, com validade e uso único.
 model AccessInvitation {
   id         String    @id @default(cuid())
   userId     String    @map("user_id")
   tokenHash  String    @unique @map("token_hash")
+  purpose    AccessLinkPurpose @default(ACTIVATION)
   email      String
   expiresAt  DateTime  @map("expires_at")
   sentAt     DateTime? @map("sent_at")
@@ -328,6 +378,36 @@ model AccessInvitation {
   user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   @@index([userId, expiresAt])
   @@map("access_invitations")
+}
+
+enum AccessLinkPurpose {
+  ACTIVATION
+  PASSWORD_RESET
+}
+
+/// Estado do envio. O corpo da mensagem não é gravado: convite carrega token de uso único.
+model MailDelivery {
+  id                String    @id @default(cuid())
+  idempotencyKey    String    @unique @map("idempotency_key")
+  toAddress         String    @map("to_address")
+  subject           String
+  status            String
+  providerMessageId String?   @map("provider_message_id")
+  attemptCount      Int       @default(0) @map("attempt_count")
+  lastError         String?   @map("last_error")
+  sentAt            DateTime? @map("sent_at")
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+
+  @@map("mail_deliveries")
+}
+
+/// Bytes privados para ambientes com armazenamento local efêmero.
+model PrivateFile {
+  key   String @id
+  bytes Bytes
+
+  @@map("private_files")
 }
 
 model Role {
@@ -359,11 +439,19 @@ model Grant {
   church       Church?       @relation(fields: [churchId], references: [id])
   ministry     Ministry?     @relation(fields: [ministryId], references: [id], onDelete: SetNull)
 
-  @@unique([userId, roleId, organizationId, churchId, ministryId])
+  @@unique([userId, roleId, organizationId, churchId], map: "grants_user_id_role_id_organization_id_church_id_key")
+  @@unique([userId, roleId, organizationId, churchId, ministryId], map: "grants_user_id_role_id_organization_id_church_id_ministry_id_ke")
   @@index([userId])
   @@index([organizationId, churchId])
   @@index([ministryId])
   @@map("grants")
+}
+
+enum EcclesiasticalRole {
+  PASTOR
+  EVANGELIST
+  DEACON
+  MINISTRY_LEADER
 }
 
 model ChurchMembership {
@@ -375,6 +463,7 @@ model ChurchMembership {
   joinedAt       DateTime         @default(now()) @map("joined_at")
   leftAt         DateTime?        @map("left_at")
   notes          String?
+  ecclesiasticalRoles EcclesiasticalRole[] @default([]) @map("ecclesiastical_roles")
   createdAt      DateTime         @default(now()) @map("created_at")
   updatedAt      DateTime         @updatedAt @map("updated_at")
 
@@ -434,13 +523,40 @@ model AdmissionDocument {
   byteSize         Int      @map("byte_size")
   /// Chave opaca no STORAGE_ROOT (nunca URL pública).
   storageKey       String   @unique @map("storage_key")
+  /// Requisito configurado pela congregação. Nulo nos anexos anteriores a este vínculo.
+  requirementId    String?  @map("requirement_id")
   createdAt        DateTime @default(now()) @map("created_at")
 
-  admission AdmissionProtocol @relation(fields: [admissionId], references: [id], onDelete: Cascade)
+  admission   AdmissionProtocol            @relation(fields: [admissionId], references: [id], onDelete: Cascade)
+  requirement AdmissionDocumentRequirement? @relation(fields: [requirementId], references: [id], onDelete: SetNull)
 
   @@index([admissionId])
   @@index([organizationId, churchId])
+  @@index([requirementId])
   @@map("admission_documents")
+}
+
+/// Tipo documental configurável por modalidade. Sem linha, não há exigência.
+model AdmissionDocumentRequirement {
+  id             String            @id @default(cuid())
+  organizationId String            @map("organization_id")
+  churchId       String            @map("church_id")
+  modality       AdmissionModality
+  code           String
+  label          String
+  required       Boolean           @default(false)
+  active         Boolean           @default(true)
+  sortOrder      Int               @default(0) @map("sort_order")
+  createdAt      DateTime          @default(now()) @map("created_at")
+  updatedAt      DateTime          @updatedAt @map("updated_at")
+
+  organization Organization        @relation(fields: [organizationId], references: [id])
+  church       Church              @relation(fields: [churchId], references: [id])
+  documents    AdmissionDocument[]
+
+  @@unique([churchId, modality, code])
+  @@index([churchId, modality, active])
+  @@map("admission_document_requirements")
 }
 
 model MemberCredential {
@@ -459,6 +575,7 @@ model MemberCredential {
   pdfContentType String?          @map("pdf_content_type")
   pdfByteSize    Int?             @map("pdf_byte_size")
   pdfGeneratedAt DateTime?        @map("pdf_generated_at")
+  pdfPortraitHash String?         @map("pdf_portrait_hash")
   createdAt      DateTime         @default(now()) @map("created_at")
   updatedAt      DateTime         @updatedAt @map("updated_at")
 
@@ -656,6 +773,7 @@ model DiscipleshipTrack {
   id             String   @id @default(cuid())
   organizationId String   @map("organization_id")
   churchId       String   @map("church_id")
+  code           String?
   name           String
   description    String?
   createdAt      DateTime @default(now()) @map("created_at")
@@ -664,10 +782,25 @@ model DiscipleshipTrack {
   organization Organization @relation(fields: [organizationId], references: [id])
   church       Church       @relation(fields: [churchId], references: [id])
   enrollments  DiscipleshipEnrollment[]
+  mentorRegistrations DiscipleshipMentorRegistration[]
   stages       DiscipleshipTrackStage[]
 
+  @@unique([churchId, code])
   @@index([organizationId, churchId])
   @@map("discipleship_tracks")
+}
+
+model DiscipleshipMentorRegistration {
+  trackId   String   @map("track_id")
+  personId  String   @map("person_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  track  DiscipleshipTrack @relation(fields: [trackId], references: [id], onDelete: Cascade)
+  person Person            @relation(fields: [personId], references: [id], onDelete: Cascade)
+
+  @@id([trackId, personId])
+  @@index([personId])
+  @@map("discipleship_mentor_registrations")
 }
 
 /// Etapa ordenada de uma trilha (RF-010). Não pontua espiritualmente.
@@ -786,6 +919,7 @@ model Ministry {
   church       Church       @relation(fields: [churchId], references: [id])
   leader       Person?      @relation("MinistryLeader", fields: [leaderPersonId], references: [id])
   rosters      Roster[]
+  rosterModules MinistryRosterModule[]
   grants       Grant[]
   portalEvents PortalEvent[]
   cmsContents  CmsContent[]
@@ -795,6 +929,9 @@ model Ministry {
   @@index([organizationId, churchId])
   @@index([churchId, publishStatus, visibility])
   ministryMemberships MinistryMembership[]
+  rosterModuleLeaders MinistryRosterModuleLeader[]
+  rosterModuleMemberships MinistryRosterModuleMembership[]
+  rosterMemberInvitations MinistryRosterMemberInvitation[]
   @@map("ministries")
 }
 
@@ -820,6 +957,8 @@ model MinistryMembership {
   ministry     Ministry           @relation(fields: [ministryId], references: [id])
   person       Person             @relation(fields: [personId], references: [id])
   interest     VolunteerInterest? @relation(fields: [volunteerInterestId], references: [id])
+  rosterModules MinistryRosterModuleMembership[]
+  rosterMemberInvitations MinistryRosterMemberInvitation[]
 
   @@unique([ministryId, personId])
   @@index([organizationId, churchId, ministryId])
@@ -844,6 +983,8 @@ model PortalEvent {
   locationText   String?           @map("location_text")
   status         PortalEventStatus @default(DRAFT)
   featuredOnHome Boolean           @default(false) @map("featured_on_home")
+  ticketPolicy   EventTicketPolicy @default(REGISTRATION) @map("ticket_policy")
+  createdByUserId String?          @map("created_by_user_id")
   publishedAt    DateTime?         @map("published_at")
   cancelledAt    DateTime?         @map("cancelled_at")
   createdAt      DateTime          @default(now()) @map("created_at")
@@ -859,6 +1000,7 @@ model PortalEvent {
   lodgingOptions   EventLodgingOption[]
   mealOptions      EventMealOption[]
   transportOptions EventTransportOption[]
+  ministryRosters Roster[]
 
   @@unique([churchId, slug])
   @@index([organizationId, churchId])
@@ -888,12 +1030,27 @@ enum EventRegistrationStatus {
   CANCELLED
 }
 
-/// Pagamento apenas simulado — sem gateway live.
+/// Pagamento simulado ou crédito conferido na conta da igreja. Sem gateway live.
 enum EventPaymentStatus {
   PENDING
   CONFIRMED_MOCK
   FAILED_MOCK
   CANCELLED
+  /// Tesouraria conferiu o crédito na conta escolhida. Não passa por Mercado Pago.
+  CONFIRMED_PIX
+  /// Checkout conferido no provedor antes de confirmar. Não usa a chave no cliente.
+  CONFIRMED_GATEWAY
+  REFUNDED
+}
+
+enum EventTicketPolicy {
+  REGISTRATION
+  PARTICIPANT
+}
+
+enum EventPaymentProvider {
+  PIX
+  MERCADO_PAGO
 }
 
 /// Modalidade / trilha do evento (capacidade própria opcional).
@@ -932,12 +1089,16 @@ model EventLot {
   opensAt        DateTime?      @map("opens_at")
   closesAt       DateTime?      @map("closes_at")
   status         EventLotStatus @default(DRAFT)
+  /// Conta ativa da igreja que recebe o Pix quando o lote é pago.
+  receivingAccountId String?    @map("receiving_account_id")
+  paymentProvider EventPaymentProvider @default(PIX) @map("payment_provider")
   sortOrder      Int            @default(0) @map("sort_order")
   createdAt      DateTime       @default(now()) @map("created_at")
   updatedAt      DateTime       @updatedAt @map("updated_at")
 
   event          PortalEvent    @relation(fields: [eventId], references: [id], onDelete: Cascade)
   modality       EventModality? @relation(fields: [modalityId], references: [id], onDelete: SetNull)
+  receivingAccount ChurchReceivingAccount? @relation(fields: [receivingAccountId], references: [id], onDelete: Restrict)
   registrations  EventRegistration[]
   paymentIntents EventPaymentIntent[]
 
@@ -1045,6 +1206,7 @@ model EventRegistration {
   id                   String                   @id @default(cuid())
   organizationId       String                   @map("organization_id")
   churchId             String                   @map("church_id")
+  registrantPersonId   String?                  @map("registrant_person_id")
   eventId              String                   @map("event_id")
   modalityId           String                   @map("modality_id")
   lotId                String?                  @map("lot_id")
@@ -1052,6 +1214,10 @@ model EventRegistration {
   mealOptionId         String?                  @map("meal_option_id")
   transportOptionId    String?                  @map("transport_option_id")
   displayName          String                   @map("display_name")
+  /// Caixa fictícia do aviso de check-in. Fora das respostas públicas.
+  notificationEmail    String?                  @map("notification_email")
+  /// Participantes ainda sem ingresso, até o pagamento ou a autorização.
+  participantRoster    Json?                    @map("participant_roster")
   partySize            Int                      @default(1) @map("party_size")
   isMinor              Boolean                  @default(false) @map("is_minor")
   guardianDisplayName  String?                  @map("guardian_display_name")
@@ -1069,6 +1235,7 @@ model EventRegistration {
 
   organization Organization @relation(fields: [organizationId], references: [id])
   church       Church       @relation(fields: [churchId], references: [id])
+  registrant   Person?      @relation(fields: [registrantPersonId], references: [id], onDelete: SetNull)
   event        PortalEvent  @relation(fields: [eventId], references: [id], onDelete: Cascade)
   modality     EventModality @relation(fields: [modalityId], references: [id])
   lot          EventLot?    @relation(fields: [lotId], references: [id], onDelete: SetNull)
@@ -1077,15 +1244,33 @@ model EventRegistration {
   transportOption EventTransportOption? @relation(fields: [transportOptionId], references: [id], onDelete: SetNull)
   paymentIntents EventPaymentIntent[]
   guardianAuthorization EventGuardianAuthorization?
+  tickets EventParticipantTicket[]
 
   @@index([organizationId, churchId])
   @@index([eventId, status])
+  @@index([registrantPersonId, churchId])
   @@index([modalityId])
   @@index([lotId])
   @@index([lodgingOptionId])
   @@index([mealOptionId])
   @@index([transportOptionId])
   @@map("event_registrations")
+}
+
+model EventParticipantTicket {
+  id             String   @id @default(cuid())
+  registrationId String   @map("registration_id")
+  position       Int
+  code           String   @unique
+  participantName String? @map("participant_name")
+  participantEmail String? @map("participant_email")
+  checkedInAt    DateTime? @map("checked_in_at")
+  scannedByUserId String? @map("scanned_by_user_id")
+
+  registration EventRegistration @relation(fields: [registrationId], references: [id], onDelete: Cascade)
+
+  @@unique([registrationId, position])
+  @@map("event_participant_tickets")
 }
 
 /// Autorização formal de responsável para menor em evento (rótulo sintético; sem PII real).
@@ -1125,6 +1310,19 @@ model EventPaymentIntent {
   status           EventPaymentStatus @default(PENDING)
   /// Referência sintética do provedor mock — nunca gateway live.
   providerRef      String?            @map("provider_ref")
+  paymentProvider  EventPaymentProvider @default(PIX) @map("payment_provider")
+  attemptRef       String?            @unique @map("attempt_ref")
+  providerPaymentId String?           @map("provider_payment_id")
+  grossCents       Int?               @map("gross_cents")
+  feeCents         Int?               @map("fee_cents")
+  netCents         Int?               @map("net_cents")
+  dueOn            DateTime?          @map("due_on") @db.Date
+  refundedAt       DateTime?          @map("refunded_at")
+  receivingAccountId String?          @map("receiving_account_id")
+  ledgerEntryId    String?            @unique @map("ledger_entry_id")
+  pixTxid          String?            @map("pix_txid")
+  bankCreditReference String?         @map("bank_credit_reference")
+  pixCopiaECola    String?            @map("pix_copia_e_cola")
   confirmedAt      DateTime?          @map("confirmed_at")
   createdAt        DateTime           @default(now()) @map("created_at")
   updatedAt        DateTime           @updatedAt @map("updated_at")
@@ -1134,8 +1332,11 @@ model EventPaymentIntent {
   event        PortalEvent       @relation(fields: [eventId], references: [id], onDelete: Cascade)
   registration EventRegistration @relation(fields: [registrationId], references: [id], onDelete: Cascade)
   lot          EventLot?         @relation(fields: [lotId], references: [id], onDelete: SetNull)
+  receivingAccount ChurchReceivingAccount? @relation(fields: [receivingAccountId], references: [id], onDelete: Restrict)
+  ledgerEntry  LedgerEntry?      @relation(fields: [ledgerEntryId], references: [id], onDelete: Restrict)
   webhookReceipts EventPaymentWebhookReceipt[]
 
+  @@unique([churchId, bankCreditReference], map: "event_payment_credit_reference_key")
   @@index([organizationId, churchId])
   @@index([registrationId])
   @@index([eventId, status])
@@ -1281,6 +1482,10 @@ model SmallGroup {
   name           String
   leaderPersonId String?  @map("leader_person_id")
   meetsAtHint    String?  @map("meets_at_hint")
+  meetingAddress String?  @map("meeting_address")
+  photoUrl       String?  @map("photo_url")
+  contactWhatsApp String? @map("contact_whatsapp")
+  publicListed   Boolean  @default(false) @map("public_listed")
   createdAt      DateTime @default(now()) @map("created_at")
   updatedAt      DateTime @updatedAt @map("updated_at")
 
@@ -1289,6 +1494,7 @@ model SmallGroup {
   leader       Person?      @relation("SmallGroupLeader", fields: [leaderPersonId], references: [id])
   members      SmallGroupMember[]
   meetings     GroupMeeting[]
+  joinRequests SmallGroupJoinRequest[]
 
   @@index([organizationId, churchId])
   @@map("small_groups")
@@ -1312,6 +1518,27 @@ model SmallGroupMember {
   @@unique([groupId, personId])
   @@index([personId])
   @@map("small_group_members")
+}
+
+enum SmallGroupJoinStatus {
+  PENDING
+  APPROVED
+  DECLINED
+}
+
+model SmallGroupJoinRequest {
+  id        String               @id @default(cuid())
+  groupId   String               @map("group_id")
+  personId  String               @map("person_id")
+  status    SmallGroupJoinStatus @default(PENDING)
+  createdAt DateTime             @default(now()) @map("created_at")
+
+  group  SmallGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  person Person     @relation(fields: [personId], references: [id], onDelete: Cascade)
+
+  @@unique([groupId, personId])
+  @@index([personId])
+  @@map("small_group_join_requests")
 }
 
 model GroupMeeting {
@@ -1354,13 +1581,42 @@ enum RosterAssignmentStatus {
   SUBSTITUTED
 }
 
+model MinistryRosterModule {
+  id          String   @id @default(cuid())
+  ministryId  String   @map("ministry_id")
+  name        String
+  nameKey     String   @map("name_key")
+  rules       Json     @default("{}")
+  locationName String? @map("location_name")
+  arrivalContactName String? @map("arrival_contact_name")
+  arrivalInstructions String? @map("arrival_instructions")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  ministry Ministry @relation(fields: [ministryId], references: [id], onDelete: Restrict)
+  rosters  Roster[]
+  leaders MinistryRosterModuleLeader[]
+  memberships MinistryRosterModuleMembership[]
+  memberInvitations MinistryRosterMemberInvitation[]
+
+  @@unique([ministryId, nameKey])
+  @@unique([id, ministryId])
+  @@map("ministry_roster_modules")
+}
+
 model Roster {
   id             String       @id @default(cuid())
   organizationId String       @map("organization_id")
   churchId       String       @map("church_id")
   ministryId     String?      @map("ministry_id")
+  moduleId       String?      @map("module_id")
+  portalEventId  String?      @map("portal_event_id")
   title          String
   serviceAt      DateTime     @map("service_at")
+  locationName   String?      @map("location_name")
+  arrivalContactName String?  @map("arrival_contact_name")
+  arrivalInstructions String? @map("arrival_instructions")
+  serviceType    String?      @map("service_type")
   status         RosterStatus @default(DRAFT)
   createdAt      DateTime     @default(now()) @map("created_at")
   updatedAt      DateTime     @updatedAt @map("updated_at")
@@ -1368,10 +1624,15 @@ model Roster {
   organization Organization @relation(fields: [organizationId], references: [id])
   church       Church       @relation(fields: [churchId], references: [id])
   ministry     Ministry?    @relation(fields: [ministryId], references: [id])
+  module       MinistryRosterModule? @relation(fields: [moduleId, ministryId], references: [id, ministryId], onDelete: Restrict)
+  portalEvent  PortalEvent? @relation(fields: [portalEventId], references: [id], onDelete: Restrict)
   slots        RosterSlot[]
+  capacityOverrides RosterCapacityOverride[]
 
+  @@unique([portalEventId, ministryId])
   @@index([churchId, serviceAt])
   @@index([ministryId])
+  @@index([moduleId])
   @@map("rosters")
 }
 
@@ -1380,10 +1641,16 @@ model RosterSlot {
   rosterId      String  @map("roster_id")
   roleLabel     String  @map("role_label")
   requiresCouple Boolean @default(false) @map("requires_couple")
+  requiredQualification String? @map("required_qualification")
+  sector String?
+  zone String?
+  side String?
+  manualFill Boolean @default(false) @map("manual_fill")
   sortOrder     Int     @default(0) @map("sort_order")
 
   roster       Roster @relation(fields: [rosterId], references: [id], onDelete: Cascade)
   assignments  RosterAssignment[]
+  slotInvitations RosterSlotInvitation[]
 
   @@index([rosterId])
   @@map("roster_slots")
@@ -1406,10 +1673,181 @@ model RosterAssignment {
   partner       Person?    @relation("RosterPartner", fields: [partnerPersonId], references: [id])
   substituteFor RosterAssignment?  @relation("RosterSubstitution", fields: [substituteForId], references: [id])
   substitutes   RosterAssignment[] @relation("RosterSubstitution")
+  responses     RosterAssignmentResponse[]
 
   @@index([slotId, status])
   @@index([personId])
   @@map("roster_assignments")
+}
+
+enum RosterModuleLinkStatus {
+  ATIVO
+  ENCERRADO
+}
+
+/// Liderança de um módulo do Atmosfera. Não decorre de cargo eclesiástico na ficha.
+model MinistryRosterModuleLeader {
+  id             String   @id @default(cuid())
+  organizationId String   @map("organization_id")
+  churchId       String   @map("church_id")
+  ministryId     String   @map("ministry_id")
+  moduleId       String   @map("module_id")
+  personId       String   @map("person_id")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  organization Organization         @relation(fields: [organizationId], references: [id])
+  church       Church               @relation(fields: [churchId], references: [id])
+  ministry     Ministry             @relation(fields: [ministryId], references: [id], onDelete: Cascade)
+  module       MinistryRosterModule @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  person       Person               @relation(fields: [personId], references: [id], onDelete: Cascade)
+
+  @@unique([moduleId, personId])
+  @@index([personId, ministryId])
+  @@index([churchId, ministryId])
+  @@map("ministry_roster_module_leaders")
+}
+
+/// Integrante ativo do Atmosfera em um ou mais módulos, com vigência.
+model MinistryRosterModuleMembership {
+  id             String                 @id @default(cuid())
+  organizationId String                 @map("organization_id")
+  churchId       String                 @map("church_id")
+  ministryId     String                 @map("ministry_id")
+  membershipId   String                 @map("membership_id")
+  moduleId       String                 @map("module_id")
+  personId       String                 @map("person_id")
+  status         RosterModuleLinkStatus @default(ATIVO)
+  startedAt      DateTime               @default(now()) @map("started_at")
+  endedAt        DateTime?              @map("ended_at")
+  createdAt      DateTime               @default(now()) @map("created_at")
+  updatedAt      DateTime               @updatedAt @map("updated_at")
+
+  organization Organization         @relation(fields: [organizationId], references: [id])
+  church       Church               @relation(fields: [churchId], references: [id])
+  ministry     Ministry             @relation(fields: [ministryId], references: [id], onDelete: Cascade)
+  membership   MinistryMembership   @relation(fields: [membershipId], references: [id], onDelete: Cascade)
+  module       MinistryRosterModule @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  person       Person               @relation(fields: [personId], references: [id], onDelete: Cascade)
+
+  @@unique([membershipId, moduleId])
+  @@index([moduleId, status])
+  @@index([personId, ministryId, status])
+  @@map("ministry_roster_module_memberships")
+}
+
+enum RosterMemberInvitationStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+}
+
+/// Convite para entrar na equipe de um módulo. Não é vínculo formal nem escala de culto.
+model MinistryRosterMemberInvitation {
+  id             String                       @id @default(cuid())
+  organizationId String                       @map("organization_id")
+  churchId       String                       @map("church_id")
+  ministryId     String                       @map("ministry_id")
+  moduleId       String                       @map("module_id")
+  membershipId   String                       @map("membership_id")
+  personId       String                       @map("person_id")
+  status         RosterMemberInvitationStatus @default(PENDING)
+  createdAt      DateTime                     @default(now()) @map("created_at")
+  respondedAt    DateTime?                    @map("responded_at")
+
+  organization Organization       @relation(fields: [organizationId], references: [id])
+  church       Church             @relation(fields: [churchId], references: [id])
+  ministry     Ministry           @relation(fields: [ministryId], references: [id], onDelete: Cascade)
+  module       MinistryRosterModule @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  membership   MinistryMembership @relation(fields: [membershipId], references: [id], onDelete: Cascade)
+  person       Person             @relation(fields: [personId], references: [id], onDelete: Cascade)
+
+  @@index([ministryId, status])
+  @@index([personId, status])
+  @@index([moduleId, personId, status])
+  @@map("ministry_roster_member_invitations")
+}
+
+/// Histórico de aceite individual. O estado vigente é a última linha da pessoa.
+model RosterAssignmentResponse {
+  id           String                 @id @default(cuid())
+  assignmentId String                 @map("assignment_id")
+  personId     String                 @map("person_id")
+  status       RosterAssignmentStatus
+  createdAt    DateTime               @default(now()) @map("created_at")
+
+  assignment RosterAssignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  person     Person           @relation(fields: [personId], references: [id], onDelete: Cascade)
+
+  @@index([assignmentId, personId, createdAt])
+  @@map("roster_assignment_responses")
+}
+
+/// Ajuste de quantidade só deste culto. Não altera o padrão do módulo.
+model RosterCapacityOverride {
+  rosterId  String   @map("roster_id")
+  groupKey  String   @map("group_key")
+  count     Int
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  roster Roster @relation(fields: [rosterId], references: [id], onDelete: Cascade)
+
+  @@id([rosterId, groupKey])
+  @@map("roster_capacity_overrides")
+}
+
+/// Agenda da congregação. A simulação lê estes cultos e não grava ao abrir a prévia.
+model ChurchServiceOccurrence {
+  id             String   @id @default(cuid())
+  organizationId String   @map("organization_id")
+  churchId       String   @map("church_id")
+  serviceAt      DateTime @map("service_at")
+  serviceType    String   @map("service_type")
+  status         String   @default("SCHEDULED")
+  title          String?
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+  church       Church       @relation(fields: [churchId], references: [id])
+
+  @@unique([churchId, serviceAt])
+  @@index([churchId, serviceAt])
+  @@map("church_service_occurrences")
+}
+
+/// Preferências de horário. Ausência da linha não impede a escala.
+model VolunteerServingPreference {
+  id               String  @id @default(cuid())
+  organizationId   String  @map("organization_id")
+  churchId         String  @map("church_id")
+  personId         String  @map("person_id")
+  onlyMorning      Boolean @default(false) @map("only_morning")
+  onlyEvening      Boolean @default(false) @map("only_evening")
+  onlyFirstSunday  Boolean @default(false) @map("only_first_sunday")
+  onlySecondSunday Boolean @default(false) @map("only_second_sunday")
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+  church       Church       @relation(fields: [churchId], references: [id])
+  person       Person       @relation(fields: [personId], references: [id])
+
+  @@unique([churchId, personId])
+  @@map("volunteer_serving_preferences")
+}
+
+/// Registro deduplicado de entrega. WhatsApp só entra quando o canal de DEV está aprovado.
+model RosterNoticeDelivery {
+  id         String   @id @default(cuid())
+  churchId   String   @map("church_id")
+  noticeId   String   @map("notice_id")
+  channel    String
+  dedupeKey  String   @unique @map("dedupe_key")
+  status     String
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  church Church @relation(fields: [churchId], references: [id], onDelete: Cascade)
+
+  @@index([noticeId])
+  @@map("roster_notice_deliveries")
 }
 
 /// RF-014 — janela recorrente de disponibilidade (UTC weekday + minutos do dia).
@@ -1425,6 +1863,7 @@ model VolunteerAvailability {
   /// Minutos desde 00:00 UTC exclusivo
   endMinute      Int      @map("end_minute")
   notes          String?
+  groupId        String? @map("group_id")
   active         Boolean  @default(true)
   createdAt      DateTime @default(now()) @map("created_at")
   updatedAt      DateTime @updatedAt @map("updated_at")
@@ -1578,6 +2017,7 @@ model AuthSession {
   /// Fingerprint da frente A. O sid em claro não é gravado.
   authzFingerprint String?           @map("authz_fingerprint")
   mfaSatisfied     Boolean           @default(false) @map("mfa_satisfied")
+  mfaVerifiedAt    DateTime?         @map("mfa_verified_at")
   issuedAt         DateTime          @default(now()) @map("issued_at")
   expiresAt        DateTime          @map("expires_at")
   revokedAt        DateTime?         @map("revoked_at")
@@ -1628,7 +2068,7 @@ model SecurityPolicy {
   createdAt           DateTime           @default(now()) @map("created_at")
   updatedAt           DateTime           @updatedAt @map("updated_at")
 
-  organization Organization? @relation(fields: [organizationId], references: [id])
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: Restrict)
 
   @@index([organizationId])
   @@map("security_policies")
@@ -1818,12 +2258,40 @@ model LedgerAccount {
   costCenterRef CostCenter?      @relation(fields: [costCenterId], references: [id])
   lines        LedgerEntryLine[]
   budgetLines  BudgetLine[]
+  receivingAccount ChurchReceivingAccount?
+  bankImportBatches BankImportBatch[]
 
   @@unique([churchId, code])
   @@index([organizationId, churchId])
   @@index([churchId, type, active])
   @@index([costCenterId])
   @@map("ledger_accounts")
+}
+
+/// Vínculo Pix de uma conta bancária que já existe no plano da igreja.
+/// A chave não é senha e não entra em trilha de auditoria.
+model ChurchReceivingAccount {
+  id              String   @id @default(cuid())
+  organizationId  String   @map("organization_id")
+  churchId        String   @map("church_id")
+  ledgerAccountId String   @unique @map("ledger_account_id")
+  displayName     String   @map("display_name")
+  pixKey          String   @map("pix_key")
+  merchantCity    String   @default("Brasilia") @map("merchant_city")
+  active          Boolean  @default(true)
+  mercadoPagoEnabled Boolean @default(false) @map("mercado_pago_enabled")
+  mercadoPagoCollectorId String? @map("mercado_pago_collector_id")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  organization   Organization       @relation(fields: [organizationId], references: [id])
+  church         Church             @relation(fields: [churchId], references: [id])
+  ledgerAccount  LedgerAccount      @relation(fields: [ledgerAccountId], references: [id])
+  lots           EventLot[]
+  paymentIntents EventPaymentIntent[]
+
+  @@index([organizationId, churchId, active])
+  @@map("church_receiving_accounts")
 }
 
 /// Lançamento contábil (cabeçalho) — partidas dobradas via linhas.
@@ -1870,6 +2338,7 @@ model LedgerEntry {
   lines         LedgerEntryLine[]
   matchedBankLines BankStatementLine[]
   attachments   LedgerEntryAttachment[]
+  eventPayment  EventPaymentIntent?
 
   @@index([organizationId, churchId, status])
   @@index([churchId, entryDate])
@@ -1929,6 +2398,8 @@ model BankImportBatch {
   status          BankImportStatus  @default(RECEIVED)
   /// Adapter de origem: FILE (padrão), MOCK, ou rótulos SICOOB/BRB/CORA sem API live.
   adapter         BankImportAdapter @default(FILE)
+  accountId       String?           @map("account_id")
+  fileHash        String?           @map("file_hash")
   filename        String
   stubNote        String?           @map("stub_note")
   lineCount       Int               @default(0) @map("line_count")
@@ -1939,11 +2410,13 @@ model BankImportBatch {
   organization Organization        @relation(fields: [organizationId], references: [id])
   church       Church              @relation(fields: [churchId], references: [id])
   createdBy    User                @relation("BankImportCreator", fields: [createdByUserId], references: [id])
+  account      LedgerAccount?      @relation(fields: [accountId], references: [id])
   lines        BankStatementLine[]
   ledgerEntries LedgerEntry[]
 
   @@index([organizationId, churchId, status])
   @@index([adapter])
+  @@unique([churchId, accountId, fileHash], map: "bank_import_batches_account_file_key")
   @@map("bank_import_batches")
 }
 
@@ -2432,4 +2905,422 @@ model PushDeviceToken {
   @@index([personId, churchId, revokedAt])
   @@index([organizationId, churchId])
   @@map("push_device_tokens")
+}
+
+model RosterAvailabilityResponse {
+  churchId String @map("church_id")
+  personId String @map("person_id")
+  month String
+  rosterIds String[] @map("roster_ids")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  church Church @relation(fields: [churchId], references: [id], onDelete: Cascade)
+  person Person @relation(fields: [personId], references: [id], onDelete: Cascade)
+
+  @@id([churchId, personId, month])
+  @@index([churchId, month])
+  @@map("roster_availability_responses")
+}
+
+model RosterNotice {
+  id String @id
+  churchId String @map("church_id")
+  personId String @map("person_id")
+  kind String
+  title String
+  body String
+  path String
+  sentAt DateTime? @map("sent_at")
+  claimedAt DateTime? @map("claimed_at")
+  expiresAt DateTime? @map("expires_at")
+  declinedAt DateTime? @map("declined_at")
+  pushReceipts String[] @default([]) @map("push_receipts")
+  createdAt DateTime @default(now()) @map("created_at")
+  church Church @relation(fields: [churchId], references: [id], onDelete: Cascade)
+  person Person @relation(fields: [personId], references: [id], onDelete: Cascade)
+
+  @@index([churchId, personId, createdAt])
+  @@map("roster_notices")
+}
+
+enum RosterSlotInvitationStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+}
+
+/// Convite para um culto. A vaga permanece aberta até o aceite.
+model RosterSlotInvitation {
+  id              String                     @id @default(cuid())
+  organizationId  String                     @map("organization_id")
+  churchId        String                     @map("church_id")
+  slotId          String                     @map("slot_id")
+  personId        String                     @map("person_id")
+  partnerPersonId String?                    @map("partner_person_id")
+  status          RosterSlotInvitationStatus @default(PENDING)
+  expiresAt       DateTime                   @map("expires_at")
+  createdAt       DateTime                   @default(now()) @map("created_at")
+  respondedAt     DateTime?                  @map("responded_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+  church       Church       @relation(fields: [churchId], references: [id])
+  slot         RosterSlot   @relation(fields: [slotId], references: [id], onDelete: Cascade)
+  person       Person       @relation(fields: [personId], references: [id], onDelete: Cascade)
+  partner      Person?      @relation("RosterSlotInvitationPartner", fields: [partnerPersonId], references: [id])
+
+  @@index([slotId, status])
+  @@index([personId, status])
+  @@map("roster_slot_invitations")
+}
+
+model RosterPushSubscription {
+  endpoint String @id
+  churchId String @map("church_id")
+  personId String @map("person_id")
+  p256dh String
+  auth String
+  createdAt DateTime @default(now()) @map("created_at")
+  church Church @relation(fields: [churchId], references: [id], onDelete: Cascade)
+  person Person @relation(fields: [personId], references: [id], onDelete: Cascade)
+
+  @@index([churchId, personId])
+  @@map("roster_push_subscriptions")
+}
+
+
+enum ServiceOrderStatus {
+  DRAFT
+  APPROVED
+  PUBLISHED
+}
+
+/// Ordem de culto da congregação. Uma ordem por instante real de culto.
+model ServiceOrder {
+  id                String             @id @default(cuid())
+  organizationId    String             @map("organization_id")
+  churchId          String             @map("church_id")
+  title             String
+  serviceAt         DateTime           @map("service_at")
+  notes             String?
+  status            ServiceOrderStatus @default(DRAFT)
+  createdByUserId   String             @map("created_by_user_id")
+  approvedByUserId  String?            @map("approved_by_user_id")
+  approvedAt        DateTime?          @map("approved_at")
+  publishedByUserId String?            @map("published_by_user_id")
+  publishedAt       DateTime?          @map("published_at")
+  createdAt         DateTime           @default(now()) @map("created_at")
+  updatedAt         DateTime           @updatedAt @map("updated_at")
+
+  organization Organization       @relation(fields: [organizationId], references: [id])
+  church       Church             @relation(fields: [churchId], references: [id])
+  createdBy    User               @relation("ServiceOrderCreator", fields: [createdByUserId], references: [id])
+  approvedBy   User?              @relation("ServiceOrderApprover", fields: [approvedByUserId], references: [id])
+  publishedBy  User?              @relation("ServiceOrderPublisher", fields: [publishedByUserId], references: [id])
+  items        ServiceOrderItem[]
+
+  @@unique([churchId, serviceAt])
+  @@index([organizationId, churchId, serviceAt])
+  @@map("service_orders")
+}
+
+model ServiceOrderItem {
+  id                  String @id @default(cuid())
+  orderId             String @map("order_id")
+  position            Int
+  title               String
+  minutes             Int?
+  responsible         String?
+  responsiblePersonId String? @map("responsible_person_id")
+  microphone          String?
+  equipment           String?
+  notes               String?
+
+  order             ServiceOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  responsiblePerson Person? @relation("ServiceOrderItemResponsible", fields: [responsiblePersonId], references: [id], onDelete: SetNull)
+
+  @@index([orderId, position])
+  @@index([responsiblePersonId])
+  @@map("service_order_items")
+}
+
+model ServiceOrderPolicy {
+  churchId        String   @id @map("church_id")
+  organizationId  String   @map("organization_id")
+  rules           Json     @default("{}")
+  updatedByUserId String   @map("updated_by_user_id")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+  church          Church   @relation(fields: [churchId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@map("service_order_policies")
+}
+
+model WorkspaceNotificationRead {
+  userId String @map("user_id")
+  churchId String @map("church_id")
+  noticeId String @map("notice_id")
+  readAt DateTime @default(now()) @map("read_at")
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  church Church @relation(fields: [churchId], references: [id], onDelete: Cascade)
+  @@id([userId, churchId, noticeId])
+  @@index([churchId])
+  @@map("workspace_notification_reads")
+}
+
+enum SystemSettingScopeKind {
+  PLATFORM
+  CHURCH
+  MINISTRY
+  MODULE
+  GROUP
+  TRACK
+}
+
+enum SystemSettingLifecycle {
+  DRAFT
+  IN_REVIEW
+  PUBLISHED
+  RETIRED
+}
+
+/// Catálogo estável. dev_json guarda o valor de DEV e não é reescrito pela publicação.
+model SystemSettingCatalog {
+  key         String                 @id
+  title       String
+  description String
+  valueType   String                 @map("value_type")
+  scopeKind   SystemSettingScopeKind @map("scope_kind")
+  defaultJson Json                   @map("default_json")
+  devJson     Json                   @map("dev_json")
+  revisions   SystemSettingRevision[]
+
+  @@map("system_setting_catalog")
+}
+
+model SystemSettingRevision {
+  id                String                 @id @default(cuid())
+  catalogKey        String                 @map("catalog_key")
+  organizationId    String                 @map("organization_id")
+  churchId          String?                @map("church_id")
+  scopeKind         SystemSettingScopeKind @map("scope_kind")
+  scopeId           String?                @map("scope_id")
+  lifecycle         SystemSettingLifecycle @default(DRAFT)
+  valueJson         Json                   @map("value_json")
+  effectiveFrom     DateTime?              @map("effective_from")
+  effectiveUntil    DateTime?              @map("effective_until")
+  draftedByUserId   String                 @map("drafted_by_user_id")
+  reviewedByUserId  String?                @map("reviewed_by_user_id")
+  publishedByUserId String?                @map("published_by_user_id")
+  note              String?
+  createdAt         DateTime               @default(now()) @map("created_at")
+  updatedAt         DateTime               @updatedAt @map("updated_at")
+
+  catalog SystemSettingCatalog @relation(fields: [catalogKey], references: [key], onDelete: Restrict)
+
+  @@index([catalogKey, lifecycle, effectiveFrom])
+  @@index([organizationId, churchId])
+  @@map("system_setting_revisions")
+}
+
+enum OperationalScopeKind {
+  MINISTRY
+  MODULE
+  GROUP
+  TRACK
+}
+
+model AccessScopeBinding {
+  id        String               @id @default(cuid())
+  grantId   String               @map("grant_id")
+  kind      OperationalScopeKind
+  scopeId   String               @map("scope_id")
+  createdAt DateTime             @default(now()) @map("created_at")
+
+  @@unique([grantId, kind, scopeId])
+  @@index([kind, scopeId])
+  @@map("access_scope_bindings")
+}
+
+enum PrayerRequestStatus {
+  OPEN
+  ACKNOWLEDGED
+  CLOSED
+}
+
+model PrayerRequest {
+  id                  String              @id @default(cuid())
+  organizationId      String              @map("organization_id")
+  churchId            String              @map("church_id")
+  body                String
+  status              PrayerRequestStatus @default(OPEN)
+  responsibleUserId   String              @map("responsible_user_id")
+  substituteUserId    String?             @map("substitute_user_id")
+  submittedByPersonId String?             @map("submitted_by_person_id")
+  createdAt           DateTime            @default(now()) @map("created_at")
+  updatedAt           DateTime            @updatedAt @map("updated_at")
+  bells               PrayerBell[]
+
+  @@index([churchId, status])
+  @@map("prayer_requests")
+}
+
+model PrayerBell {
+  id              String    @id @default(cuid())
+  requestId       String    @map("request_id")
+  recipientUserId String    @map("recipient_user_id")
+  readAt          DateTime? @map("read_at")
+  createdAt       DateTime  @default(now()) @map("created_at")
+
+  request PrayerRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@index([recipientUserId, readAt])
+  @@map("prayer_bells")
+}
+
+model BirthdayNotice {
+  id                 String   @id @default(cuid())
+  organizationId     String   @map("organization_id")
+  churchId           String   @map("church_id")
+  recipientPersonId  String   @map("recipient_person_id")
+  occasionDate       DateTime @map("occasion_date") @db.Date
+  createdAt          DateTime @default(now()) @map("created_at")
+
+  subjects BirthdayNoticeSubject[]
+
+  @@unique([churchId, recipientPersonId, occasionDate])
+  @@map("birthday_notices")
+}
+
+/// Assuntos do aviso diário. O destinatário não entra como assunto de si mesmo.
+model BirthdayNoticeSubject {
+  noticeId        String @map("notice_id")
+  subjectPersonId String @map("subject_person_id")
+
+  notice BirthdayNotice @relation(fields: [noticeId], references: [id], onDelete: Cascade)
+
+  @@id([noticeId, subjectPersonId])
+  @@index([subjectPersonId])
+  @@map("birthday_notice_subjects")
+}
+
+/// Canal oficial do aplicativo. O texto completo fica aqui; o push leva só o aviso genérico.
+model AppNotice {
+  id                String   @id
+  organizationId    String   @map("organization_id")
+  churchId          String   @map("church_id")
+  recipientPersonId String   @map("recipient_person_id")
+  kind              String
+  title             String
+  body              String
+  path              String
+  sentAt            DateTime? @map("sent_at")
+  claimedAt         DateTime? @map("claimed_at")
+  pushReceipts      String[] @default([]) @map("push_receipts")
+  createdAt         DateTime @default(now()) @map("created_at")
+
+  church    Church @relation(fields: [churchId], references: [id], onDelete: Cascade)
+  recipient Person @relation(fields: [recipientPersonId], references: [id], onDelete: Cascade)
+
+  @@index([churchId, recipientPersonId, createdAt])
+  @@map("app_notices")
+}
+
+enum VocalClassification {
+  SOPRANO
+  MEZZO_SOPRANO
+  CONTRALTO
+  TENOR
+  BASS
+  UNSPECIFIED
+}
+
+model PersonVocalProfile {
+  personId       String              @id @map("person_id")
+  churchId       String              @map("church_id")
+  classification VocalClassification @default(UNSPECIFIED)
+  functions      String[]
+  updatedAt      DateTime            @updatedAt @map("updated_at")
+
+  @@index([churchId])
+  @@map("person_vocal_profiles")
+}
+
+enum RepertoireStatus {
+  DRAFT
+  AUTHORIZED
+  SCHEDULED
+}
+
+model WorshipRepertoire {
+  id                 String           @id @default(cuid())
+  organizationId     String           @map("organization_id")
+  churchId           String           @map("church_id")
+  rosterId           String?          @map("roster_id")
+  serviceAt          DateTime         @map("service_at")
+  status             RepertoireStatus @default(DRAFT)
+  idempotencyKey     String           @unique @map("idempotency_key")
+  authorizedByUserId String?          @map("authorized_by_user_id")
+  authorizedAt       DateTime?        @map("authorized_at")
+  scheduledAt        DateTime?        @map("scheduled_at")
+  createdByUserId    String           @map("created_by_user_id")
+  createdAt          DateTime         @default(now()) @map("created_at")
+  updatedAt          DateTime         @updatedAt @map("updated_at")
+  items              WorshipRepertoireItem[]
+  notices            WorshipRepertoireNotice[]
+
+  @@index([churchId, serviceAt])
+  @@map("worship_repertoires")
+}
+
+model WorshipRepertoireItem {
+  id           String  @id @default(cuid())
+  repertoireId String  @map("repertoire_id")
+  sortOrder    Int     @map("sort_order")
+  title        String
+  musicalKey   String  @map("musical_key")
+  materials    String?
+
+  repertoire WorshipRepertoire @relation(fields: [repertoireId], references: [id], onDelete: Cascade)
+
+  @@unique([repertoireId, sortOrder])
+  @@map("worship_repertoire_items")
+}
+
+model WorshipRepertoireNotice {
+  id                String   @id @default(cuid())
+  repertoireId      String   @map("repertoire_id")
+  recipientPersonId String   @map("recipient_person_id")
+  createdAt         DateTime @default(now()) @map("created_at")
+
+  repertoire WorshipRepertoire @relation(fields: [repertoireId], references: [id], onDelete: Cascade)
+
+  @@unique([repertoireId, recipientPersonId])
+  @@map("worship_repertoire_notices")
+}
+
+model PersonDossierFile {
+  id               String   @id @default(cuid())
+  organizationId   String   @map("organization_id")
+  churchId         String   @map("church_id")
+  personId         String   @map("person_id")
+  fileName         String   @map("file_name")
+  contentType      String   @map("content_type")
+  byteSize         Int      @map("byte_size")
+  sha256           String
+  storageKey       String   @unique @map("storage_key")
+  uploadedByUserId String   @map("uploaded_by_user_id")
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  @@index([personId, churchId])
+  @@map("person_dossier_files")
+}
+
+model EventScannerGrant {
+  id              String   @id @default(cuid())
+  eventId         String   @map("event_id")
+  userId          String   @map("user_id")
+  grantedByUserId String   @map("granted_by_user_id")
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  @@unique([eventId, userId])
+  @@map("event_scanner_grants")
 }

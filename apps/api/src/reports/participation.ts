@@ -1,3 +1,4 @@
+import { containsEmailAddress } from "@idbrf/shared";
 export const REGISTRATION_STATUSES = [
   "PENDING_PAYMENT",
   "CONFIRMED",
@@ -7,14 +8,13 @@ export const REGISTRATION_STATUSES = [
 
 export type RegistrationStatus = (typeof REGISTRATION_STATUSES)[number];
 
-const PERSONAL_EMAIL = /[^\s@]+@[^\s@]+\.[^\s@]+/;
 const PERSONAL_CPF = /\d{3}\.\d{3}\.\d{3}-\d{2}/;
 const PERSONAL_PHONE = /(?:\+\d{1,3}[\s-]?)?(?:\(?\d{2}\)?[\s-]?)?\d{4,5}-\d{4}/;
 
 export function textLooksPersonal(value: string | null | undefined): boolean {
   if (!value) return false;
   return (
-    PERSONAL_EMAIL.test(value) ||
+    containsEmailAddress(value) ||
     PERSONAL_CPF.test(value) ||
     PERSONAL_PHONE.test(value)
   );
@@ -26,9 +26,11 @@ export interface ParticipationSource {
   eventName: string;
   displayName: string;
   partySize: number;
+  presentParticipants?: number;
   isMinor: boolean;
   guardianDisplayName?: string | null;
   status: string;
+  paymentStatus?: string | null;
   checkedInAt: string | null;
   checkInCode?: string | null;
 }
@@ -38,6 +40,7 @@ export interface ParticipationRow {
   eventId: string;
   eventName: string;
   status: string;
+  paymentStatus: string | null;
   partySize: number;
   checkedInAt: string | null;
   syntheticLabel: string | null;
@@ -47,6 +50,7 @@ export interface ParticipationRow {
 export interface ParticipationCounts {
   registrations: number;
   cancelled: number;
+  refunded: number;
   checkedIn: number;
   pendingPayment: number;
   confirmedAwaitingPresence: number;
@@ -61,6 +65,7 @@ export function emptyParticipationCounts(): ParticipationCounts {
   return {
     registrations: 0,
     cancelled: 0,
+    refunded: 0,
     checkedIn: 0,
     pendingPayment: 0,
     confirmedAwaitingPresence: 0,
@@ -92,20 +97,23 @@ export function summarizeParticipation(input: readonly ParticipationSource[]): {
     const party =
       Number.isInteger(row.partySize) && row.partySize > 0 ? row.partySize : 0;
     counts.registrations += 1;
-    if (row.status === "CANCELLED") {
+    if (row.paymentStatus === "REFUNDED") {
+      counts.refunded += 1;
+    } else if (row.status === "CANCELLED") {
       counts.cancelled += 1;
     } else {
       counts.participants += party;
-    }
-    if (row.status === "CHECKED_IN") {
-      counts.checkedIn += 1;
-      counts.presentParticipants += party;
-    } else if (row.status === "PENDING_PAYMENT") {
-      counts.pendingPayment += 1;
-    } else if (row.status === "CONFIRMED") {
-      counts.confirmedAwaitingPresence += 1;
-    } else if (row.status !== "CANCELLED") {
-      counts.unclassified += 1;
+      if (row.status === "CHECKED_IN") {
+        counts.checkedIn += 1;
+        counts.presentParticipants += row.presentParticipants ?? party;
+      } else if (row.status === "PENDING_PAYMENT") {
+        counts.pendingPayment += 1;
+      } else if (row.status === "CONFIRMED") {
+        counts.confirmedAwaitingPresence += 1;
+        counts.presentParticipants += row.presentParticipants ?? 0;
+      } else {
+        counts.unclassified += 1;
+      }
     }
 
     if (row.isMinor) {
@@ -119,6 +127,7 @@ export function summarizeParticipation(input: readonly ParticipationSource[]): {
       eventId: row.eventId,
       eventName: row.eventName,
       status: row.status,
+      paymentStatus: row.paymentStatus ?? null,
       partySize: party,
       checkedInAt: row.checkedInAt,
       syntheticLabel: redact ? null : row.displayName,
@@ -132,6 +141,7 @@ export function countsAreBalanced(counts: ParticipationCounts): boolean {
   return (
     counts.registrations ===
     counts.cancelled +
+      counts.refunded +
       counts.checkedIn +
       counts.pendingPayment +
       counts.confirmedAwaitingPresence +

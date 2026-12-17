@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { humanWriteNotice, MINISTRY_PERSONAS, ministryAccess, ministryHref, ministryPanelTitle, parseMinistryRoute } from "./ministry-view";
+import {
+  humanWriteNotice,
+  kairosRosterMinistry,
+  louvorFunctionMinistry,
+  MINISTRY_PERSONAS,
+  ministryAccess,
+  ministryHref,
+  ministryPanelTitle,
+  parseMinistryRoute,
+  servingShortcut,
+} from "./ministry-view";
 
 describe("painel de ministério", () => {
   it("chama Homens pelo nome curto e preserva o nome oficial no restante", () => {
@@ -15,18 +25,37 @@ describe("painel de ministério", () => {
     );
   });
 
+  it("atalha Louvor e Atmosfera para as páginas de escala", () => {
+    expect(servingShortcut("louvor")).toEqual({ href: "/app/servir/louvor/", label: "Abrir escalas de Louvor" });
+    expect(servingShortcut("atmosfera")).toEqual({ href: "/app/servir/atmosfera/", label: "Abrir escalas de Atmosfera" });
+    expect(servingShortcut("midia")).toBeNull();
+  });
+
+  it("marca Atmosfera e Louvor como mesa Kairos", () => {
+    expect(kairosRosterMinistry("atmosfera")).toBe(true);
+    expect(kairosRosterMinistry("louvor")).toBe(true);
+    expect(louvorFunctionMinistry("atmosfera")).toBe(false);
+    expect(louvorFunctionMinistry("louvor")).toBe(true);
+  });
+
   it("preserva contexto por id, aceita link legado e prefere o parâmetro canônico", () => {
     expect(parseMinistryRoute("?ministry=min-mulheres&aba=integrantes")).toEqual({
-      ministryId: "min-mulheres", tab: "integrantes", escalaId: undefined,
+      ministryId: "min-mulheres", tab: "integrantes", escalaId: undefined, eventId: undefined,
     });
     expect(parseMinistryRoute("?ministerio=min-adolescentes")).toEqual({
-      ministryId: "min-adolescentes", tab: "visao", escalaId: undefined,
+      ministryId: "min-adolescentes", tab: "visao", escalaId: undefined, eventId: undefined,
     });
     expect(parseMinistryRoute("?ministerio=min-antigo&ministry=min-homens&aba=escalas&escala=esc-01")).toEqual({
-      ministryId: "min-homens", tab: "escalas", escalaId: "esc-01",
+      ministryId: "min-homens", tab: "escalas", escalaId: "esc-01", eventId: undefined,
     });
+    expect(parseMinistryRoute("?ministry=min-homens&aba=escalas&evento=evt-sint")).toEqual({
+      ministryId: "min-homens", tab: "escalas", escalaId: undefined, eventId: "evt-sint",
+    });
+    expect(ministryHref("min-homens", "escalas", undefined, "evt-sint")).toBe(
+      "/app/ministerios/?ministry=min-homens&aba=escalas&evento=evt-sint",
+    );
     expect(parseMinistryRoute("?ministry=min-homens&aba=invalida")).toEqual({
-      ministryId: "min-homens", tab: "visao", escalaId: undefined,
+      ministryId: "min-homens", tab: "visao", escalaId: undefined, eventId: undefined,
     });
   });
 

@@ -1,0 +1,30 @@
+.disclosure { min-width: 0; }
+
+.toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 2px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 650;
+  text-align: start;
+  cursor: pointer;
+}
+
+.toggle svg { flex: none; transition: transform 160ms ease; }
+.toggle[aria-expanded="true"] svg { transform: rotate(90deg); }
+.toggle:focus-visible { outline: 3px solid #171717; outline-offset: 2px; }
+
+.panel { display: grid; gap: 8px; min-width: 0; padding-bottom: 6px; }
+.panel[hidden] { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .toggle svg { transition: none; }
+}

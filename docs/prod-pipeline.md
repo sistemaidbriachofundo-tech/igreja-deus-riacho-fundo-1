@@ -37,9 +37,12 @@ PR → production
   → Build API + Web (apex, HML_ENABLED=false)
   → Segurança F1.1 + npm audit high+
   → SonarCloud + Quality Gate (bloqueante)
-  → (push) Environment production → artefato + preflight opcional
-  → Checklist humano → deploy Hostinger → DNS (só com GO)
+  → (push) Environment production → artefato
+  → CD Hostinger protegido (dry-run padrão; execute só com secrets + DEPLOY)
+  → DNS permanece humano (só com GO)
 ```
+
+O job `hostinger-cd` e o provisionamento único dos secrets estão em [`deploy/prod/hostinger-cd.md`](../deploy/prod/hostinger-cd.md). Ele só corre em `refs/heads/production` (também no dispatch), não roda em `pull_request`, não usa `pull_request_target`, exige known_hosts pinado, evidência HML do mesmo SHA, MFA do operador, staging atômico e rollback automático.
 
 ## Setup humano (uma vez)
 
@@ -56,6 +59,7 @@ PR → production
 4. **Variables** (repo ou Environment `production`):
    - `PRODUCTION_API_URL` — ex. `https://api.igrejadeusrf1.com.br`
    - `PRODUCTION_WEB_URL` — ex. `https://igrejadeusrf1.com.br`
+   - `HOSTINGER_TOPOLOGY`, `HOSTINGER_HML_EVIDENCE_SHA`, `HOSTINGER_CD_MFA_ATTESTATION` — ver `deploy/prod/hostinger-cd.md`
 
 ### SonarCloud
 
@@ -69,11 +73,13 @@ PR → production
 2. Abrir PR: `main` (ou tag) → `production` com SHA conhecido.
 3. Esperar workflow **Production** verde + Sonar OK.
 4. Merge; no Environment `production`, **aprovar** o job `promote-ready`.
-5. Baixar artefato `production-candidate-<sha>`.
-6. Preencher `deploy/prod/secrets-checklist.md` na VPS (sem colar secrets no chat).
-7. Deploy controlado (Docker/Traefik) **sem** apontar apex até smoke interno OK.
-8. Rodar `npm run release:preflight` com as três env vars de origem/SHA.
+5. Baixar artefato `production-candidate-<sha>` ou seguir o job `hostinger-cd` (dry-run).
+6. Provisionar uma vez os secrets/variables listados em `deploy/prod/hostinger-cd.md` no Environment `production` (sem colar valores no chat). Alternativa já usada na #216: executor local Marques.
+7. Depois do backup e do ensaio de restauração, execute `prisma migrate deploy --schema packages/db/prisma/schema.prisma` uma vez com a credencial de migração e confirme `prisma migrate status`. Suba a API de produção com a credencial de execução. O Dockerfile executa migrações no boot apenas em DEV e HML. Confira o smoke interno antes de apontar o apex.
+8. Com secrets presentes **e** após aprovação explícita do PR técnico de CD, `workflow_dispatch` na branch `production` com `confirm_deploy=DEPLOY` e `hostinger_cd_mode=execute` pode publicar. Em seguida rode `npm run release:preflight` com `IDBRF_PRODUCTION_WEB_ORIGIN`, `IDBRF_PRODUCTION_API_ORIGIN` e `IDBRF_PRODUCTION_API_SHA`.
 9. Só então DNS / CDN — com autorização explícita.
+
+Para reconstruir o portal do commit do candidato, use `npm run build:production -w @idbrf/web`. Publique o conteúdo de `apps/web/out/` junto com o `release.json` gerado pelo comando.
 
 ## O que este trilho NÃO faz
 

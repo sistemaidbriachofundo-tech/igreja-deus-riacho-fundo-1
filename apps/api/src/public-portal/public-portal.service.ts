@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
-import { PILOT_CHURCH_NAME } from "@idbrf/shared";
+import { PILOT_CHURCH_NAME, projectPublicFriendshipGroup } from "@idbrf/shared";
 import { PrismaService } from "../prisma/prisma.service";
 import { PilotService } from "../pilot/pilot.service";
 import { RESERVED_SITE_SLUGS } from "../cms/site-layout.service";
@@ -14,6 +14,39 @@ export class PublicPortalService {
     private readonly prisma: PrismaService,
     private readonly pilot: PilotService,
   ) {}
+
+  async listGroups() {
+    const { organizationId, churchId } = await this.pilot.getPilotChurch();
+    const groups = await this.prisma.smallGroup.findMany({
+      where: { organizationId, churchId, publicListed: true },
+      orderBy: [{ name: "asc" }, { id: "asc" }],
+      take: 50,
+      select: {
+        id: true, name: true, meetsAtHint: true, meetingAddress: true,
+        photoUrl: true, publicListed: true,
+      },
+    });
+    return {
+      groups: groups.flatMap(group => {
+        const projected = projectPublicFriendshipGroup(group, "PUBLIC_PORTAL");
+        return projected ? [projected] : [];
+      }),
+    };
+  }
+
+  async getGroup(id: string) {
+    const { organizationId, churchId } = await this.pilot.getPilotChurch();
+    const group = await this.prisma.smallGroup.findFirst({
+      where: { id, organizationId, churchId, publicListed: true },
+      select: {
+        id: true, name: true, meetsAtHint: true, meetingAddress: true,
+        photoUrl: true, publicListed: true,
+      },
+    });
+    const projected = group ? projectPublicFriendshipGroup(group, "PUBLIC_DETAIL") : null;
+    if (!projected) throw new NotFoundException("Grupo não encontrado");
+    return projected;
+  }
 
   async home() {
     const pilot = await this.pilot.getPilotChurch();
@@ -244,6 +277,7 @@ export class PublicPortalService {
     endsAt: Date | null;
     locationText: string | null;
     featuredOnHome: boolean;
+    ticketPolicy?: string | null;
   }) {
     return {
       id: row.id,
@@ -256,6 +290,7 @@ export class PublicPortalService {
       endsAt: row.endsAt?.toISOString() ?? null,
       locationText: row.locationText,
       featuredOnHome: row.featuredOnHome,
+      ticketPolicy: row.ticketPolicy ?? "REGISTRATION",
     };
   }
 

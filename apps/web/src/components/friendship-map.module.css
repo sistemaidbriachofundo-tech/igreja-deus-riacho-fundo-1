@@ -1,0 +1,46 @@
+.map {
+  position: relative;
+  height: 285px;
+  min-height: 285px;
+  border: 1px solid #d7e3dc;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #eef4f0;
+}
+.regionList { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.regionList button {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid #d8e0d9;
+  border-radius: 12px;
+  background: #fff;
+  color: #162d28;
+  text-align: left;
+  padding: 8px 10px;
+  cursor: pointer;
+}
+.regionList button[aria-pressed="true"] { background: #163d36; color: #fff; }
+.viewport { height: 100%; }
+.note, .missing {
+  margin: 0;
+  color: #3e564c;
+  font-size: .88rem;
+  line-height: 1.45;
+}
+.missing { margin-top: 8px; }
+.marker {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: #126449;
+  color: #fff;
+  font: 700 .8rem/1 sans-serif;
+  cursor: pointer;
+}
+.markerAnchor { background: transparent; border: 0; }
+@media (max-width: 768px) {
+  .map { height: 185px; min-height: 185px; }
+}

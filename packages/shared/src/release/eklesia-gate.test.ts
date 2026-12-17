@@ -98,16 +98,17 @@ describe("pagesReleaseDocument", () => {
     });
   });
 
-  it("deixa o preview sem SHA oficial", () => {
+  it("carimba SHA e apiOrigin no preview sem promover canal oficial", () => {
     const preview = pagesReleaseDocument({
       eventName: "pull_request",
       ref: "refs/pull/133/merge",
       sha: SHA,
+      apiOrigin: "https://id-riacho1-api-git-candidate.vercel.app/",
     });
     assert.equal(preview.channel, "preview");
-    assert.equal(preview.sourceSha, null);
+    assert.equal(preview.sourceSha, SHA);
     assert.equal(preview.phase, "EM_EXECUCAO");
-    assert.equal(preview.apiOrigin, null);
+    assert.equal(preview.apiOrigin, "https://id-riacho1-api-git-candidate.vercel.app");
   });
 });
 

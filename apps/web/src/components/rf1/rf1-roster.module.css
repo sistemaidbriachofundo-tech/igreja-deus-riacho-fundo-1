@@ -1,0 +1,36 @@
+.calendar { display: grid; gap: 4px; min-width: 0; padding: 10px; border: 1px solid #d8e0d9; border-radius: 14px; background: #fff; }
+.weekdays, .week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.weekdays span { text-align: center; font-size: 11px; font-weight: 700; color: #54665e; text-transform: lowercase; }
+.day, .dayEmpty { min-width: 0; min-height: 44px; }
+.day {
+  display: grid; place-items: center; gap: 2px; border: 0; border-radius: 10px;
+  background: #f4f5f0; color: #162d28; font: inherit; font-weight: 700; cursor: pointer;
+}
+.day[aria-pressed="true"] { background: #163d36; color: #fff; }
+.day i { width: 6px; height: 6px; border-radius: 50%; background: #296b56; }
+.day[aria-pressed="true"] i { background: #f9efdb; }
+.day i[data-open="true"] { background: #85520a; }
+.stage {
+  position: relative; display: grid; gap: 12px; min-width: 0; padding: 16px; overflow: hidden;
+  border-radius: 16px; background: #edf0de;
+}
+.stage::before, .stage::after {
+  content: ""; position: absolute; border: 1px solid #d5e1bb; border-radius: 50%; pointer-events: none;
+}
+.stage::before { width: 180px; height: 70px; top: 18px; left: 12%; }
+.stage::after { width: 220px; height: 80px; right: 8%; bottom: 16px; }
+.band { position: relative; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+.band[data-band="front"] { justify-content: center; }
+.seat {
+  grid-column: span 2; display: grid; justify-items: center; gap: 2px; min-width: 0; min-height: 44px;
+  padding: 8px 6px; border: 0; border-radius: 12px; background: #fff; color: #162d28; text-align: center; cursor: pointer;
+}
+.seat strong, .seat span { max-width: 100%; overflow-wrap: anywhere; }
+.seat span { font-size: 12px; color: #54665e; }
+.seat[data-open="true"] { background: #f9efdb; color: #85520a; }
+.seat[data-open="true"] span { color: #85520a; }
+.instrument { width: 22px; height: 22px; color: #296b56; }
+@media (max-width: 768px) {
+  .band { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .seat { grid-column: auto; }
+}

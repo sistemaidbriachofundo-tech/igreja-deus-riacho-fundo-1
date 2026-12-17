@@ -54,6 +54,7 @@ describe("IndicatorsService pastoralOpen", () => {
       pastoralCase: { count: jest.fn().mockResolvedValue(7) },
       ministry: {
         count: jest.fn().mockResolvedValueOnce(5).mockResolvedValueOnce(3),
+        findMany: jest.fn().mockResolvedValue([]),
       },
       portalEvent: {
         count: jest.fn().mockResolvedValueOnce(6).mockResolvedValueOnce(2),

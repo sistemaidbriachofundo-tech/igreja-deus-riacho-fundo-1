@@ -20,6 +20,10 @@ export type CredentialCard = {
     generatedAt: string | null;
   } | null;
   ministryName?: string | null;
+  /** Returned only on the authenticated credential. */
+  baptismDate?: string | null;
+  ecclesiasticalRole?: string | null;
+  ecclesiasticalRoleLabel?: string | null;
   qrSvg?: string | null;
 };
 

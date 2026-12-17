@@ -12,7 +12,7 @@ import {
   VolunteerImpedimentsController,
 } from "./ministries.controller";
 import { MinistryMembershipGateService } from "./membership/ministry-membership-gate.service";
-import { MinistryScopeController } from "./membership/ministry-scope.controller";
+import { MinistryFinanceController, MinistryScopeController } from "./membership/ministry-scope.controller";
 import { MinistriesService } from "./ministries.service";
 
 @Module({
@@ -26,6 +26,7 @@ import { MinistriesService } from "./ministries.service";
     VolunteerImpedimentsController,
     RosterCoupleExceptionsController,
     MinistryScopeController,
+    MinistryFinanceController,
   ],
   providers: [MinistriesService, MinistryMembershipGateService],
 })

@@ -466,11 +466,12 @@ function looksLikeCnpj(value: string): boolean {
 
 function looksLikePhone(value: string): boolean {
   const trimmed = value.trim();
-  if (!/^[+\d\s().-]{8,20}$/.test(trimmed)) {
-    return false;
+  if (/^[+\d\s().-]{8,20}$/.test(trimmed)) {
+    const digits = trimmed.replace(/\D/g, "");
+    if (digits.length >= 10 && digits.length <= 13) return true;
   }
-  const digits = trimmed.replace(/\D/g, "");
-  return digits.length >= 10 && digits.length <= 13;
+  return /(?<!\d)(?:\+?\s*55[\s-]*)?\(?\d{2}\)?[\s.-]*\d{4,5}[\s.-]?\d{4}(?!\d)/.test(trimmed)
+    || /(?<!\d)\+?55\d{10,11}(?!\d)/.test(trimmed);
 }
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {

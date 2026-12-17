@@ -40,5 +40,6 @@ describe("Painel da Secretaria", () => {
     expect(data.movements.byMonth["2026-11"].admissoes).toBe(1);
     expect(() => secretaryPeriod("2026-11-31", undefined, now)).toThrow("datas válidas");
     expect(() => normalizeProfileDate("2026-02-30")).toThrow("data válida");
+    expect(normalizeProfileDate("1990-12-04")?.toISOString()).toBe("1990-12-04T12:00:00.000Z");
   });
 });

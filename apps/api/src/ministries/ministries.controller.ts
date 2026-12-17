@@ -1,5 +1,6 @@
 import {
   Body,
+  StreamableFile,
   Controller,
   Delete,
   Get,
@@ -10,6 +11,7 @@ import {
 } from "@nestjs/common";
 import { ROLE_CODES } from "@idbrf/shared";
 import {
+  ArrayMaxSize,
   IsArray,
   IsBoolean,
   IsIn,
@@ -26,6 +28,7 @@ import { Type } from "class-transformer";
 import { CurrentUser } from "../auth/decorators/current-user.decorator";
 import { Roles } from "../auth/decorators/roles.decorator";
 import type { AuthUser } from "../auth/types/auth-user";
+import { CULT_TYPES, type CultType } from "../rosters/roster-operating-rules";
 import { MinistriesService } from "./ministries.service";
 
 const LEAD_ROLES = [
@@ -122,6 +125,64 @@ class CreateRosterBody {
   @IsOptional()
   @IsString()
   ministryId?: string;
+
+  @IsOptional()
+  @IsString()
+  @MinLength(1)
+  moduleId?: string;
+
+  @IsOptional()
+  @IsIn(CULT_TYPES)
+  serviceType?: CultType;
+}
+
+class RosterMemberInvitationBody {
+  @IsString()
+  @MinLength(1)
+  personId!: string;
+
+  @IsString()
+  @MinLength(1)
+  moduleId!: string;
+}
+
+class RosterModuleBody {
+  @IsString()
+  @MinLength(1)
+  @MaxLength(100)
+  name!: string;
+}
+
+class RosterMembershipModulesBody {
+  @IsArray()
+  @ArrayMaxSize(30)
+  @IsString({ each: true })
+  addModuleIds!: string[];
+
+  @IsArray()
+  @ArrayMaxSize(30)
+  @IsString({ each: true })
+  removeModuleIds!: string[];
+}
+
+class CapacityGroupBody {
+  @IsString()
+  @MinLength(1)
+  @MaxLength(120)
+  id!: string;
+
+  @IsInt()
+  @Min(0)
+  @Max(30)
+  count!: number;
+}
+
+class RosterCapacityBody {
+  @IsArray()
+  @ArrayMaxSize(30)
+  @ValidateNested({ each: true })
+  @Type(() => CapacityGroupBody)
+  groups!: CapacityGroupBody[];
 }
 
 class EditRosterBody {
@@ -133,18 +194,35 @@ class EditRosterBody {
   @IsString()
   @MinLength(1)
   serviceAt!: string;
+
+  @IsOptional()
+  @IsString()
+  @MinLength(1)
+  moduleId?: string | null;
 }
 
-class EditRosterSlotBody {
+class RosterSlotLocationBody {
+  @IsOptional() @IsString() @MaxLength(100) sector?: string | null;
+  @IsOptional() @IsString() @MaxLength(100) zone?: string | null;
+  @IsOptional() @IsString() @MaxLength(100) side?: string | null;
+}
+
+class EditRosterSlotBody extends RosterSlotLocationBody {
   @IsString()
   @MinLength(1)
   @MaxLength(100)
   roleLabel!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  qualification?: string;
 }
 
-class CreateSlotBody {
+class CreateSlotBody extends RosterSlotLocationBody {
   @IsString()
   @MinLength(1)
+  @MaxLength(100)
   roleLabel!: string;
 
   @IsOptional()
@@ -210,6 +288,10 @@ class CreateAvailabilityBody {
   notes?: string | null;
 }
 
+class SaveRecurringAvailabilityBody extends CreateAvailabilityBody {
+  @IsOptional() @IsString() @MaxLength(100) replaceId?: string;
+}
+
 class CreateImpedimentBody {
   @IsString()
   @MinLength(1)
@@ -263,9 +345,134 @@ class ResendAlertBody {
   kind!: "confirm" | "decline" | "substitute" | "confirm_request";
 }
 
+class ModuleCapacityBody {
+  @IsIn([...CULT_TYPES])
+  cultType!: CultType;
+
+  @IsInt()
+  @Min(0)
+  @Max(30)
+  count!: number;
+}
+
 @Controller("ministries")
 export class MinistriesController {
   constructor(private readonly ministries: MinistriesService) {}
+
+  @Roles(...LEAD_ROLES)
+  @Get(":ministryId/roster-availability")
+  recurringAvailability(
+    @CurrentUser() user: AuthUser,
+    @Param("ministryId") ministryId: string,
+    @Query("personId") personId: string,
+  ) {
+    return this.ministries.recurringAvailability(user, ministryId, personId);
+  }
+
+  @Roles(...LEAD_ROLES)
+  @Post(":ministryId/roster-availability")
+  saveRecurringAvailability(
+    @CurrentUser() user: AuthUser,
+    @Param("ministryId") ministryId: string,
+    @Body() body: SaveRecurringAvailabilityBody,
+  ) {
+    return this.ministries.saveRecurringAvailability(user, ministryId, body);
+  }
+
+  @Roles(...LEAD_ROLES)
+  @Delete(":ministryId/roster-availability/:id")
+  removeRecurringAvailability(
+    @CurrentUser() user: AuthUser,
+    @Param("ministryId") ministryId: string,
+    @Param("id") id: string,
+    @Query("personId") personId: string,
+  ) {
+    return this.ministries.removeRecurringAvailability(user, ministryId, personId, id);
+  }
+
+  @Roles(...LEAD_ROLES)
+  @Get(":ministryId/roster-modules/:moduleId/capacity")
+  moduleCapacity(@CurrentUser() user: AuthUser, @Param("ministryId") ministryId: string, @Param("moduleId") moduleId: string) {
+    return this.ministries.moduleCapacity(user, ministryId, moduleId);
+  }
+
+  @Roles(...LEAD_ROLES)
+  @Patch(":ministryId/roster-modules/:moduleId/capacity")
+  updateModuleCapacity(
+    @CurrentUser() user: AuthUser,
+    @Param("ministryId") ministryId: string,
+    @Param("moduleId") moduleId: string,
+    @Body() body: ModuleCapacityBody,
+  ) {
+    return this.ministries.updateModuleCapacity(user, ministryId, moduleId, body.cultType, body.count);
+  }
+
+  @Roles(...LEAD_ROLES)
+  @Patch(":ministryId/roster-modules/:moduleId/rules")
+  saveRosterModuleRules(
+    @CurrentUser() user: AuthUser,
+    @Param("ministryId") ministryId: string,
+    @Param("moduleId") moduleId: string,
+    @Body() body: Record<string, unknown>,
+  ) {
+    return this.ministries.saveRosterModuleRules(user, ministryId, moduleId, body);
+  }
+
+  @Roles(...LEAD_ROLES)
+  @Get(":ministryId/roster-modules/:moduleId/invitation-people")
+  searchRosterInvitationPeople(
+    @CurrentUser() user: AuthUser,
+    @Param("ministryId") ministryId: string,
+    @Param("moduleId") moduleId: string,
+    @Query("q") query = "",
+    @Query("limit") limit?: string,
+  ) {
+    return this.ministries.searchRosterInvitationPeople(user, ministryId, moduleId, query, limit);
+  }
+
+  @Roles(...LEAD_ROLES)
+  @Get(":ministryId/roster-member-invitations")
+  listRosterMemberInvitations(@CurrentUser() user: AuthUser, @Param("ministryId") ministryId: string) {
+    return this.ministries.listRosterMemberInvitations(user, ministryId);
+  }
+
+  @Roles(...LEAD_ROLES)
+  @Post(":ministryId/roster-member-invitations")
+  createRosterMemberInvitation(@CurrentUser() user: AuthUser, @Param("ministryId") ministryId: string, @Body() body: RosterMemberInvitationBody) {
+    return this.ministries.createRosterMemberInvitation(user, ministryId, body);
+  }
+
+  @Roles(...LEAD_ROLES)
+  @Post(":ministryId/roster-modules")
+  createRosterModule(
+    @CurrentUser() user: AuthUser,
+    @Param("ministryId") ministryId: string,
+    @Body() body: RosterModuleBody,
+  ) {
+    return this.ministries.saveRosterModule(user, ministryId, body.name);
+  }
+
+  @Roles(...LEAD_ROLES)
+  @Patch(":ministryId/memberships/:membershipId/roster-modules")
+  updateRosterModules(
+    @CurrentUser() user: AuthUser,
+    @Param("ministryId") ministryId: string,
+    @Param("membershipId") membershipId: string,
+    @Body() body: RosterMembershipModulesBody,
+  ) {
+    return this.ministries.updateRosterModules(user, ministryId, membershipId, body);
+  }
+
+  @Roles(...LEAD_ROLES)
+  @Patch(":ministryId/roster-modules/:moduleId")
+  renameRosterModule(
+    @CurrentUser() user: AuthUser,
+    @Param("ministryId") ministryId: string,
+    @Param("moduleId") moduleId: string,
+    @Body() body: RosterModuleBody,
+  ) {
+    return this.ministries.saveRosterModule(user, ministryId, body.name, moduleId);
+  }
 
   @Roles(
     ROLE_CODES.SECRETARIA,
@@ -363,9 +570,53 @@ export class RostersController {
   }
 
   @Roles(...LEAD_ROLES)
+  @Get("by-event/:eventId")
+  eventRoster(
+    @CurrentUser() user: AuthUser,
+    @Param("eventId") eventId: string,
+    @Query("ministryId") ministryId?: string,
+  ) {
+    return this.ministries.listEventRoster(user, eventId, ministryId);
+  }
+
+  @Roles(...LEAD_ROLES)
+  @Post("by-event/:eventId")
+  createEventRoster(
+    @CurrentUser() user: AuthUser,
+    @Param("eventId") eventId: string,
+    @Query("ministryId") ministryId?: string,
+  ) {
+    return this.ministries.createEventRoster(user, eventId, ministryId);
+  }
+
+  @Roles(...LEAD_ROLES)
+  @Get("by-event/:eventId/people")
+  eventRosterPeople(
+    @CurrentUser() user: AuthUser,
+    @Param("eventId") eventId: string,
+    @Query("q") query = "",
+    @Query("ministryId") ministryId?: string,
+  ) {
+    return this.ministries.searchEventRosterPeople(user, eventId, query, ministryId);
+  }
+
+  @Roles(...LEAD_ROLES)
+  @Patch(":rosterId/capacity")
+  capacity(@CurrentUser() user: AuthUser, @Param("rosterId") rosterId: string, @Body() body: RosterCapacityBody) {
+    return this.ministries.updateRosterCapacity(user, rosterId, body.groups);
+  }
+
+  @Roles(...LEAD_ROLES)
   @Patch(":rosterId")
   update(@CurrentUser() user: AuthUser, @Param("rosterId") rosterId: string, @Body() body: EditRosterBody) {
     return this.ministries.editRoster(user, rosterId, body);
+  }
+
+  @Roles(...LEAD_ROLES)
+  @Get(":rosterId/pdf")
+  async rosterPdf(@CurrentUser() user: AuthUser, @Param("rosterId") rosterId: string) {
+    const pdf = await this.ministries.rosterPdf(user, rosterId);
+    return new StreamableFile(pdf, { type: "application/pdf", disposition: 'attachment; filename="escala.pdf"' });
   }
 
   @Roles(...LEAD_ROLES)
@@ -376,7 +627,7 @@ export class RostersController {
     @Param("slotId") slotId: string,
     @Body() body: EditRosterSlotBody,
   ) {
-    return this.ministries.editRosterSlot(user, rosterId, slotId, body.roleLabel);
+    return this.ministries.editRosterSlot(user, rosterId, slotId, body.roleLabel, body);
   }
 
   @Roles(
@@ -388,6 +639,16 @@ export class RostersController {
   @Get()
   list(@CurrentUser() user: AuthUser) {
     return this.ministries.listRosters(user);
+  }
+
+  @Roles(...LEAD_ROLES)
+  @Post("by-ministry/:ministryId/month/:month/publish")
+  publishMonth(
+    @CurrentUser() user: AuthUser,
+    @Param("ministryId") ministryId: string,
+    @Param("month") month: string,
+  ) {
+    return this.ministries.publishRosterMonth(user, ministryId, month);
   }
 
   @Roles(

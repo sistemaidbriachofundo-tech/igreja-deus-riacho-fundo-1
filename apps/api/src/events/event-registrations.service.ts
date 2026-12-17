@@ -1,17 +1,36 @@
 import {
   BadRequestException,
+  ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
+  Optional,
   UnauthorizedException,
 } from "@nestjs/common";
+import { buildWhatsAppUrl } from "@idbrf/shared";
 import { createHmac, createHash, randomBytes, timingSafeEqual } from "crypto";
+import { hasAccess, ROLE_CODES } from "@idbrf/shared";
 import type { AuthUser } from "../auth/types/auth-user";
 import {
-  assertMinistryScopedWrite,
+  assertEventAdministration,
   filterRowsForMinistryLeader,
 } from "../common/ministry-access";
+import { queueEventCheckInNotice, queueParticipantTicketNotices } from "../mail/check-in-notice";
+import { saveOfficialNotices } from "../notifications/official-notice";
+import { issueConfirmedParticipantTickets } from "./issue-participant-tickets";
+import { MailService } from "../mail/mail.service";
+import { smtpSendEnabled } from "../mail/smtp-config";
 import { PrismaService } from "../prisma/prisma.service";
 import { PilotService } from "../pilot/pilot.service";
+import { buildPixCopiaECola } from "./pix-payload";
+
+type PaymentSettlement = {
+  idempotencyKey: string;
+  paymentIntentId: string;
+  status: "CONFIRMED_MOCK" | "FAILED_MOCK";
+  providerRef?: string | null;
+  actorUserId?: string;
+};
 
 const OCCUPYING_STATUSES = ["PENDING_PAYMENT", "CONFIRMED", "CHECKED_IN"] as const;
 
@@ -36,6 +55,8 @@ export type LotInput = {
   closesAt?: string | null;
   status?: "DRAFT" | "OPEN" | "CLOSED";
   sortOrder?: number;
+  receivingAccountId?: string | null;
+  paymentProvider?: "PIX" | "MERCADO_PAGO";
 };
 
 export type RegistrationInput = {
@@ -50,6 +71,9 @@ export type RegistrationInput = {
   guardianDisplayName?: string | null;
   /** Ciência sintética do responsável — obrigatória quando isMinor=true. */
   guardianAcknowledged?: boolean;
+  /** Destino do QR de check-in. Não entra na resposta. */
+  notificationEmail?: string | null;
+  participants?: Array<{ name?: string; email?: string }>;
 };
 
 export type LodgingOptionInput = {
@@ -107,6 +131,7 @@ export class EventRegistrationsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly pilot: PilotService,
+    @Optional() private readonly mail?: MailService,
   ) {}
 
   async createModality(actor: AuthUser, eventId: string, input: ModalityInput) {
@@ -199,6 +224,28 @@ export class EventRegistrationsService {
     if (!["DRAFT", "OPEN", "CLOSED"].includes(status)) {
       throw new BadRequestException("status inválido");
     }
+    const receivingAccountId = await this.resolveReceivingAccount(
+      pilot,
+      input.receivingAccountId,
+      priceCents,
+    );
+    const paymentProvider = input.paymentProvider ?? "PIX";
+    if (paymentProvider !== "PIX" && paymentProvider !== "MERCADO_PAGO") {
+      throw new BadRequestException("paymentProvider inválido");
+    }
+    if (paymentProvider === "MERCADO_PAGO") {
+      if (!receivingAccountId || priceCents <= 0) {
+        throw new BadRequestException("O lote do Mercado Pago precisa de preço e conta de recebimento.");
+      }
+      const enabled = await this.prisma.churchReceivingAccount.findFirst({
+        where: {
+          id: receivingAccountId, organizationId: pilot.organizationId, churchId: pilot.churchId,
+          active: true, mercadoPagoEnabled: true,
+        },
+        select: { id: true },
+      });
+      if (!enabled) throw new BadRequestException("Mercado Pago não está habilitado nesta conta.");
+    }
 
     return this.prisma.$transaction(async (tx) => {
       const row = await tx.eventLot.create({
@@ -220,6 +267,8 @@ export class EventRegistrationsService {
               : parseDate(input.closesAt, "closesAt"),
           status,
           sortOrder: input.sortOrder ?? 0,
+          receivingAccountId,
+          ...(paymentProvider === "MERCADO_PAGO" ? { paymentProvider } : {}),
         },
       });
       await tx.auditLog.create({
@@ -435,7 +484,7 @@ export class EventRegistrationsService {
       throw new BadRequestException("Inscrição cancelada");
     }
 
-    return this.prisma.$transaction(async (tx) => {
+    const result = await this.prisma.$transaction(async (tx) => {
       let auth = await tx.eventGuardianAuthorization.findUnique({
         where: { registrationId: registration.id },
       });
@@ -505,6 +554,10 @@ export class EventRegistrationsService {
         guardianAuthorization: this.toGuardianAuthDto(updatedAuth),
       };
     });
+    if (next === "AUTHORIZED") {
+      await issueConfirmedParticipantTickets(this.prisma as never, this.mail, registration.id);
+    }
+    return result;
   }
 
   async listRegistrations(actor: AuthUser, eventId: string) {
@@ -548,31 +601,109 @@ export class EventRegistrationsService {
     });
   }
 
-  /**
-   * Público — sem PII real: só rótulos sintéticos + modalidade/lote.
-   * Rejeita cpf/email/telefone/documento.
-   */
-  async createPublicRegistration(eventSlug: string, input: RegistrationInput) {
-    const pilot = await this.pilot.getPilotChurch();
-    this.assertNoRealPii(input as object);
-    const event = await this.prisma.portalEvent.findFirst({
-      where: {
-        organizationId: pilot.organizationId,
-        churchId: pilot.churchId,
-        slug: eventSlug.trim().toLowerCase(),
-        status: "PUBLISHED",
+  async createMemberRegistration(actor: AuthUser, eventSlug: string, input: RegistrationInput) {
+    const { pilot, person } = await this.requireEventParticipant(actor);
+    this.assertNoRealPii(input);
+    const event = await this.findPublishedEvent(pilot, eventSlug);
+    return this.createRegistrationInternal({
+      pilot, event, input: {
+        ...input,
+        ...(person.isMinor ? { isMinor: true } : {}),
+      },
+      actorUserId: actor.userId, source: "member", registrantPersonId: person.id,
+    });
+  }
+
+  async listMyRegistrations(actor: AuthUser) {
+    const { pilot, person } = await this.requireEventParticipant(actor);
+    const registrations = await this.prisma.eventRegistration.findMany({
+      where: { ...pilot, registrantPersonId: person.id },
+      select: {
+        id: true, status: true, paymentStatus: true, guardianAuthStatus: true, partySize: true,
+        event: { select: { name: true, slug: true, startsAt: true, status: true } },
+      },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    });
+    return { profile: { name: person.displayName, email: actor.email, isMinor: person.isMinor }, registrations };
+  }
+
+  async getMyRegistration(actor: AuthUser, registrationId: string) {
+    const { pilot, person } = await this.requireEventParticipant(actor);
+    const row = await this.prisma.eventRegistration.findFirst({
+      where: { ...pilot, registrantPersonId: person.id, id: registrationId },
+      select: {
+        id: true, status: true, guardianAuthStatus: true, checkInCode: true,
+        tickets: { orderBy: { position: "asc" }, select: { position: true, code: true, checkedInAt: true, participantName: true } },
+        event: { select: { name: true, status: true } },
+        paymentIntents: {
+          where: { status: "PENDING", receivingAccountId: { not: null } },
+          select: { amountCents: true, pixCopiaECola: true, pixTxid: true, paymentProvider: true, attemptRef: true },
+          orderBy: { createdAt: "desc" },
+          take: 1,
+        },
       },
     });
-    if (!event) {
-      throw new NotFoundException("Evento público não encontrado");
-    }
-    return this.createRegistrationInternal({
-      pilot,
-      event,
-      input,
-      actorUserId: null,
-      source: "public",
+    if (!row) throw new NotFoundException("Inscrição não encontrada");
+    const pending = row.status === "PENDING_PAYMENT" && row.event.status === "PUBLISHED" ? row.paymentIntents[0] : null;
+    const status = ["CANCELLED", "ARCHIVED"].includes(row.event.status) ? "CANCELLED" : row.status;
+    return {
+      id: row.id, status, guardianAuthStatus: row.guardianAuthStatus, checkInCode: row.checkInCode,
+      eventName: row.event.name, tickets: ["CONFIRMED", "CHECKED_IN"].includes(status) ? row.tickets : [],
+      paymentIntent: pending?.pixCopiaECola
+        ? { ...pending, mode: "CHURCH_PIX", paymentProvider: pending.paymentProvider ?? "PIX" }
+        : pending?.paymentProvider === "MERCADO_PAGO"
+          ? { amountCents: pending.amountCents, attemptRef: pending.attemptRef, mode: "MERCADO_PAGO", paymentProvider: "MERCADO_PAGO" }
+          : null,
+    };
+  }
+
+  private async requireEventParticipant(actor: AuthUser) {
+    const { organizationId, churchId } = await this.pilot.getPilotChurch();
+    const pilot = { organizationId, churchId };
+    const isMember = hasAccess(actor.grants, { ...pilot, roleCodes: [ROLE_CODES.MEMBRO] });
+    const isGuest = hasAccess(actor.grants, { ...pilot, roleCodes: [ROLE_CODES.CONVIDADO] });
+    const isStaff = hasAccess(actor.grants, {
+      ...pilot,
+      roleCodes: [
+        ROLE_CODES.PLATFORM_ADMIN,
+        ROLE_CODES.PASTOR,
+        ROLE_CODES.SECRETARIA,
+        ROLE_CODES.LIDER_MINISTERIO,
+        ROLE_CODES.TESOURARIA,
+      ],
     });
+    if ((!isMember && !isGuest && !isStaff) ||
+        (actor.organizationId && actor.organizationId !== organizationId) ||
+        (actor.churchId && actor.churchId !== churchId)) {
+      throw new ForbiddenException("É preciso estar vinculado a esta congregação.");
+    }
+    const person = await this.prisma.person.findFirst({
+      where: {
+        id: actor.personId, organizationId, status: "ACTIVE",
+        ...(isStaff
+          ? {
+              OR: [
+                { memberships: { some: { organizationId, churchId, status: "ACTIVE" as const } } },
+                { memberships: { some: { organizationId, churchId } } },
+                { homeChurchId: churchId },
+              ],
+            }
+          : isMember
+            ? { memberships: { some: { organizationId, churchId, status: "ACTIVE" as const } } }
+            : { homeChurchId: churchId, kind: "VISITOR" as const }),
+      },
+      select: { id: true, displayName: true, isMinor: true },
+    });
+    if (!person) throw new ForbiddenException("Cadastro indisponível nesta congregação.");
+    return { pilot, person };
+  }
+
+  private async findPublishedEvent({ organizationId, churchId }: { organizationId: string; churchId: string }, slug: string) {
+    const event = await this.prisma.portalEvent.findFirst({
+      where: { organizationId, churchId, slug: slug.trim().toLowerCase(), status: "PUBLISHED" },
+    });
+    if (!event) throw new NotFoundException("Evento público não encontrado");
+    return event;
   }
 
   async getPublicRegistrationStatus(checkInCode: string) {
@@ -587,7 +718,9 @@ export class EventRegistrationsService {
         organizationId: pilot.organizationId,
         churchId: pilot.churchId,
       },
-      include: { event: true },
+      include: { event: true,
+        tickets: { orderBy: { position: "asc" }, select: { position: true, code: true, checkedInAt: true } },
+      },
     });
     if (!row) {
       throw new NotFoundException("Inscrição não encontrada");
@@ -606,41 +739,126 @@ export class EventRegistrationsService {
       transportOptionId: row.transportOptionId,
       // sem displayName/guardian no status público — só operacional
       checkInCode: row.checkInCode,
+      tickets: ["CONFIRMED", "CHECKED_IN"].includes(row.status) ? row.tickets : [],
     };
   }
 
   async checkIn(actor: AuthUser, registrationId: string, checkInCode?: string) {
     const { pilot, registration, event } =
       await this.requireRegistrationWrite(actor, registrationId);
-    if (registration.status === "CANCELLED") {
-      throw new BadRequestException("Inscrição cancelada");
+    if (checkInCode && checkInCode.trim() !== registration.checkInCode) {
+      throw new BadRequestException("checkInCode não confere");
+    }
+    if (event.ticketPolicy === "PARTICIPANT") {
+      throw new BadRequestException("Use a leitura do ingresso individual deste evento.");
+    }
+    await this.assertIndividualTicketIfRequired(registration.id, registration.partySize);
+    this.assertCheckInAllowed(registration);
+
+    if (registration.status === "CHECKED_IN") {
+      return this.toRegistrationDto(registration);
+    }
+
+    return this.persistCheckIn(actor, pilot, registration, event.id);
+  }
+
+  /** Check-in pelo código, restrito ao evento informado. Repetir devolve o mesmo registro. */
+  async checkInOnEvent(actor: AuthUser, eventId: string, checkInCode: string) {
+    const { pilot, event } = await this.requireEventWrite(actor, eventId);
+    const code = checkInCode?.trim();
+    if (!code || code.length < 8) {
+      throw new BadRequestException("checkInCode inválido");
+    }
+    if (event.status === "CANCELLED" || event.status === "ARCHIVED") {
+      throw new BadRequestException("O evento está encerrado para check-in.");
+    }
+    if (event.ticketPolicy === "PARTICIPANT") {
+      throw new BadRequestException("Use a leitura do ingresso individual deste evento.");
+    }
+    const ticket = await this.prisma.eventParticipantTicket?.findFirst({
+      where: { code, registration: { eventId: event.id, organizationId: pilot.organizationId, churchId: pilot.churchId } },
+      select: { id: true, position: true, registrationId: true },
+    });
+    if (ticket) return this.checkInParticipant(actor, pilot, event.id, ticket);
+    const registration = await this.prisma.eventRegistration.findFirst({
+      where: {
+        checkInCode: code,
+        eventId: event.id,
+        organizationId: pilot.organizationId,
+        churchId: pilot.churchId,
+      },
+    });
+    if (!registration) {
+      throw new NotFoundException("Inscrição não encontrada neste evento");
     }
     if (registration.status === "CHECKED_IN") {
       return this.toRegistrationDto(registration);
     }
-    if (registration.status === "PENDING_PAYMENT") {
-      throw new BadRequestException("Pagamento pendente — check-in bloqueado");
+    await this.assertIndividualTicketIfRequired(registration.id, registration.partySize);
+    this.assertCheckInAllowed(registration);
+    return this.persistCheckIn(actor, pilot, registration, event.id);
+  }
+
+  private async assertIndividualTicketIfRequired(registrationId: string, partySize: number) {
+    if (partySize > 1 && await this.prisma.eventParticipantTicket?.count({ where: { registrationId } })) {
+      throw new BadRequestException("Use o QR individual de cada participante.");
     }
-    if (
-      registration.isMinor &&
-      registration.guardianAuthStatus !== "AUTHORIZED"
-    ) {
-      throw new BadRequestException(
-        "Autorização de responsável pendente — check-in bloqueado",
-      );
-    }
-    if (checkInCode && checkInCode.trim() !== registration.checkInCode) {
-      throw new BadRequestException("checkInCode não confere");
-    }
+  }
+
+  private async checkInParticipant(
+    actor: AuthUser,
+    pilot: { organizationId: string; churchId: string },
+    eventId: string,
+    ticket: { id: string; position: number; registrationId: string },
+  ) {
+    return this.prisma.$transaction(async tx => {
+      // Serializa a chegada de participantes e as mudanças de estado da inscrição.
+      await tx.$queryRaw`SELECT id FROM event_registrations WHERE id = ${ticket.registrationId} FOR UPDATE`;
+      const row = await tx.eventRegistration.findUniqueOrThrow({ where: { id: ticket.registrationId } });
+      this.assertCheckInAllowed(row);
+      const now = new Date();
+      const updated = await tx.eventParticipantTicket.updateMany({
+        where: { id: ticket.id, checkedInAt: null }, data: { checkedInAt: now },
+      });
+      const remaining = await tx.eventParticipantTicket.count({ where: { registrationId: row.id, checkedInAt: null } });
+      const registration = remaining === 0 && row.status !== "CHECKED_IN"
+        ? await tx.eventRegistration.update({ where: { id: row.id }, data: { status: "CHECKED_IN", checkedInAt: now } })
+        : row;
+      if (updated.count) await tx.auditLog.create({ data: {
+        actorUserId: actor.userId, action: "event_registration.participant_check_in",
+        resourceType: "event_registration", resourceId: row.id,
+        organizationId: pilot.organizationId, churchId: pilot.churchId, metadata: { eventId, position: ticket.position },
+      } });
+      return { ...this.toRegistrationDto(registration), participantPosition: ticket.position, remaining, alreadyCheckedIn: updated.count === 0 };
+    });
+  }
+
+  private async persistCheckIn(
+    actor: AuthUser,
+    pilot: { organizationId: string; churchId: string },
+    registration: { id: string; status: string; isMinor: boolean; guardianAuthStatus: string },
+    eventId: string,
+  ) {
 
     return this.prisma.$transaction(async (tx) => {
-      const updated = await tx.eventRegistration.update({
-        where: { id: registration.id },
+      const transition = await tx.eventRegistration.updateMany({
+        where: {
+          id: registration.id,
+          status: "CONFIRMED",
+          OR: [{ isMinor: false }, { guardianAuthStatus: "AUTHORIZED" }],
+        },
         data: {
           status: "CHECKED_IN",
           checkedInAt: new Date(),
         },
       });
+      const updated = await tx.eventRegistration.findUniqueOrThrow({
+        where: { id: registration.id },
+      });
+      if (transition.count === 0) {
+        this.assertCheckInAllowed(updated);
+        return this.toRegistrationDto(updated);
+      }
       await tx.auditLog.create({
         data: {
           actorUserId: actor.userId,
@@ -649,11 +867,30 @@ export class EventRegistrationsService {
           resourceId: registration.id,
           organizationId: pilot.organizationId,
           churchId: pilot.churchId,
-          metadata: { eventId: event.id },
+          metadata: { eventId },
         },
       });
       return this.toRegistrationDto(updated);
     });
+  }
+
+  private assertCheckInAllowed(registration: {
+    status: string;
+    isMinor: boolean;
+    guardianAuthStatus: string;
+  }): void {
+    if (registration.status === "CANCELLED") {
+      throw new BadRequestException("Inscrição cancelada");
+    }
+    if (registration.status === "CHECKED_IN") return;
+    if (registration.status === "PENDING_PAYMENT") {
+      throw new BadRequestException("Pagamento pendente — check-in bloqueado");
+    }
+    if (registration.isMinor && registration.guardianAuthStatus !== "AUTHORIZED") {
+      throw new BadRequestException(
+        "Autorização de responsável pendente — check-in bloqueado",
+      );
+    }
   }
 
   async cancel(actor: AuthUser, registrationId: string) {
@@ -662,35 +899,61 @@ export class EventRegistrationsService {
     if (registration.status === "CANCELLED") {
       return this.toRegistrationDto(registration);
     }
+    return this.persistCancel(actor, pilot, registration.id, event.id);
+  }
 
+  /** O titular cancela a própria inscrição. Presença já registrada permanece com a equipe. */
+  async cancelMyRegistration(actor: AuthUser, registrationId: string) {
+    const { pilot, person } = await this.requireEventParticipant(actor);
+    const registration = await this.prisma.eventRegistration.findFirst({
+      where: { ...pilot, id: registrationId, registrantPersonId: person.id },
+    });
+    if (!registration) throw new NotFoundException("Inscrição não encontrada");
+    if (registration.status === "CANCELLED") return this.toRegistrationDto(registration);
+    return this.persistCancel(actor, pilot, registration.id, registration.eventId, true);
+  }
+
+  private persistCancel(
+    actor: AuthUser,
+    pilot: { organizationId: string; churchId: string },
+    registrationId: string,
+    eventId: string,
+    selfService = false,
+  ) {
     return this.prisma.$transaction(async (tx) => {
+      // Use a mesma ordem de bloqueio da confirmação Pix: pagamento, depois inscrição.
+      await tx.eventPaymentIntent.updateMany({
+        where: { registrationId, status: "PENDING" },
+        data: { status: "CANCELLED" },
+      });
+      await tx.$queryRaw`SELECT id FROM event_registrations WHERE id = ${registrationId} FOR UPDATE`;
+      const registration = await tx.eventRegistration.findUniqueOrThrow({ where: { id: registrationId } });
+      if (registration.status === "CANCELLED") return this.toRegistrationDto(registration);
+      if (selfService && (registration.status === "CHECKED_IN" || await tx.eventParticipantTicket.count({
+        where: { registrationId, checkedInAt: { not: null } },
+      }))) {
+        throw new ConflictException({
+          code: "REGISTRATION_CHECKED_IN",
+          message: "A inscrição já teve presença registrada.",
+        });
+      }
       const updated = await tx.eventRegistration.update({
-        where: { id: registration.id },
+        where: { id: registrationId },
         data: {
           status: "CANCELLED",
-          paymentStatus:
-            registration.paymentStatus === "PENDING"
-              ? "CANCELLED"
-              : registration.paymentStatus,
+          paymentStatus: registration.paymentStatus === "PENDING" ? "CANCELLED" : registration.paymentStatus,
           cancelledAt: new Date(),
         },
-      });
-      await tx.eventPaymentIntent.updateMany({
-        where: {
-          registrationId: registration.id,
-          status: "PENDING",
-        },
-        data: { status: "CANCELLED" },
       });
       await tx.auditLog.create({
         data: {
           actorUserId: actor.userId,
           action: "event_registration.cancel",
           resourceType: "event_registration",
-          resourceId: registration.id,
+          resourceId: registrationId,
           organizationId: pilot.organizationId,
           churchId: pilot.churchId,
-          metadata: { eventId: event.id },
+          metadata: { eventId },
         },
       });
       return this.toRegistrationDto(updated);
@@ -709,6 +972,9 @@ export class EventRegistrationsService {
     status: "CONFIRMED_MOCK" | "FAILED_MOCK";
     providerRef?: string | null;
   }) {
+    if (process.env.IDBRF_RUNTIME_STAGE === "production") {
+      throw new NotFoundException();
+    }
     const idempotencyKey = params.idempotencyKey?.trim();
     if (!idempotencyKey || idempotencyKey.length < 8) {
       throw new BadRequestException("Idempotency-Key obrigatória");
@@ -726,6 +992,11 @@ export class EventRegistrationsService {
       throw new UnauthorizedException("Assinatura inválida");
     }
 
+    return this.settleEventPayment({ ...params, idempotencyKey });
+  }
+
+  private async settleEventPayment(params: PaymentSettlement) {
+    const { idempotencyKey } = params;
     const existing = await this.prisma.eventPaymentWebhookReceipt.findUnique({
       where: { idempotencyKey },
     });
@@ -752,7 +1023,9 @@ export class EventRegistrationsService {
       throw new NotFoundException("PaymentIntent não encontrado");
     }
 
-    const payloadHash = createHash("sha256").update(canonical).digest("hex");
+    const payloadHash = createHash("sha256")
+      .update(`${idempotencyKey}:${params.paymentIntentId}:${params.status}`)
+      .digest("hex");
 
     return this.prisma.$transaction(async (tx) => {
       // Re-check idempotency inside tx
@@ -807,8 +1080,8 @@ export class EventRegistrationsService {
       });
       await tx.auditLog.create({
         data: {
-          actorUserId: null,
-          action: "event_payment.webhook_mock",
+          actorUserId: params.actorUserId ?? null,
+          action: params.actorUserId ? "event_payment.manual_confirm" : "event_payment.webhook_mock",
           resourceType: "event_payment_intent",
           resourceId: intent.id,
           organizationId: intent.organizationId,
@@ -817,6 +1090,7 @@ export class EventRegistrationsService {
             status: params.status,
             idempotent: false,
             registrationId: registration.id,
+            ...(params.actorUserId ? { mode: "EXTERNAL_MANUAL" } : {}),
           },
         },
       });
@@ -828,6 +1102,60 @@ export class EventRegistrationsService {
         registration: this.toRegistrationDto(registration),
       };
     });
+  }
+
+  /** Consulta em lote para a agenda pública, sem carregar inscrições ou contas individuais. */
+  async openPublicRegistrationEvents(eventIds: string[], now = new Date()) {
+    if (!eventIds.length) return new Set<string>();
+    const [catalogs, occupancy] = await Promise.all([
+      this.prisma.portalEvent.findMany({
+        where: { id: { in: eventIds }, status: "PUBLISHED" },
+        select: {
+          id: true,
+          modalities: { select: { id: true, minPartySize: true, capacity: true } },
+          lots: {
+            where: {
+              status: "OPEN",
+              AND: [
+                { OR: [{ opensAt: null }, { opensAt: { lte: now } }] },
+                { OR: [{ closesAt: null }, { closesAt: { gte: now } }] },
+              ],
+            },
+            select: { id: true, modalityId: true, capacity: true, priceCents: true, receivingAccount: { select: { active: true } } },
+          },
+          lodgingOptions: { select: { id: true, capacity: true } },
+          mealOptions: { select: { id: true, capacity: true } },
+          transportOptions: { select: { id: true, capacity: true } },
+        },
+      }),
+      this.prisma.eventRegistration.groupBy({
+        by: ["modalityId", "lotId", "lodgingOptionId", "mealOptionId", "transportOptionId"],
+        where: { eventId: { in: eventIds }, status: { in: [...OCCUPYING_STATUSES] } },
+        _sum: { partySize: true },
+      }),
+    ]);
+    const resources = ["lodgingOptionId", "mealOptionId", "transportOptionId"] as const;
+    const fields = ["modalityId", "lotId", ...resources] as const;
+    const occupied = new Map<string, number>();
+    for (const row of occupancy) {
+      for (const field of fields) {
+        const id = row[field];
+        if (!id) continue;
+        const key = field + ":" + id;
+        occupied.set(key, (occupied.get(key) ?? 0) + (row._sum.partySize ?? 0));
+      }
+    }
+    const hasRoom = (field: typeof fields[number], { id, capacity }: { id: string; capacity: number | null }, size: number) =>
+      capacity === null || capacity - (occupied.get(field + ":" + id) ?? 0) >= size;
+    return new Set(catalogs.filter(event => event.modalities.some(modality => {
+      const size = modality.minPartySize;
+      return hasRoom("modalityId", modality, size)
+        && [event.lodgingOptions, event.mealOptions, event.transportOptions].every((options, index) =>
+          !options.length || options.some(option => hasRoom(resources[index], option, size)))
+        && event.lots.some(lot => (!lot.modalityId || lot.modalityId === modality.id)
+          && (lot.priceCents === 0 || lot.receivingAccount?.active === true)
+          && hasRoom("lotId", lot, size));
+    })).map(event => event.id));
   }
 
   /** Catálogo público (modalidades + lotes OPEN + RF-022 opções) — sem PII. */
@@ -849,6 +1177,8 @@ export class EventRegistrationsService {
         orderBy: [{ sortOrder: "asc" }, { code: "asc" }],
       }),
       this.prisma.eventLot.findMany({
+        // Lote pago entra no catálogo mesmo sem conta Pix vinculada:
+        // o pagamento manual (EVENT_MANUAL_PIX_KEY / confirmação da secretaria) cobre esse caso.
         where: { eventId, status: "OPEN" },
         orderBy: [{ sortOrder: "asc" }, { code: "asc" }],
       }),
@@ -890,7 +1220,17 @@ export class EventRegistrationsService {
       transportOptions: transportOptions.map((o) =>
         this.toResourceOptionDto(o, occTransport.get(o.id) ?? 0),
       ),
-      paymentMode: "MOCK_ONLY" as const,
+      paymentMode: openLots.some((lot) => lot.paymentProvider === "MERCADO_PAGO")
+        ? ("MERCADO_PAGO" as const)
+        : openLots.some((lot) => Boolean(lot.receivingAccountId))
+          ? ("CHURCH_PIX" as const)
+          : ("MOCK_ONLY" as const),
+      settlementPolicy: {
+        kind: "EXTERNAL_MANUAL" as const,
+        pixKeyConfigured: Boolean(process.env.EVENT_MANUAL_PIX_KEY?.trim()),
+        staffConfirmPath: "POST /registrations/:registrationId/confirm-manual-payment",
+        note: "Pagamento fora da plataforma (Pix/transferência). Staff confirma no painel.",
+      },
       /** RF-022 entregue nesta fatia — opções podem estar vazias se staff não configurou. */
       rf022LodgingPending: false,
       requiresLodgingOption: lodgingOptions.length > 0,
@@ -906,10 +1246,13 @@ export class EventRegistrationsService {
       id: string;
       ministryId: string | null;
       status: string;
+      name?: string;
+      ticketPolicy?: string | null;
     };
     input: RegistrationInput;
-    actorUserId: string | null;
-    source: "staff" | "public";
+    actorUserId: string;
+    source: "staff" | "member";
+    registrantPersonId?: string;
   }) {
     const displayName = params.input.displayName?.trim();
     if (!displayName || displayName.length < 2 || displayName.length > 120) {
@@ -949,7 +1292,9 @@ export class EventRegistrationsService {
       );
     }
 
-    const partySize = params.input.partySize ?? modality.minPartySize;
+    const participantMode = params.event.ticketPolicy === "PARTICIPANT";
+    const participants = participantMode ? normalizeParticipants(params.input.participants) : [];
+    const partySize = participantMode ? participants.length : (params.input.partySize ?? modality.minPartySize);
     if (
       partySize < modality.minPartySize ||
       partySize > modality.maxPartySize
@@ -968,6 +1313,8 @@ export class EventRegistrationsService {
       modalityId: string | null;
       opensAt: Date | null;
       closesAt: Date | null;
+      receivingAccountId?: string | null;
+      paymentProvider?: string | null;
     } | null = null;
     const lotId = params.input.lotId?.trim() || null;
     if (lotId) {
@@ -980,7 +1327,7 @@ export class EventRegistrationsService {
       if (lot.modalityId && lot.modalityId !== modality.id) {
         throw new BadRequestException("lote não pertence à modalidade");
       }
-      if (params.source === "public" && lot.status !== "OPEN") {
+      if (params.source !== "staff" && lot.status !== "OPEN") {
         throw new BadRequestException("lote indisponível");
       }
       if (lot.status === "CLOSED") {
@@ -993,8 +1340,8 @@ export class EventRegistrationsService {
       if (lot.closesAt && lot.closesAt.getTime() < now) {
         throw new BadRequestException("lote encerrado");
       }
-    } else if (params.source === "public") {
-      throw new BadRequestException("lotId é obrigatório na inscrição pública");
+    } else if (params.source === "member") {
+      throw new BadRequestException("lotId é obrigatório na inscrição pelo portal");
     }
 
     const [lodgingCatalog, mealCatalog, transportCatalog] = await Promise.all([
@@ -1063,11 +1410,39 @@ export class EventRegistrationsService {
 
     const priceCents = lot?.priceCents ?? 0;
     const needsPayment = priceCents > 0;
+    if (params.source !== "staff" && needsPayment && !lot?.receivingAccountId &&
+        process.env.IDBRF_EVENT_PIX_REQUIRED === "true") {
+      throw new BadRequestException("O recebimento deste lote pago ainda não está configurado.");
+    }
+    const notificationEmail = pilotMailbox(params.input.notificationEmail);
+    const paymentProvider = lot?.paymentProvider === "MERCADO_PAGO" ? "MERCADO_PAGO" : "PIX";
+    if (needsPayment && paymentProvider === "MERCADO_PAGO") {
+      if (!lot?.receivingAccountId) {
+        throw new BadRequestException("O lote do Mercado Pago precisa de uma conta de recebimento.");
+      }
+      const enabled = await this.prisma.churchReceivingAccount.findFirst({
+        where: {
+          id: lot.receivingAccountId,
+          organizationId: params.pilot.organizationId,
+          churchId: params.pilot.churchId,
+          active: true,
+          mercadoPagoEnabled: true,
+        },
+        select: { id: true },
+      });
+      if (!enabled) throw new BadRequestException("Mercado Pago não está habilitado nesta conta.");
+    }
+    const pix = needsPayment && paymentProvider === "PIX" && lot?.receivingAccountId
+      ? await this.pixInstruction(params.pilot, lot.receivingAccountId, priceCents)
+      : null;
+    const attemptRef = needsPayment && paymentProvider === "MERCADO_PAGO"
+      ? `mp_${randomBytes(12).toString("hex")}`
+      : null;
     const checkInCode = randomBytes(16).toString("hex");
     const guardianAuthStatus = isMinor ? "PENDING" : "NOT_REQUIRED";
 
-    return this.prisma.$transaction(async (tx) => {
-      // Re-validate capacity inside transaction (best-effort).
+    const created = await this.prisma.$transaction(async (tx) => {
+      // A transação serializável mantém a última vaga consistente sob concorrência.
       const occModTx = await tx.eventRegistration.aggregate({
         where: {
           eventId: params.event.id,
@@ -1127,6 +1502,8 @@ export class EventRegistrationsService {
           mealOptionId: meal?.id ?? null,
           transportOptionId: transport?.id ?? null,
           displayName,
+          registrantPersonId: params.registrantPersonId,
+          notificationEmail,
           partySize,
           isMinor,
           guardianDisplayName,
@@ -1134,9 +1511,31 @@ export class EventRegistrationsService {
           status: needsPayment ? "PENDING_PAYMENT" : "CONFIRMED",
           paymentStatus: needsPayment ? "PENDING" : "CONFIRMED_MOCK",
           checkInCode,
+          ...(participantMode ? { participantRoster: participants } : {}),
         },
       });
 
+      const issueParticipants = participantMode && !needsPayment && guardianAuthStatus !== "PENDING";
+      const tickets = issueParticipants
+        ? participants.map((person, index) => ({
+          position: index + 1,
+          code: randomBytes(16).toString("hex"),
+          participantName: person.name,
+          participantEmail: person.email,
+        }))
+        : !participantMode && partySize > 1 ? Array.from({ length: partySize }, (_, index) => ({
+          position: index + 1, code: randomBytes(16).toString("hex"),
+        })) : [];
+      if (tickets.length) await tx.eventParticipantTicket.createMany({
+        data: tickets.map(ticket => ({ ...ticket, registrationId: registration.id })),
+      });
+      const storedTickets = participantMode && tickets.length
+        ? await tx.eventParticipantTicket.findMany({
+          where: { registrationId: registration.id },
+          orderBy: { position: "asc" },
+          select: { id: true, position: true, code: true, participantName: true, participantEmail: true },
+        })
+        : tickets;
       let guardianAuthorization: {
         id: string;
         status: string;
@@ -1173,7 +1572,17 @@ export class EventRegistrationsService {
             amountCents: priceCents,
             currency: lot.currency,
             status: "PENDING",
-            providerRef: `mock_${randomBytes(8).toString("hex")}`,
+            providerRef: attemptRef ?? (pix ? null : `mock_${randomBytes(8).toString("hex")}`),
+            receivingAccountId: attemptRef ? lot.receivingAccountId : (pix?.accountId ?? null),
+            pixTxid: pix?.txid ?? null,
+            pixCopiaECola: params.registrantPersonId ? pix?.copiaECola ?? null : null,
+            ...(attemptRef ? {
+              paymentProvider: "MERCADO_PAGO" as const,
+              attemptRef,
+              grossCents: priceCents,
+              feeCents: 0,
+              netCents: priceCents,
+            } : {}),
           },
         });
       }
@@ -1181,10 +1590,9 @@ export class EventRegistrationsService {
       await tx.auditLog.create({
         data: {
           actorUserId: params.actorUserId,
-          action:
-            params.source === "public"
-              ? "event_registration.create_public"
-              : "event_registration.create_staff",
+          action: params.source === "member"
+            ? "event_registration.create_member"
+            : "event_registration.create_staff",
           resourceType: "event_registration",
           resourceId: registration.id,
           organizationId: params.pilot.organizationId,
@@ -1204,8 +1612,19 @@ export class EventRegistrationsService {
         },
       });
 
+      const dto = this.toRegistrationDto(registration);
+      const participantDeliveries = participantMode && !needsPayment
+        ? storedTickets.flatMap(ticket => (
+          "id" in ticket && typeof ticket.id === "string" && "participantEmail" in ticket && typeof ticket.participantEmail === "string"
+            ? [{ id: ticket.id, position: ticket.position, code: ticket.code, email: ticket.participantEmail }]
+            : []
+        ))
+        : [];
       return {
-        ...this.toRegistrationDto(registration),
+        ...dto,
+        tickets: needsPayment ? [] : storedTickets,
+        participantDeliveries,
+        paymentMode: pix ? ("CHURCH_PIX" as const) : attemptRef ? ("MERCADO_PAGO" as const) : dto.paymentMode,
         guardianAuthorization: guardianAuthorization
           ? this.toGuardianAuthDto(guardianAuthorization)
           : null,
@@ -1214,10 +1633,101 @@ export class EventRegistrationsService {
               id: paymentIntent.id,
               status: paymentIntent.status,
               amountCents: paymentIntent.amountCents,
-              mode: "MOCK_ONLY" as const,
+              mode: pix ? ("CHURCH_PIX" as const) : attemptRef ? ("MERCADO_PAGO" as const) : ("MOCK_ONLY" as const),
+              ...(pix
+                ? { pixCopiaECola: pix.copiaECola, pixTxid: pix.txid }
+                : attemptRef
+                  ? { attemptRef }
+                  : { settlement: this.manualSettlementHint(paymentIntent.amountCents) }),
+
             }
           : null,
       };
+    }, { isolationLevel: "Serializable" }).catch((error: unknown) => {
+      if (error && typeof error === "object" && "code" in error && error.code === "P2034") {
+        throw new ConflictException("As vagas foram atualizadas. Confira o lote e tente novamente.");
+      }
+      throw error;
+    });
+    if (created.status === "CONFIRMED" && created.participantDeliveries.length) {
+      await queueParticipantTicketNotices(this.mail, {
+        eventName: params.event.name || "evento",
+        tickets: created.participantDeliveries,
+      });
+    } else if (created.status === "CONFIRMED" && notificationEmail) {
+      await queueEventCheckInNotice(this.mail, {
+        registrationId: created.id,
+        to: notificationEmail,
+        eventName: params.event.name || "evento",
+        checkInCode: created.checkInCode,
+        tickets: created.tickets,
+      });
+    }
+    if (created.status === "CONFIRMED" && params.registrantPersonId) {
+      await saveOfficialNotices(this.prisma as never, [{
+        id: `event:${params.pilot.churchId}:${created.id}:${params.registrantPersonId}`,
+        organizationId: params.pilot.organizationId,
+        churchId: params.pilot.churchId,
+        recipientPersonId: params.registrantPersonId,
+        kind: "event",
+        title: "Inscrição confirmada",
+        body: "Sua inscrição foi confirmada. O e-mail com o QR continua quando ele já estava previsto.",
+        path: "/app/eventos/",
+      }]).catch(() => undefined);
+    }
+    return created;
+  }
+
+  /**
+   * Instruções de pagamento externo (Pix/transferência da igreja).
+   * Sem gateway: a pessoa paga fora; staff confirma no painel.
+   */
+  manualSettlementHint(amountCents: number) {
+    const pixKey = process.env.EVENT_MANUAL_PIX_KEY?.trim() || null;
+    const amount = (amountCents / 100).toLocaleString("pt-BR", {
+      style: "currency",
+      currency: "BRL",
+    });
+    return {
+      kind: "EXTERNAL_MANUAL" as const,
+      amountLabel: amount,
+      pixKey,
+      copyText: pixKey
+        ? `Pagamento do evento (${amount})\nChave Pix: ${pixKey}\nApós pagar, a secretaria confirma a inscrição.`
+        : `Pagamento do evento (${amount}). Use a chave Pix da igreja informada pela secretaria. Após pagar, a inscrição é confirmada manualmente.`,
+      whatsappUrl: buildWhatsAppUrl({
+        text: pixKey
+          ? `Olá! Segue o Pix do evento (${amount}): ${pixKey}`
+          : `Olá! Preciso da chave Pix para o evento (${amount}).`,
+      }),
+      confirmation: "STAFF_CONFIRM_OR_MOCK_WEBHOOK" as const,
+    };
+  }
+
+  /** Staff confirma pagamento já recebido fora da plataforma (sem PSP). */
+  async confirmManualPayment(actor: AuthUser, registrationId: string) {
+    const { pilot, registration } = await this.requireRegistrationWrite(
+      actor,
+      registrationId,
+    );
+    const intent = await this.prisma.eventPaymentIntent.findFirst({
+      where: {
+        registrationId: registration.id,
+        organizationId: pilot.organizationId,
+        status: "PENDING",
+      },
+      orderBy: { createdAt: "desc" },
+    });
+    if (!intent) {
+      throw new BadRequestException("Nenhum pagamento pendente para esta inscrição");
+    }
+    const idempotencyKey = `manual_${actor.userId}_${intent.id}_${Date.now()}`;
+    return this.settleEventPayment({
+      idempotencyKey,
+      paymentIntentId: intent.id,
+      status: "CONFIRMED_MOCK",
+      providerRef: `manual_staff_${actor.userId.slice(0, 8)}`,
+      actorUserId: actor.userId,
     });
   }
 
@@ -1236,7 +1746,7 @@ export class EventRegistrationsService {
     const hit = Object.keys(input).filter((k) => forbidden.includes(k));
     if (hit.length) {
       throw new BadRequestException(
-        "Campos de PII real não permitidos na inscrição pública",
+        "Use somente os dados solicitados no formulário de inscrição",
       );
     }
   }
@@ -1266,7 +1776,12 @@ export class EventRegistrationsService {
       },
       _sum: { partySize: true },
     });
-    return new Map(rows.map((r) => [r.modalityId, r._sum.partySize ?? 0]));
+    return new Map(
+      rows.map((r: { modalityId: string; _sum: { partySize: number | null } }) => [
+        r.modalityId,
+        r._sum.partySize ?? 0,
+      ]),
+    );
   }
 
   private async occupiedByLot(eventId: string) {
@@ -1281,8 +1796,11 @@ export class EventRegistrationsService {
     });
     return new Map(
       rows
-        .filter((r) => r.lotId)
-        .map((r) => [r.lotId as string, r._sum.partySize ?? 0]),
+        .filter((r: { lotId: string | null }) => r.lotId)
+        .map((r: { lotId: string | null; _sum: { partySize: number | null } }) => [
+          r.lotId as string,
+          r._sum.partySize ?? 0,
+        ]),
     );
   }
 
@@ -1301,8 +1819,11 @@ export class EventRegistrationsService {
     });
     return new Map(
       rows
-        .filter((r) => r[field])
-        .map((r) => [r[field] as string, r._sum.partySize ?? 0]),
+        .filter((r: Record<string, unknown>) => Boolean(r[field]))
+        .map((r: Record<string, unknown> & { _sum: { partySize: number | null } }) => [
+          r[field] as string,
+          r._sum.partySize ?? 0,
+        ]),
     );
   }
 
@@ -1387,6 +1908,7 @@ export class EventRegistrationsService {
 
   private async requireEventWrite(actor: AuthUser, eventId: string) {
     const pilot = await this.pilot.getPilotChurch();
+    assertEventAdministration(actor, pilot);
     const event = await this.prisma.portalEvent.findFirst({
       where: {
         id: eventId,
@@ -1397,10 +1919,6 @@ export class EventRegistrationsService {
     if (!event) {
       throw new NotFoundException("Evento não encontrado");
     }
-    assertMinistryScopedWrite(actor, pilot, event.ministryId, {
-      missingMinistry: "Líder precisa de ministryId no evento",
-      forbidden: "Sem permissão neste ministério/evento",
-    });
     return { pilot, event };
   }
 
@@ -1409,6 +1927,7 @@ export class EventRegistrationsService {
     registrationId: string,
   ) {
     const pilot = await this.pilot.getPilotChurch();
+    assertEventAdministration(actor, pilot);
     const registration = await this.prisma.eventRegistration.findFirst({
       where: {
         id: registrationId,
@@ -1425,10 +1944,6 @@ export class EventRegistrationsService {
     if (!event) {
       throw new NotFoundException("Evento não encontrado");
     }
-    assertMinistryScopedWrite(actor, pilot, event.ministryId, {
-      missingMinistry: "Líder precisa de ministryId no evento",
-      forbidden: "Sem permissão nesta inscrição",
-    });
     return { pilot, registration, event };
   }
 
@@ -1476,6 +1991,8 @@ export class EventRegistrationsService {
       closesAt: Date | null;
       status: string;
       sortOrder: number;
+      receivingAccountId?: string | null;
+      paymentProvider?: string | null;
     },
     occupied = 0,
   ) {
@@ -1495,7 +2012,13 @@ export class EventRegistrationsService {
       closesAt: row.closesAt?.toISOString() ?? null,
       status: row.status,
       sortOrder: row.sortOrder,
-      paymentMode: "MOCK_ONLY" as const,
+      receivingAccountId: row.receivingAccountId ?? null,
+      paymentProvider: row.paymentProvider === "MERCADO_PAGO" ? ("MERCADO_PAGO" as const) : ("PIX" as const),
+      paymentMode: row.paymentProvider === "MERCADO_PAGO"
+        ? ("MERCADO_PAGO" as const)
+        : row.receivingAccountId || process.env.EVENT_MANUAL_PIX_KEY?.trim()
+          ? ("CHURCH_PIX" as const)
+          : row.priceCents === 0 ? ("FREE" as const) : ("CHURCH_PIX" as const),
     };
   }
 
@@ -1593,6 +2116,86 @@ export class EventRegistrationsService {
       paymentMode: "MOCK_ONLY" as const,
     };
   }
+
+  private async resolveReceivingAccount(
+    pilot: { organizationId: string; churchId: string },
+    receivingAccountId: string | null | undefined,
+    priceCents: number,
+  ): Promise<string | null> {
+    const id = receivingAccountId?.trim() || null;
+    if (!id) return null;
+    if (priceCents <= 0) {
+      throw new BadRequestException("Conta de recebimento só vale para lote pago.");
+    }
+    const account = await this.prisma.churchReceivingAccount.findFirst({
+      where: {
+        id,
+        organizationId: pilot.organizationId,
+        churchId: pilot.churchId,
+        active: true,
+        ledgerAccount: { active: true, type: "ASSET" },
+      },
+      select: { id: true },
+    });
+    if (!account) {
+      throw new BadRequestException("Conta ativa da igreja não encontrada.");
+    }
+    return account.id;
+  }
+
+  private async pixInstruction(
+    pilot: { organizationId: string; churchId: string },
+    receivingAccountId: string,
+    amountCents: number,
+  ) {
+    const account = await this.prisma.churchReceivingAccount.findFirst({
+      where: {
+        id: receivingAccountId,
+        organizationId: pilot.organizationId,
+        churchId: pilot.churchId,
+        active: true,
+      },
+    });
+    if (!account) {
+      throw new BadRequestException("A conta Pix do lote não está ativa.");
+    }
+    const txid = randomBytes(8).toString("hex");
+    return {
+      accountId: account.id,
+      txid,
+      copiaECola: buildPixCopiaECola({
+        pixKey: account.pixKey,
+        merchantName: account.displayName,
+        merchantCity: account.merchantCity,
+        amountCents,
+        txid,
+      }),
+    };
+  }
+}
+
+function normalizeParticipants(value: Array<{ name?: string; email?: string }> | undefined) {
+  const people = (value ?? []).map(person => ({
+    name: person.name?.trim().replace(/\s+/g, " ") ?? "",
+    email: pilotMailbox(person.email),
+  }));
+  if (!people.length || people.length > 20 || people.some(person => person.name.length < 2 || !person.email)) {
+    throw new BadRequestException("Informe o nome e o e-mail de cada participante.");
+  }
+  return people.flatMap(person => person.email ? [{ name: person.name, email: person.email }] : []);
+}
+
+function pilotMailbox(value: string | null | undefined): string | null {
+  if (value == null || value === "") return null;
+  const email = value.trim().toLowerCase();
+  if (email.length > 254 || !/^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/.test(email)) {
+    throw new BadRequestException("Informe um e-mail válido para receber a confirmação.");
+  }
+  const live = process.env.EMAIL_TRANSPORT === "smtp" && smtpSendEnabled();
+  if (!live && !email.endsWith("@example.test")) {
+    throw new BadRequestException("Neste ambiente de teste, use um e-mail fictício @example.test.");
+  }
+  return email;
 }
 
 function resourceLabel(
@@ -1625,9 +2228,8 @@ function parseDate(value: string, field: string): Date {
 
 function webhookSecret(): string {
   const fromEnv = process.env.EVENT_PAYMENT_WEBHOOK_SECRET?.trim();
-  if (fromEnv) return fromEnv;
-  // Segredo de demo apenas — nunca gateway live.
-  return "event-payment-mock-dev-secret";
+  if (!fromEnv || fromEnv.length < 32) throw new NotFoundException();
+  return fromEnv;
 }
 
 function signaturesMatch(a: string, b: string): boolean {

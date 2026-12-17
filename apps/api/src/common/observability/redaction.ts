@@ -12,6 +12,8 @@ const CPF_FORMATTED = /\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b/g;
 const CNPJ_FORMATTED = /\b\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}\b/g;
 const DIGITS_11 = /(?<!\d)\d{11}(?!\d)/g;
 const DIGITS_14 = /(?<!\d)\d{14}(?!\d)/g;
+const PHONE_TEXT = /(?<!\d)(?:\+?\s*55[\s-]*)?\(?\d{2}\)?[\s.-]*\d{4,5}[\s.-]?\d{4}(?!\d)/g;
+const PHONE_E164 = /(?<!\d)\+?55\d{10,11}(?!\d)/g;
 const IPV4 = /\b(?:\d{1,3}\.){3}\d{1,3}\b/g;
 const SQL =
   /\b(select|insert|update|delete|drop|alter)\b[\s\S]{0,160}?\b(from|into|set|table|database)\b/gi;
@@ -31,6 +33,8 @@ export function redactText(value: string): string {
   out = out.replace(EMAIL, REDACTED);
   out = out.replace(CNPJ_FORMATTED, REDACTED);
   out = out.replace(CPF_FORMATTED, REDACTED);
+  out = out.replace(PHONE_TEXT, REDACTED);
+  out = out.replace(PHONE_E164, REDACTED);
   out = out.replace(DIGITS_14, REDACTED);
   out = out.replace(DIGITS_11, REDACTED);
   out = out.replace(SQL, REDACTED);

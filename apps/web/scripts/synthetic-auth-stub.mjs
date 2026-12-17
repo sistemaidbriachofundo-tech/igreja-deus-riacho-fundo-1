@@ -15,19 +15,26 @@ try {
   process.exit(1);
 }
 
-const user = {
-  userId: "u-sintetica",
-  personId: "p-sintetica",
-  email: "secretaria.sintetica@example.test",
-  grants: [{ roleCode: "SECRETARIA", organizationId: null, churchId: null }],
-};
-const leader = {
-  ...user,
-  userId: "u-lider",
-  personId: "p-lider",
-  email: "lider.sintetico@example.test",
-  grants: [{ roleCode: "LIDER_MINISTERIO", organizationId: null, churchId: null }],
-};
+function syntheticPersona(id, email, roleCode, canManageConnection = false) {
+  return {
+    userId: "u-" + id,
+    personId: "p-" + id,
+    email,
+    canManageConnection,
+    grants: [{ roleCode, organizationId: null, churchId: null }],
+  };
+}
+const user = syntheticPersona("sintetica", "secretaria.sintetica@example.test", "SECRETARIA");
+const leader = syntheticPersona("lider", "lider.sintetico@example.test", "LIDER_MINISTERIO", true);
+const personas = [
+  user, leader,
+  syntheticPersona("admin", "admin.sintetico@example.test", "PLATFORM_ADMIN", true),
+  syntheticPersona("pastor", "pastor.sintetico@example.test", "PASTOR", true),
+  syntheticPersona("tesouraria", "tesouraria.sintetica@example.test", "TESOURARIA"),
+  syntheticPersona("membro", "membro.sintetico@example.test", "MEMBRO"),
+  syntheticPersona("convidado", "convidado.sintetico@example.test", "CONVIDADO"),
+  syntheticPersona("editor", "editor.sintetico@example.test", "EDITOR_SITE"),
+];
 
 const sessions = new Map();
 
@@ -45,9 +52,7 @@ function send(req, res, status, body) {
 }
 
 function accountFor(email) {
-  if (email === leader.email) return leader;
-  if (email === user.email) return user;
-  return null;
+  return personas.find(person => person.email === email) ?? null;
 }
 
 const server = createServer((req, res) => {
@@ -110,6 +115,40 @@ const server = createServer((req, res) => {
   if (req.method === "GET" && url.pathname === "/auth/me") {
     send(req, res, 200, session.user);
     return;
+  }
+  if (req.method === "GET" && session.user.grants.some(grant => grant.roleCode === "MEMBRO")) {
+    if (url.pathname === "/rosters/me") {
+      send(req, res, 200, { source:"jwt", personId:session.user.personId, assignments:[{
+        id:"qa-member-future",title:"Culto de teste",participation:"assignee",roleLabel:"Recepção",moduleName:"Recepção",
+        serviceAt:new Date(Date.now()+7*86400000).toISOString(),rosterStatus:"PUBLISHED",status:"PENDING",
+        ministryName:"Atmosfera",ministrySlug:"atmosfera",sameDayConflict:false
+      }] }); return;
+    }
+    if (url.pathname === "/credentials/me") { send(req,res,200,{card:null}); return; }
+  }
+  // Isolated, read-only fixture for the real ministry roster page visual regression.
+  if (req.method === "GET" && session.user.grants.some(grant => grant.roleCode === "PLATFORM_ADMIN")) {
+    if (url.pathname === "/cms/site-media") {
+      send(req,res,200,{configured:true,storage:"synthetic",assets:[]}); return;
+    }
+    const ministryId = "qa-visual-louvor";
+    const scope = "/ministry-scope/" + ministryId;
+    if (url.pathname === "/ministries") {
+      send(req, res, 200, { ministries: [{ id: ministryId, name: "Louvor (sintético)", slug: "louvor" }] });
+      return;
+    }
+    if (url.pathname === scope + "/formal-memberships") { send(req, res, 200, { members: [] }); return; }
+    if (url.pathname === scope + "/agenda") { send(req, res, 200, { blocked: false, items: [] }); return; }
+    if (url.pathname === scope + "/requests") { send(req, res, 200, { blocked: false, requests: [] }); return; }
+    if (url.pathname === scope + "/cost-center-balance") { send(req, res, 200, { currency: "BRL", configured: false, balanceCents: null }); return; }
+    if (url.pathname === "/rosters/by-ministry/" + ministryId) {
+      const month = new Intl.DateTimeFormat("sv-SE", {timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit"}).format(new Date());
+      send(req, res, 200, {
+        ministryId, modules: [{ id: "qa-visual-equipe", name: "Equipe sintética" }],
+        permissions: { scope: "ministry", manageRosterMonth: true, manageModuleMemberships: true },
+        rosters: [{ id: "qa-visual-culto", ministryId, moduleId: "qa-visual-equipe", title: "Culto sintético", serviceAt: month + "-15T13:00:00.000Z", status: "DRAFT", slots: [{ id: "qa-visual-slot", roleLabel: "Voz", assignments: [] }] }],
+      }); return;
+    }
   }
   if (req.method === "GET" && (url.pathname === "/memberships" || url.pathname === "/admissions" || url.pathname === "/households")) {
     const key = url.pathname.slice(1);

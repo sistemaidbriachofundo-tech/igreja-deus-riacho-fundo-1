@@ -1,17 +1,21 @@
 "use client";
 
+import { familyService, sundayServices } from "../lib/public-service-schedule";
 import { useActionConfirmation } from "./ui/ActionConfirmation";
 import { useFeedback } from "./ui/FeedbackProvider";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { AppShell, UIIcon } from "./AppShell";
+import type { GlyphName } from "./ui/UIIcon";
 import { SiteMediaLibrary } from "./SiteMediaLibrary";
+import { PortalMissionText } from "./PortalMissionText";
 import { PageHeader } from "./ui/PageHeader";
 import { ViviEditorialAssistant } from "./ViviEditorialAssistant";
 import { ApiRequestError, apiLogin, clearToken, getApiBaseUrl, isInvalidSession, loadStoredToken, storeToken } from "../lib/api";
 import type { RiachinhoParsedSuggestion } from "../lib/riachinho-suggestion";
 import { defaultSiteLayout, parseSiteLayout, resolveSitePhoto, sectionNames, validSiteImage, type SiteLayout } from "../lib/site-layout";
 import { SITE_IDENTITY_PHOTO } from "@idbrf/shared";
+import { SURFACE_LOAD_TIMEOUT_MS, surfaceLoadPhase } from "../lib/surface-load";
 import { withBasePath } from "../lib/paths";
 import { officialLogoAsset } from "../lib/brand";
 import ui from "./ui/ui.module.css";
@@ -20,12 +24,38 @@ import s from "./site-manager.module.css";
 type Tab = "conteudo"|"imagens"|"aparencia"|"estrutura"|"historico"|"vivi";
 type Revision = {id:string;date:string;actorUserId:string|null;note:string|null};
 type State = {draft:SiteLayout;published:SiteLayout|null;draftUpdatedAt:string|null;publishedAt:string|null;revisions:Revision[];permissions:{canPublish:boolean}};
-const tabs: {key:Tab;label:string}[] = [
-  {key:"conteudo",label:"Textos"},{key:"imagens",label:"Fotos"},{key:"aparencia",label:"Cores"},
-  {key:"estrutura",label:"Estrutura"},{key:"historico",label:"Histórico"},
+const tabs: {key:Tab;label:string;icon:GlyphName}[] = [
+  {key:"imagens",label:"Fotos",icon:"camera"},
+  {key:"conteudo",label:"Textos",icon:"book"},
+  {key:"aparencia",label:"Cores",icon:"spark"},
+  {key:"estrutura",label:"Seções",icon:"layers"},
+  {key:"historico",label:"Histórico",icon:"clock"},
 ];
 const optionalSections = ["galeria", "videos"] as const;
 const imageUrl=resolveSitePhoto;
+
+export type EditorialPending = "idle" | "save" | "publish" | "reload";
+
+export function editorialActionLabel(busy: boolean, pending: EditorialPending, kind: Exclude<EditorialPending, "idle">): string {
+  if (busy && pending === kind) {
+    if (kind === "save") return "Salvando rascunho…";
+    if (kind === "publish") return "Publicando…";
+    return "Recarregando…";
+  }
+  if (kind === "save") return "Salvar rascunho";
+  if (kind === "publish") return "Publicar página";
+  return "Recarregar";
+}
+
+export function EditorialFlow({ dirty, saved, canPublish }: { dirty: boolean; saved: boolean; canPublish: boolean }) {
+  const current = dirty || !saved ? "editar" : "rascunho";
+  return <ol className={s.editorialFlow} aria-label="Etapas do fluxo editorial">
+    <li aria-current={current === "editar" ? "step" : undefined}><span>1</span> Editar</li>
+    <li aria-current={current === "rascunho" ? "step" : undefined}><span>2</span> Rascunho salvo</li>
+    <li><span>3</span> Conferir prévia</li>
+    <li data-publish={canPublish ? "allowed" : "restricted"}><span>4</span> {canPublish ? "Publicar" : "Publicação restrita"}</li>
+  </ol>;
+}
 
 function SiteLayoutCanvas({layout,device}:{layout:SiteLayout;device:"desktop"|"mobile"}){
   return <div className={s.previewCanvas} data-device={device} data-appearance={layout.appearance}>
@@ -37,16 +67,22 @@ function SiteLayoutCanvas({layout,device}:{layout:SiteLayout;device:"desktop"|"m
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={imageUrl(layout.hero.imageUrl)} alt="Fotografia escolhida para a capa" />
       <div className={s.previewIntro}>
-        <div><small>Brasília, DF</small><h2>{layout.hero.title}<em>{layout.hero.accent}</em></h2></div>
-        <div><p>{layout.hero.description}</p><span>Horários dos cultos</span></div>
+        <h2><PortalMissionText text={layout.hero.description} /></h2>
       </div>
+    </div>
+    <div className={s.previewVisit} aria-label="Horários e endereço">
+      <div><small>Quinta-feira</small><strong>{familyService.name} · {familyService.label}</strong></div>
+      <div><small>Domingo</small><strong>{sundayServices.map(service => service.label).join(" e ")}</strong></div>
+      <div><small>Visite-nos</small><strong>QS 12 · Riacho Fundo I</strong></div>
+      <div><small>Comunidade</small><strong>Grupos de Amizade</strong></div>
     </div>
     <div className={s.previewGallery} data-section="identity">
       <h3>Quem somos</h3>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={imageUrl((layout.identity ?? SITE_IDENTITY_PHOTO).imageUrl)} alt={(layout.identity ?? SITE_IDENTITY_PHOTO).alt} width={120} />
     </div>
-    <div className={s.previewAgenda}><h3>Cultos de domingo</h3><p>10h e 19h</p></div>
+    <div className={s.previewAgenda}><h3>Cultos da semana</h3><p>{familyService.name} · quintas às {familyService.label}</p><p>Domingos às {sundayServices.map(service => service.label).join(" e ")}</p></div>
+    <div className={s.previewGroups}><div><small>COMUNIDADE</small><h3>Grupos de Amizade</h3><p>Os grupos disponíveis e o mapa são carregados do cadastro na página pública.</p></div><a href={withBasePath("/#grupos-de-amizade")} target="_blank" rel="noopener noreferrer">Consultar no portal <UIIcon name="arrow" size={14}/></a></div>
     {!layout.hidden.includes("galeria") && <div className={s.previewGallery}>
       <h3>{layout.gallery.title} <em>{layout.gallery.accent}</em></h3><p>{layout.gallery.description}</p>
       <div>{layout.gallery.items.map((item,index)=><figure key={index}>
@@ -87,7 +123,7 @@ export function SiteManager() {
   const [token,setToken]=useState<string|null>(null);
   const [checking,setChecking]=useState(true),[busy,setBusy]=useState(false);
   const [email,setEmail]=useState(""),[password,setPassword]=useState("");
-  const [tab,setTab]=useState<Tab>("conteudo"),[previewDevice,setPreviewDevice]=useState<"desktop"|"mobile">("desktop"),[previewMode,setPreviewMode]=useState<"rascunho"|"leitor">("rascunho");
+  const [tab,setTab]=useState<Tab>("imagens"),[previewDevice,setPreviewDevice]=useState<"desktop"|"mobile">("desktop"),[previewMode,setPreviewMode]=useState<"rascunho"|"leitor">("rascunho");
   const [layout,setLayout]=useState<SiteLayout>(defaultSiteLayout);
   const [draftUpdatedAt,setDraftUpdatedAt]=useState<string|null>(null);
   const [published,setPublished]=useState<SiteLayout|null>(null);
@@ -95,6 +131,7 @@ export function SiteManager() {
   const [publishedAt,setPublishedAt]=useState<string|null>(null);
   const [revisions,setRevisions]=useState<Revision[]>([]);
   const [dirty,setDirty]=useState(false),[notice,setNotice]=useState(""),[error,setError]=useState("");
+  const [pending,setPending]=useState<EditorialPending>("idle");
   const [imageSlot,setImageSlot]=useState<"hero"|"identity"|number>("hero");
 
   const configured=Boolean(process.env.NEXT_PUBLIC_API_URL);
@@ -114,8 +151,18 @@ export function SiteManager() {
     const saved=loadStoredToken();
     if(!saved){setChecking(false);return;}
     let cancelled=false;
-    void refresh(saved).then(()=>{if(!cancelled)setToken(saved);})
+    let settled=false;
+    const started=Date.now();
+    const timer=window.setTimeout(()=>{
+      if(cancelled||settled)return;
+      if(surfaceLoadPhase({hasToken:true,elapsedMs:Date.now()-started,settled:false})==="unavailable"){
+        setChecking(false);
+        setError(current=>current||"A verificação de acesso demorou demais. Atualize a página ou entre novamente.");
+      }
+    },SURFACE_LOAD_TIMEOUT_MS);
+    void refresh(saved).then(()=>{settled=true;if(!cancelled)setToken(saved);})
       .catch(err=>{
+        settled=true;
         if(cancelled)return;
         setError(err instanceof Error?err.message:"Falha no acesso.");
         const denied=err instanceof Error && err.message.includes("não tem autorização");
@@ -123,10 +170,10 @@ export function SiteManager() {
         else if(!denied)setToken(saved);
       })
       .finally(()=>{if(!cancelled)setChecking(false);});
-    return()=>{cancelled=true;};
+    return()=>{cancelled=true;window.clearTimeout(timer);};
   },[refresh]);
 
-  function update(next:SiteLayout){setLayout(next);setDirty(true);setNotice("");}
+  function update(next:SiteLayout){setLayout(next);setDirty(true);setNotice("");setPreviewMode("rascunho");}
   function setHero(field:keyof SiteLayout["hero"],value:string){
     update({...layout,hero:{...layout.hero,[field]:value}});
   }
@@ -135,12 +182,15 @@ export function SiteManager() {
   }
   function setPhoto(value:string){
     if(!validSiteImage(value)){showFeedback({ tone: "error", title: "Foto não selecionada", message: "Escolha uma foto aprovada da biblioteca ou uma imagem enviada ao armazenamento da igreja." });return;}
-    if(imageSlot==="hero")setHero("imageUrl",value);
-    else if(imageSlot==="identity")update({...layout,identity:{...(layout.identity??SITE_IDENTITY_PHOTO),imageUrl:value}});
-    else {
-      const items=layout.gallery.items.map((item,i)=>i===imageSlot?{...item,imageUrl:value}:item);
-      update({...layout,gallery:{...layout.gallery,items}});
-    }
+    setLayout(current => {
+      if (imageSlot === "hero") return {...current,hero:{...current.hero,imageUrl:value}};
+      if (imageSlot === "identity") return {...current,identity:{...(current.identity??SITE_IDENTITY_PHOTO),imageUrl:value}};
+      const items = current.gallery.items.map((item, i) => i === imageSlot ? {...item,imageUrl:value} : item);
+      return {...current,gallery:{...current.gallery,items}};
+    });
+    setDirty(true);
+    setNotice("");
+    setPreviewMode("rascunho");
     setError("");
   }
   function changePhotoText(index:number,field:"title"|"subtitle"|"alt",value:string){
@@ -159,7 +209,7 @@ export function SiteManager() {
       action: "Recarregar rascunho",
     })) return;
     if (!token) return;
-    void work(async()=>{await refresh(token);showFeedback({ tone: "info", title: "Rascunho recarregado", message: "A última versão salva foi carregada." });});
+    void work(async()=>{await refresh(token);showFeedback({ tone: "info", title: "Rascunho recarregado", message: "A última versão salva foi carregada." });},"reload");
   }
   async function login(event:FormEvent<HTMLFormElement>){
     event.preventDefault();setBusy(true);setError("");
@@ -170,10 +220,10 @@ export function SiteManager() {
     }catch(err){setError(err instanceof Error?err.message:"Erro de login.");}
     finally{setBusy(false);setChecking(false);}
   }
-  async function work(fn:()=>Promise<void>){
-    setBusy(true);setError("");setNotice("");
+  async function work(fn:()=>Promise<void>, action: EditorialPending = "idle"){
+    setBusy(true);setPending(action);setError("");setNotice("");
     try{await fn();}catch(err){showFeedback({ tone: "error", title: "Operação não concluída", message: err instanceof Error?err.message:"Não foi possível concluir. Tente novamente." });}
-    finally{setBusy(false);}
+    finally{setBusy(false);setPending("idle");}
   }
   function save(){
     if(!token)return;
@@ -183,7 +233,7 @@ export function SiteManager() {
       const result=await siteRequest<{draftUpdatedAt:string}>(token,"/cms/site-layout/draft","PATCH",{layout:validated,expectedUpdatedAt:draftUpdatedAt});
       setDraftUpdatedAt(result.draftUpdatedAt);setDirty(false);
       showFeedback({ tone: "success", title: "Rascunho salvo", message: "Você pode conferir a prévia antes de publicar." });
-    });
+    }, "save");
   }
   async function publish(){
     if(!token||dirty||!draftUpdatedAt||!canPublish||busy)return;
@@ -197,7 +247,7 @@ export function SiteManager() {
       await siteRequest(token,"/cms/site-layout/publish","POST",{expectedUpdatedAt:draftUpdatedAt});
       await refresh(token);
       showFeedback({ tone: "success", title: "Página publicada", message: "A versão foi publicada. Sites com leitura dinâmica habilitada recebem a atualização automaticamente." });
-    });
+    }, "publish");
   }
   async function restore(id:string){
     if (!token || busy) return;
@@ -235,9 +285,7 @@ export function SiteManager() {
         ...layout,
         hero:{
           ...layout.hero,
-          title:suggestion.title??layout.hero.title,
-          accent:suggestion.accent??layout.hero.accent,
-          description:suggestion.description??layout.hero.description,
+          description:suggestion.description??suggestion.title??layout.hero.description,
         },
       });
     }
@@ -245,11 +293,18 @@ export function SiteManager() {
     setNotice("Sugestão aplicada. Revise o texto e salve o rascunho.");
   }
 
-  return <AppShell active="site" meta="Gestão do site" editorial>
+  const identity = layout.identity ?? SITE_IDENTITY_PHOTO;
+  const galleryPhoto = typeof imageSlot === "number" ? layout.gallery.items[imageSlot] : undefined;
+  const selectedPhoto = imageSlot === "hero" ? layout.hero : galleryPhoto ?? identity;
+
+  return <AppShell active="site" meta="Mídia e conteúdo">
     <div className={s.page} id="capa">
     {confirmation}
-      <PageHeader appearance="workspace" heading="h1" title="Gestão do site"
-        description="Edite a capa, os textos e as fotos da página inicial." />
+      <PageHeader appearance="workspace" heading="h1" title="Mídia e conteúdo"
+        description="Edite as fotos, a capa e os textos do portal da igreja."
+        actions={<a className={ui.workspaceSecondary} href={withBasePath("/")} target="_blank" rel="noopener">
+          Ver portal <UIIcon name="arrow" size={16} />
+        </a>} />
       {!configured&&<div className={s.message}>O ambiente de edição ainda não está conectado. A página pública permanece como está.</div>}
       {error&&<div className={s.error} role="alert">{error}</div>}
       {notice&&<div className={s.notice} role="status">{notice}</div>}
@@ -262,58 +317,64 @@ export function SiteManager() {
           <button disabled={busy} type="submit" className={s.primary}>Entrar no editor</button>
         </form>
       </section>}
-      {token&&<div className={s.workspace}>
+      {token&&<div className={s.workspace} aria-busy={busy}>
+        <EditorialFlow dirty={dirty} saved={Boolean(draftUpdatedAt)} canPublish={canPublish} />
         <div className={s.actionbar}>
-          <div><strong>{dirty?"Alterações não salvas":published?"Página publicada":"Página padrão no ar"}</strong></div>
+          <div><strong>{dirty?"Alterações não salvas":published?"Página publicada":"Página padrão no ar"}</strong><span>{dirty?"Salve o rascunho antes de publicar.":canPublish?"Confira a prévia e publique quando estiver pronto.":"O rascunho fica salvo até um publicador autorizado publicar."}</span></div>
           <div className={s.actions}>
-            <button type="button" disabled={busy} className={ui.workspaceQuiet} onClick={() => void reloadDraft()}>Recarregar</button>
-            <button type="button" disabled={busy||!dirty} className={dirty ? ui.workspacePrimary : ui.workspaceSecondary} onClick={save}>Salvar rascunho</button>
-            {canPublish && <button type="button" disabled={busy||dirty||!draftUpdatedAt} className={dirty ? ui.workspaceSecondary : ui.workspacePrimary} onClick={publish}>Publicar página</button>}
+            <button type="button" disabled={busy} className={ui.workspaceQuiet} onClick={() => void reloadDraft()}>{editorialActionLabel(busy, pending, "reload")}</button>
+            <button type="button" disabled={busy||!dirty} className={dirty ? ui.workspacePrimary : ui.workspaceSecondary} onClick={save}>{editorialActionLabel(busy, pending, "save")}</button>
+            {canPublish && <button type="button" disabled={busy||dirty||!draftUpdatedAt} className={dirty ? ui.workspaceSecondary : ui.workspacePrimary} onClick={() => void publish()}>{editorialActionLabel(busy, pending, "publish")}</button>}
           </div>
         </div>
         {!canPublish&&<p className={s.warning} role="status">Seu perfil pode preparar e salvar o site. A publicação precisa ser feita por um pastor ou publicador autorizado.</p>}
         <div className={s.columns}>
-          <section className={s.editor} aria-label="Controles de edição">
+          <section className={s.editor} aria-label="Controles de edição" inert={busy}>
             <div className={s.tabs} role="group" aria-label="Ferramentas do editor">
-              {tabs.map(item=><button type="button" key={item.key} className={tab===item.key?s.activeTab:s.tab} aria-pressed={tab===item.key} onClick={()=>setTab(item.key)}>{item.label}</button>)}
+              {tabs.map(item=><button type="button" key={item.key} className={tab===item.key?s.activeTab:s.tab} aria-pressed={tab===item.key} onClick={()=>setTab(item.key)}><UIIcon name={item.icon} size={17} />{item.label}</button>)}
             </div>
             {tab==="conteudo"&&<div className={s.controls}>
               <div className={s.editorHeading}><h2>Textos da página</h2><button type="button" className={ui.workspaceQuiet} onClick={() => setTab("vivi")}>Ajuda de redação</button></div>
               <h3>Capa principal</h3>
-              <label>Título principal<input value={layout.hero.title} maxLength={110} onChange={e=>setHero("title",e.target.value)}/></label>
-              <label>Palavra ou frase de destaque<input value={layout.hero.accent} maxLength={110} onChange={e=>setHero("accent",e.target.value)}/></label>
-              <label>Texto de apresentação<textarea rows={4} maxLength={500} value={layout.hero.description} onChange={e=>setHero("description",e.target.value)}/></label>
+              <label>Frase da capa<textarea rows={3} maxLength={500} value={layout.hero.description} onChange={e=>setHero("description",e.target.value)}/></label>
               <h3>Galeria</h3>
               <label>Título da galeria<input maxLength={110} value={layout.gallery.title} onChange={e=>setGallery("title",e.target.value)}/></label>
               <label>Destaque<input maxLength={110} value={layout.gallery.accent} onChange={e=>setGallery("accent",e.target.value)}/></label>
               <label>Descrição<textarea rows={3} maxLength={500} value={layout.gallery.description} onChange={e=>setGallery("description",e.target.value)}/></label>
-              {layout.gallery.items.map((item,i)=><div className={s.photoFields} key={i}><strong>Foto {i+1}</strong>
-                <label>Título<input maxLength={55} value={item.title} onChange={e=>changePhotoText(i,"title",e.target.value)}/></label>
-                <label>Legenda<input maxLength={80} value={item.subtitle} onChange={e=>changePhotoText(i,"subtitle",e.target.value)}/></label>
-                <label>Descrição acessível<input maxLength={220} value={item.alt} onChange={e=>changePhotoText(i,"alt",e.target.value)}/></label></div>)}
             </div>}
             {tab==="imagens"&&<div className={s.controls}>
-              <h2>Fotos da página inicial</h2>
-              <p>Escolha a foto que deseja trocar e selecione uma imagem do acervo ou envie um arquivo.</p>
-              <label>Local da foto<select value={String(imageSlot)} onChange={event=>{
-                const value=event.target.value;
-                setImageSlot(value==="hero"||value==="identity"?value:Number(value));
-              }}>
-                <option value="hero">Capa principal</option>
-                <option value="identity">Quem somos</option>
-                {layout.gallery.items.map((item,index)=><option value={index} key={index}>Galeria · {item.title}</option>)}
-              </select></label>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img className={s.currentPhoto} src={imageUrl(imageSlot==="hero"?layout.hero.imageUrl:imageSlot==="identity"?(layout.identity??SITE_IDENTITY_PHOTO).imageUrl:layout.gallery.items[imageSlot]?.imageUrl??layout.hero.imageUrl)} alt="Foto selecionada para este local" />
-              {imageSlot==="identity"&&<label>Descrição acessível<input maxLength={220} value={(layout.identity??SITE_IDENTITY_PHOTO).alt}
-                onChange={event=>update({...layout,identity:{...(layout.identity??SITE_IDENTITY_PHOTO),alt:event.target.value}})} /></label>}
+              <h2>Fotos do portal</h2>
+              <p>Escolha onde a foto vai aparecer. Depois, selecione uma imagem do acervo ou envie um arquivo.</p>
+              <div className={s.photoTargets} role="group" aria-label="Local da foto">
+                <button className={ui.workspaceSecondary} type="button" aria-pressed={imageSlot==="hero"} onClick={()=>setImageSlot("hero")}>Capa</button>
+                <button className={ui.workspaceSecondary} type="button" aria-pressed={imageSlot==="identity"} onClick={()=>setImageSlot("identity")}>Quem somos</button>
+                <button className={ui.workspaceSecondary} type="button" aria-pressed={typeof imageSlot==="number"} onClick={()=>setImageSlot(typeof imageSlot==="number"?imageSlot:0)}>Galeria</button>
+              </div>
+              {typeof imageSlot==="number"&&<label>Foto da galeria
+                <select value={imageSlot} onChange={event=>setImageSlot(Number(event.target.value))}>
+                  {layout.gallery.items.map((item,index)=><option value={index} key={index}>{item.title || `Foto ${index+1}`}</option>)}
+                </select>
+              </label>}
+              <figure className={s.photoPreview}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img className={s.currentPhoto} src={imageUrl(selectedPhoto.imageUrl)} alt={"alt" in selectedPhoto ? selectedPhoto.alt : "Foto de capa do portal"} />
+                <figcaption>Foto selecionada</figcaption>
+              </figure>
+              {imageSlot==="identity"&&<label>Descrição acessível<input maxLength={220} value={identity.alt}
+                onChange={event=>update({...layout,identity:{...identity,alt:event.target.value}})} /></label>}
+              {typeof imageSlot==="number"&&galleryPhoto&&<details className={s.photoFields} key={imageSlot}>
+                <summary>Título, legenda e descrição</summary>
+                <label>Título<input maxLength={55} value={galleryPhoto.title} onChange={e=>changePhotoText(imageSlot,"title",e.target.value)}/></label>
+                <label>Legenda<input maxLength={80} value={galleryPhoto.subtitle} onChange={e=>changePhotoText(imageSlot,"subtitle",e.target.value)}/></label>
+                <label>Descrição acessível<input maxLength={220} value={galleryPhoto.alt} onChange={e=>changePhotoText(imageSlot,"alt",e.target.value)}/></label>
+              </details>}
               <SiteMediaLibrary token={token} onChoose={setPhoto}/>
             </div>}
             {tab==="aparencia"&&<div className={s.controls}>
-              <h2>Aparência</h2><p>Três opções seguras. Logo, tipografia, contrastes mínimos e estrutura técnica permanecem protegidos.</p>
+              <h2>Aparência</h2><p>Escolha a cor de destaque e confira o resultado ao lado.</p>
               <div className={s.palettes}>
                 {(["dourado","verde","marfim"] as const).map(key=><button key={key} type="button" aria-pressed={layout.appearance===key} className={layout.appearance===key?s.paletteSelected:s.palette}
-                  onClick={()=>update({...layout,appearance:key})}><span className={s.swatch} data-theme={key}/><strong>{key==="dourado"?"Dourado institucional":key==="verde"?"Verde acolhedor":"Marfim claro"}</strong><small>{layout.appearance===key?"Selecionado":"Aplicar paleta"}</small></button>)}
+                  onClick={()=>update({...layout,appearance:key})}><span className={s.swatch} data-theme={key}/><strong>{key==="dourado"?"Preto e branco":key==="verde"?"Verde acolhedor":"Marfim claro"}</strong><small>{layout.appearance===key?"Selecionado":"Aplicar paleta"}</small></button>)}
               </div>
             </div>}
             {tab==="estrutura"&&<div className={s.controls}>
@@ -340,6 +401,7 @@ export function SiteManager() {
                 <button type="button" aria-pressed={previewDevice==="mobile"} onClick={()=>setPreviewDevice("mobile")}>Celular</button>
               </div>
             </div>
+            <p className={s.previewLegend}>Prévia do conteúdo e da composição. Agenda, grupos, transmissões e demais conteúdos dinâmicos são consultados no portal.</p>
             {previewMode==="leitor"
               ? <SiteReaderPreview published={published} device={previewDevice}/>
               : <SiteLayoutCanvas layout={layout} device={previewDevice}/>}

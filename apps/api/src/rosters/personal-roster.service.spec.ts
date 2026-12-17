@@ -73,19 +73,21 @@ function rosterOf(slotId: string) {
     ministryId: "min-louvor",
     title: "Louvor encerrado",
     serviceAt: new Date("2026-11-22T21:00:00.000Z"),
-    status: "CLOSED",
+    status: slotId === "slot-rascunho" ? "DRAFT" : "CLOSED",
     ministry: louvorMinistry,
   };
 }
 
 function slotOf(slotId: string) {
   const roster = rosterOf(slotId);
+  const louvor = roster.ministry?.slug === "louvor";
   return {
     id: slotId,
     roleLabel: slotId === "slot-porta" ? "Porta" : "Voz",
     requiresCouple: slotId === "slot-casal",
+    requiredQualification: louvor ? "voz" : null,
     sortOrder: 0,
-    roster,
+    roster: louvor ? { ...roster, moduleId: "mod-louvor" } : roster,
   };
 }
 
@@ -123,6 +125,7 @@ function codeOf(error: unknown): string {
 describe("agenda pessoal e escopo de escala", () => {
   const assignments: Assignment[] = [];
   const audits: Array<{ action: string; metadata: unknown }> = [];
+  const responses: Array<{ assignmentId: string; personId: string; status: string; createdAt: Date }> = [];
   let seq = 1;
   let ministryReads = 0;
 
@@ -195,6 +198,19 @@ describe("agenda pessoal e escopo de escala", () => {
         return slotOf(where.id);
       }),
     },
+    ministryRosterModule: {
+      findMany: jest.fn(async () => []),
+      findFirst: jest.fn(async () => ({
+        rules: {
+          qualifications: { voz: ["per-membro", "per-outro", "per-reserva"] },
+          volunteerIds: ["per-membro", "per-outro", "per-reserva"],
+          couples: [],
+        },
+      })),
+    },
+    ministryMembership: {
+      count: jest.fn(async ({ where }: { where: { personId: { in: string[] } } }) => where.personId.in.length),
+    },
     ministry: {
       findFirst: jest.fn(async ({ where }: { where: { id: string } }) => {
         return [louvorMinistry, atmosferaMinistry].find(
@@ -228,6 +244,15 @@ describe("agenda pessoal e escopo de escala", () => {
         return { id: "audit" };
       }),
     },
+    rosterAssignmentResponse: {
+      create: jest.fn(async ({ data }: { data: { assignmentId: string; personId: string; status: string; createdAt: Date } }) => {
+        responses.push(data);
+        return data;
+      }),
+      findMany: jest.fn(async ({ where }: { where: { assignmentId: string } }) =>
+        responses.filter((row) => row.assignmentId === where.assignmentId),
+      ),
+    },
   };
   const db = {
     ...prisma,
@@ -260,8 +285,27 @@ describe("agenda pessoal e escopo de escala", () => {
   beforeEach(() => {
     assignments.splice(0, assignments.length);
     audits.splice(0, audits.length);
+    responses.splice(0, responses.length);
     seq = 1;
     ministryReads = 0;
+  });
+
+  it("só mostra a designação ao voluntário depois da publicação", async () => {
+    const slotId = "slot-rascunho";
+    const slot = slotOf(slotId);
+    prisma.rosterSlot.findFirst.mockResolvedValueOnce(slot).mockResolvedValueOnce(slot);
+    const assignment = await service.assign(liderLouvor, slotId, { personId: membro.personId! });
+
+    expect((await service.listMine(membro)).assignments).toEqual([]);
+    await expect(service.confirm(membro, assignment.id)).rejects.toBeInstanceOf(ForbiddenException);
+    expect(assignments[0]?.status).toBe("PENDING");
+  });
+
+  it("recusa a mesma pessoa como titular e par", async () => {
+    await expect(service.assign(liderLouvor, "slot-voz", {
+      personId: "per-membro", partnerPersonId: "per-membro",
+    })).rejects.toMatchObject({ response: expect.objectContaining({ code: "ROSTER_SAME_PARTNER" }) });
+    expect(assignments).toHaveLength(0);
   });
 
   it("grava a designação, devolve só a agenda do JWT e confirma com persistência", async () => {
@@ -306,6 +350,31 @@ describe("agenda pessoal e escopo de escala", () => {
     const again = await service.listMine(membro);
     expect(again.assignments[0]?.status).toBe("CONFIRMED");
     expect(audits.map((item) => item.action)).toContain("roster.assignment.confirm");
+    const confirmAudits = () => audits.filter((item) => item.action === "roster.assignment.confirm").length;
+    expect(confirmAudits()).toBe(1);
+    for (let repeat = 0; repeat < 5; repeat += 1) {
+      const repeated = await service.confirm(membro, created.id);
+      expect(repeated).toMatchObject({ status: "CONFIRMED", persisted: true, notified: false });
+      expect(confirmAudits()).toBe(1);
+    }
+    expect(assignments[0]?.status).toBe("CONFIRMED");
+  });
+
+  it("repete cinco confirmações isoladas na rota da tela sem regravar auditoria nem histórico", async () => {
+    for (let pass = 0; pass < 5; pass += 1) {
+      assignments.splice(0, assignments.length);
+      audits.splice(0, audits.length);
+      responses.splice(0, responses.length);
+      const created = await service.assign(liderLouvor, "slot-voz", { personId: "per-membro" });
+      const first = await service.confirm(membro, created.id);
+      const writtenAt = assignments[0]?.updatedAt?.toISOString();
+      const second = await service.confirm(membro, created.id);
+      expect(first.status).toBe("CONFIRMED");
+      expect(second).toMatchObject({ status: "CONFIRMED", persisted: true, notified: false });
+      expect(assignments[0]?.updatedAt?.toISOString()).toBe(writtenAt);
+      expect(audits.filter((item) => item.action === "roster.assignment.confirm")).toHaveLength(1);
+      expect(responses.filter((item) => item.assignmentId === created.id)).toHaveLength(1);
+    }
   });
 
   it("recusa a mesma pessoa em outra posição no mesmo dia e isola o ministério do líder", async () => {
@@ -357,10 +426,27 @@ describe("agenda pessoal e escopo de escala", () => {
     );
   });
 
-  it("substitui com consentimento, sem notificação, e a pessoa nova confirma a própria linha", async () => {
+  it("revalida o dia dentro da transação após outra designação vencer a corrida", async () => {
+    await service.assign(liderLouvor, "slot-voz", { personId: "per-membro" });
+    db.$transaction.mockClear();
+    db.$transaction.mockRejectedValueOnce({ code: "P2034" });
+
+    await expect(service.assign(liderAtmosfera, "slot-porta", { personId: "per-membro" }))
+      .rejects.toMatchObject({ response: expect.objectContaining({ code: "ROSTER_SAME_DAY" }) });
+
+    expect(db.$transaction).toHaveBeenCalledTimes(2);
+    expect(db.$transaction).toHaveBeenLastCalledWith(expect.any(Function), expect.objectContaining({ isolationLevel: "Serializable", timeout: 5_000 }));
+    expect(assignments).toHaveLength(1);
+    expect(audits).toHaveLength(1);
+  });
+
+  it("registra a recusa e a substituição com consentimento sem notificar", async () => {
     const original = await service.assign(liderLouvor, "slot-voz", {
       personId: "per-membro",
     });
+    const response = await service.decline(membro, original.id);
+    expect(response.status).toBe("DECLINED");
+    expect((await service.listMine(membro)).assignments[0]?.status).toBe("DECLINED");
     const replacement = await service.substitute(liderLouvor, original.id, {
       personId: "per-reserva",
     });
@@ -379,7 +465,7 @@ describe("agenda pessoal e escopo de escala", () => {
     const previous = await service.listMine(membro);
     expect(previous.assignments[0]?.status).toBe("SUBSTITUTED");
     const next = await service.listMine(reserva);
-    expect(next.assignments.map((item) => item.status)).toEqual(["PENDING"]);
+    expect(next.assignments[0]).toMatchObject({ status: "PENDING", substituteForId: original.id });
 
     const accepted = await service.confirm(reserva, replacement.id);
     expect(accepted.status).toBe("CONFIRMED");
@@ -470,6 +556,8 @@ function matchesAssignment(row: Assignment, where: Record<string, unknown>): boo
     if (slot.roster.churchId && slot.roster.churchId !== roster.churchId) {
       return false;
     }
+    const statuses = slot.roster.status as { in?: string[] } | undefined;
+    if (statuses?.in && !statuses.in.includes(roster.status)) return false;
     const serviceAt = slot.roster.serviceAt as { gte?: Date; lt?: Date } | undefined;
     if (serviceAt?.gte && roster.serviceAt < serviceAt.gte) return false;
     if (serviceAt?.lt && roster.serviceAt >= serviceAt.lt) return false;
@@ -493,10 +581,22 @@ describe("prévia de preenchimento da escala", () => {
     ...rosterOf("slot-voz"),
     serviceAt,
     slots: [
-      { id: "ja-designada", roleLabel: "Som", assignments: [{ id: "existente" }] },
-      { id: "vaga", roleLabel: "Voz", requiresCouple: false, assignments: [] },
-      { id: "casal", roleLabel: "Apoio em dupla", requiresCouple: true, assignments: [] },
+      { id: "ja-designada", roleLabel: "Som", requiredQualification: "back_vocal", assignments: [{ id: "existente" }] },
+      { id: "vaga", roleLabel: "Voz", requiresCouple: false, requiredQualification: "back_vocal", assignments: [] },
+      { id: "casal", roleLabel: "Apoio em dupla", requiresCouple: true, requiredQualification: "ministro", assignments: [] },
     ],
+    module: {
+      id: "mod-louvor",
+      rules: {
+        qualifications: {
+          back_vocal: ["escalada", "disponivel", "impedida"],
+          ministro: ["escalada", "disponivel", "impedida"],
+        },
+        couples: [],
+        minIntervalDays: 0,
+        maxMonthlyAssignments: 4,
+      },
+    },
   };
 
   function setupPreview() {

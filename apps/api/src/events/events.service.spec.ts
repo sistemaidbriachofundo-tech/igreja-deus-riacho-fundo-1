@@ -125,18 +125,13 @@ describe("EventsService", () => {
     ).rejects.toBeInstanceOf(ForbiddenException);
   });
 
-  it("LIDER can create for own ministry only", async () => {
+  it("LIDER não administra evento do próprio ministério nem de outro", async () => {
     const tx = {
       portalEvent: { create: jest.fn().mockResolvedValue(eventRow) },
       auditLog: { create: jest.fn() },
     };
     const prisma = {
-      ministry: {
-        findFirst: jest
-          .fn()
-          .mockResolvedValueOnce({ id: "m-jovens" })
-          .mockResolvedValueOnce({ id: "m-homens" }),
-      },
+      ministry: { findFirst: jest.fn() },
       ...withTx(tx),
     };
     const service = new EventsService(
@@ -151,8 +146,7 @@ describe("EventsService", () => {
         startsAt: startsAt.toISOString(),
         ministryId: "m-jovens",
       }),
-    ).resolves.toMatchObject({ id: "e1" });
-
+    ).rejects.toBeInstanceOf(ForbiddenException);
     await expect(
       service.create(lider, {
         name: "Homens",
@@ -161,6 +155,8 @@ describe("EventsService", () => {
         ministryId: "m-homens",
       }),
     ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(tx.portalEvent.create).not.toHaveBeenCalled();
+    expect(prisma.ministry.findFirst).not.toHaveBeenCalled();
   });
 
   it("rejects invalid startsAt and missing event", async () => {
@@ -207,6 +203,7 @@ describe("EventsService", () => {
             featuredOnHome: false,
           }),
       },
+      roster: { updateMany: jest.fn() },
       auditLog: { create: jest.fn() },
     };
     const prisma = {
@@ -228,6 +225,7 @@ describe("EventsService", () => {
     await expect(service.archive(secretaria, "e1")).resolves.toMatchObject({
       status: "ARCHIVED",
     });
+    expect(tx.roster.updateMany).toHaveBeenCalledTimes(2);
   });
 
   it("lists for lider and patches fields including draft reset", async () => {
@@ -243,8 +241,8 @@ describe("EventsService", () => {
       listPrisma as never,
       { getPilotChurch: jest.fn().mockResolvedValue(pilot) } as never,
     );
-    const listed = await listService.list(lider);
-    expect(listed.events.map((e) => e.id)).toEqual(["e1"]);
+    await expect(listService.list(lider)).rejects.toBeInstanceOf(ForbiddenException);
+    expect(listPrisma.portalEvent.findMany).not.toHaveBeenCalled();
 
     const membro: AuthUser = {
       userId: "u-m",
@@ -329,6 +327,35 @@ describe("EventsService", () => {
     await expect(
       service.patch(secretaria, "e1", { status: "NOPE" as never }),
     ).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it("marca quem pode escanear pelo grant, pela autoria ou pela liderança do ministério", async () => {
+    const rows = [
+      { ...eventRow, id: "e-grant", createdByUserId: "outra-pessoa", ministryId: "m-outro" },
+      { ...eventRow, id: "e-autor", createdByUserId: secretaria.userId, ministryId: null },
+      { ...eventRow, id: "e-lider", createdByUserId: "outra-pessoa", ministryId: "m-jovens" },
+      { ...eventRow, id: "e-fora", createdByUserId: "outra-pessoa", ministryId: "m-outro" },
+    ];
+    const prisma = {
+      portalEvent: {
+        findMany: jest.fn().mockResolvedValue(rows),
+        findFirst: jest.fn().mockResolvedValue(rows[3]),
+      },
+      eventScannerGrant: { findMany: jest.fn().mockResolvedValue([{ eventId: "e-grant" }]) },
+    };
+    const service = new EventsService(prisma as never, { getPilotChurch: jest.fn().mockResolvedValue(pilot) } as never);
+    const listed = await service.list(secretaria);
+    const scan = Object.fromEntries(listed.events.map(event => [event.id, event.canScan]));
+    expect(scan["e-grant"]).toBe(true);
+    expect(scan["e-autor"]).toBe(true);
+    expect(scan["e-lider"]).toBe(false);
+    expect(scan["e-fora"]).toBe(false);
+    const both = { ...secretaria, grants: [...secretaria.grants, ...lider.grants] };
+    const asLeader = await service.list(both);
+    expect(asLeader.events.find(event => event.id === "e-lider")?.canScan).toBe(true);
+    expect(await service.get(secretaria, "e-fora")).toMatchObject({ id: "e-fora", canScan: false });
+    prisma.portalEvent.findMany.mockResolvedValueOnce([]);
+    expect(await service.list(secretaria)).toMatchObject({ events: [] });
   });
 
   it("blocks publish when the draft looks like personal contact data", async () => {

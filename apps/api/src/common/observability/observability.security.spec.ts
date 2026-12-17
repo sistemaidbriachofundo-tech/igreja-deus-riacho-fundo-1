@@ -31,6 +31,15 @@ describe("observability redaction and request identity", () => {
     expect(masked).not.toMatch(/\bselect\b/i);
   });
 
+  it("strips a formatted group phone and its normalized digits from a log line", () => {
+    const masked = redactText("contato (61) 98888-3333 virou 5561988883333 no detalhe");
+    expect(masked).not.toContain("98888");
+    expect(masked).not.toContain("5561988883333");
+    expect(masked).toContain("contato");
+    expect(masked).toContain("[redacted]");
+    expect(normalizeRoute("/public/groups?phone=(61)%2098888-3333")).toBe("/public/groups");
+  });
+
   it("accepts a safe request id and rejects jwt, cpf and injection", () => {
     expect(isSafeRequestId("req_ok_abcd")).toBe(true);
     const rejected = [

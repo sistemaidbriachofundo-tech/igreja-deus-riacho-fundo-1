@@ -2,23 +2,25 @@
 
 import { isAdminEnabled } from "../../lib/admin-environment";
 import { useEffect, useMemo, useState } from "react";
-import { ApiRequestError, apiGet, apiPost, loadStoredToken, type LoginResult } from "../../lib/api";
-import { churchLocalToISO, dasError } from "../../lib/das-operations";
+import { ApiRequestError, apiGet, apiPost, getApiBaseUrl, loadStoredToken, type LoginResult } from "../../lib/api";
+import { dasError } from "../../lib/das-operations";
 import { withBasePath } from "../../lib/paths";
+import { loadMinistryBoard, type MinistryBoardData } from "../../lib/ministry-presentation";
+import { meuEspacoHref } from "../../lib/ministry-view";
 import {
-  findSameDayBlocks,
-  parseMinistryList,
   parseMyAgenda,
-  parseRosterList,
-  pickSurfaceMinistry,
-  rostersForMinistry,
+  SERVING_SURFACES,
   type PersonalAssignment,
-  type MinistryView,
-  type RosterView,
   type ServingSurfaceId,
 } from "../../lib/serving-rosters";
+import { AppNavLink } from "../AppShell";
+import { ConnectionJourney } from "./ConnectionJourney";
+import { MonthlyServiceSurvey } from "./MonthlyServiceSurvey";
+import { RosterNotifications } from "./RosterNotifications";
+import { GroupRequests } from "../GroupRequests";
 import { MemberSpace } from "./MemberSpace";
-import { MinistryRosterDesk } from "./MinistryRosterDesk";
+import { ServingTeamInvitations } from "./ServingTeamInvitations";
+import { RosterShowcase } from "../ministry/RosterShowcase";
 import { ServingFrame } from "./ServingFrame";
 import styles from "./serving.module.css";
 
@@ -28,11 +30,11 @@ type Phase = "disabled" | "anonymous" | "loading" | "ready" | "error";
 const COPY: Record<Surface, { title: string; lead: string }> = {
   atmosfera: {
     title: "Atmosfera",
-    lead: "Posições e equipes para cada culto.",
+    lead: "Mesma mesa de escalas do Louvor: mês, cultos, equipes e publicação.",
   },
   louvor: {
     title: "Louvor",
-    lead: "Posições e equipes para cada culto.",
+    lead: "Mesa Kairos: cultos, funções, sorteio do mês e publicação.",
   },
   membro: {
     title: "Minha escala",
@@ -40,17 +42,21 @@ const COPY: Record<Surface, { title: string; lead: string }> = {
   },
 };
 
+function surfaceSlug(surface: ServingSurfaceId): string {
+  return SERVING_SURFACES[surface].slugs[0];
+}
+
 export function ServingWorkspace({ surface }: { surface: Surface }) {
   const enabled = isAdminEnabled();
   const [phase, setPhase] = useState<Phase>(enabled ? "loading" : "disabled");
   const [token, setToken] = useState("");
   const [user, setUser] = useState<LoginResult["user"] | null>(null);
-  const [ministries, setMinistries] = useState<MinistryView[]>([]);
-  const [rosters, setRosters] = useState<RosterView[]>([]);
+  const [board, setBoard] = useState<MinistryBoardData | null>(null);
+  const [escalaId, setEscalaId] = useState<string | undefined>();
+  const [refreshing, setRefreshing] = useState(false);
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [agenda, setAgenda] = useState<PersonalAssignment[]>([]);
-  const [scopeDenied, setScopeDenied] = useState(false);
   const [reload, setReload] = useState(0);
 
   useEffect(() => {
@@ -64,69 +70,43 @@ export function ServingWorkspace({ surface }: { surface: Surface }) {
       return;
     }
     let cancelled = false;
-    setPhase("loading");
+    setRefreshing(true);
+    setPhase((current) => (current === "ready" ? current : "loading"));
     void (async () => {
       try {
         const me = await apiGet<LoginResult["user"]>("/auth/me", stored);
         if (cancelled) return;
-        setScopeDenied(false);
         if (surface === "membro") {
-          const body = await apiGet<unknown>("/rosters/me", stored);
+          const agendaBody = await apiGet<unknown>("/rosters/me", stored);
           if (cancelled) return;
-          const parsed = parseMyAgenda(body);
+          const parsed = parseMyAgenda(agendaBody);
           if (parsed.personId !== me.personId) {
             throw new Error("Formato inesperado: a agenda não é da pessoa autenticada.");
           }
           setAgenda(parsed.assignments);
-          setRosters([]);
+          setBoard(null);
           setToken(stored);
           setUser(me);
           setPhase("ready");
           return;
         }
-        const ministryBody = await apiGet<unknown>("/ministries", stored);
+        const next = await loadMinistryBoard({
+          token: stored,
+          baseUrl: getApiBaseUrl(),
+          ministrySlug: surfaceSlug(surface),
+        });
         if (cancelled) return;
-        const parsedMinistries = parseMinistryList(ministryBody);
-        const selected = pickSurfaceMinistry(parsedMinistries, surface);
-        setMinistries(parsedMinistries);
-        if (!selected) {
-          setRosters([]);
-          setToken(stored);
-          setUser(me);
-          setPhase("ready");
-          return;
-        }
-        try {
-          const rosterBody = await apiGet<unknown>(
-            `/rosters/by-ministry/${encodeURIComponent(selected.id)}`,
-            stored,
-          );
-          if (cancelled) return;
-          const parsedRosters = parseRosterList(rosterBody);
-          if (parsedRosters.some((roster) => roster.ministryId !== selected.id)) {
-            throw new Error("Formato inesperado: a resposta trouxe escala de outro ministério.");
-          }
-          setRosters(parsedRosters);
-        } catch (error) {
-          if (error instanceof ApiRequestError && error.status === 403) {
-            if (cancelled) return;
-            setRosters([]);
-            setScopeDenied(true);
-            setToken(stored);
-            setUser(me);
-            setPhase("ready");
-            return;
-          }
-          throw error;
-        }
+        setBoard(next);
         setToken(stored);
         setUser(me);
         setPhase("ready");
       } catch (error) {
         if (!cancelled) {
           setNotice(servingError(error));
-          setPhase("error");
+          setPhase((current) => (current === "ready" ? "ready" : "error"));
         }
+      } finally {
+        if (!cancelled) setRefreshing(false);
       }
     })();
     return () => {
@@ -138,13 +118,6 @@ export function ServingWorkspace({ surface }: { surface: Surface }) {
     () => user?.grants.map((grant) => grant.roleCode) ?? [],
     [user],
   );
-  const ministry =
-    surface === "membro" ? null : pickSurfaceMinistry(ministries, surface);
-  const visibleRosters = ministry ? rostersForMinistry(rosters, ministry.id) : [];
-  const blocks = useMemo(
-    () => findSameDayBlocks(rosters),
-    [rosters],
-  );
 
   async function run(action: () => Promise<void>, success: string) {
     if (busy) return;
@@ -152,8 +125,16 @@ export function ServingWorkspace({ surface }: { surface: Surface }) {
     setNotice("");
     try {
       await action();
+      if (surface === "membro") {
+        const parsed = parseMyAgenda(await apiGet<unknown>("/rosters/me", token));
+        if (parsed.personId !== user?.personId) {
+          throw new Error("A sessão mudou. Abra a agenda novamente.");
+        }
+        setAgenda(parsed.assignments);
+      } else {
+        setReload((value) => value + 1);
+      }
       setNotice(success);
-      setReload((value) => value + 1);
     } catch (error) {
       setNotice(servingError(error));
     } finally {
@@ -162,9 +143,20 @@ export function ServingWorkspace({ surface }: { surface: Surface }) {
   }
 
   const copy = COPY[surface];
+  const desk = board?.desk;
+  const ministryReady = desk?.kind === "ready" ? desk : null;
+  const escalas = board?.escalas;
+  const louvor = surface === "louvor";
+  const kairos = surface === "louvor" || surface === "atmosfera";
+  const memberCount =
+    ministryReady?.membership.kind === "ready"
+      ? ministryReady.membership.members.filter((member) => member.status === "ATIVO").length
+      : null;
+  // Na página /servir, o atalho aponta para Minha escala (não para a mesma URL).
+  const shortcut = { href: meuEspacoHref(), label: "Abrir Minha escala" };
 
   return (
-    <ServingFrame title={copy.title} lead={copy.lead}>
+    <ServingFrame title={copy.title} lead={copy.lead} personal={surface === "membro"}>
       {phase === "disabled" && (
         <section className={styles.card} role="status">
           <h2>Escalas indisponíveis neste endereço</h2>
@@ -181,118 +173,98 @@ export function ServingWorkspace({ surface }: { surface: Surface }) {
           Carregando escalas…
         </section>
       )}
+      {refreshing && phase === "ready" && (
+        <p className={styles.notice} role="status">Atualizando escalas…</p>
+      )}
       {phase === "error" && (
         <p className={styles.conflict} role="alert">
           {notice}
         </p>
       )}
       {phase === "ready" && user && surface === "membro" && (
-        <MemberSpace
-          assignments={agenda}
-          busy={busy}
-          notice={notice}
-          onConfirm={(assignmentId) =>
-            void run(
-              () => apiPost(`/rosters/assignments/${encodeURIComponent(assignmentId)}/confirm`, token),
-              "Participação confirmada.",
-            )
-          }
-          onDecline={(assignmentId) =>
-            void run(
-              () => apiPost(`/rosters/assignments/${encodeURIComponent(assignmentId)}/decline`, token),
-              "Você recusou esta escala.",
-            )
-          }
-        />
+        <>
+          <nav className={styles.memberShortcuts} aria-label="Atalhos do membro">
+            <AppNavLink href="/app/membros/carteirinha/">Carteirinha</AppNavLink>
+            <a href="#member-next-roster">Escalas</a>
+            <AppNavLink href="/app/#grupos-de-amizade">Grupos</AppNavLink>
+            <AppNavLink href="/app/pedir-oracao/">Oração</AppNavLink>
+          </nav>
+          <MemberSpace
+            assignments={agenda}
+            busy={busy}
+            notice={notice}
+            invitations={<>
+              <ServingTeamInvitations token={token} onAccepted={() => setReload(value => value + 1)} />
+              <RosterNotifications token={token} mode="invites" onAccepted={() => setReload(value => value + 1)} />
+            </>}
+            availability={<MonthlyServiceSurvey token={token} />}
+            onConfirm={(assignmentId) =>
+              void run(
+                () => apiPost(`/rosters/assignments/${encodeURIComponent(assignmentId)}/confirm`, token),
+                "Presença confirmada.",
+              )
+            }
+            onDecline={(assignmentId) =>
+              void run(
+                () => apiPost(`/rosters/assignments/${encodeURIComponent(assignmentId)}/decline`, token),
+                "Recusa registrada.",
+              )
+            }
+          />
+          <GroupRequests token={token} />
+          <details className={styles.card}>
+            <summary>Outros pedidos (oração, trilha e grupos)</summary>
+            <section className={styles.secondaryBlock}>
+              <h2>Oração</h2>
+              <AppNavLink href="/app/pedir-oracao/">Pedir oração</AppNavLink>
+            </section>
+            <ConnectionJourney />
+            {user.canManageConnection !== true && roles.some(role => ["MEMBRO", "LIDER_MINISTERIO", "SECRETARIA"].includes(role)) &&
+              <GroupRequests manage hideEmpty token={token} />}
+          </details>
+        </>
       )}
-      {phase === "ready" && user && surface !== "membro" && scopeDenied && (
+      {phase === "ready" && user && surface !== "membro" && desk?.kind === "denied" && (
         <section className={styles.blocked} role="alert" data-scope="forbidden">
           <h2>Sem permissão neste ministério</h2>
-          <p>Peça à Secretaria para verificar seu acesso.</p>
+          <p>{desk.message || "Peça à Secretaria para verificar seu acesso."}</p>
         </section>
       )}
-      {phase === "ready" && user && surface !== "membro" && !scopeDenied && (
-        <MinistryRosterDesk
-          surface={surface}
-          ministry={ministry}
-          rosters={visibleRosters}
-          blocks={blocks}
-          roles={roles}
-          actorPersonId={user.personId}
-          token={token}
-          busy={busy}
-          notice={notice}
-          onCreate={({ title, serviceAtLocal }) => {
-            if (!ministry) return;
-            const serviceAt = churchLocalToISO(serviceAtLocal);
-            if (!serviceAt) {
-              setNotice("Informe data e horário válidos no fuso da congregação.");
-              return;
-            }
-            void run(
-              () =>
-                apiPost("/rosters", token, {
-                  title,
-                  serviceAt,
-                  ministryId: ministry.id,
-                }),
-              "Rascunho de escala criado.",
-            );
-          }}
-          onAddSlot={(rosterId, roleLabel, requiresCouple) =>
-            void run(
-              () =>
-                apiPost(`/rosters/${encodeURIComponent(rosterId)}/slots`, token, {
-                  roleLabel,
-                  requiresCouple,
-                }),
-              "Posição adicionada.",
-            )
-          }
-          onAssign={(slotId, personId, partnerPersonId) =>
-            void run(
-              () =>
-                apiPost(`/rosters/slots/${encodeURIComponent(slotId)}/assign`, token, {
-                  personId,
-                  ...(partnerPersonId ? { partnerPersonId } : {}),
-                }),
-              "Pessoa escalada. Aguardando confirmação.",
-            )
-          }
-          onConfirm={(assignmentId) =>
-            void run(
-              () => apiPost(`/rosters/assignments/${encodeURIComponent(assignmentId)}/confirm`, token),
-              "Participação confirmada.",
-            )
-          }
-          onDecline={(assignmentId) =>
-            void run(
-              () => apiPost(`/rosters/assignments/${encodeURIComponent(assignmentId)}/decline`, token),
-              "Recusa registrada.",
-            )
-          }
-          onSubstitute={(assignmentId, personId) =>
-            void run(
-              () =>
-                apiPost(`/rosters/assignments/${encodeURIComponent(assignmentId)}/substitute`, token, {
-                  personId,
-                }),
-              "Substituição registrada. A pessoa pode confirmar em Minha escala.",
-            )
-          }
-          onPublish={(rosterId) =>
-            void run(
-              () => apiPost(`/rosters/${encodeURIComponent(rosterId)}/publish`, token),
-              "Escala publicada.",
-            )
-          }
-          onClose={(rosterId) =>
-            void run(
-              () => apiPost(`/rosters/${encodeURIComponent(rosterId)}/close`, token),
-              "Escala encerrada.",
-            )
-          }
-        />
+      {phase === "ready" && user && surface !== "membro" && (desk?.kind === "empty" || desk?.kind === "unauthorized") && (
+        <section className={styles.blocked} role="status" data-blocked="ministry">
+          <h2>Ministério ainda não disponível nesta conta</h2>
+          <p>{desk.message || "Se você faz parte da equipe, peça à Secretaria para verificar seu acesso."}</p>
+        </section>
+      )}
+      {phase === "ready" && user && surface !== "membro" && desk?.kind === "error" && (
+        <p className={styles.conflict} role="alert">{desk.message}</p>
+      )}
+      {phase === "ready" && user && surface !== "membro" && ministryReady && escalas && (
+        <>
+          {notice && <p className={styles.notice} role="status">{notice}</p>}
+          <RosterShowcase
+            key={ministryReady.ministry.id}
+            ministryId={ministryReady.ministry.id}
+            ministryName={ministryReady.ministry.name}
+            panel={escalas}
+            escalaId={escalaId}
+            shortcut={shortcut}
+            volunteerPortal={surface === "atmosfera"}
+            kairos={kairos}
+            louvor={louvor}
+            memberCount={memberCount}
+            onOpen={setEscalaId}
+            actions={token ? {
+              token,
+              ministryId: ministryReady.ministry.id,
+              members: ministryReady.membership.kind === "ready"
+                ? ministryReady.membership.members.filter((member) => member.status === "ATIVO")
+                : [],
+              onRefresh: () => setReload((value) => value + 1),
+              onOpen: setEscalaId,
+            } : undefined}
+          />
+        </>
       )}
     </ServingFrame>
   );

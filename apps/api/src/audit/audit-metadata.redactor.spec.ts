@@ -375,6 +375,9 @@ describe("redactAuditMetadata", () => {
     expect(
       redactAuditMetadata("ministry.create", { name: "Louvor Sintético" }),
     ).toEqual({ name: "Louvor Sintético" });
+    expect(
+      redactAuditMetadata("small_group.create", { name: "Grupo (61) 98888-3333", contactWhatsApp: "5561988883333" }),
+    ).toEqual({ name: AUDIT_REDACTED, contactWhatsApp: AUDIT_REDACTED });
     const circular: Record<string, unknown> = { status: "OPEN" };
     circular.filters = circular;
     expect(() => redactAuditMetadata("admission.advance", circular)).not.toThrow();
