@@ -344,6 +344,8 @@ export function ServiceOrderDesk({ fixture }: {
       description="Organize a sequência dos cultos e acompanhe os roteiros aprovados e publicados."
       actions={<div className={s.actions}>
         {canEdit && token && screen === "editor" && <button type="button" className={ui.workspacePrimary} onClick={() => setEditor({ order: null })}>Nova ordem de culto</button>}
+        <AppNavLink className={ui.workspaceSecondary} href="/app/servir/atmosfera/">Escalas Atmosfera</AppNavLink>
+        <AppNavLink className={ui.workspaceSecondary} href="/app/servir/louvor/">Escalas Louvor</AppNavLink>
         <AppNavLink className={ui.workspaceSecondary} href="/app/pastoral/">Voltar à Pastoral</AppNavLink>
       </div>} />
     {linkMiss && <p role="status">Este link não corresponde a uma ordem desta congregação.</p>}

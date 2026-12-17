@@ -121,13 +121,14 @@ describe("experiência de ministérios", () => {
       ] }}
       activities={{ kind: "hidden" }}
     />);
-    expect(html).toContain("Gerar escala do mês");
-    expect(html).toContain("Painel deste ministério");
+    expect(html).toContain("Sortear mês");
+    expect(html).toContain("Indicadores de Atmosfera");
     expect(html).toContain("Publicar escala do mês");
+    expect(html).toContain("Cultos, funções e publicação do mês.");
     expect(html).toContain('value="recepcao">Recepção');
-    expect(html).toContain("Baixar PDF da escala Culto geral existente");
-    expect(html).toContain("Baixar Excel da escala Culto geral existente");
-    expect(html).toContain("Exportar Excel");
+    expect(html).toContain("data-louvor=\"true\"");
+    expect(html).toContain("Exportar");
+    expect(html).toContain("Revisão do culto");
     expect(html).not.toContain("Portal do Voluntário");
     expect(html).toContain("Culto geral existente");
     expect(html).toContain("Culto de domingo à noite");
@@ -144,9 +145,10 @@ describe("experiência de ministérios", () => {
         modules: [{ id: "recepcao", name: "Recepção" }], items: [] }}
       activities={{ kind: "hidden" }}
     />);
-    expect(html).toContain("Painel deste módulo");
+    expect(html).toContain("Indicadores de Atmosfera");
+    expect(html).toContain("data-louvor=\"true\"");
     expect(html).toContain("Recepção");
-    expect(html).not.toContain("Gerar escala do mês");
+    expect(html).not.toContain("Sortear mês");
     expect(html).not.toContain("Publicar escala do mês");
     expect(html).not.toContain("Conexão");
     expect(html).not.toContain("Todos os ministérios");

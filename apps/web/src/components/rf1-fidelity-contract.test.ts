@@ -24,7 +24,7 @@ describe("contrato visual RF1 sobre o produto atual", () => {
   it("compõe a mesa de Louvor sem regravar vagas", () => {
     const view = source("ministry/RosterShowcase.tsx");
     const css = source("ministry/roster-showcase.module.css");
-    expect(view).toContain('data-louvor={louvor ? "true" : undefined}');
+    expect(view).toContain('data-louvor={kairosUi ? "true" : undefined}');
     expect(view).toContain("Sortear mês");
     expect(view).toContain("Revisar e salvar rascunho");
     expect(view).toContain("Publicar mês");

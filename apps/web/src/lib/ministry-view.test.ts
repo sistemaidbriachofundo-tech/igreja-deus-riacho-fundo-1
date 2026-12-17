@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { humanWriteNotice, MINISTRY_PERSONAS, ministryAccess, ministryHref, ministryPanelTitle, parseMinistryRoute } from "./ministry-view";
+import {
+  humanWriteNotice,
+  kairosRosterMinistry,
+  louvorFunctionMinistry,
+  MINISTRY_PERSONAS,
+  ministryAccess,
+  ministryHref,
+  ministryPanelTitle,
+  parseMinistryRoute,
+  servingShortcut,
+} from "./ministry-view";
 
 describe("painel de ministério", () => {
   it("chama Homens pelo nome curto e preserva o nome oficial no restante", () => {
@@ -13,6 +23,19 @@ describe("painel de ministério", () => {
     expect(ministryHref("min-homens", "escalas", "esc-01")).toBe(
       "/app/ministerios/?ministry=min-homens&aba=escalas&escala=esc-01",
     );
+  });
+
+  it("atalha Louvor e Atmosfera para as páginas de escala", () => {
+    expect(servingShortcut("louvor")).toEqual({ href: "/app/servir/louvor/", label: "Abrir escalas de Louvor" });
+    expect(servingShortcut("atmosfera")).toEqual({ href: "/app/servir/atmosfera/", label: "Abrir escalas de Atmosfera" });
+    expect(servingShortcut("midia")).toBeNull();
+  });
+
+  it("marca Atmosfera e Louvor como mesa Kairos", () => {
+    expect(kairosRosterMinistry("atmosfera")).toBe(true);
+    expect(kairosRosterMinistry("louvor")).toBe(true);
+    expect(louvorFunctionMinistry("atmosfera")).toBe(false);
+    expect(louvorFunctionMinistry("louvor")).toBe(true);
   });
 
   it("preserva contexto por id, aceita link legado e prefere o parâmetro canônico", () => {

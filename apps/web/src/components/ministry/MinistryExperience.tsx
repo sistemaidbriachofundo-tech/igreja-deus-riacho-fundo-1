@@ -5,7 +5,6 @@ import { cashMonthBars, cashMovement } from "../../lib/rf1-layout";
 import { MinistryEventScale } from "./MinistryEventScale";
 import { RosterShowcase } from "./RosterShowcase";
 import { withBasePath } from "../../lib/paths";
-import { SERVING_SURFACES } from "../../lib/serving-rosters";
 import type {
   ConversionResult,
   DeskReady,
@@ -25,6 +24,8 @@ import {
   formatChurchWhen,
   ministryHref,
   ministryPanelTitle,
+  kairosRosterMinistry,
+  louvorFunctionMinistry,
   servingShortcut,
   visibleSchedule,
   type MinistryTabId,
@@ -142,6 +143,8 @@ function ReadyExperience({
   const schedule = visibleSchedule(desk);
   const leaders = leadershipOf(desk);
   const isAtmosfera = desk.ministry.slug === "atmosfera";
+  const kairos = kairosRosterMinistry(desk.ministry.slug);
+  const isLouvor = louvorFunctionMinistry(desk.ministry.slug);
   const shortcut = servingShortcut(desk.ministry.slug);
   const rosterPanel = escalas.kind === "ready" ? escalas : undefined;
   const moduleOnly = rosterPanel?.permissions?.scope === "modules";
@@ -347,7 +350,8 @@ function ReadyExperience({
               escalaId={escalaId}
               shortcut={shortcut}
               volunteerPortal={isAtmosfera}
-              louvor={SERVING_SURFACES.louvor.slugs.some(slug => slug === desk.ministry.slug)}
+              kairos={kairos}
+              louvor={isLouvor}
               memberCount={count}
               onOpen={onOpenEscala}
               actions={token ? {

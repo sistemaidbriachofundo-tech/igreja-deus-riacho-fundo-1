@@ -16,13 +16,24 @@ import { UIIcon } from "../ui/UIIcon";
 import { useActionConfirmation } from "../ui/ActionConfirmation";
 import s from "./monthly-roster-simulation.module.css";
 
-type Props = { token: string; ministryId: string; modules: readonly EscalaModule[]; louvor?: boolean; initialModuleId?: string; initialMonth?: string; onRefresh: () => void; onClose: () => void };
+type Props = {
+  token: string;
+  ministryId: string;
+  modules: readonly EscalaModule[];
+  louvor?: boolean;
+  kairos?: boolean;
+  initialModuleId?: string;
+  initialMonth?: string;
+  onRefresh: () => void;
+  onClose: () => void;
+};
 type Session = { preview: MonthlyPreview; moduleId?: string };
 const monthLabel = new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric", timeZone: "America/Sao_Paulo" });
 const dateLabel = new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric", month: "long", timeZone: "America/Sao_Paulo" });
 const clock = new Intl.DateTimeFormat("pt-BR", { hour: "numeric", minute: "2-digit", timeZone: "America/Sao_Paulo" });
 
-export function MonthlyRosterPreview({ token, ministryId, modules, louvor, initialModuleId, initialMonth, onRefresh, onClose }: Props) {
+export function MonthlyRosterPreview({ token, ministryId, modules, louvor, kairos, initialModuleId, initialMonth, onRefresh, onClose }: Props) {
+  const kairosUi = kairos ?? Boolean(louvor);
   const [session, setSession] = useState<Session>();
   const [edits, setEdits] = useState<Record<string, MonthlyDraftChoice>>({});
   const [quantities, setQuantities] = useState<Record<string, string>>({});
@@ -201,7 +212,7 @@ export function MonthlyRosterPreview({ token, ministryId, modules, louvor, initi
           ...modules.map(item => ({ value: item.id, label: item.name })),
         ]} />}
       <button type="submit" className={s.primary} disabled={Boolean(busy)}>
-        <UIIcon name="spark" size={18} /> {busy === "generating" ? "Sorteando cultos…" : louvor ? "Sortear o mês inteiro" : "Gerar simulação"}
+        <UIIcon name="spark" size={18} /> {busy === "generating" ? "Sorteando cultos…" : kairosUi ? "Sortear o mês inteiro" : "Gerar simulação"}
       </button>
     </form>
     {busy === "generating" && <p className={s.availability} role="status" aria-live="polite">
@@ -254,7 +265,7 @@ export function MonthlyRosterPreview({ token, ministryId, modules, louvor, initi
                   roster.status === "CANCELLED" || roster.status === "CANCELED" ? "Cancelada" : "Somente leitura"}</span>}
               </header>
               {revision && editable && Boolean(roster.capacity?.length) && <details className={s.capacity}>
-                <summary>{louvor ? "Ajustar quantidade por função" : "Ajustar quantidade neste culto"}</summary>
+                <summary>{kairosUi ? "Ajustar quantidade por função" : "Ajustar quantidade neste culto"}</summary>
                 <div>{roster.capacity?.map(group => {
                   const key = capacityKey(roster.id, group.id);
                   return <label key={key}>{group.label}
@@ -272,7 +283,7 @@ export function MonthlyRosterPreview({ token, ministryId, modules, louvor, initi
                   </label>;
                 })}</div>
               </details>}
-              {roster.positions.length > 0 ? (louvor
+              {roster.positions.length > 0 ? (kairosUi
                 ? <LouvorFunctionColumns groups={groupPositions(roster.positions, edits).map(group => ({
                   ...group,
                   nodes: group.positions.map(position => <PositionRow key={position.slotId} position={position}

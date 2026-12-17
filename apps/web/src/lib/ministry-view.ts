@@ -101,10 +101,23 @@ export function meuEspacoHref(): string {
   return "/app/servir/meu-espaco/";
 }
 
+/** Mesa Kairos: mesmo layout de culto/função do Louvor (Atmosfera incluso). */
+export function kairosRosterMinistry(slug: string | undefined): boolean {
+  return slug === "atmosfera" || slug === "louvor" || slug === "louvor-demo";
+}
+
+/** Catálogo de instrumentos / prepare-louvor — só Louvor. */
+export function louvorFunctionMinistry(slug: string | undefined): boolean {
+  return slug === "louvor" || slug === "louvor-demo";
+}
+
 /** Atalho só quando a escala daquele ministério já tem página própria. */
 export function servingShortcut(slug: string | undefined): { href: string; label: string } | null {
-  if (slug === "louvor" || slug === "louvor-demo") {
+  if (louvorFunctionMinistry(slug)) {
     return { href: "/app/servir/louvor/", label: "Abrir escalas de Louvor" };
+  }
+  if (slug === "atmosfera") {
+    return { href: "/app/servir/atmosfera/", label: "Abrir escalas de Atmosfera" };
   }
   return null;
 }

@@ -84,7 +84,15 @@ export function TreasuryIntegrations({ token, accounts, accountsPending, onState
     <dl>
       {providers.map(provider => {
         const adapter = adapters?.find(row => row.code === provider.code);
-        const status = adapter?.live ? "API disponível" : adapter ? "Importação por arquivo" : adapters ? "Conexão sem configuração" : "Status indisponível";
+        const status = provider.code === "MERCADO_PAGO"
+          ? (adapter?.live ? "API disponível" : adapter ? "Sandbox / configuração manual" : adapters ? "Sem configuração" : "Status indisponível")
+          : adapter?.live
+            ? "API automática disponível"
+            : adapter
+              ? "Sem API automática — use OFX/CSV em Extratos"
+              : adapters
+                ? "Sem configuração — use OFX/CSV"
+                : "Status indisponível";
         return <div key={provider.code}><dt><strong>{provider.label}</strong></dt><dd>{status}
           {adapter?.mode === "mock" && provider.code !== "MERCADO_PAGO" && <>{" "}<button type="button" disabled={busy}
             className={ui.workspaceSecondary} onClick={() => void simulate(provider.code)}>Simular {provider.label}</button></>}
