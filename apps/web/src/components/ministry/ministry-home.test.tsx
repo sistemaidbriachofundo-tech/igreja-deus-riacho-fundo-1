@@ -131,7 +131,10 @@ describe("experiência de ministérios", () => {
     expect(html).toContain("Revisão do culto");
     expect(html).not.toContain("Portal do Voluntário");
     expect(html).toContain("Culto geral existente");
-    expect(html).toContain("Culto de domingo à noite");
+    // Mesa Kairos: o culto selecionado aparece no palco; o outro fica no trilho por horário.
+    expect(html).toContain("10:00");
+    expect(html).toContain("19:00");
+    expect(html).toContain('aria-label="Cultos do mês"');
   });
 
   it("restringe o líder de módulo ao próprio painel e não oferece a geração da congregação", () => {
