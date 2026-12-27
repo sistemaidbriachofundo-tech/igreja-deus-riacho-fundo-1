@@ -176,6 +176,11 @@ export function formatOrganizationDate(value: string): string {
 }
 
 export function qualificationCode(value: string): string {
-  return value.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase()
-    .replace(/[^a-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
+  const code = value.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase()
+    .replace(/[^a-z0-9_-]+/g, "-");
+  let start = 0;
+  let end = code.length;
+  while (start < end && code[start] === "-") start++;
+  while (end > start && code[end - 1] === "-") end--;
+  return code.slice(start, end).slice(0, 40);
 }

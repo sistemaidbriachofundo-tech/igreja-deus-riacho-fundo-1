@@ -311,10 +311,13 @@ export class ChurchOrganizationService {
     return this.prisma.$transaction(async tx => {
       const ministry = await lockMinistryLeadership(tx, module.ministryId, scope);
       const existing = await tx.ministryRosterModuleLeader.findMany({ where: { ...scope, moduleId } });
-      const previous = existing.map(link => link.personId).sort();
+      const previous = existing.map(link => link.personId);
       if (input.expectedPersonIds !== undefined) {
-        if (!Array.isArray(input.expectedPersonIds) ||
-            JSON.stringify([...input.expectedPersonIds].sort()) !== JSON.stringify(previous)) {
+        const expected = input.expectedPersonIds;
+        if (!Array.isArray(expected) ||
+            expected.length !== previous.length ||
+            new Set(expected).size !== previous.length ||
+            !previous.every(person => expected.includes(person))) {
           throw new ConflictException("A liderança do módulo mudou. Recarregue antes de salvar.");
         }
       }

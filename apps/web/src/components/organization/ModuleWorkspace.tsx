@@ -133,7 +133,8 @@ type PanelProps = { detail: ModuleDetail; path: string; run: Run; busy: boolean 
 function TeamPanel({ detail, path, run, busy }: PanelProps) {
   const [leaders, setLeaders] = useState<Person[]>(detail.leaders);
   const leaderIds = leaders.map(person => person.id);
-  const changed = [...leaderIds].sort().join(",") !== detail.leaders.map(person => person.id).sort().join(",");
+  const savedLeaderIds = new Set(detail.leaders.map(person => person.id));
+  const changed = leaderIds.length !== savedLeaderIds.size || leaderIds.some(personId => !savedLeaderIds.has(personId));
   return <>
     <section className={s.card}>
       <h2>Liderança do módulo</h2>
