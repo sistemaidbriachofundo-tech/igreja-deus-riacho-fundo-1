@@ -118,8 +118,8 @@ export function MinistryLeadership({ token, ministryId, members, fallback, onSav
     for (const legacy of data.legacyLeaders) {
       rows.push({ key: `legacy:${legacy.id}`, name: legacy.displayName, role: "Acesso de liderança anterior · defina o responsável" });
     }
-    for (const module of data.moduleLeaders) {
-      rows.push({ key: `module:${module.moduleId}:${module.personId}`, name: module.displayName, role: `Líder de módulo · ${module.moduleName}` });
+    for (const entry of data.moduleLeaders) {
+      rows.push({ key: `module:${entry.moduleId}:${entry.personId}`, name: entry.displayName, role: `Líder de módulo · ${entry.moduleName}` });
     }
     for (const coordinator of coordinators) {
       rows.push({ key: `coordinator:${coordinator.id}`, name: coordinator.displayName, role: "Coordenação da equipe" });
