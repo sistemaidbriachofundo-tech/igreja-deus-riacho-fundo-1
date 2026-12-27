@@ -179,3 +179,14 @@
   .cultPicker li { flex: 0 0 min(220px, 78vw); }
   .slotTable .position { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Ajusta cada função à largura disponível durante a revisão do sorteio. */
+.functionBoard { grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
+.functionGroup { container-type: inline-size; }
+.slotTable .functionGroup .position { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.workspace { container-type: inline-size; }
+@container (max-width: 760px) {
+  .reviewSplit { grid-template-columns: minmax(0, 1fr); }
+  .cultPicker { display: flex; max-height: none; overflow: auto; }
+  .cultPicker li { flex: 0 0 min(220px, 78vw); }
+}

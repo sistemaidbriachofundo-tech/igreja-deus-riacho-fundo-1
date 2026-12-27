@@ -31,6 +31,7 @@ export type RosterActionsProps = {
   managedModuleMemberships?: boolean;
   hideMembershipLinks?: boolean;
   louvor?: boolean;
+  unified?: boolean;
 };
 
 const churchDateTime = new Intl.DateTimeFormat("sv-SE", {
@@ -172,7 +173,7 @@ export function RosterActions(props: RosterActionsProps & { roster: MinistryEsca
     return label ? [[member.personId, label] as const] : [];
   }));
   return (
-    <div className={s.editor} data-layout={props.louvor ? "louvor" : undefined}>
+    <div className={s.editor} data-layout={props.louvor || props.unified ? "louvor" : undefined}>
       {confirmation}
       {notice && <p className={s.success} role="status">{notice}</p>}
       {open && new Date(roster.serviceAt).getTime() > Date.now() && <RosterEditor {...props} />}
@@ -180,7 +181,7 @@ export function RosterActions(props: RosterActionsProps & { roster: MinistryEsca
         key={roster.capacity.map(group => `${group.id}:${group.count}`).join("|")}
         groups={roster.capacity} busy={busy} onSave={groups => void mutate(base + "/capacity", { groups }, "PATCH", "Quantidade atualizada neste culto.")} />}
       {roster.moduleId && !members.length && <p className={s.vacancy}>Cadastre integrantes neste módulo para preencher as vagas.</p>}
-      {Boolean(roster.positions?.length) && <dl className={s.counts} aria-label="Cobertura do culto">
+      {!props.unified && Boolean(roster.positions?.length) && <dl className={s.counts} aria-label="Cobertura do culto">
         <div><dt>Vagas abertas</dt><dd>{summary.open}</dd></div>
         <div><dt>A confirmar</dt><dd>{summary.pending}</dd></div>
         <div><dt>Confirmadas</dt><dd>{summary.confirmed}</dd></div>
@@ -203,7 +204,7 @@ export function RosterActions(props: RosterActionsProps & { roster: MinistryEsca
           busy={busy} couple={position.requiresCouple} pairs={roster.moduleId ? rules?.couples ?? [] : undefined}
           label={replacing ? "Salvar substituição" : "Escalar"} onSubmit={event => savePerson(event, position, replacing)} />;
         return (
-        <section className={s.position} key={position.id} id={`posto-${position.id}`} tabIndex={-1} aria-label={position.label}>
+        <section className={s.position} key={position.id} id={`posto-${position.id}`} tabIndex={-1} aria-label={position.label} data-open={!current.length || undefined}>
           <header className={s.positionHeading}>
             <h4>{position.label}</h4>
             {(position.requiresCouple || position.requiredQualification) && <span>
@@ -222,7 +223,7 @@ export function RosterActions(props: RosterActionsProps & { roster: MinistryEsca
           </form></details>}
           {listed.map(assignment => (
             <div key={assignment.id} className={s.person}>
-              <div><strong>{props.louvor && <span className={s.initials} aria-hidden="true">{nameInitials(names.get(assignment.personId) ?? publicRosterName(assignment.personName) ?? "")}</span>}{names.get(assignment.personId) ?? publicRosterName(assignment.personName) ?? "Integrante escalado"}</strong>
+              <div><strong>{(props.louvor || props.unified) && <span className={s.initials} aria-hidden="true">{nameInitials(names.get(assignment.personId) ?? publicRosterName(assignment.personName) ?? "")}</span>}{names.get(assignment.personId) ?? publicRosterName(assignment.personName) ?? "Integrante escalado"}</strong>
                 {assignment.personResponseStatus && <small>{assignmentStatusLabel[assignment.personResponseStatus]}</small>}
                 {assignment.partnerPersonId && <span className={s.partner}>
                   <strong>{names.get(assignment.partnerPersonId) ?? publicRosterName(assignment.partnerName) ?? "Parceiro escalado"}</strong>
@@ -257,7 +258,7 @@ export function RosterActions(props: RosterActionsProps & { roster: MinistryEsca
           {coverable && covering === position.id && <RosterCoverVacancy key={position.id} slotId={position.id}
             requiresCouple={position.requiresCouple} previousId={replacing?.id} token={token} serviceAt={roster.serviceAt}
             onRefresh={onRefresh} manualForm={manualForm} />}
-          {open && !current.length && !replacing && !coverable && (!props.louvor || position.requiredQualification) && (props.louvor ? <details className={s.assignmentEditor} data-position-action="assign"><summary>Selecionar integrante</summary>{manualForm}</details> : manualForm)}
+          {open && !current.length && !replacing && !coverable && (!props.louvor || position.requiredQualification) && (props.louvor || props.unified ? <details className={s.assignmentEditor} data-position-action="assign"><summary>Selecionar integrante</summary>{manualForm}</details> : manualForm)}
         </section>
       ); })}
       {draft && !roster.capacity && (

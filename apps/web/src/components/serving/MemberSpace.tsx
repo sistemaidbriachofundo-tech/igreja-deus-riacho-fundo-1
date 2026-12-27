@@ -53,6 +53,7 @@ export function MemberSpace({
     .sort((a, b) => Date.parse(a.serviceAt) - Date.parse(b.serviceAt));
   const upcoming = ordered.filter(item => isUpcoming(item, now));
   const previous = ordered.filter(item => !isUpcoming(item, now)).reverse();
+  const pending = upcoming.filter(item => (item.ownResponseStatus ?? item.status) === "PENDING");
 
   async function decline(item: PersonalAssignment) {
     if (await confirm({
@@ -70,7 +71,6 @@ export function MemberSpace({
     const status = item.ownResponseStatus ?? item.status;
     const open = isUpcoming(item, now) && status === "PENDING";
     const team = item.moduleName ?? item.roleLabel;
-    const legacyLocation = item.moduleName ? [] : [item.sector, item.zone, item.side].filter(Boolean);
     const closed = status === "PENDING" && !open;
     return (
       <article key={item.id} className={styles.assignment} data-featured={featured}
@@ -86,9 +86,15 @@ export function MemberSpace({
           </time>
           <h3>{team}</h3>
           {item.title !== team && <p>{item.title}</p>}
-          {(item.locationName || legacyLocation.length > 0) &&
-            <p>{[item.locationName, ...legacyLocation].filter(Boolean).join(" · ")}</p>}
         </div>
+        <dl className={styles.memberDetails}>
+          {item.ministryName && item.ministryName !== team && <div><dt>Ministério</dt><dd>{item.ministryName}</dd></div>}
+          <div><dt>Sua função</dt><dd>{item.roleLabel}</dd></div>
+          {(item.locationName || item.sector || item.zone || item.side) && <div>
+            <dt>Local</dt>
+            <dd>{[item.locationName, item.sector && `Setor ${item.sector}`, item.zone && `Zona ${item.zone}`, item.side && `Lado ${item.side}`].filter(Boolean).join(" · ")}</dd>
+          </div>}
+        </dl>
         {isUpcoming(item, now) && <div className={styles.arrival}>
           {item.arrivalContactName && <p><strong>Ao chegar, procure {item.arrivalContactName}.</strong></p>}
           {item.arrivalInstructions && <p>{item.arrivalInstructions}</p>}
@@ -118,6 +124,12 @@ export function MemberSpace({
     <div data-surface="membro" className={styles.workspace}>
       {confirmation}
       {notice && <p className={styles.notice} role="status" data-persist="roster">{notice}</p>}
+      {upcoming.length > 0 && <div className={styles.memberSummary} aria-label="Resumo das suas escalas">
+        <span><strong>{upcoming.length}</strong> {upcoming.length === 1 ? "próxima escala" : "próximas escalas"}</span>
+        {pending.length > 0
+          ? <a href={`#escala-${pending[0].id}`}>{pending.length} {pending.length === 1 ? "aguardando sua resposta" : "aguardando suas respostas"}</a>
+          : <span>Todas as próximas escalas foram respondidas</span>}
+      </div>}
       <section aria-labelledby="member-next-roster">
         <h2 id="member-next-roster">Próxima escala</h2>
         {upcoming[0] ? renderAssignment(upcoming[0], true) : <div className={styles.empty} role="status" data-agenda="empty">
