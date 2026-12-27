@@ -64,7 +64,7 @@ async function orderPermissions(db: unknown, config: OrganizationConfig, actor: 
     approve: pastor || (allowed && rules.delegatesCanApprove),
     publish: pastor || (allowed && rules.delegatesCanPublish),
     revise: pastor || (allowed && rules.delegatesCanRevise),
-    configure: pastor || admin || (allowed && rules.delegatesCanConfigure),
+    configure: pastor || (allowed && rules.delegatesCanConfigure),
     delegate: admin || (pastor && rules.pastorCanDelegate),
   };
 }

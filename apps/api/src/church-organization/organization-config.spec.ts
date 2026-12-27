@@ -131,6 +131,9 @@ describe("Acesso às funções do sistema", () => {
     await expect(serviceOrderPermissions(db, actor("pastor", "PASTOR"), scope)).resolves.toMatchObject({
       read: true, write: true, approve: true, publish: true, revise: true, configure: true, delegate: true,
     });
+    await expect(serviceOrderPermissions(db, actor("admin", "PLATFORM_ADMIN"), scope)).resolves.toMatchObject({
+      read: true, write: false, configure: false, delegate: true,
+    });
     await expect(serviceOrderPermissions(db, actor("ana", "MEMBRO"), scope)).resolves.toEqual({
       read: true, write: true, approve: false, publish: false, revise: false, configure: false, delegate: false,
     });
