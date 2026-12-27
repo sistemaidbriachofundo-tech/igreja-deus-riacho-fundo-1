@@ -164,3 +164,38 @@
 .assignmentEditor{min-width:0;max-width:100%;width:100%;margin-top:5px;}
 .assignmentEditor summary{cursor:pointer;min-height:36px;padding:7px 10px;border:1px solid #d9e0dc;border-radius:8px;font-size:13px;font-weight:700;color:#33453c;background:#f8faf9;}
 .assignmentEditor[open] summary{margin-bottom:9px;}
+
+/* Lista alinhada de funções no culto selecionado. */
+.editor[data-layout="louvor"] .position[data-open="true"] {
+  background: #fffaf0;
+  border-color: #e8d5ad;
+}
+@container (min-width: 560px) {
+  .editor[data-layout="louvor"] .position {
+    grid-template-columns: minmax(120px, .65fr) minmax(0, 1.5fr);
+    align-items: start;
+    column-gap: 14px;
+  }
+  .editor[data-layout="louvor"] .positionHeading { grid-column: 1; grid-row: 1; display: grid; gap: 3px; }
+  .editor[data-layout="louvor"] .position > .person,
+  .editor[data-layout="louvor"] .position > .vacancy { grid-column: 2; }
+  .editor[data-layout="louvor"] .position > .location { grid-column: 1; }
+  .editor[data-layout="louvor"] .position > details,
+  .editor[data-layout="louvor"] .position > form,
+  .editor[data-layout="louvor"] .position > button { grid-column: 2; }
+}
+@container (min-width: 560px) {
+  .editor[data-layout="louvor"] .position > details[data-edit-position]:not([open]) { grid-column: 1; }
+}
+.positionHeading > span:empty { display: none; }
+
+.positionInfo, .positionPeople { display: contents; }
+.editor[data-layout="louvor"] .positionInfo,
+.editor[data-layout="louvor"] .positionPeople {
+  display: grid; align-content: start; gap: 6px; min-width: 0; width: 100%;
+}
+.editor[data-layout="louvor"] .positionInfo { grid-column: 1; }
+.editor[data-layout="louvor"] .positionPeople { grid-column: 1; }
+@container (min-width: 560px) {
+  .editor[data-layout="louvor"] .positionPeople { grid-column: 2; }
+}

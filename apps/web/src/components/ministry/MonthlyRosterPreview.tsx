@@ -203,7 +203,7 @@ export function MonthlyRosterPreview({ token, ministryId, modules, louvor, kairo
     </header>
     <form className={s.filters} onSubmit={generate}>
       <label>Mês da escala <input name="month" type="month" defaultValue={initialMonth ?? nextRosterMonth()} required disabled={Boolean(busy)} />
-        <small>A gravação fica só neste mês. Janeiro de 2027 não altera dezembro nem fevereiro.</small>
+        <small>O sorteio e a gravação abrangem somente o mês selecionado.</small>
       </label>
       {modules.length > 0 && <Select name="moduleId" label="Equipe"
         defaultValue={initialModuleId ?? (modules.length === 1 ? modules[0].id : "")} disabled={Boolean(busy)}

@@ -34,7 +34,7 @@ const COPY: Record<Surface, { title: string; lead: string }> = {
   },
   louvor: {
     title: "Louvor",
-    lead: "Mesa Kairos: cultos, funções, sorteio do mês e publicação.",
+    lead: "Cultos, funções, sorteio do mês e publicação.",
   },
   membro: {
     title: "Minha escala",

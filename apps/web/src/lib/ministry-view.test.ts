@@ -31,9 +31,11 @@ describe("painel de ministério", () => {
     expect(servingShortcut("midia")).toBeNull();
   });
 
-  it("marca Atmosfera e Louvor como mesa Kairos", () => {
+  it("usa a mesma mesa de escalas em todos os ministérios", () => {
     expect(kairosRosterMinistry("atmosfera")).toBe(true);
     expect(kairosRosterMinistry("louvor")).toBe(true);
+    expect(kairosRosterMinistry("midia")).toBe(true);
+    expect(kairosRosterMinistry(undefined)).toBe(false);
     expect(louvorFunctionMinistry("atmosfera")).toBe(false);
     expect(louvorFunctionMinistry("louvor")).toBe(true);
   });
