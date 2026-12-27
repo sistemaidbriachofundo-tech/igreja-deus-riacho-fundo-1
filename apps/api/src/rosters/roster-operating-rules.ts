@@ -100,7 +100,7 @@ export async function assertSlotEligibility(tx: Prisma.TransactionClient, slot: 
   roster: { moduleId?: string | null; ministryId: string | null; churchId: string; ministry?: { slug?: string | null } | null };
 }, people: string[]) {
   let requiresQualification = louvorMinistrySlug(slot.roster.ministry?.slug);
-  if (!slot.requiredQualification && slot.roster.ministryId && tx.systemSettingRevision?.findFirst && tx.ministry) {
+  if (!slot.requiredQualification && slot.roster.ministryId && tx.systemSettingRevision && tx.ministry) {
     const ministry = await tx.ministry.findFirst({
       where: { id: slot.roster.ministryId, churchId: slot.roster.churchId },
       select: { id: true, organizationId: true, churchId: true, name: true, slug: true },
