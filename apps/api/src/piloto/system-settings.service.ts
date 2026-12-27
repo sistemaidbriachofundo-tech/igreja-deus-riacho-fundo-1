@@ -4,6 +4,7 @@ import type { AuthUser } from "../auth/types/auth-user";
 import { PrismaService } from "../prisma/prisma.service";
 import { PilotService } from "../pilot/pilot.service";
 import { assertChurchRole } from "./church";
+import { ORGANIZATION_CONFIG_KEY } from "../church-organization/organization-config";
 
 const SCOPE_KINDS = ["PLATFORM", "CHURCH", "MINISTRY", "MODULE", "GROUP", "TRACK"] as const;
 type ScopeKind = (typeof SCOPE_KINDS)[number];
@@ -67,10 +68,16 @@ export class SystemSettingsService {
   ) {}
 
   async catalog(actor: AuthUser) {
-    await this.admin(actor);
+    const pilot = await this.admin(actor);
     const items = await this.prisma.systemSettingCatalog.findMany({ orderBy: { key: "asc" } });
+    const unified = items.some(item => item.key === ORGANIZATION_CONFIG_KEY)
+      ? await this.prisma.systemSettingRevision.findFirst({
+        where: { catalogKey: ORGANIZATION_CONFIG_KEY, organizationId: pilot.organizationId, churchId: pilot.churchId, lifecycle: "PUBLISHED" },
+        select: { id: true },
+      })
+      : null;
     return {
-      items: items.map(item => {
+      items: items.filter(item => item.key !== ORGANIZATION_CONFIG_KEY && !(unified && item.key === "rosters.louvor.week_block")).map(item => {
         const behavior = settingBehavior(item.key);
         return {
           key: item.key, title: item.title, description: item.description, valueType: item.valueType,
@@ -290,6 +297,13 @@ export class SystemSettingsService {
     this.expectFresh(current.updatedAt, input.expectedUpdatedAt);
     if (current.lifecycle !== "IN_REVIEW") throw new ConflictException("A publicação sai da revisão.");
     await this.validateLouvorScope(pilot, current.catalogKey, current.scopeId);
+    if (current.catalogKey === "rosters.louvor.week_block") {
+      const unified = await this.prisma.systemSettingRevision.findFirst({
+        where: { catalogKey: ORGANIZATION_CONFIG_KEY, organizationId: pilot.organizationId, churchId: pilot.churchId, lifecycle: "PUBLISHED" },
+        select: { id: true },
+      });
+      if (unified) throw new ConflictException("Altere esta regra em Ministérios, módulos e funções do sistema.");
+    }
     const now = new Date();
     const from = input.effectiveFrom === "now" ? now : this.instant(input.effectiveFrom, "effectiveFrom");
     const until = input.effectiveUntil ? this.instant(input.effectiveUntil, "effectiveUntil") : null;
@@ -344,13 +358,13 @@ export class SystemSettingsService {
 
   private async catalogRow(key: string) {
     const row = await this.prisma.systemSettingCatalog.findUnique({ where: { key } });
-    if (!row) throw new NotFoundException("Configuração não encontrada.");
+    if (!row || key === ORGANIZATION_CONFIG_KEY) throw new NotFoundException("Configuração não encontrada.");
     return row;
   }
 
   private async revision(pilot: { organizationId: string; churchId: string }, id: string) {
     const row = await this.prisma.systemSettingRevision.findFirst({ where: { id, organizationId: pilot.organizationId, churchId: pilot.churchId } });
-    if (!row) throw new NotFoundException("Revisão não encontrada.");
+    if (!row || row.catalogKey === ORGANIZATION_CONFIG_KEY) throw new NotFoundException("Revisão não encontrada.");
     return row;
   }
 

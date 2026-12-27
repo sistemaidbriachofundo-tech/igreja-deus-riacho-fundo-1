@@ -21,7 +21,7 @@ import {
 } from "class-validator";
 import { CurrentUser } from "../auth/decorators/current-user.decorator";
 import { Public } from "../auth/decorators/public.decorator";
-import { Roles } from "../auth/decorators/roles.decorator";
+import { AllowSystemFunction, Roles } from "../auth/decorators/roles.decorator";
 import type { AuthUser } from "../auth/types/auth-user";
 import { ReceivingAccountService } from "../finance/receiving-account.service";
 import { ReportsService } from "../reports/reports.service";
@@ -275,12 +275,14 @@ export class EventsController {
   ) {}
 
   @Roles(...EVENT_STAFF)
+  @AllowSystemFunction("events")
   @Post()
   create(@CurrentUser() user: AuthUser, @Body() body: CreateEventBody) {
     return this.events.create(user, body);
   }
 
   @Roles(...EVENT_STAFF)
+  @AllowSystemFunction("events")
   @Get()
   list(@CurrentUser() user: AuthUser) {
     return this.events.list(user);
@@ -293,6 +295,7 @@ export class EventsController {
   }
 
   @Roles(...EVENT_STAFF, ROLE_CODES.TESOURARIA)
+  @AllowSystemFunction("events")
   @Get("receiving-accounts")
   receivingAccountsList(@CurrentUser() user: AuthUser) {
     return this.receivingAccounts.listForEvents(user);
@@ -315,12 +318,14 @@ export class EventsController {
   }
 
   @Roles(...EVENT_STAFF)
+  @AllowSystemFunction("events")
   @Get(":eventId/attendance")
   attendance(@CurrentUser() user: AuthUser, @Param("eventId") eventId: string) {
     return this.reports.participation(user, { eventId });
   }
 
   @Roles(...EVENT_STAFF)
+  @AllowSystemFunction("events")
   @Post(":eventId/check-in")
   checkInOnEvent(
     @CurrentUser() user: AuthUser,
@@ -331,12 +336,14 @@ export class EventsController {
   }
 
   @Roles(...EVENT_STAFF)
+  @AllowSystemFunction("events")
   @Get(":eventId")
   get(@CurrentUser() user: AuthUser, @Param("eventId") eventId: string) {
     return this.events.get(user, eventId);
   }
 
   @Roles(...EVENT_STAFF)
+  @AllowSystemFunction("events")
   @Patch(":eventId")
   patch(
     @CurrentUser() user: AuthUser,
@@ -347,24 +354,28 @@ export class EventsController {
   }
 
   @Roles(...EVENT_STAFF)
+  @AllowSystemFunction("events")
   @Post(":eventId/publish")
   publish(@CurrentUser() user: AuthUser, @Param("eventId") eventId: string) {
     return this.events.publish(user, eventId);
   }
 
   @Roles(...EVENT_STAFF)
+  @AllowSystemFunction("events")
   @Post(":eventId/cancel")
   cancel(@CurrentUser() user: AuthUser, @Param("eventId") eventId: string) {
     return this.events.cancel(user, eventId);
   }
 
   @Roles(...EVENT_STAFF)
+  @AllowSystemFunction("events")
   @Post(":eventId/archive")
   archive(@CurrentUser() user: AuthUser, @Param("eventId") eventId: string) {
     return this.events.archive(user, eventId);
   }
 
   @Roles(...EVENT_STAFF)
+  @AllowSystemFunction("events")
   @Post(":eventId/modalities")
   createModality(
     @CurrentUser() user: AuthUser,
@@ -375,6 +386,7 @@ export class EventsController {
   }
 
   @Roles(...EVENT_STAFF)
+  @AllowSystemFunction("events")
   @Get(":eventId/modalities")
   listModalities(
     @CurrentUser() user: AuthUser,
@@ -384,6 +396,7 @@ export class EventsController {
   }
 
   @Roles(...EVENT_STAFF)
+  @AllowSystemFunction("events")
   @Post(":eventId/lots")
   createLot(
     @CurrentUser() user: AuthUser,
@@ -394,12 +407,14 @@ export class EventsController {
   }
 
   @Roles(...EVENT_STAFF)
+  @AllowSystemFunction("events")
   @Get(":eventId/lots")
   listLots(@CurrentUser() user: AuthUser, @Param("eventId") eventId: string) {
     return this.registrations.listLots(user, eventId);
   }
 
   @Roles(...EVENT_STAFF)
+  @AllowSystemFunction("events")
   @Post(":eventId/lodging-options")
   createLodgingOption(
     @CurrentUser() user: AuthUser,
@@ -419,6 +434,7 @@ export class EventsController {
   }
 
   @Roles(...EVENT_STAFF)
+  @AllowSystemFunction("events")
   @Get(":eventId/lodging-options")
   listLodgingOptions(
     @CurrentUser() user: AuthUser,
@@ -428,6 +444,7 @@ export class EventsController {
   }
 
   @Roles(...EVENT_STAFF)
+  @AllowSystemFunction("events")
   @Post(":eventId/meal-options")
   createMealOption(
     @CurrentUser() user: AuthUser,
@@ -448,6 +465,7 @@ export class EventsController {
   }
 
   @Roles(...EVENT_STAFF)
+  @AllowSystemFunction("events")
   @Get(":eventId/meal-options")
   listMealOptions(
     @CurrentUser() user: AuthUser,
@@ -457,6 +475,7 @@ export class EventsController {
   }
 
   @Roles(...EVENT_STAFF)
+  @AllowSystemFunction("events")
   @Post(":eventId/transport-options")
   createTransportOption(
     @CurrentUser() user: AuthUser,
@@ -476,6 +495,7 @@ export class EventsController {
   }
 
   @Roles(...EVENT_STAFF)
+  @AllowSystemFunction("events")
   @Get(":eventId/transport-options")
   listTransportOptions(
     @CurrentUser() user: AuthUser,
@@ -485,6 +505,7 @@ export class EventsController {
   }
 
   @Roles(...EVENT_STAFF)
+  @AllowSystemFunction("events")
   @Get(":eventId/registrations")
   listRegistrations(
     @CurrentUser() user: AuthUser,
@@ -494,6 +515,7 @@ export class EventsController {
   }
 
   @Roles(...EVENT_STAFF)
+  @AllowSystemFunction("events")
   @Post(":eventId/registrations")
   createRegistration(
     @CurrentUser() user: AuthUser,
@@ -509,6 +531,7 @@ export class RegistrationsController {
   constructor(private readonly registrations: EventRegistrationsService) {}
 
   @Roles(...EVENT_STAFF)
+  @AllowSystemFunction("events")
   @Post(":registrationId/check-in")
   checkIn(
     @CurrentUser() user: AuthUser,
@@ -519,6 +542,7 @@ export class RegistrationsController {
   }
 
   @Roles(...EVENT_STAFF)
+  @AllowSystemFunction("events")
   @Post(":registrationId/cancel")
   cancel(
     @CurrentUser() user: AuthUser,
@@ -528,6 +552,7 @@ export class RegistrationsController {
   }
 
   @Roles(...EVENT_STAFF)
+  @AllowSystemFunction("events")
   @Post(":registrationId/guardian-authorization")
   setGuardianAuthorization(
     @CurrentUser() user: AuthUser,

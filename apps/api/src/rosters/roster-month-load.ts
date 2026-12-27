@@ -5,7 +5,8 @@ import type { MonthCalendarItem, MonthModule, MonthPerson, MonthRosterState, Mon
 import { moduleIsManual } from "./roster-month-plan";
 import { publicRosterName } from "./roster-person-name";
 import { positionsForModule, rulesWithTeam, volunteerIdsByModule } from "./roster-module-runtime";
-import type { CultType } from "./roster-operating-rules";
+import { CULT_TYPES, type CultType } from "./roster-operating-rules";
+import { classifyMinistry, readOrganizationConfig, type OrganizationConfig } from "../church-organization/organization-config";
 
 type Db = Record<string, unknown> & {
   ministryRosterModule?: { findMany: (args: unknown) => Promise<Array<Record<string, unknown>>> };
@@ -31,6 +32,20 @@ export async function loadMonthState(
   if (!db.ministryRosterModule?.findMany || !db.ministryMembership?.findMany || !db.roster?.findMany || !db.rosterAssignment?.findMany || !db.rosterAvailabilityResponse?.findMany || !db.volunteerAvailability?.findMany || !db.volunteerImpediment?.findMany) {
     return null;
   }
+  const saved = await readOrganizationConfig(db, pilot);
+  let configured: OrganizationConfig | null = null;
+  if (saved.revision) {
+    const ministries = (db as unknown as { ministry?: { findFirst?: (args: unknown) => Promise<{ id: string; name: string; slug: string } | null> } }).ministry;
+    const ministry = await ministries?.findFirst?.({
+      where: { id: ministryId, organizationId: pilot.organizationId, churchId: pilot.churchId },
+      select: { id: true, name: true, slug: true },
+    });
+    if (ministry) {
+      configured = saved.config;
+      ministrySlug = ministry.slug;
+    }
+  }
+  const ministryPattern = configured ? classifyMinistry(configured, { id: ministryId, slug: ministrySlug }).pattern : null;
   const [year, monthNumber] = month.split("-").map(Number);
   const from = new Date(Date.UTC(year, monthNumber - 1, 1, 3));
   const to = new Date(Date.UTC(year, monthNumber, 1, 3));
@@ -53,8 +68,35 @@ export async function loadMonthState(
     db.churchServiceOccurrence?.findMany({ where: { ...scope, serviceAt: { gte: from, lt: to } } }) ?? Promise.resolve([]),
   ]);
   const teams = await volunteerIdsByModule(db as never, moduleRows.map(module => String(module.id)));
-  const isLouvor = /louvor/i.test(ministrySlug);
-  const modules = moduleRows.map(module => toModule(module, teams, isLouvor));
+  const isLouvor = configured && ministryPattern
+    ? configured.patterns[ministryPattern].requiresQualification
+    : /louvor/i.test(ministrySlug);
+  const modules = moduleRows.map(module => {
+    const result = toModule(module, teams, isLouvor);
+    if (!configured || !ministryPattern) return result;
+    const override = configured.modules[String(module.id)];
+    const pattern = configured.patterns[override?.pattern ?? ministryPattern];
+    const raw = module.rules && typeof module.rules === "object" && !Array.isArray(module.rules)
+      ? module.rules as Record<string, unknown> : {};
+    const qualified = pattern.requiresQualification;
+    const resolved = {
+      ...result,
+      positions: Object.fromEntries(CULT_TYPES.map(cult => [
+        cult, positionsForModule(String(module.name ?? ""), cult, module.rules, { louvor: qualified, explicit: true }),
+      ])),
+    };
+    return {
+      ...resolved,
+      louvor: qualified,
+      louvorWeekBlock: !override?.pattern && typeof configured.ministries[ministryId]?.weekBlock === "boolean"
+        ? configured.ministries[ministryId].weekBlock as boolean
+        : pattern.weekBlock,
+      configuredPattern: { ...pattern },
+      manual: override?.manual ?? (pattern.manual || moduleIsManual(String(module.name ?? ""))),
+      minIntervalDays: pattern.overrideModuleLimits || raw.minIntervalDays === undefined ? pattern.minIntervalDays : resolved.minIntervalDays,
+      maxMonthlyAssignments: pattern.overrideModuleLimits || raw.maxMonthlyAssignments === undefined ? pattern.maxMonthlyAssignments : resolved.maxMonthlyAssignments,
+    };
+  });
   const volunteerIds = [...new Set(modules.flatMap(module => module.volunteerIds))];
   const peopleIds = members.map(member => String(member.personId)).filter(id => !volunteerIds.length || volunteerIds.includes(id));
   const [windows, impediments, preferences] = await Promise.all([
@@ -115,8 +157,18 @@ export async function loadMonthState(
   }));
   // Na primeira geração de Louvor ainda não existem escalas para responder à pesquisa.
   // Respostas existentes são sempre respeitadas, inclusive respostas vazias.
+  const hasResponses = responses.some(response => peopleIds.includes(String(response.personId)) && appliesToMonth(response));
+  if (configured) {
+    // Cada módulo pode usar um padrão próprio; a opção condicional depende das respostas recebidas.
+    for (const module of modules) {
+      if (module.configuredPattern?.survey === "IF_RESPONSES") {
+        module.configuredPattern = { ...module.configuredPattern, survey: hasResponses ? "ALWAYS" : "NEVER" };
+      }
+    }
+  }
   return { month, churchId: pilot.churchId, ministryId, calendar, modules, people, rosters: monthRosters, history,
-    monthlySurveyRequired: !isLouvor || responses.some(response => peopleIds.includes(String(response.personId)) && appliesToMonth(response)) };
+    monthlySurveyRequired: !isLouvor || hasResponses,
+    ...(configured ? { calendarTimes: configured.calendar } : {}) };
 }
 
 function toModule(module: Record<string, unknown>, teams: Map<string, string[]> | null, isLouvor: boolean): MonthModule {

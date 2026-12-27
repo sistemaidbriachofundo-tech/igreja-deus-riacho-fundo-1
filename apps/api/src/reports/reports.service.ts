@@ -5,6 +5,7 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
+import { canAdministerEvents } from "../common/ministry-access";
 import type { AuthUser } from "../auth/types/auth-user";
 import { PrismaService } from "../prisma/prisma.service";
 import { PilotService } from "../pilot/pilot.service";
@@ -64,9 +65,10 @@ export class ReportsService {
 
   async participation(actor: AuthUser, query: ReportQuery = {}) {
     const pilot = await this.pilot.getPilotChurch();
-    assertParticipationAccess(actor, pilot);
+    const eventDelegate = Boolean(actor.systemFunctions && canAdministerEvents(actor, pilot));
+    if (!eventDelegate) assertParticipationAccess(actor, pilot);
     const filters = this.normalizeQuery(query);
-    const scope = ministryScopeIds(actor, pilot);
+    const scope = eventDelegate ? null : ministryScopeIds(actor, pilot);
     await this.assertEventScope(filters, scope, pilot);
 
     if (scope && scope.length === 0) {

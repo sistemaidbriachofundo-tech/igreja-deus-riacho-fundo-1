@@ -34,6 +34,7 @@ import { MailModule } from "./mail/mail.module";
 import { MembershipsModule } from "./memberships/memberships.module";
 import { MetaController } from "./meta/meta.controller";
 import { MinistriesModule } from "./ministries/ministries.module";
+import { ChurchOrganizationModule } from "./church-organization/church-organization.module";
 import { PersonalRostersModule } from "./rosters/personal-rosters.module";
 import { NotificationsModule } from "./notifications/notifications.module";
 import { PastoralModule } from "./pastoral/pastoral.module";
@@ -76,6 +77,7 @@ import { ViviModule } from "./vivi/vivi.module";
     CoursesModule,
     GroupsModule,
     MinistriesModule,
+    ChurchOrganizationModule,
     PersonalRostersModule,
     NotificationsModule,
     EventsModule,

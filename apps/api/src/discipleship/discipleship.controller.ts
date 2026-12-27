@@ -20,7 +20,7 @@ import {
 } from "class-validator";
 import { Type } from "class-transformer";
 import { CurrentUser } from "../auth/decorators/current-user.decorator";
-import { Roles } from "../auth/decorators/roles.decorator";
+import { AllowSystemFunction, Roles } from "../auth/decorators/roles.decorator";
 import type { AuthUser } from "../auth/types/auth-user";
 import { DiscipleshipService } from "./discipleship.service";
 
@@ -111,7 +111,7 @@ class RecordProgressBody {
 
   @IsOptional()
   @IsString()
-  @MaxLength(280)
+  @MaxLength(2000)
   note?: string;
 }
 
@@ -135,18 +135,21 @@ export class DiscipleshipController {
   constructor(private readonly discipleship: DiscipleshipService) {}
 
   @Roles(...TRACK_LEAD)
+  @AllowSystemFunction("connection")
   @Post("tracks")
   createTrack(@CurrentUser() user: AuthUser, @Body() body: CreateTrackBody) {
     return this.discipleship.createTrack(user, body);
   }
 
   @Roles(...TRACK_READ)
+  @AllowSystemFunction("connection")
   @Get("tracks")
   listTracks(@CurrentUser() user: AuthUser) {
     return this.discipleship.listTracks(user);
   }
 
   @Roles(...TRACK_READ)
+  @AllowSystemFunction("connection")
   @Header("Cache-Control", "private, no-store")
   @Get("people")
   searchPeople(@CurrentUser() user: AuthUser, @Query("q") q = "") {
@@ -154,18 +157,21 @@ export class DiscipleshipController {
   }
 
   @Roles(...TRACK_READ)
+  @AllowSystemFunction("connection")
   @Get("tracks/:trackId/mentors")
   listMentors(@CurrentUser() user: AuthUser, @Param("trackId") trackId: string) {
     return this.discipleship.listMentors(user, trackId);
   }
 
   @Roles(...TRACK_LEAD)
+  @AllowSystemFunction("connection")
   @Post("tracks/:trackId/mentors")
   registerMentor(@CurrentUser() user: AuthUser, @Param("trackId") trackId: string, @Body() body: RegisterMentorBody) {
     return this.discipleship.registerMentor(user, trackId, body.personId);
   }
 
   @Roles(...TRACK_LEAD)
+  @AllowSystemFunction("connection")
   @Post("tracks/:trackId/stages")
   createStage(
     @CurrentUser() user: AuthUser,
@@ -176,6 +182,7 @@ export class DiscipleshipController {
   }
 
   @Roles(...TRACK_LEAD)
+  @AllowSystemFunction("connection")
   @Patch("tracks/:trackId/stages/:stageId")
   editStage(@CurrentUser() user: AuthUser, @Param("trackId") trackId: string,
     @Param("stageId") stageId: string, @Body() body: EditStageBody) {
@@ -183,6 +190,7 @@ export class DiscipleshipController {
   }
 
   @Roles(...TRACK_READ)
+  @AllowSystemFunction("connection")
   @Get("tracks/:trackId/stages")
   listStages(
     @CurrentUser() user: AuthUser,
@@ -192,12 +200,14 @@ export class DiscipleshipController {
   }
 
   @Roles(...TRACK_READ)
+  @AllowSystemFunction("connection")
   @Post("enrollments")
   enroll(@CurrentUser() user: AuthUser, @Body() body: CreateEnrollmentBody) {
     return this.discipleship.enroll(user, body);
   }
 
   @Roles(...TRACK_READ)
+  @AllowSystemFunction("connection")
   @Get("enrollments")
   listEnrollments(
     @CurrentUser() user: AuthUser,
@@ -225,6 +235,7 @@ export class DiscipleshipController {
   }
 
   @Roles(...TRACK_READ)
+  @AllowSystemFunction("connection")
   @Patch("enrollments/:enrollmentId")
   updateEnrollmentStatus(
     @CurrentUser() user: AuthUser,
@@ -239,12 +250,14 @@ export class DiscipleshipController {
   }
 
   @Roles(...TRACK_READ)
+  @AllowSystemFunction("connection")
   @Patch("enrollments/:enrollmentId/mentor")
   updateMentor(@CurrentUser() user: AuthUser, @Param("enrollmentId") id: string, @Body() body: UpdateMentorBody) {
     return this.discipleship.updateMentor(user, id, body.mentorPersonId);
   }
 
   @Roles(...TRACK_LEAD)
+  @AllowSystemFunction("connection")
   @Post("enrollments/:enrollmentId/progress")
   recordProgress(
     @CurrentUser() user: AuthUser,
@@ -255,6 +268,7 @@ export class DiscipleshipController {
   }
 
   @Roles(...TRACK_READ)
+  @AllowSystemFunction("connection")
   @Get("enrollments/:enrollmentId/progress")
   getProgress(
     @CurrentUser() user: AuthUser,

@@ -35,7 +35,8 @@ function ConnectionContent() {
   const access = usePersonaAccess();
   const roles = access.kind === "ready" ? access.roles : [];
   const permitted = access.canManageConnection === true;
-  const canLeadGroups = roles.some(role => role === "PASTOR" || role === "PLATFORM_ADMIN" || role === "LIDER_MINISTERIO");
+  const canLeadGroups = roles.some(role => role === "PASTOR" || role === "PLATFORM_ADMIN" || role === "LIDER_MINISTERIO") ||
+    (access.kind === "ready" && access.systemFunctions?.connection === true);
   const [token, setToken] = useState("");
   const [journey, setJourney] = useState<Read<Journey | null>>({ status: "loading" });
   const [groups, setGroups] = useState<Read<Group[]>>({ status: "loading" });

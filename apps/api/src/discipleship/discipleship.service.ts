@@ -12,6 +12,7 @@ import type { AuthUser } from "../auth/types/auth-user";
 import { PrismaService } from "../prisma/prisma.service";
 import { PilotService } from "../pilot/pilot.service";
 import { BusinessException } from "../common/business.exception";
+import { readOrganizationConfig, type OrganizationConfig } from "../church-organization/organization-config";
 import { baptismWaived, CONNECTION_STAGES, CONNECTION_TRACK_CODE, CONNECTION_TRACK_NAME, isConnectionTrack, isConnectionTrackName } from "./connection-rules";
 
 const ENROLLMENT_STATUSES = [
@@ -27,6 +28,11 @@ const PROGRESS_KINDS = ["STARTED", "COMPLETED", "REOPENED"] as const;
 type ProgressKind = (typeof PROGRESS_KINDS)[number];
 
 const MAX_PROGRESS_NOTE = 280;
+type ConnectionRules = OrganizationConfig["functions"]["connection"];
+
+function configuredWaiver(modality: string | null | undefined, rules: ConnectionRules): string | null {
+  return modality && rules.baptismWaiverModalities.includes(modality) ? modality : null;
+}
 
 function congregationPeople(organizationId: string, churchId: string): Prisma.PersonWhereInput {
   return {
@@ -35,10 +41,15 @@ function congregationPeople(organizationId: string, churchId: string): Prisma.Pe
   };
 }
 
-function canSelfEnroll(actor: AuthUser, organizationId: string, churchId: string): boolean {
-  return Boolean(actor.personId) && actor.organizationId === organizationId && actor.churchId === churchId &&
+function canSelfEnroll(actor: AuthUser, organizationId: string, churchId: string, rules?: ConnectionRules): boolean {
+  const roles: string[] = [];
+  if (!rules || (rules.enabled && rules.allowSelfEnrollment)) {
+    roles.push(ROLE_CODES.MEMBRO);
+    if (!rules || rules.allowGuestSelfEnrollment) roles.push(ROLE_CODES.CONVIDADO);
+  }
+  return roles.length > 0 && Boolean(actor.personId) && actor.organizationId === organizationId && actor.churchId === churchId &&
     actor.grants.some(grant => grantMatchesScope(grant, {
-      organizationId, churchId, roleCodes: [ROLE_CODES.MEMBRO, ROLE_CODES.CONVIDADO],
+      organizationId, churchId, roleCodes: roles as typeof ROLE_CODES[keyof typeof ROLE_CODES][],
     }));
 }
 
@@ -61,7 +72,8 @@ export class DiscipleshipService {
       throw new BadRequestException("name é obrigatório");
     }
 
-    const official = isConnectionTrackName(name);
+    const { config: { functions: { connection } } } = await readOrganizationConfig(this.prisma, pilot);
+    const official = isConnectionTrackName(name) || name.toLocaleLowerCase("pt-BR") === connection.trackName.toLocaleLowerCase("pt-BR");
     const description = input.description?.trim() || null;
     const where = { churchId_code: { churchId: pilot.churchId, code: CONNECTION_TRACK_CODE } };
     return this.prisma.$transaction(async (tx) => {
@@ -73,11 +85,11 @@ export class DiscipleshipService {
         data: {
           organizationId: pilot.organizationId,
           churchId: pilot.churchId,
-          name: official ? CONNECTION_TRACK_NAME : name,
+          name: official ? connection.trackName : name,
           description,
           ...(official ? {
             code: CONNECTION_TRACK_CODE,
-            stages: { create: CONNECTION_STAGES.map((stage, index) => ({ ...stage, sortOrder: index + 1 })) },
+            stages: { create: connection.stages.map((stage, index) => ({ ...stage, sortOrder: index + 1 })) },
           } : {}),
         },
       });
@@ -349,6 +361,7 @@ export class DiscipleshipService {
       },
       orderBy: { startedAt: "desc" },
     });
+    const { config: { functions: { connection } } } = await readOrganizationConfig(this.prisma, pilot);
     const active = rows.filter(row => row.status === "ACTIVE" || row.status === "PAUSED");
     const peopleWithWaivableStage = active.filter(row => row.track && isConnectionTrack(row.track)
       && row.track.stages.some(stage => baptismWaived(stage.code, "TRANSFERENCIA"))).map(row => row.personId);
@@ -362,7 +375,7 @@ export class DiscipleshipService {
     const modalities = new Map(admissions.map(row => [row.personId, row.modality]));
     const currentStages = new Map(active.map(row => {
       const latest = new Map(row.progress?.map(event => [event.stageId, event.kind]));
-      const modality = modalities.get(row.personId) ?? null;
+      const modality = configuredWaiver(modalities.get(row.personId), connection);
       return [row.id, row.track?.stages.find(stage =>
         latest.get(stage.id) !== "COMPLETED" && !baptismWaived(stage.code, modality),
       )?.id ?? null] as const;
@@ -456,7 +469,8 @@ export class DiscipleshipService {
       throw new BadRequestException("stageId é obrigatório");
     }
 
-    const note = this.normalizeProgressNote(input.note);
+    const { config } = await readOrganizationConfig(this.prisma, pilot);
+    const note = this.normalizeProgressNote(input.note, config.functions.connection.maxProgressNote);
     const enrollment = await this.requireEnrollment(enrollmentId, pilot);
 
     const stage = await this.prisma.discipleshipTrackStage.findFirst({
@@ -520,7 +534,8 @@ export class DiscipleshipService {
 
   async enrollInConnection(actor: AuthUser) {
     const { organizationId, churchId } = await this.pilot.getPilotChurch();
-    if (!canSelfEnroll(actor, organizationId, churchId)) throw new ForbiddenException();
+    const { config: { functions: { connection } } } = await readOrganizationConfig(this.prisma, { organizationId, churchId });
+    if (!canSelfEnroll(actor, organizationId, churchId, connection)) throw new ForbiddenException();
 
     const person = await this.prisma.person.findFirst({
       where: { id: actor.personId, ...congregationPeople(organizationId, churchId), status: "ACTIVE" },
@@ -531,7 +546,7 @@ export class DiscipleshipService {
     await this.prisma.$transaction(async tx => {
       // Cria o registro oficial uma vez, inclusive no primeiro uso da congregação.
       await tx.discipleshipTrack.createMany({
-        data: [{ organizationId, churchId, code: CONNECTION_TRACK_CODE, name: CONNECTION_TRACK_NAME }],
+        data: [{ organizationId, churchId, code: CONNECTION_TRACK_CODE, name: connection.trackName }],
         skipDuplicates: true,
       });
       const track = await tx.discipleshipTrack.findFirstOrThrow({
@@ -540,7 +555,7 @@ export class DiscipleshipService {
       });
       if (track.stages.length === 0) {
         await tx.discipleshipTrackStage.createMany({
-          data: CONNECTION_STAGES.map((stage, index) => ({ ...stage, trackId: track.id, sortOrder: index + 1 })),
+          data: connection.stages.map((stage, index) => ({ ...stage, trackId: track.id, sortOrder: index + 1 })),
           skipDuplicates: true,
         });
       } else {
@@ -587,9 +602,10 @@ export class DiscipleshipService {
         track: { select: { name: true, code: true, stages: { orderBy: { sortOrder: "asc" }, select: { id: true, code: true, title: true, description: true } } } },
       },
     });
+    const { config: { functions: { connection } } } = await readOrganizationConfig(this.prisma, { organizationId, churchId });
     const journey = enrollments.find(row => isConnectionTrack(row.track));
     if (!journey) {
-      if (!canSelfEnroll(actor, organizationId, churchId)) return { journey: null };
+      if (!canSelfEnroll(actor, organizationId, churchId, connection)) return { journey: null };
       const cancelled = await this.prisma.discipleshipEnrollment.findFirst({
         where: { personId: actor.personId, status: "CANCELLED", track: { organizationId, churchId, code: CONNECTION_TRACK_CODE } },
         select: { id: true },
@@ -597,7 +613,7 @@ export class DiscipleshipService {
       return {
         journey: null,
         canSelfEnroll: !cancelled,
-        previewStages: CONNECTION_STAGES.map(({ code, title, description }) => ({ id: code, title, description })),
+        previewStages: connection.stages.map(({ code, title, description }) => ({ id: code, title, description })),
       };
     }
 
@@ -607,7 +623,7 @@ export class DiscipleshipService {
     });
     const latest = new Map(track.map(event => [event.stageId, event.kind]));
     const modality = journey.track.stages.some(stage => baptismWaived(stage.code, "TRANSFERENCIA"))
-      ? await this.approvedModality(this.prisma, actor.personId, { organizationId, churchId })
+      ? configuredWaiver(await this.approvedModality(this.prisma, actor.personId, { organizationId, churchId }), connection)
       : null;
     const stages = journey.track.stages.map(({ code, ...stage }) => ({
       ...stage, completed: latest.get(stage.id) === "COMPLETED", waived: baptismWaived(code, modality),
@@ -636,8 +652,9 @@ export class DiscipleshipService {
     }
 
     const official = isConnectionTrack(enrollment.track);
+    const { config } = await readOrganizationConfig(this.prisma, pilot);
     const modality = official && stages.some(stage => baptismWaived(stage.code, "TRANSFERENCIA"))
-      ? await this.approvedModality(this.prisma, enrollment.personId, pilot)
+      ? configuredWaiver(await this.approvedModality(this.prisma, enrollment.personId, pilot), config.functions.connection)
       : null;
     const stageSummaries = stages.map((stage) => {
       const latest = latestByStage.get(stage.id) ?? null;
@@ -663,6 +680,7 @@ export class DiscipleshipService {
       completedStageCount: stageSummaries.filter((s) => s.completed).length,
       totalStageCount: stageSummaries.length,
       history: events.map((e) => this.toProgressEventDto(e)),
+      maxProgressNote: config.functions.connection.maxProgressNote,
     };
   }
 
@@ -700,8 +718,10 @@ export class DiscipleshipService {
       this.approvedModality(tx, enrollment.personId, pilot),
     ]);
     const latest = new Map(events.map(event => [event.stageId, event.kind]));
+    const { config } = await readOrganizationConfig(tx, pilot);
     const progress = stages.map(stage => ({
-      ...stage, completed: latest.get(stage.id) === "COMPLETED", waived: baptismWaived(stage.code, modality),
+      ...stage, completed: latest.get(stage.id) === "COMPLETED",
+      waived: baptismWaived(stage.code, configuredWaiver(modality, config.functions.connection)),
     }));
     return {
       configured: CONNECTION_STAGES.every(({ code }) => stages.some(stage => stage.code === code)),
@@ -785,13 +805,13 @@ export class DiscipleshipService {
     throw new BadRequestException(`kind inválido: ${kind}`);
   }
 
-  private normalizeProgressNote(note?: string): string | null {
+  private normalizeProgressNote(note?: string, limit = MAX_PROGRESS_NOTE): string | null {
     if (note === undefined || note === null) return null;
     const trimmed = note.trim();
     if (!trimmed) return null;
-    if (trimmed.length > MAX_PROGRESS_NOTE) {
+    if (trimmed.length > limit) {
       throw new BadRequestException(
-        `note deve ter no máximo ${MAX_PROGRESS_NOTE} caracteres`,
+        `note deve ter no máximo ${limit} caracteres`,
       );
     }
     return trimmed;

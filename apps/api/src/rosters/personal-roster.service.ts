@@ -29,6 +29,7 @@ import { utcWeeklyWindowsToRiachoLocal } from "./preview-domain/timezone-availab
 
 import { assertOpenModuleSlot, assertSlotEligibility, cultTypeAt, CULT_TYPES, isModuleVolunteer, type CultType } from "./roster-operating-rules";
 import { loadMonthState } from "./roster-month-load";
+import { classifyMinistry, readOrganizationConfig } from "../church-organization/organization-config";
 import { capacitySlotChanges, decideMonthSave, draftsToPersist, monthFingerprint, presentMonthlySimulation, type MonthCapacityRequest, type MonthDecision, type MonthPin } from "./roster-month-plan";
 import { openVacancyText, responseStatuses, rosterInScope, surveyIsOpen } from "./roster-module-policy";
 import { publicRosterName } from "./roster-person-name";
@@ -46,6 +47,17 @@ import {
   rulesWithTeam,
   volunteerIdsByModule,
 } from "./roster-module-runtime";
+
+async function moduleLeaderCanPrepare(
+  db: PrismaService,
+  pilot: { organizationId: string; churchId: string },
+  ministry: { id: string; slug: string },
+  moduleIds: readonly string[],
+) {
+  const { config } = await readOrganizationConfig(db, pilot);
+  const ministryPattern = classifyMinistry(config, ministry).pattern;
+  return moduleIds.some(id => config.patterns[config.modules[id]?.pattern ?? ministryPattern].moduleLeadersPrepare);
+}
 
 function monthRange(month: string) {
   if (!/^20\d{2}-(0[1-9]|1[0-2])$/.test(month)) throw new BadRequestException("Informe o mês no formato AAAA-MM.");
@@ -635,9 +647,15 @@ export class PersonalRosterService {
         await tx.rosterAssignment.create({ data: { slotId, personId: item.slot.personId, partnerPersonId: item.slot.partnerPersonId ?? null, status: "PENDING" } });
         touched.add(rosterId);
       }
-      if (louvorMinistrySlug(ministry.slug)) {
+      {
         const modules = await tx.ministryRosterModule.findMany({ where: { ministryId }, select: { id: true, rules: true } });
         for (const row of modules) {
+          const plannedModule = fresh.modules.find(module => module.id === row.id);
+          if (!plannedModule) continue;
+          const qualified = plannedModule.configuredPattern
+            ? plannedModule.configuredPattern.requiresQualification
+            : louvorMinistrySlug(ministry.slug);
+          if (!qualified) continue;
           const next = reconciledLouvorRules(row.rules);
           if (!next.changed) continue;
           await tx.ministryRosterModule.update({ where: { id: row.id }, data: { rules: next.rules as never } });
@@ -651,15 +669,27 @@ export class PersonalRosterService {
   private async monthState(actor: AuthUser, ministryId: string, month: string, pilot: Pilot, db: Pick<Prisma.TransactionClient, "ministry"> = this.prisma) {
     const ministry = await this.requireMinistry(ministryId, pilot, db);
     this.assertCanOperateMinistry(actor, ministry, pilot);
-    if (ministry.slug === "atmosfera" || louvorMinistrySlug(ministry.slug)) assertCanManageRosterMonth(actor, ministry, pilot);
     const access = await loadRosterAccess(db as never, actor, ministry, pilot);
+    const organization = await readOrganizationConfig(db, pilot);
+    const moduleLeader = access.scope === "modules" && access.moduleIds.length > 0;
+    if (!moduleLeader && (ministry.slug === "atmosfera" || louvorMinistrySlug(ministry.slug))) {
+      assertCanManageRosterMonth(actor, ministry, pilot);
+    }
     const state = await loadMonthState(db as never, pilot, ministryId, month, ministry.slug);
-    if (state && /^louvor(?:-|$)/i.test(ministry.slug)) {
+    if (state && !organization.revision && /^louvor(?:-|$)/i.test(ministry.slug)) {
       const block = await this.settings?.getLouvorWeekBlock(pilot, ministryId);
       state.modules = state.modules.map(module => ({ ...module, louvorWeekBlock: block !== false }));
     }
     if (!state) throw new ConflictException({ code: "ROSTER_PREVIEW_UNVERIFIED", message: "A simulação não pôde ser conferida com a pesquisa, a disponibilidade e o histórico." });
-    if (access.scope === "modules") state.modules = state.modules.filter(module => access.moduleIds.includes(module.id));
+    if (access.scope === "modules") {
+      state.modules = state.modules.filter(module => access.moduleIds.includes(module.id));
+      if (organization.revision) {
+        state.modules = state.modules.filter(module => module.configuredPattern?.moduleLeadersPrepare !== false);
+        if (!state.modules.length) {
+          throw new ForbiddenException("A administração não liberou a preparação mensal para este líder de módulo.");
+        }
+      }
+    }
     return state;
   }
 
@@ -708,7 +738,11 @@ export class PersonalRosterService {
 
     return {
       ministryId: ministry.id,
-      permissions: { ...describePermissions(access), manageRosterMonth: canManageRosterMonth(actor, ministry, pilot) },
+      permissions: {
+        ...describePermissions(access),
+        manageRosterMonth: canManageRosterMonth(actor, ministry, pilot) ||
+          (access.scope === "modules" && access.moduleIds.length > 0 && await moduleLeaderCanPrepare(this.prisma, pilot, ministry, access.moduleIds)),
+      },
       modules: visibleModules.map(module => ({ ...module, rules: teams ? { ...(module.rules && typeof module.rules === "object" ? module.rules as object : {}), volunteerIds: teams.get(module.id) ?? [] } : module.rules })),
       notified: false,
       rosters: await Promise.all(visibleRosters.map(async (row) => {

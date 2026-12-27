@@ -21,7 +21,9 @@ import {
   type ResponseStatus,
   type RosterAccess,
 } from "./roster-module-policy";
-import { CULT_TYPES, readModuleRules, type CultType, type PositionRule } from "./roster-operating-rules";
+import { CULT_TYPES, cultTypeAt, readModuleRules, type CultType, type PositionRule } from "./roster-operating-rules";
+import { classifyMinistry, readOrganizationConfig } from "../church-organization/organization-config";
+import { churchDayKey } from "./church-day";
 
 type Db = Record<string, unknown> & {
   ministryRosterModuleLeader?: { findMany: (args: unknown) => Promise<Array<{ moduleId: string; personId?: string; ministryId?: string }>> };
@@ -208,6 +210,16 @@ export async function patchMembershipModules(
   if (requested.some(id => !known.has(id))) throw new NotFoundException("Módulo não encontrado neste ministério.");
   if (access.scope === "modules" && requested.some(id => !access.moduleIds.includes(id))) {
     throw new ForbiddenException({ code: "ROSTER_MODULE_FORBIDDEN", message: "Só é possível alterar módulos autorizados." });
+  }
+  if (access.scope === "modules") {
+    const { config, revision } = await readOrganizationConfig(db, pilot);
+    if (revision) {
+      const ministryRow = await first(db, "ministry", { where: { id: ministry.id }, select: { slug: true } }) as { slug: string } | null;
+      const base = classifyMinistry(config, { id: ministry.id, slug: ministryRow?.slug }).pattern;
+      if (requested.some(id => !config.patterns[config.modules[id]?.pattern ?? base].moduleLeadersManageTeam)) {
+        throw new ForbiddenException({ code: "ROSTER_MODULE_FORBIDDEN", message: "A administração não liberou a alteração da equipe deste módulo." });
+      }
+    }
   }
   for (const moduleId of remove) {
     const rules = readModuleRules(modules.find(module => module.id === moduleId)?.rules);
@@ -405,10 +417,10 @@ export async function linkedMembershipIds(db: Db, moduleIds: readonly string[]):
   return new Set(rows.map(row => String(row.membershipId)));
 }
 
-export function positionsForModule(name: string | null | undefined, cult: CultType, raw: unknown, options?: { louvor?: boolean }): PositionRule[] {
+export function positionsForModule(name: string | null | undefined, cult: CultType, raw: unknown, options?: { louvor?: boolean; explicit?: boolean }): PositionRule[] {
   const rules = readModuleRules(raw);
   const configured = rules.positions[cult] ?? [];
-  const louvor = options?.louvor === true || /louvor/i.test(name ?? "");
+  const louvor = options?.explicit ? options.louvor === true : options?.louvor === true || /louvor/i.test(name ?? "");
   const base: PositionRule[] = configured.length
     ? configured
     : louvor && cult !== "special_event"
@@ -453,14 +465,31 @@ export async function maintainRosterCycle(db: Db, pilot: { organizationId: strin
       slots: { select: { id: true, roleLabel: true, requiresCouple: true, requiredQualification: true, assignments: { where: { status: { in: [...ACTIVE] } }, select: { id: true } } } },
     },
   });
+  const saved = await readOrganizationConfig(db, pilot);
+  const configured = saved.revision ? saved.config : null;
+  const ministryOf = (module: Record<string, unknown>) => {
+    const ministry = (module.ministry ?? {}) as { slug?: string | null };
+    return { id: String(module.ministryId), slug: ministry.slug };
+  };
   let prepared = 0;
   for (const month of months) {
-    for (const cult of cultsInMonth(month)) {
+    for (const cult of cultsInMonth(month, configured?.calendar)) {
       for (const module of modules) {
-        const louvor = louvorMinistrySlug((module as { ministry?: { slug?: string | null } }).ministry?.slug) || /louvor/i.test(String(module.name ?? ""));
-        const positions = positionsForModule(String(module.name ?? ""), cult.serviceType, module.rules, { louvor });
+        let louvor = louvorMinistrySlug((module as { ministry?: { slug?: string | null } }).ministry?.slug) || /louvor/i.test(String(module.name ?? ""));
+        if (configured) {
+          const classification = classifyMinistry(configured, ministryOf(module));
+          if (classification.kind !== "MINISTRY") continue;
+          const pattern = configured.patterns[configured.modules[String(module.id)]?.pattern ?? classification.pattern];
+          if (!pattern.cultTypes.includes(cult.serviceType)) continue;
+          louvor = pattern.requiresQualification;
+        }
+        const positions = positionsForModule(String(module.name ?? ""), cult.serviceType, module.rules, { louvor, ...(configured ? { explicit: true } : {}) });
         if (!positions.length) continue;
-        const found = existing.find(row => row.moduleId === module.id && +new Date(String(row.serviceAt)) === +cult.serviceAt);
+        const found = existing.find(row => row.moduleId === module.id && (
+          +new Date(String(row.serviceAt)) === +cult.serviceAt ||
+          Boolean(configured && churchDayKey(new Date(String(row.serviceAt))) === churchDayKey(cult.serviceAt) &&
+            (row.serviceType ?? cultTypeAt(new Date(String(row.serviceAt)))) === cult.serviceType)
+        ));
         if (found) continue;
         const slots = positions.flatMap((position, group) => Array.from({ length: position.count }, (_, index) => ({
           id: `${module.id}:${cult.serviceAt.toISOString()}:${group}:${index}`,
@@ -478,7 +507,10 @@ export async function maintainRosterCycle(db: Db, pilot: { organizationId: strin
       }
     }
   }
-  const generated = await fillVerifiedDrafts(db, pilot, modules, now, openDay);
+  const activeModules = configured
+    ? modules.filter(module => classifyMinistry(configured, ministryOf(module)).kind === "MINISTRY")
+    : modules;
+  const generated = await fillVerifiedDrafts(db, pilot, activeModules, now, openDay);
   return { prepared, generated };
 }
 

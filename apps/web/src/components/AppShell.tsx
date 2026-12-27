@@ -18,6 +18,7 @@ import {
   SESSION_UNAUTHORIZED_EVENT, apiGet, isForbidden, isUnauthorized, loadStoredToken, readValidatedSession, signOutSession, type AuthUser,
 } from "../lib/api";
 import { readPanel } from "../lib/panel-read";
+import type { MyOrganizationAccess, SystemFunctions } from "../lib/church-organization";
 import { NotificationCenter } from "./NotificationCenter";
 import { AdminSessionContext } from "./AdminAccessGate";
 import {
@@ -26,6 +27,7 @@ import {
   exclusiveNavGroup, filterShellAreasByMinistries, guestShellRedirect, isGuestOnly, isMemberOnly,
   isMinistryGroupKey, isUnaffiliatedAccount, landingForRoles, navGroupForRoute,
   ministryContextHref, ministrySubmenu, parseMinistryNav, personaLabel, readRailPreference, shellAreasForRoles,
+  ORGANIZATION_AREAS, PERSONA_AREAS,
   type AppNavKey, type MinistryNavItem, type MinistrySubmenuEntry, type PersonaArea,
 } from "../lib/persona-navigation";
 import { useActionConfirmation } from "./ui/ActionConfirmation";
@@ -55,6 +57,7 @@ export type PersonaAccessState = {
   kind: "preview" | "pending" | "anonymous" | "held" | "ready";
   roles: string[];
   canManageConnection?: boolean;
+  systemFunctions?: SystemFunctions;
   email: string;
   label: string;
 };
@@ -253,6 +256,19 @@ export function AppShell({
 
   const readyUser = viewer ?? (loaded?.kind === "anonymous" ? null : session ?? (loaded?.kind === "ready" ? loaded.user : null));
   const roles = readyUser ? readyUser.grants.map(grant => grant.roleCode) : [];
+  const [moduleLeaderFor, setModuleLeaderFor] = useState<string | null>(null);
+  const leaderUserId = !preview && readyUser?.grants.some(grant => grant.roleCode === "LIDER_MINISTERIO") ? readyUser.userId : null;
+  useEffect(() => {
+    if (!leaderUserId || viewer) return;
+    const token = loadStoredToken();
+    if (!token) return;
+    let live = true;
+    void apiGet<MyOrganizationAccess>("/church-organization/me", token, { fresh: true })
+      .then(result => { if (live) setModuleLeaderFor(result.modules?.length ? leaderUserId : null); })
+      .catch(() => { if (live) setModuleLeaderFor(null); });
+    return () => { live = false; };
+  }, [leaderUserId, viewer]);
+
   const accessKind: PersonaAccessState["kind"] = preview
     ? "preview"
     : readyUser
@@ -267,14 +283,41 @@ export function AppShell({
   const guestRedirect = accessKind === "ready" && guestShellRedirect(roles, active);
   const unaffiliatedHome = unaffiliated && (active === "convidado" || !active);
   const memberShell = !preview && accessKind === "ready" && (isMemberOnly(roles) || guestShell);
-  const baseMenu = preview
+  const functions = !preview && accessKind === "ready" ? readyUser?.systemFunctions : undefined;
+  const treasury = roles.includes("TESOURARIA");
+  let baseMenu = preview
     ? shellAreasForRoles(roles, true)
     : accessKind === "ready"
       ? shellAreasForRoles(roles).filter(item => item.key !== "conexao" || readyUser?.canManageConnection === true)
       : [];
+  if (!preview && accessKind === "ready" && !guestShell && !unaffiliated) {
+    const addArea = (area: PersonaArea | undefined) => {
+      if (area && !baseMenu.some(item => item.key === area.key)) baseMenu = [...baseMenu, area];
+    };
+    if (readyUser?.canManageConnection) addArea(PERSONA_AREAS.find(area => area.key === "conexao"));
+    if (functions) {
+      if (functions.events) addArea(PERSONA_AREAS.find(area => area.key === "eventos-gestao"));
+      else if (!treasury) baseMenu = baseMenu.filter(item => item.key !== "eventos-gestao");
+      if (functions.service_order.read && !roles.includes("PASTOR") && !roles.includes("PLATFORM_ADMIN")) {
+        addArea(ORGANIZATION_AREAS.find(area => area.key === "ordem-de-culto"));
+      }
+      baseMenu = baseMenu.map(item => {
+        if (item.key === "eventos-gestao" && functions.labels?.events) return { ...item, label: functions.labels.events };
+        if (item.key === "conexao" && functions.labels?.connection) return { ...item, label: functions.labels.connection };
+        if (item.key === "ordem-de-culto" && functions.labels?.service_order) return { ...item, label: functions.labels.service_order };
+        return item;
+      });
+    }
+    if (leaderUserId && moduleLeaderFor === leaderUserId) addArea(ORGANIZATION_AREAS.find(area => area.key === "meus-modulos"));
+  }
   const menu = filterShellAreasByMinistries(baseMenu, preview ? null : ministries, preview ? undefined : readyUser?.grants);
-  const allowed = unaffiliatedHome || (areaAllowed(roles, active, preview) &&
+  let allowed = unaffiliatedHome || (areaAllowed(roles, active, preview) &&
     (preview || active !== "conexao" || readyUser?.canManageConnection === true));
+  if (!preview && !guestShell && !unaffiliated) {
+    if (active === "conexao") allowed = readyUser?.canManageConnection === true;
+    if (active === "eventos-gestao" && functions) allowed = functions.events || treasury;
+    if (active === "ordem-de-culto") allowed = functions ? functions.service_order.read : roles.includes("PASTOR") || roles.includes("PLATFORM_ADMIN");
+  }
   const showModule = !guestRedirect && (preview || (accessKind === "ready" && allowed));
   const denied = accessKind === "ready" && !allowed && !guestRedirect;
   const query = searchable(term);
@@ -298,6 +341,7 @@ export function AppShell({
     kind: accessKind,
     roles,
     canManageConnection: readyUser?.canManageConnection,
+    systemFunctions: readyUser?.systemFunctions,
     email: accountEmail,
     label: accessKind === "ready" ? personaLabel(roles) : accountLabel,
   };
@@ -345,7 +389,7 @@ export function AppShell({
     { key: "aniversariantes", title: "Aniversariantes", href: "/app/secretaria/aniversariantes/", icon: "birthday" as const },
     ...(credentialMenu ? [{ key: "carteirinha", title: "Carteirinhas", href: credentialMenu.href, icon: "badge" as const }] : []),
   ];
-  const canCreateEvents = preview || roles.some(role => ["PLATFORM_ADMIN", "SECRETARIA", "PASTOR", "LIDER_MINISTERIO"].includes(role));
+  const canCreateEvents = preview || (functions ? functions.events : roles.some(role => ["PLATFORM_ADMIN", "SECRETARIA", "PASTOR", "LIDER_MINISTERIO"].includes(role)));
   const sectionLinks = {
     conexao: CONNECTION_SECTIONS,
     "eventos-gestao": canCreateEvents ? EVENT_SECTIONS : [],

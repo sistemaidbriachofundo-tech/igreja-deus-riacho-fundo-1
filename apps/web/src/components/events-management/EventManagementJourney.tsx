@@ -27,6 +27,7 @@ import {
   type ParticipationView,
 } from "../../lib/event-management";
 import { parseMinistryNav, type MinistryNavItem } from "../../lib/persona-navigation";
+import type { MyOrganizationAccess } from "../../lib/church-organization";
 import { withBasePath } from "../../lib/paths";
 import { formatPortalDate } from "../../lib/portal-live-data";
 import { eventStatusLabel } from "./calendar";
@@ -102,6 +103,7 @@ export function EventManagementJourney() {
   }, [selectedId]);
   const [paymentAccounts, setPaymentAccounts] = useState<EventPaymentAccount[] | null>(null);
   const [creating, setCreating] = useState<Draft>(EMPTY);
+  const defaultTicketPolicy = useRef<Draft["ticketPolicy"]>(undefined);
   const [editing, setEditing] = useState<Draft>(EMPTY);
   const [registrations, setRegistrations] = useState<ManagedRegistration[]>([]);
   const [report, setReport] = useState<ParticipationView | null>(null);
@@ -127,8 +129,10 @@ export function EventManagementJourney() {
         setViewer(user);
         const roleCodes = user.grants.map(grant => grant.roleCode);
         const treasury = roleCodes.includes("TESOURARIA");
-        const churchStaff = roleCodes.some(role => ["PLATFORM_ADMIN", "SECRETARIA", "PASTOR"].includes(role));
-        if (!canOpenEventAdministration(roleCodes)) {
+        const churchStaff = user.systemFunctions
+          ? user.systemFunctions.events
+          : roleCodes.some(role => ["PLATFORM_ADMIN", "SECRETARIA", "PASTOR"].includes(role));
+        if (user.systemFunctions ? !(churchStaff || treasury) : !canOpenEventAdministration(roleCodes)) {
           setPhase("ministry-scale");
           return;
         }
@@ -155,6 +159,15 @@ export function EventManagementJourney() {
         if (requested) {
           setEditing({ name: requested.name, slug: requested.slug, description: requested.description, locationText: requested.locationText, startsAt: "", ticketPolicy: requested.ticketPolicy });
           setSelectedId(requested.id);
+        }
+        if (churchStaff && user.systemFunctions) {
+          const organization = await apiGet<MyOrganizationAccess>("/church-organization/me", stored, { fresh: true }).catch(() => null);
+          if (cancelled) return;
+          const policy = organization?.eventsDefaultTicketPolicy;
+          if (policy) {
+            defaultTicketPolicy.current = policy;
+            setCreating(current => ({ ...current, ticketPolicy: current.ticketPolicy ?? policy }));
+          }
         }
         setPhase("ready");
       })
@@ -234,9 +247,10 @@ export function EventManagementJourney() {
         description: creating.description.trim() || null,
         locationText: creating.locationText.trim() || null,
         ...(creating.ministryId ? { ministryId: creating.ministryId } : {}),
-        ...(creating.ticketPolicy === "PARTICIPANT" ? { ticketPolicy: creating.ticketPolicy } : {}),
+        ...(creating.ticketPolicy ? { ticketPolicy: creating.ticketPolicy } : {}),
       });
-      setCreating({ ...EMPTY, ministryId: creating.ministryId });
+      setCreating({ ...EMPTY, ministryId: creating.ministryId,
+        ...(defaultTicketPolicy.current ? { ticketPolicy: defaultTicketPolicy.current } : {}) });
       closeEventCreation();
       setNotice("Rascunho salvo. Se o evento tiver inscrições, configure os tipos e as vagas antes de publicar.");
       const updated = await reloadEvents();

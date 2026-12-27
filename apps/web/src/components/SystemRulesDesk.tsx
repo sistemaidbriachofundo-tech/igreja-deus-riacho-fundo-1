@@ -89,6 +89,15 @@ export function SystemRulesDesk() {
   return <div className={s.desk}>
     <PageHeader appearance="workspace" heading="h1" title="Gestão do Sistema"
       description="Configure regras da congregação, com controle de escopo e histórico." />
+    <section className={s.catalog} aria-labelledby="organization-settings-title">
+      <div className={s.toolbar}>
+        <div>
+          <h2 id="organization-settings-title">Ministérios, módulos e funções do sistema</h2>
+          <p>Configure Louvor, Artes e seus módulos, os padrões de escala e os responsáveis pela Ordem do Culto, por Eventos e Logística e pela equipe Conexão.</p>
+        </div>
+        <a className={ui.workspacePrimary} href={withBasePath("/app/gestao-do-sistema/organizacao/")}>Configurar estrutura e funções</a>
+      </div>
+    </section>
     <section className={s.operational} aria-labelledby="operational-rules-title">
       <div className={s.operationalHeading}>
         <h2 id="operational-rules-title">Configurações por ministério</h2>

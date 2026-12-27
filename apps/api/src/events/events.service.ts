@@ -8,11 +8,13 @@ import { containsEmailAddress } from "@idbrf/shared";
 import type { AuthUser } from "../auth/types/auth-user";
 import {
   assertEventAdministration,
+  canAdministerEvents,
   filterRowsForMinistryLeader,
   requireMinistryInPilot,
 } from "../common/ministry-access";
 import { PrismaService } from "../prisma/prisma.service";
 import { PilotService } from "../pilot/pilot.service";
+import { readOrganizationConfig } from "../church-organization/organization-config";
 
 export type EventInput = {
   name?: string;
@@ -57,6 +59,8 @@ export class EventsService {
       await requireMinistryInPilot(this.prisma, input.ministryId, pilot);
     }
 
+    const { config, revision } = await readOrganizationConfig(this.prisma, pilot);
+    const ticketPolicy = input.ticketPolicy ?? (revision ? config.functions.events.defaultTicketPolicy : undefined);
     return this.prisma.$transaction(async (tx) => {
       const event = await tx.portalEvent.create({
         data: {
@@ -73,7 +77,7 @@ export class EventsService {
           featuredOnHome: Boolean(input.featuredOnHome),
           status: "DRAFT",
           createdByUserId: actor.userId,
-          ...(input.ticketPolicy ? { ticketPolicy: input.ticketPolicy } : {}),
+          ...(ticketPolicy ? { ticketPolicy } : {}),
         },
       });
       await tx.auditLog.create({
@@ -103,7 +107,7 @@ export class EventsService {
       orderBy: { startsAt: "desc" },
     });
 
-    const visible = filterRowsForMinistryLeader(rows, actor, pilot);
+    const visible = canAdministerEvents(actor, pilot) ? rows : filterRowsForMinistryLeader(rows, actor, pilot);
     const granted = await this.scannerIds(actor.userId, visible.map(row => row.id));
 
     return {
@@ -167,6 +171,14 @@ export class EventsService {
     if (input.status !== undefined) {
       this.applyStatus(data, input.status, existing.status);
     }
+    if (input.status === "PUBLISHED" || (existing.status === "PUBLISHED" && input.status === undefined &&
+      (input.locationText !== undefined || input.description !== undefined || input.imageUrl !== undefined))) {
+      await this.assertPublicationFields({
+        locationText: input.locationText !== undefined ? input.locationText : existing.locationText,
+        description: input.description !== undefined ? input.description : existing.description,
+        imageUrl: input.imageUrl !== undefined ? input.imageUrl : existing.imageUrl,
+      }, pilot);
+    }
 
     return this.prisma.$transaction(async (tx) => {
       if (input.ministryId !== undefined && input.ministryId !== existing.ministryId &&
@@ -210,11 +222,26 @@ export class EventsService {
     if (blocked) {
       throw new BadRequestException(blocked);
     }
+    await this.assertPublicationFields(existing, pilot);
     await this.assertReceivingAccountsActive(eventId);
     return this.patch(actor, eventId, { status: "PUBLISHED" });
   }
 
   /** Lote pago com conta da igreja só publica se essa conta continuar ativa. */
+  private async assertPublicationFields(
+    event: { locationText?: string | null; description?: string | null; imageUrl?: string | null },
+    pilot: { organizationId: string; churchId: string },
+  ) {
+    const { config } = await readOrganizationConfig(this.prisma, pilot);
+    const rules = config.functions.events;
+    const missing = [
+      rules.requireLocation && !event.locationText?.trim() ? "local" : null,
+      rules.requireDescription && !event.description?.trim() ? "descrição" : null,
+      rules.requireImage && !event.imageUrl?.trim() ? "imagem" : null,
+    ].filter(Boolean);
+    if (missing.length) throw new BadRequestException(`Preencha antes de publicar o evento: ${missing.join(", ")}.`);
+  }
+
   private async assertReceivingAccountsActive(eventId: string): Promise<void> {
     if (!this.prisma.eventLot?.findMany) return;
     const lots = await this.prisma.eventLot.findMany({

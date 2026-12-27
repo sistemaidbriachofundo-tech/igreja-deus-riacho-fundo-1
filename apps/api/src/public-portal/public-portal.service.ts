@@ -1,3 +1,4 @@
+import { classifyMinistry, readOrganizationConfig } from "../church-organization/organization-config";
 import { Injectable, NotFoundException } from "@nestjs/common";
 import { PILOT_CHURCH_NAME, projectPublicFriendshipGroup } from "@idbrf/shared";
 import { PrismaService } from "../prisma/prisma.service";
@@ -50,6 +51,7 @@ export class PublicPortalService {
 
   async home() {
     const pilot = await this.pilot.getPilotChurch();
+    const { config } = await readOrganizationConfig(this.prisma, pilot);
     const [ministries, featuredEvents, homeBlocks, banners] =
       await Promise.all([
         this.prisma.ministry.findMany({
@@ -60,7 +62,6 @@ export class PublicPortalService {
             visibility: "PUBLIC",
           },
           orderBy: { name: "asc" },
-          take: 12,
         }),
         this.prisma.portalEvent.findMany({
           where: {
@@ -102,7 +103,7 @@ export class PublicPortalService {
         name: pilot.churchName || PILOT_CHURCH_NAME,
         slug: pilot.churchSlug,
       },
-      ministries: ministries.map((m) => this.toPublicMinistrySummary(m)),
+      ministries: ministries.filter(m => classifyMinistry(config, m).kind === "MINISTRY").slice(0, 12).map((m) => this.toPublicMinistrySummary(m)),
       featuredEvents: featuredEvents.map((e) => this.toPublicEvent(e)),
       contentBlocks: homeBlocks.map((c) => this.toPublicContent(c)),
       banners: banners.map((c) => this.toPublicContent(c)),
@@ -142,9 +143,10 @@ export class PublicPortalService {
       },
       orderBy: { name: "asc" },
     });
+    const { config } = await readOrganizationConfig(this.prisma, pilot);
     return {
       churchId: pilot.churchId,
-      ministries: rows.map((m) => this.toPublicMinistrySummary(m)),
+      ministries: rows.filter(m => classifyMinistry(config, m).kind === "MINISTRY").map((m) => this.toPublicMinistrySummary(m)),
     };
   }
 
@@ -159,7 +161,8 @@ export class PublicPortalService {
         visibility: "PUBLIC",
       },
     });
-    if (!ministry) {
+    const { config } = await readOrganizationConfig(this.prisma, pilot);
+    if (!ministry || classifyMinistry(config, ministry).kind !== "MINISTRY") {
       throw new NotFoundException("Ministério público não encontrado");
     }
 

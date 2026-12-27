@@ -47,6 +47,7 @@ export interface AuthUser {
   personId: string;
   email: string;
   canManageConnection?: boolean;
+  systemFunctions?: import("./church-organization").SystemFunctions;
   grants: Array<{
     roleCode: string;
     organizationId?: string | null;
@@ -191,6 +192,7 @@ function cloneUser(user: AuthUser): AuthUser {
     personId: user.personId,
     email: user.email,
     canManageConnection: user.canManageConnection,
+    ...(user.systemFunctions ? { systemFunctions: user.systemFunctions } : {}),
     grants: user.grants.map(grant => ({ ...grant })),
   };
 }

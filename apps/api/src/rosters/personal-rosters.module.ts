@@ -10,7 +10,7 @@ import { PersonalRosterService } from "./personal-roster.service";
 @Module({
   imports: [AuthModule, PilotModule, PilotoModule],
   controllers: [PersonalRostersController, RosterNoticesController],
-  exports: [RosterNoticesService],
+  exports: [RosterNoticesService, PersonalRosterService],
   providers: [PersonalRosterService, RosterNoticesService],
 })
 export class PersonalRostersModule {}

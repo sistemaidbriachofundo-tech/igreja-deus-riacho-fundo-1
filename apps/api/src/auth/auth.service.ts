@@ -18,6 +18,7 @@ import {
   type AuthGrant,
 } from "@idbrf/shared";
 import { canManageConnection } from "../discipleship/connection-access";
+import { resolveFunctionPermissions } from "../church-organization/organization-access";
 import { PrismaService } from "../prisma/prisma.service";
 import {
   effectiveMinistryGrants,
@@ -164,7 +165,7 @@ export class AuthService {
 
   async describeSession(actor: AuthUser) {
     const pilot = await this.pilot.getPilotChurch();
-    return { ...actor, canManageConnection: await canManageConnection(this.prisma, actor, pilot) };
+    return { ...await this.withSystemFunctions(actor), canManageConnection: await canManageConnection(this.prisma, actor, pilot) };
   }
 
   async registerGuest(input: { displayName: string; email: string; password: string; clientIp: string }): Promise<SessionToken> {
@@ -545,7 +546,7 @@ export class AuthService {
     }
     await this.assertVersion(session, loaded, payload.sid, payload.av);
     await this.assertMfa(session, loaded, payload.sid);
-    return {
+    const user: AuthUser = {
       userId: loaded.userId,
       personId: assertPersonId(loaded.personId),
       email: loaded.email,
@@ -555,6 +556,14 @@ export class AuthService {
       sessionId: payload.sid,
       authzVersion: session.authzVersion,
     };
+    return this.withSystemFunctions(user);
+  }
+
+  private async withSystemFunctions(user: AuthUser): Promise<AuthUser> {
+    if (!this.prisma.systemSettingRevision?.findFirst) return user;
+    const pilot = await this.pilot.getPilotChurch();
+    const scope = { organizationId: pilot.organizationId, churchId: pilot.churchId };
+    return { ...user, systemFunctions: { ...scope, ...await resolveFunctionPermissions(this.prisma, user, scope) } };
   }
 
   signAccessToken(payload: JwtPayload): string {
@@ -621,7 +630,7 @@ export class AuthService {
       }),
       tokenType: "Bearer",
       expiresInSeconds: authLimits.accessTtlSeconds(),
-      user: { ...user, canManageConnection: canManageConnectionArea },
+      user: { ...await this.withSystemFunctions(user), canManageConnection: canManageConnectionArea },
       mfa: {
         enabled: loaded.factor?.status === "ENABLED",
         required: requiresStepUpMfa(loaded.grants, loaded.mfaRequired, process.env, loaded.email),

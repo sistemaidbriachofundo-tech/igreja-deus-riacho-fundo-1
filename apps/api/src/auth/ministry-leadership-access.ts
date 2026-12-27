@@ -23,6 +23,7 @@ export type LeadershipPerson = {
     ministryId: string;
     organizationId: string;
     churchId: string;
+    ministry?: MinistryRef | null;
   }>;
 };
 
@@ -33,7 +34,7 @@ export const leadershipPersonSelect = {
     select: { id: true, organizationId: true, churchId: true, leaderPersonId: true },
   },
   rosterModuleLeaders: {
-    select: { ministryId: true, organizationId: true, churchId: true },
+    select: { ministryId: true, organizationId: true, churchId: true, ministry: { select: { id: true, organizationId: true, churchId: true, leaderPersonId: true } } },
   },
 } as const;
 
@@ -103,6 +104,30 @@ export function effectiveMinistryGrants(
         (!grant.organizationId || grant.organizationId === ministry.organizationId) &&
         (!grant.churchId || grant.churchId === ministry.churchId),
       );
+      if (!exists) {
+        result.push({
+          roleCode: "LIDER_MINISTERIO",
+          organizationId: ministry.organizationId,
+          churchId: ministry.churchId,
+          ministryId: ministry.id,
+        });
+      }
+    }
+  }
+
+  // O vínculo com o módulo concede acesso restrito, inclusive para contas criadas depois da designação.
+  if (active) {
+    for (const link of person.rosterModuleLeaders) {
+      const ministry = link.ministry;
+      if (!ministry || ministry.id !== link.ministryId ||
+          ministry.organizationId !== person.organizationId ||
+          link.organizationId !== ministry.organizationId ||
+          link.churchId !== ministry.churchId) continue;
+      const exists = result.some(grant =>
+        grant.roleCode === "LIDER_MINISTERIO" &&
+        grant.ministryId === ministry.id &&
+        (!grant.organizationId || grant.organizationId === ministry.organizationId) &&
+        (!grant.churchId || grant.churchId === ministry.churchId));
       if (!exists) {
         result.push({
           roleCode: "LIDER_MINISTERIO",

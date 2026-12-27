@@ -9,6 +9,8 @@ import { Modal } from "../ui/Modal";
 import { PageHeader } from "../ui/PageHeader";
 import { ServiceOrderPlannerPanel } from "./ServiceOrderPlannerPanel";
 import { ServiceOrderTeamPanel } from "./ServiceOrderTeamPanel";
+import { ServiceOrderDelegation } from "../organization/ServiceOrderDelegation";
+import { organizationRequest, type MyOrganizationAccess } from "../../lib/church-organization";
 import { cultoLinkTarget } from "./service-order-link";
 import { FLOOR_STATUS, liturgyCaption, RIACHO_LITURGY_TEMPLATE, type FloorPost } from "./service-order-liturgy";
 import ui from "../ui/ui.module.css";
@@ -94,8 +96,9 @@ function editorItem(item?: OrderItem) {
   };
 }
 
-function OrderEditor({ order, token, onClose, onSaved }: {
+function OrderEditor({ order, token, onClose, onSaved, limits }: {
   order: Order | null; token: string; onClose: () => void; onSaved: (order: Order) => void;
+  limits: { maxItems: number; maxItemMinutes: number };
 }) {
   const [items, setItems] = useState(() => (order?.items.length ? order.items : RIACHO_LITURGY_TEMPLATE).map(editorItem));
   const [members, setMembers] = useState<OrderPerson[]>([]);
@@ -180,7 +183,7 @@ function OrderEditor({ order, token, onClose, onSaved }: {
             <div className={s.stepGrid}>
               <label>Atividade<input required maxLength={160} value={item.title}
                 onChange={e => setItems(current => current.map(row => row.key === item.key ? { ...row, title: e.target.value } : row))} /></label>
-              <label>Duração em minutos<input type="number" min={1} max={180} value={item.minutes}
+              <label>Duração em minutos<input type="number" min={1} max={limits.maxItemMinutes} value={item.minutes}
                 onChange={e => setItems(current => current.map(row => row.key === item.key ? { ...row, minutes: e.target.value } : row))} /></label>
               <label>Responsável cadastrado
                 <select className={s.personSelect} aria-label={`Responsável cadastrado da etapa ${index+1}`} value={item.responsiblePersonId ?? ""}
@@ -222,7 +225,7 @@ function OrderEditor({ order, token, onClose, onSaved }: {
                 onClick={() => setItems(current => current.filter(row => row.key !== item.key))}>Remover</button>
             </div>
           </fieldset>)}
-          <div><button type="button" className={ui.workspaceSecondary} disabled={items.length >= 40}
+          <div><button type="button" className={ui.workspaceSecondary} disabled={items.length >= limits.maxItems}
             onClick={() => setItems(current => [...current, editorItem()])}>Adicionar etapa</button></div>
         </section>
       </fieldset>
@@ -239,10 +242,17 @@ export function ServiceOrderDesk({ fixture }: {
   fixture?: { orders: Order[]; floors?: Record<string, FloorPost[]> };
 } = {}) {
   const access = usePersonaAccess();
-  const canEdit = access.kind === "ready" && access.roles.includes("PASTOR");
-  const permitted = canEdit || (access.kind === "ready" && access.roles.includes("PLATFORM_ADMIN"));
+  const legacyPastor = access.kind === "ready" && access.roles.includes("PASTOR");
+  const legacyAdmin = access.kind === "ready" && access.roles.includes("PLATFORM_ADMIN");
+  const permissions = access.kind === "ready" && !fixture && access.systemFunctions
+    ? access.systemFunctions.service_order
+    : { read: legacyPastor || legacyAdmin, write: legacyPastor, approve: legacyPastor, publish: legacyPastor,
+        revise: legacyPastor, configure: legacyPastor, delegate: false };
+  const canEdit = permissions.write;
+  const permitted = permissions.read;
+  const [limits, setLimits] = useState({ maxItems: 40, maxItemMinutes: 180 });
   const [orders, setOrders] = useState<Order[] | null>(fixture?.orders ?? null);
-  const [screen, setScreen] = useState<"calendar" | "editor" | "team" | "rules" | "live">(fixture ? "editor" : "calendar");
+  const [screen, setScreen] = useState<"calendar" | "editor" | "team" | "rules" | "live" | "delegation">(fixture ? "editor" : "calendar");
   const [error, setError] = useState("");
   const [revision, setRevision] = useState(0);
   const [editor, setEditor] = useState<{ order: Order | null } | null>(null);
@@ -260,6 +270,15 @@ export function ServiceOrderDesk({ fixture }: {
     return () => { active = false; };
   }, [token, revision, fixture]);
 
+  useEffect(() => {
+    if (fixture || !token) return;
+    let active = true;
+    void organizationRequest<MyOrganizationAccess>("/me").then(result => {
+      if (active && result.serviceOrderLimits) setLimits(result.serviceOrderLimits);
+    }).catch(() => { /* O servidor valida os limites ao salvar. */ });
+    return () => { active = false; };
+  }, [fixture, token]);
+
   async function downloadPdf(order: Order) {
     if (!token) return;
     try {
@@ -274,7 +293,7 @@ export function ServiceOrderDesk({ fixture }: {
   }
 
   async function revise(order: Order) {
-    if (!token || !canEdit || busy) return;
+    if (!token || !permissions.revise || busy) return;
     setBusy(true);
     setError("");
     try {
@@ -293,7 +312,7 @@ export function ServiceOrderDesk({ fixture }: {
     url.searchParams.set("culto", order.id);
     try {
       await navigator.clipboard.writeText(url.toString());
-      setNotice("Link de leitura copiado. Ele continua exigindo perfil pastoral ou de administração.");
+      setNotice("Link de leitura copiado. Ele continua exigindo acesso autorizado à Ordem do Culto.");
     } catch {
       setError("Não foi possível copiar o link de leitura neste navegador.");
     }
@@ -305,7 +324,7 @@ export function ServiceOrderDesk({ fixture }: {
   }
 
   async function submitDecision() {
-    if (!token || !canEdit || !decision || busy) return;
+    if (!token || !decision || !permissions[decision.action] || busy) return;
     setBusy(true);
     setError("");
     try {
@@ -340,26 +359,30 @@ export function ServiceOrderDesk({ fixture }: {
   }, [linkedId, orders]);
   const upcoming = [...(orders ?? [])].sort((a, b) => b.serviceAt.localeCompare(a.serviceAt));
   return <div className={s.page}>
-    <PageHeader appearance="workspace" heading="h1" title="Ordem de Culto"
+    <PageHeader appearance="workspace" heading="h1" title={access.systemFunctions?.labels.service_order ?? "Ordem de Culto"}
       description="Organize a sequência dos cultos e acompanhe os roteiros aprovados e publicados."
       actions={<div className={s.actions}>
         {canEdit && token && screen === "editor" && <button type="button" className={ui.workspacePrimary} onClick={() => setEditor({ order: null })}>Nova ordem de culto</button>}
-        <AppNavLink className={ui.workspaceSecondary} href="/app/servir/atmosfera/">Escalas Atmosfera</AppNavLink>
-        <AppNavLink className={ui.workspaceSecondary} href="/app/servir/louvor/">Escalas Louvor</AppNavLink>
-        <AppNavLink className={ui.workspaceSecondary} href="/app/pastoral/">Voltar à Pastoral</AppNavLink>
+        {(legacyPastor || legacyAdmin || fixture) && <>
+          <AppNavLink className={ui.workspaceSecondary} href="/app/servir/atmosfera/">Escalas Atmosfera</AppNavLink>
+          <AppNavLink className={ui.workspaceSecondary} href="/app/servir/louvor/">Escalas Louvor</AppNavLink>
+          <AppNavLink className={ui.workspaceSecondary} href="/app/pastoral/">Voltar à Pastoral</AppNavLink>
+        </>}
       </div>} />
     {linkMiss && <p role="status">Este link não corresponde a uma ordem desta congregação.</p>}
     {permitted && <nav className={s.ocTabs} aria-label="Seções da Ordem de Culto">
       {([
         ["calendar", "Calendário"], ["editor", "Roteiro"], ["team", "Integrantes"], ["rules", "Regras"], ["live", "Modo culto"],
+        ...(permissions.delegate ? [["delegation", "Pessoas de apoio"] as const] : []),
       ] as const).map(([id, name]) => <button key={id} type="button"
         aria-current={screen === id ? "page" : undefined} data-selected={screen === id}
         onClick={() => setScreen(id)}>{name}</button>)}
     </nav>}
+    {permitted && token && screen === "delegation" && permissions.delegate && <ServiceOrderDelegation />}
     {permitted && token && screen === "team" && <ServiceOrderTeamPanel token={token} canEdit={canEdit} />}
     {permitted && token && (screen === "calendar" || screen === "rules" || screen === "live") &&
       <ServiceOrderPlannerPanel key={token} token={token}
-        canEdit={canEdit} view={screen} orders={orders ?? []} preferredLiveId={linkedId}
+        canEdit={screen === "rules" ? permissions.configure : canEdit} view={screen} orders={orders ?? []} preferredLiveId={linkedId}
         floors={fixture?.floors} onGenerated={() => setRevision(n => n + 1)} />}
     {screen === "editor" && permitted && <>
       {notice && <p role="status">{notice}</p>}
@@ -384,18 +407,18 @@ export function ServiceOrderDesk({ fixture }: {
         <div className={s.actions}>
           <button type="button" className={ui.workspaceSecondary} onClick={() => void downloadPdf(order)}>Baixar PDF</button>
           <button type="button" className={ui.workspaceQuiet} onClick={() => void copyLink(order)}>Copiar link de leitura</button>
-          {canEdit && order.status === "PUBLISHED" && <button type="button" className={ui.workspaceSecondary} disabled={busy} onClick={() => void revise(order)}>Revisar publicação</button>}
+          {permissions.revise && order.status === "PUBLISHED" && <button type="button" className={ui.workspaceSecondary} disabled={busy} onClick={() => void revise(order)}>Revisar publicação</button>}
         </div>
-        {canEdit && <div className={s.actions}>
-          {order.status !== "PUBLISHED" && <button type="button" className={ui.workspaceSecondary} onClick={() => setEditor({ order })}>Editar</button>}
-          {order.status === "DRAFT" && <button type="button" className={ui.workspacePrimary} onClick={() => { setError(""); setDecision({ order, action: "approve" }); }}>Aprovar roteiro</button>}
-          {order.status === "APPROVED" && <button type="button" className={ui.workspacePrimary}
+        {(canEdit || permissions.approve || permissions.publish) && <div className={s.actions}>
+          {canEdit && order.status !== "PUBLISHED" && <button type="button" className={ui.workspaceSecondary} onClick={() => setEditor({ order })}>Editar</button>}
+          {permissions.approve && order.status === "DRAFT" && <button type="button" className={ui.workspacePrimary} onClick={() => { setError(""); setDecision({ order, action: "approve" }); }}>Aprovar roteiro</button>}
+          {permissions.publish && order.status === "APPROVED" && <button type="button" className={ui.workspacePrimary}
             onClick={() => { setError(""); setDecision({ order, action: "publish" }); }}>Publicar roteiro</button>}
         </div>}
       </article>)}</div>
     </>}
     {access.kind === "ready" && !permitted && <p role="status">Área reservada à Pastoral e à Administração.</p>}
-    {editor && token && <OrderEditor key={editor.order?.id ?? "new"} order={editor.order} token={token} onClose={() => setEditor(null)}
+    {editor && token && <OrderEditor limits={limits} key={editor.order?.id ?? "new"} order={editor.order} token={token} onClose={() => setEditor(null)}
       onSaved={order => { update(order); setEditor(null); setNotice("Rascunho salvo."); }} />}
     {decision && <Modal open appearance="workspace" title={decision.action === "approve" ? "Aprovar ordem de culto?" : "Publicar ordem de culto?"}
       description={decision.order.title} onClose={() => { if (!busy) setDecision(null); }}>

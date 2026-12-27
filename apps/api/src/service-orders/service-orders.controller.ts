@@ -17,7 +17,7 @@ import {
 } from "class-validator";
 import { Type } from "class-transformer";
 import { CurrentUser } from "../auth/decorators/current-user.decorator";
-import { Roles } from "../auth/decorators/roles.decorator";
+import { AllowSystemFunction, Roles } from "../auth/decorators/roles.decorator";
 import type { AuthUser } from "../auth/types/auth-user";
 import { ServiceOrdersService } from "./service-orders.service";
 import { ServiceOrderPlannerService } from "./service-order-planner.service";
@@ -32,7 +32,7 @@ class ServiceOrderItemBody {
   @IsOptional()
   @IsInt()
   @Min(1)
-  @Max(180)
+  @Max(360)
   minutes?: number | null;
 
   @IsOptional()
@@ -71,7 +71,7 @@ class ServiceOrderBody {
 
   @IsArray()
   @ArrayMinSize(1)
-  @ArrayMaxSize(40)
+  @ArrayMaxSize(100)
   @ValidateNested({ each: true })
   @Type(() => ServiceOrderItemBody)
   items!: ServiceOrderItemBody[];
@@ -106,10 +106,12 @@ export class ServiceOrdersController {
   constructor(private readonly orders: ServiceOrdersService, private readonly planner: ServiceOrderPlannerService) {}
 
   @Roles(ROLE_CODES.PASTOR, ROLE_CODES.PLATFORM_ADMIN)
+  @AllowSystemFunction("service_order.read")
   @Get("planning/rules")
   rules(@CurrentUser() user: AuthUser) { return this.planner.getRules(user); }
 
   @Roles(ROLE_CODES.PASTOR)
+  @AllowSystemFunction("service_order.configure")
   @Patch("planning/rules")
   updateRules(@CurrentUser() user: AuthUser,
     @Body() body: { rules: unknown; expectedUpdatedAt?: string | null }) {
@@ -117,10 +119,12 @@ export class ServiceOrdersController {
   }
 
   @Roles(ROLE_CODES.PASTOR, ROLE_CODES.PLATFORM_ADMIN)
+  @AllowSystemFunction("service_order.read")
   @Get("planning/people")
   people(@CurrentUser() user: AuthUser) { return this.planner.people(user); }
 
   @Roles(ROLE_CODES.PASTOR)
+  @AllowSystemFunction("service_order.write")
   @Patch("planning/team/:personId")
   saveTeamMember(@CurrentUser() user: AuthUser, @Param("personId") personId: string,
     @Body() body: ServiceOrderTeamBody) {
@@ -128,12 +132,14 @@ export class ServiceOrdersController {
   }
 
   @Roles(ROLE_CODES.PASTOR, ROLE_CODES.PLATFORM_ADMIN)
+  @AllowSystemFunction("service_order.read")
   @Get("planning/preview")
   preview(@CurrentUser() user: AuthUser, @Query("year") year: string, @Query("month") month: string) {
     return this.planner.previewMonth(user, { year: Number(year), month: Number(month) });
   }
 
   @Roles(ROLE_CODES.PASTOR)
+  @AllowSystemFunction("service_order.write")
   @Post("planning/generate")
   generate(@CurrentUser() user: AuthUser,
     @Body() input: { year: number; month: number; expectedPolicyUpdatedAt?: string | null }) {
@@ -144,24 +150,28 @@ export class ServiceOrdersController {
   }
 
   @Roles(ROLE_CODES.PASTOR, ROLE_CODES.PLATFORM_ADMIN)
+  @AllowSystemFunction("service_order.read")
   @Get()
   list(@CurrentUser() user: AuthUser) {
     return this.orders.list(user);
   }
 
   @Roles(ROLE_CODES.PASTOR)
+  @AllowSystemFunction("service_order.write")
   @Post()
   create(@CurrentUser() user: AuthUser, @Body() body: ServiceOrderBody) {
     return this.orders.create(user, body);
   }
 
   @Roles(ROLE_CODES.PASTOR, ROLE_CODES.PLATFORM_ADMIN)
+  @AllowSystemFunction("service_order.read")
   @Get(":orderId/floor")
   floor(@CurrentUser() user: AuthUser, @Param("orderId") orderId: string) {
     return this.orders.floor(user, orderId);
   }
 
   @Roles(ROLE_CODES.PASTOR, ROLE_CODES.PLATFORM_ADMIN)
+  @AllowSystemFunction("service_order.read")
   @Get(":orderId/pdf")
   async pdf(@CurrentUser() user: AuthUser, @Param("orderId") id: string,
     @Res({ passthrough: true }) res: Response) {
@@ -173,12 +183,14 @@ export class ServiceOrdersController {
   }
 
   @Roles(ROLE_CODES.PASTOR, ROLE_CODES.PLATFORM_ADMIN)
+  @AllowSystemFunction("service_order.read")
   @Get(":orderId")
   get(@CurrentUser() user: AuthUser, @Param("orderId") orderId: string) {
     return this.orders.getById(user, orderId);
   }
 
   @Roles(ROLE_CODES.PASTOR)
+  @AllowSystemFunction("service_order.write")
   @Patch(":orderId")
   update(
     @CurrentUser() user: AuthUser,
@@ -189,6 +201,7 @@ export class ServiceOrdersController {
   }
 
   @Roles(ROLE_CODES.PASTOR)
+  @AllowSystemFunction("service_order.approve")
   @Post(":orderId/approve")
   approve(
     @CurrentUser() user: AuthUser,
@@ -199,6 +212,7 @@ export class ServiceOrdersController {
   }
 
   @Roles(ROLE_CODES.PASTOR)
+  @AllowSystemFunction("service_order.publish")
   @Post(":orderId/publish")
   publish(
     @CurrentUser() user: AuthUser,
@@ -209,6 +223,7 @@ export class ServiceOrdersController {
   }
 
   @Roles(ROLE_CODES.PASTOR)
+  @AllowSystemFunction("service_order.revise")
   @Post(":orderId/revise")
   revise(
     @CurrentUser() user: AuthUser,

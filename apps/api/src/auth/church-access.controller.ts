@@ -1,5 +1,6 @@
 import { BadRequestException, Body, ConflictException, Controller, ForbiddenException, Get, Header, NotFoundException, Optional, Patch, Post, Query, Param, ServiceUnavailableException } from "@nestjs/common";
 import { AuthService } from "./auth.service";
+import { classifyMinistry, readOrganizationConfig } from "../church-organization/organization-config";
 import { Prisma } from "@prisma/client";
 import { Type } from "class-transformer";
 import { hasAccess, ROLE_CODES, sortByName } from "@idbrf/shared";
@@ -263,7 +264,8 @@ export class ChurchAccessController {
       } },
       orderBy: { name: "asc" },
     });
-    return { ministries: ministries.map(({ id, name, rosterModules }) => ({
+    const { config } = await readOrganizationConfig(this.prisma, { organizationId, churchId });
+    return { ministries: ministries.filter(ministry => classifyMinistry(config, ministry).kind === "MINISTRY").map(({ id, name, rosterModules }) => ({
       id, name, modules: rosterModules,
     })) };
   }

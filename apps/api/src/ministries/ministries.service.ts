@@ -32,9 +32,10 @@ import { churchDayKey, churchMonthRange } from "../rosters/church-day";
 
 import { assertOpenModuleSlot, assertSlotEligibility, CULT_TYPES, cultTypeAt, readModuleRules, readPositionLocation, type CultType, type PositionLocation } from "../rosters/roster-operating-rules";
 import { canonicalModuleKey, canonicalModuleName, effectiveCultCapacities, resolveRosterAccess, rosterInScope, rulesWithCultCapacity } from "../rosters/roster-module-policy";
-import { appendParticipantResponse, applyCapacity, assertCanManageRosterMonth, loadRosterAccess, assertRosterModuleAllowed, patchMembershipModules, positionsForModule, publishAssignmentNotices, syncExplicitLinks } from "../rosters/roster-module-runtime";
+import { appendParticipantResponse, applyCapacity, assertCanManageRosterMonth, canManageRosterMonth, loadRosterAccess, assertRosterModuleAllowed, patchMembershipModules, positionsForModule, publishAssignmentNotices, syncExplicitLinks } from "../rosters/roster-module-runtime";
 import { createRosterMemberInvitation, listRosterMemberInvitations, searchRosterInvitationPeople } from "../rosters/roster-team";
 import { leadershipPersonWhere, lockMinistryLeadership, syncMinistryLeadership } from "./ministry-leadership";
+import { classifyMinistry, defaultSystemFunction, readOrganizationConfig } from "../church-organization/organization-config";
 
 export type LeadershipPublicEntry = {
   displayName: string;
@@ -84,6 +85,12 @@ export class MinistriesService {
     const slug = input.slug?.trim().toLowerCase();
     if (!name || !slug) {
       throw new BadRequestException("name e slug são obrigatórios");
+    }
+    if (defaultSystemFunction({ name, slug })) {
+      throw new BadRequestException({
+        code: "MINISTRY_RESERVED_FOR_SYSTEM_FUNCTION",
+        message: "Esta atividade é uma função do sistema. Configure os responsáveis em Gestão do Sistema.",
+      });
     }
 
     if (input.leaderPersonId) {
@@ -136,9 +143,11 @@ export class MinistriesService {
       organizationId: pilot.organizationId,
       churchId: pilot.churchId,
     });
+    const { config } = await readOrganizationConfig(this.prisma, pilot);
+    const actualMinistries = rows.filter(row => classifyMinistry(config, row).kind === "MINISTRY");
     const visible = admin
-      ? rows
-      : rows.filter((row) =>
+      ? actualMinistries
+      : actualMinistries.filter((row) =>
           canManageSpecificMinistry(actor.grants, actor.personId, {
             organizationId: pilot.organizationId,
             churchId: pilot.churchId,
@@ -159,6 +168,7 @@ export class MinistriesService {
       churchId: pilot.churchId,
       ministries: visible.map((row) => ({
         ...this.toMinistryDto(row),
+        rosterPattern: classifyMinistry(config, row).pattern,
         ...(row.leaderPersonId && leaderNames.has(row.leaderPersonId)
           ? { leaderName: leaderNames.get(row.leaderPersonId)! }
           : {}),
@@ -170,7 +180,8 @@ export class MinistriesService {
     const pilot = await this.pilot.getPilotChurch();
     const ministry = await this.requireMinistry(ministryId, pilot);
     this.assertManageMinistry(actor, ministry);
-    return this.toMinistryDto(ministry);
+    const { config } = await readOrganizationConfig(this.prisma, pilot);
+    return { ...this.toMinistryDto(ministry), rosterPattern: classifyMinistry(config, ministry).pattern };
   }
 
   async patchMinistry(
@@ -204,6 +215,14 @@ export class MinistriesService {
       const slug = input.slug?.trim().toLowerCase();
       if (!slug) throw new BadRequestException("slug inválido");
       data.slug = slug;
+    }
+    if ((input.name !== undefined || input.slug !== undefined) &&
+      defaultSystemFunction({ name: input.name?.trim() ?? existing.name, slug: input.slug?.trim().toLowerCase() ?? existing.slug }) &&
+      !defaultSystemFunction(existing)) {
+      throw new BadRequestException({
+        code: "MINISTRY_RESERVED_FOR_SYSTEM_FUNCTION",
+        message: "Esta atividade é uma função do sistema. Configure os responsáveis em Gestão do Sistema.",
+      });
     }
     if (input.leaderPersonId !== undefined) {
       if (!canAdministerMinistries(actor.grants, pilot)) {
@@ -981,9 +1000,17 @@ export class MinistriesService {
     await this.assertRosterScope(actor, roster, pilot);
     if (roster.ministryId && !canAdministerMinistries(actor.grants, pilot)) {
       const ministry = await this.requireMinistry(roster.ministryId, pilot);
-      if (ministry.slug === "atmosfera" || louvorMinistrySlug(ministry.slug)) assertCanManageRosterMonth(actor, ministry, pilot);
-      else if ((await loadRosterAccess(this.prisma as never, actor, ministry, pilot)).scope === "modules") {
-        throw new ForbiddenException("Somente a liderança do ministério pode publicar esta escala.");
+      const access = await loadRosterAccess(this.prisma as never, actor, ministry, pilot);
+      const { config } = await readOrganizationConfig(this.prisma, pilot);
+      const pattern = config.patterns[
+        (roster.moduleId ? config.modules[roster.moduleId]?.pattern : null) ?? classifyMinistry(config, ministry).pattern
+      ];
+      const delegated = access.scope === "modules" && Boolean(roster.moduleId && access.moduleIds.includes(roster.moduleId)) && pattern.moduleLeadersPublish;
+      if (!delegated) {
+        if (ministry.slug === "atmosfera" || louvorMinistrySlug(ministry.slug)) assertCanManageRosterMonth(actor, ministry, pilot);
+        else if (access.scope === "modules") {
+          throw new ForbiddenException("Somente a liderança do ministério pode publicar esta escala.");
+        }
       }
     }
 
@@ -1107,12 +1134,21 @@ export class MinistriesService {
     const activeStatuses = { in: ["PENDING", "CONFIRMED"] as ("PENDING" | "CONFIRMED")[] };
 
     const result = await writeRosterAssignment(this.prisma, async tx => {
-      const ministry = await tx.ministry.findFirst({ where: { ...scope, id: ministryId }, select: { leaderPersonId: true } });
+      const ministry = await tx.ministry.findFirst({ where: { ...scope, id: ministryId }, select: { leaderPersonId: true, slug: true } });
       if (!ministry) throw new NotFoundException("Ministério não encontrado");
-      assertCanManageRosterMonth(actor, ministry, pilot);
+      let allowedModules: string[] | null = null;
+      if (!canManageRosterMonth(actor, ministry, pilot)) {
+        const access = await loadRosterAccess(tx as never, actor, { id: ministryId, ...ministry }, pilot);
+        const { config } = await readOrganizationConfig(tx, pilot);
+        if (access.scope === "modules") {
+          allowedModules = access.moduleIds.filter(id =>
+            config.patterns[config.modules[id]?.pattern ?? classifyMinistry(config, { id: ministryId, slug: ministry.slug }).pattern].moduleLeadersPublish);
+        }
+        if (!allowedModules?.length) assertCanManageRosterMonth(actor, ministry, pilot);
+      }
 
       const drafts = await tx.roster.findMany({
-        where: { ...scope, ministryId, serviceAt, status: "DRAFT", slots: { some: {} } },
+        where: { ...scope, ministryId, serviceAt, status: "DRAFT", slots: { some: {} }, ...(allowedModules ? { moduleId: { in: allowedModules } } : {}) },
         orderBy: [{ serviceAt: "asc" }, { id: "asc" }],
         select: { id: true, title: true, serviceAt: true, slots: { select: {
           assignments: { where: { status: activeStatuses }, select: { id: true, personId: true, partnerPersonId: true, status: true } },
