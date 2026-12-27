@@ -20,6 +20,7 @@ export type MinistryOption = {
   scheduleText?: string | null;
   participationInfo?: string | null;
   leaderPersonId?: string | null;
+  leaderName?: string;
   leadership?: PublicLeader[];
 };
 
@@ -193,6 +194,7 @@ export function readMinistries(body: unknown): MinistryOption[] {
       scheduleText: scheduleText || null,
       participationInfo: participationInfo || null,
       leaderPersonId: leaderPersonId || null,
+      ...(textOf(row?.leaderName) ? { leaderName: textOf(row?.leaderName) } : {}),
       leadership: readLeadership(row?.leadershipPublic),
     });
   }

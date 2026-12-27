@@ -50,6 +50,7 @@ import { assertModuleFinance, linkedMembershipIds, loadRosterAccess } from "../.
 @Injectable()
 export class MinistryMembershipGateService {
   private readonly team: MinistryTeamService;
+  private readonly membershipRepository: MinistryMembershipRepository;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -59,6 +60,7 @@ export class MinistryMembershipGateService {
     const store =
       repository ??
       new PrismaMinistryMembershipRepository(assertRepositoryCompatible(prisma));
+    this.membershipRepository = store;
     this.team = new MinistryTeamService(store);
   }
 
@@ -105,6 +107,12 @@ export class MinistryMembershipGateService {
     if (!personId?.trim() || !isFormalRole(role)) {
       throw new BadRequestException("personId e role formal são obrigatórios");
     }
+    if (role === "LIDER") {
+      const ministry = await requireMinistryInPilot(this.prisma, ministryId, scope, "notFound");
+      if (ministry.leaderPersonId !== personId.trim()) {
+        throw new ConflictException("Defina o responsável na seção Liderança da visão geral do ministério.");
+      }
+    }
     const result = await this.team.admit(scope, actor.userId, personId, role);
     const body = this.written(result, MINISTRY_MEMBERSHIP_SCHEMA_BLOCKED, {
       createdMembership: null,
@@ -137,6 +145,12 @@ export class MinistryMembershipGateService {
       throw new ForbiddenException("Apenas Administração ou Pastoral pode alterar vínculos de liderança.");
     }
     if (current.role === role) return { memberId: current.id, role, changed: false };
+    if (current.role === "LIDER" || role === "LIDER") {
+      const ministry = await requireMinistryInPilot(this.prisma, ministryId, scope, "notFound");
+      if (ministry.leaderPersonId === current.personId ? role !== "LIDER" : role === "LIDER") {
+        throw new ConflictException("Altere o responsável na seção Liderança da visão geral do ministério.");
+      }
+    }
     return this.prisma.$transaction(async tx => {
       const changed = await tx.ministryMembership.updateMany({
         where: { id: current.id, ...scope, status: "ATIVO", endedAt: null, role: current.role },
@@ -180,7 +194,53 @@ export class MinistryMembershipGateService {
     if (!membershipId?.trim()) {
       throw new BadRequestException("membershipId é obrigatório");
     }
+    const ministry = await requireMinistryInPilot(this.prisma, ministryId, scope, "notFound");
+    const ending = (await this.membershipRepository.probe()) === "ready"
+      ? await this.membershipRepository.findById(scope, membershipId.trim())
+      : null;
+    if (ending && ending.status !== "ENCERRADO" && ministry.leaderPersonId === ending.personId) {
+      throw new ConflictException("Altere ou remova o responsável na seção Liderança antes de encerrar este vínculo.");
+    }
     const result = await this.team.end(scope, actor.userId, membershipId);
+    if (result.outcome === "ended" && ending) {
+      await this.prisma.$transaction(async tx => {
+        const links = await tx.ministryRosterModuleLeader.findMany({
+          where: { ...scope, personId: ending.personId },
+          select: { id: true },
+        });
+        const grants = await tx.grant.findMany({
+          where: {
+            ministryId,
+            role: { code: "LIDER_MINISTERIO" },
+            user: { personId: ending.personId },
+          },
+          select: { id: true, userId: true },
+        });
+        if (!links.length && !grants.length) return;
+        await tx.ministryRosterModuleLeader.deleteMany({ where: { ...scope, personId: ending.personId } });
+        if (grants.length) await tx.grant.deleteMany({ where: { id: { in: grants.map(grant => grant.id) } } });
+
+        const user = await tx.user.findUnique({
+          where: { personId: ending.personId },
+          select: { id: true, grants: { select: { organizationId: true, churchId: true } } },
+        });
+        if (user) {
+          const church = { organizationId: scope.organizationId, churchId: scope.churchId };
+          const remaining = user.grants.some(grant =>
+            (!grant.organizationId || grant.organizationId === church.organizationId) &&
+            (!grant.churchId || grant.churchId === church.churchId));
+          const leads = await tx.ministry.count({ where: { ...church, leaderPersonId: ending.personId } });
+          if (!remaining && !leads) {
+            const member = await tx.role.findUnique({ where: { code: "MEMBRO" }, select: { id: true } });
+            if (member) await tx.grant.create({ data: { ...church, userId: user.id, roleId: member.id } });
+          }
+          await tx.authSession.updateMany({
+            where: { userId: user.id, revokedAt: null },
+            data: { status: "REVOKED", revokedAt: new Date(), revokeReason: "ROLE_CHANGED" },
+          });
+        }
+      });
+    }
     const body = this.written(result, MINISTRY_MEMBERSHIP_SCHEMA_BLOCKED, {
       member: null,
       message: "Encerrar vínculo ainda não persiste. A tabela ministry_memberships não existe.",

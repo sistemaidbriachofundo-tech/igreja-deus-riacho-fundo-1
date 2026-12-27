@@ -136,7 +136,10 @@ export function MinistryOverview({ token }: { token: string }) {
               {filteredRows?.map(({ ministry, people, schedules }) => {
                 const title = ministryPanelTitle(ministry);
                 const leaders = people?.filter(person => person.role === "LIDER" && person.status === "ATIVO").map(person => person.displayName) ?? [];
-                const names = leaders.length > 0 ? leaders : ministry.leadership?.map(leader => leader.displayName) ?? [];
+                const titular = ministry.leaderName || people?.find(person => person.personId === ministry.leaderPersonId)?.displayName;
+                const names = ministry.leaderPersonId
+                  ? (titular ? [titular] : [])
+                  : leaders.length > 0 ? leaders : ministry.leadership?.map(leader => leader.displayName) ?? [];
                 const leaderSummary = ministryLeaderSummary(names);
                 const count = schedules?.filter(row => row.status === "PUBLISHED" || row.status === "DRAFT").length;
                 return <li key={ministry.id} className={s.directoryRow}>
