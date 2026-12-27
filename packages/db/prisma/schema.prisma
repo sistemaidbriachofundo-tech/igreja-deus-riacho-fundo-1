@@ -439,7 +439,6 @@ model Grant {
   church       Church?       @relation(fields: [churchId], references: [id])
   ministry     Ministry?     @relation(fields: [ministryId], references: [id], onDelete: SetNull)
 
-  @@unique([userId, roleId, organizationId, churchId], map: "grants_user_id_role_id_organization_id_church_id_key")
   @@unique([userId, roleId, organizationId, churchId, ministryId], map: "grants_user_id_role_id_organization_id_church_id_ministry_id_ke")
   @@index([userId])
   @@index([organizationId, churchId])

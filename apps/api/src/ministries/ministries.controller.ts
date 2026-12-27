@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   StreamableFile,
   Controller,
@@ -22,6 +23,7 @@ import {
   MaxLength,
   Min,
   MinLength,
+  ValidateIf,
   ValidateNested,
 } from "class-validator";
 import { Type } from "class-transformer";
@@ -50,6 +52,18 @@ class CreateMinistryBody {
   @IsOptional()
   @IsString()
   leaderPersonId?: string;
+}
+
+class ChangeLeadershipBody {
+  @ValidateIf((_object, value) => value !== null)
+  @IsString()
+  @MinLength(1)
+  leaderPersonId!: string | null;
+
+  @ValidateIf((_object, value) => value !== null)
+  @IsString()
+  @MinLength(1)
+  expectedLeaderPersonId!: string | null;
 }
 
 class LeadershipPublicBody {
@@ -494,6 +508,31 @@ export class MinistriesController {
   @Get()
   list(@CurrentUser() user: AuthUser) {
     return this.ministries.listMinistries(user);
+  }
+
+  @Roles(...LEAD_ROLES)
+  @Get(":ministryId/leadership")
+  leadership(
+    @CurrentUser() user: AuthUser,
+    @Param("ministryId") ministryId: string,
+    @Query("q") query = "",
+  ) {
+    return this.ministries.getMinistryLeadership(user, ministryId, query);
+  }
+
+  @Roles(ROLE_CODES.SECRETARIA, ROLE_CODES.PASTOR, ROLE_CODES.PLATFORM_ADMIN)
+  @Patch(":ministryId/leadership")
+  changeLeadership(
+    @CurrentUser() user: AuthUser,
+    @Param("ministryId") ministryId: string,
+    @Body() body: ChangeLeadershipBody,
+  ) {
+    if (body.leaderPersonId === undefined || body.expectedLeaderPersonId === undefined) {
+      throw new BadRequestException("Informe a liderança atual e a nova liderança.");
+    }
+    return this.ministries.changeMinistryLeadership(
+      user, ministryId, body.leaderPersonId, body.expectedLeaderPersonId,
+    );
   }
 
   @Roles(

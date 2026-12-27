@@ -18,6 +18,7 @@ import {
   type PersonTimelineEvent,
 } from "@idbrf/shared";
 import type { AuthUser } from "../auth/types/auth-user";
+import { effectiveMinistryGrants, leadershipMinistrySelect, leadershipPersonSelect } from "../auth/ministry-leadership-access";
 import { BusinessException } from "../common/business.exception";
 import { portraitDataUrl } from "./person-photo";
 import { PrismaService } from "../prisma/prisma.service";
@@ -389,8 +390,13 @@ export class PersonsService {
                 { OR: [{ organizationId: pilot.organizationId }, { organizationId: null }] },
                 { OR: [{ churchId: pilot.churchId }, { churchId: null }] },
               ] },
-              select: { role: { select: { name: true } } },
+              select: {
+                organizationId: true, churchId: true, ministryId: true,
+                role: { select: { name: true, code: true } },
+                ministry: { select: leadershipMinistrySelect },
+              },
             },
+            person: { select: leadershipPersonSelect },
           },
         },
       },
@@ -502,7 +508,17 @@ export class PersonsService {
       timeline: timeline.sort((left, right) => right.date.localeCompare(left.date)),
       ...(canReadAccess ? { access: person.user ? {
         status: person.user.status,
-        roles: [...new Set(person.user.grants.map(grant => grant.role.name))],
+        roles: [...new Set(
+          (person.user.person
+            ? effectiveMinistryGrants(person.id, person.user.grants, {
+                ...person.user.person,
+                ministryLeads: person.user.person.ministryLeads.filter(ministry =>
+                  ministry.organizationId === pilot.organizationId && ministry.churchId === pilot.churchId),
+              }).map(effective =>
+                person.user!.grants.find(grant => grant.role.code === effective.roleCode)?.role.name
+                ?? (effective.roleCode === "LIDER_MINISTERIO" ? "Líder de ministério" : "Membro"))
+            : person.user.grants.map(grant => grant.role.name)),
+        )],
       } : null } : {}),
     };
   }

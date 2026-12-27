@@ -138,6 +138,9 @@ export class NotificationsService {
     const ids = await this.managedMinistries(actor, scope);
     if (!ids.length) return [];
     const allowedModules = await this.restrictedModules(actor, scope);
+    const restrictedMinistries = allowedModules && actor.personId
+      ? await this.restrictedMinistryIds(actor, scope)
+      : new Set<string>();
     const rows = await this.db.rosterAssignment.findMany({
       where: { declinedAt: { gte: since }, status: { in: ["DECLINED", "SUBSTITUTED"] },
         slot: { roster: { ...scope, ministryId: { in: ids }, status: { in: ["PUBLISHED", "CLOSED"] } } } },
@@ -152,7 +155,8 @@ export class NotificationsService {
       const { slot } = row;
       const { roster } = slot;
       if (!row.declinedAt || !roster.ministryId) return [];
-      if (allowedModules && roster.module?.id && !allowedModules.has(roster.module.id)) return [];
+      if (allowedModules && restrictedMinistries.has(roster.ministryId)
+        && (!roster.module?.id || !allowedModules.has(roster.module.id))) return [];
       const confirmed = slot.assignments.some(assignment => assignment.status === "CONFIRMED");
       const pending = slot.assignments.some(assignment => assignment.status === "PENDING");
       const closed = roster.status === "CLOSED" || roster.serviceAt <= now;
@@ -166,6 +170,15 @@ export class NotificationsService {
         state: confirmed ? "Vaga preenchida" : closed ? "Culto encerrado" : pending ? "Substituto a confirmar" : "Vaga aberta",
       };
     });
+  }
+
+  private async restrictedMinistryIds(actor: AuthUser, scope: Scope): Promise<Set<string>> {
+    if (!actor.personId) return new Set();
+    const links = await this.db.ministryRosterModuleLeader.findMany({
+      where: { personId: actor.personId, churchId: scope.churchId, organizationId: scope.organizationId },
+      select: { ministryId: true, ministry: { select: { leaderPersonId: true } } },
+    });
+    return new Set(links.filter(link => link.ministry.leaderPersonId !== actor.personId).map(link => link.ministryId));
   }
 
   private async restrictedModules(actor: AuthUser, scope: Scope): Promise<Set<string> | null> {

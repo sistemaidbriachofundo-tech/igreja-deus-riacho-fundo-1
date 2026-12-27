@@ -5,6 +5,7 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import { MinistriesService } from "./ministries.service";
+import { leadershipDb } from "./ministry-leadership.fixture";
 import type { AuthUser } from "../auth/types/auth-user";
 
 describe("MinistriesService", () => {
@@ -153,6 +154,7 @@ describe("MinistriesService", () => {
 
   it("creates ministry for secretaria and audits", async () => {
     const tx = {
+      ...leadershipDb(),
       ministry: {
         create: jest.fn().mockResolvedValue(ministryRow),
       },

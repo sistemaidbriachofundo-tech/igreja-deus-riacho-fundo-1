@@ -417,10 +417,24 @@ export class ReportsService {
   ) {
     const pilot = await this.pilot.getPilotChurch();
     assertMinistryCostAccess(actor, pilot);
-    await assertModuleLeaderCash(this.prisma as never, actor, pilot);
     const period = this.normalizePeriod(query);
     const requested = query.ministryId?.trim() || undefined;
-    const scope = ministryCostScope(actor, pilot);
+    let scope = ministryCostScope(actor, pilot);
+    const moduleLinks = scope && actor.personId && this.prisma.ministryRosterModuleLeader?.findMany
+      ? await this.prisma.ministryRosterModuleLeader.findMany({
+          where: { personId: actor.personId, churchId: pilot.churchId, organizationId: pilot.organizationId },
+          select: { ministryId: true, ministry: { select: { leaderPersonId: true } } },
+        })
+      : [];
+    const restricted = new Set(moduleLinks
+      .filter(link => link.ministry.leaderPersonId !== actor.personId)
+      .map(link => link.ministryId));
+    const allowed = scope?.filter(id => !restricted.has(id));
+    if (scope && restricted.size && allowed?.length) {
+      scope = allowed;
+    } else {
+      await assertModuleLeaderCash(this.prisma as never, actor, pilot);
+    }
     if (requested && scope && !scope.includes(requested)) {
       throw new ForbiddenException("Sem permissão neste ministério");
     }
