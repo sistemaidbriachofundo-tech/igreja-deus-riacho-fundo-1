@@ -70,6 +70,7 @@ export type MonthRosterState = {
   id: string;
   moduleId: string;
   serviceAt: string;
+  serviceType?: string;
   status: "DRAFT" | "PUBLISHED" | "CLOSED";
   title: string;
   slots: MonthSlotState[];
@@ -213,12 +214,26 @@ export function planMonth(state: MonthState, options: { pins?: readonly MonthPin
     }
   }
   const services: PlannedService[] = [];
-  for (const cult of mergeChurchCalendar(state.month, state.calendar, state.calendarTimes)) {
+  const calendar = mergeChurchCalendar(state.month, state.calendar, state.calendarTimes);
+  const usedRosters = new Set<string>();
+  for (const scheduled of calendar) {
     for (const source of [...state.modules].sort((left, right) => left.name.localeCompare(right.name, "pt-BR") || left.id.localeCompare(right.id))) {
+      let cult = scheduled;
       const module = reconcileLouvorModule(source);
       if (module.configuredPattern && !module.configuredPattern.cultTypes.includes(cult.serviceType)) continue;
-      const matches = state.rosters.filter(item => item.moduleId === module.id && item.serviceAt === cult.serviceAt);
+      let matches = state.rosters.filter(item => item.moduleId === module.id && item.serviceAt === cult.serviceAt);
+      // Alterar o horário no painel preserva as escalas já registradas para o mesmo culto.
+      if (!matches.length && state.calendarTimes && cult.serviceType !== "special_event") {
+        const day = churchDayKey(new Date(cult.serviceAt));
+        matches = state.rosters.filter(item => item.moduleId === module.id && !usedRosters.has(item.id) &&
+          item.serviceType === cult.serviceType && churchDayKey(new Date(item.serviceAt)) === day &&
+          !calendar.some(other => other.serviceAt === item.serviceAt));
+      }
       const roster = matches.find(item => item.status !== "CLOSED") ?? matches[0];
+      if (roster && state.calendarTimes) {
+        usedRosters.add(roster.id);
+        cult = { ...cult, serviceAt: roster.serviceAt };
+      }
       const key = `${module.id}:${cult.serviceAt}`;
       const cancelled = cult.status === "CANCELLED";
       const status: ServiceStatus = cancelled ? "CANCELLED" : roster?.status ?? "MISSING";

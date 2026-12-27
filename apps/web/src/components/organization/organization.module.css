@@ -34,6 +34,6 @@
 .slot { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: .75rem; align-items: center; padding-top: .7rem; border-top: 1px solid var(--app-border, #dfe3e7); }
 .empty { padding: 1rem; border: 1px dashed var(--app-border, #dfe3e7); border-radius: 12px; color: var(--app-muted, #535353); }
 .page :is(a, button, select, input, textarea, summary):focus-visible { outline: 3px solid var(--app-accent, #171717); outline-offset: 2px; }
-details summary { cursor: pointer; font-weight: 650; padding-block: .35rem; }
+.page details summary, .card details summary { cursor: pointer; font-weight: 650; padding-block: .35rem; }
 @media (max-width: 800px) { .three { grid-template-columns: minmax(0, 1fr); } .position { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 600px) { .grid, .slot { grid-template-columns: minmax(0, 1fr); } .savebar { position: static; } .actions > * { max-width: 100%; } }

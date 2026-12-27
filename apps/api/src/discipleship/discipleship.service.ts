@@ -13,7 +13,7 @@ import { PrismaService } from "../prisma/prisma.service";
 import { PilotService } from "../pilot/pilot.service";
 import { BusinessException } from "../common/business.exception";
 import { readOrganizationConfig, type OrganizationConfig } from "../church-organization/organization-config";
-import { baptismWaived, CONNECTION_STAGES, CONNECTION_TRACK_CODE, CONNECTION_TRACK_NAME, isConnectionTrack, isConnectionTrackName } from "./connection-rules";
+import { baptismWaived, CONNECTION_STAGES, CONNECTION_TRACK_CODE, isConnectionTrack, isConnectionTrackName } from "./connection-rules";
 
 const ENROLLMENT_STATUSES = [
   "ACTIVE",

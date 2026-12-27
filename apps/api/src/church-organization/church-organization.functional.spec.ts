@@ -521,4 +521,28 @@ type Json = any;
     expect(await prisma.grant.count({ where: { userId: people.ana.userId, role: { code: "LIDER_MINISTERIO" } } })).toBe(0);
     expect((await org("bruno", "GET", `/modules/${dance}`)).id).toBe(dance);
   });
+  it("mantém o isolamento quando o ministério ainda não tem líder titular", async () => {
+    await prisma.ministry.update({ where: { id: arts }, data: { leaderPersonId: null } });
+    try {
+      expect((await org("bruno", "GET", "/me")).modules.map((item: Json) => item.id)).toEqual([dance]);
+      expect((await request("bruno", "GET", `/church-organization/modules/${theater}`)).status).toBe(403);
+      const bruno = await actor("bruno");
+      await expect(ministries.patchMinistry(bruno, arts, { description: "Alteração indevida" })).rejects.toThrow();
+      await expect(ministries.saveRosterModule(bruno, arts, "Módulo indevido")).rejects.toThrow();
+    } finally {
+      await prisma.ministry.update({ where: { id: arts }, data: { leaderPersonId: people.leader.personId } });
+    }
+  });
+
+  it("preserva as escalas existentes quando a administração altera o horário do culto", async () => {
+    const before = await prisma.roster.findMany({ where: { ...scope, moduleId: theater }, orderBy: { serviceAt: "asc" } });
+    await configure(config => { config.calendar.sunday_evening = "20:15"; });
+    const preview = await org("leader", "POST", `/modules/${theater}/roster/preview`, { month });
+    expect(preview.rosters.map((roster: Json) => roster.serviceAt)).toEqual(before.map(roster => roster.serviceAt.toISOString()));
+    await org("leader", "POST", `/modules/${theater}/roster/save`, { month, fingerprint: preview.revision });
+    expect(await prisma.roster.count({ where: { ...scope, moduleId: theater } })).toBe(before.length);
+    const next = await org("leader", "POST", `/modules/${theater}/roster/preview`, { month: "2028-04" });
+    expect(next.rosters[0].serviceAt.slice(11, 16)).toBe("23:15");
+  });
+
 });

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import {
   CULTS, CULT_LABELS, PATTERN_CODES, currentChurchMonth, formatOrganizationDate, moduleHref,
   organizationError, organizationRequest, qualificationCode, toggleValue,
@@ -23,17 +24,10 @@ const STATUS: Record<string, string> = {
 
 export function ModuleWorkspace() {
   const access = usePersonaAccess();
-  const [selected, setSelected] = useState<string | null>(null);
+  const selected = useSearchParams().get("modulo") ?? "";
   const [mine, setMine] = useState<MyOrganizationAccess>();
   const [error, setError] = useState("");
   const ready = access.kind === "ready";
-
-  useEffect(() => {
-    const sync = () => setSelected(new URLSearchParams(window.location.search).get("modulo") ?? "");
-    sync();
-    window.addEventListener("popstate", sync);
-    return () => window.removeEventListener("popstate", sync);
-  }, []);
 
   useEffect(() => {
     if (!ready) return;

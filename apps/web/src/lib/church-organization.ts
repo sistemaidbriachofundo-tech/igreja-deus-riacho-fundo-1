@@ -147,6 +147,18 @@ export function organizationRequest<T>(path = "", method: "GET" | "POST" | "PUT"
 
 export function organizationError(error: unknown): string {
   if (error instanceof ApiRequestError && error.status === 401) return "Sua sessão expirou. Entre novamente.";
+  if (error instanceof ApiRequestError) {
+    try {
+      const body = JSON.parse(error.message) as { message?: unknown };
+      if (typeof body.message === "string" && body.message.trim()) return body.message;
+      if (Array.isArray(body.message)) {
+        const messages = body.message.filter((item): item is string => typeof item === "string");
+        if (messages.length) return messages.join(" ");
+      }
+    } catch {
+      // A API também pode responder com texto simples.
+    }
+  }
   if (error instanceof Error && error.message) return error.message;
   return "Não foi possível completar a operação. Tente novamente.";
 }

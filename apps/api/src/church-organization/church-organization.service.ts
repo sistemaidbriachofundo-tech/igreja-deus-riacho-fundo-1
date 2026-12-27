@@ -154,7 +154,7 @@ export class ChurchOrganizationService {
       if (!current.revision) current.config = await initialOrganizationConfig(tx, scope);
       await this.validateReferences(tx, scope, config, current.config);
       await writeOrganizationConfig(tx, actor, scope, config, input.revision as string | null);
-      await this.syncConnection(tx, scope, current.config, config, !current.revision);
+      await this.syncConnection(tx, scope, current.config, config);
     });
     return this.overview(actor);
   }
@@ -186,7 +186,7 @@ export class ChurchOrganizationService {
     }
   }
 
-  private async syncConnection(tx: Prisma.TransactionClient, scope: Scope, before: OrganizationConfig, after: OrganizationConfig, initial: boolean) {
+  private async syncConnection(tx: Prisma.TransactionClient, scope: Scope, before: OrganizationConfig, after: OrganizationConfig) {
     const previous = before.functions.connection;
     const next = after.functions.connection;
     const track = await tx.discipleshipTrack.findFirst({
@@ -420,9 +420,10 @@ export class ChurchOrganizationService {
       const classification = classifyMinistry(config, ministry);
       if (classification.kind !== "MINISTRY") return [];
       const whole = admin || ministry.leaderPersonId === actor.personId;
-      const legacy = !ministry.leaderPersonId && canManageSpecificMinistry(actor.grants, actor.personId, {
-        ...scope, ministryId: ministry.id, leaderPersonId: null,
-      });
+      const legacy = !ministry.leaderPersonId && !ministry.rosterModules.some(module => module.leaders.length > 0) &&
+        canManageSpecificMinistry(actor.grants, actor.personId, {
+          ...scope, ministryId: ministry.id, leaderPersonId: null,
+        });
       return ministry.rosterModules.flatMap(module => {
         const leadsModule = module.leaders.length > 0;
         if (!whole && !legacy && !leadsModule) return [];

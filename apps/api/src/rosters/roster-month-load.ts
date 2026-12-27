@@ -60,7 +60,7 @@ export async function loadMonthState(
     db.roster.findMany({
       where: { ...scope, serviceAt: wide },
       select: {
-        id: true, ministryId: true, moduleId: true, title: true, serviceAt: true, status: true,
+        id: true, ministryId: true, moduleId: true, title: true, serviceAt: true, serviceType: true, status: true,
         slots: { select: { id: true, roleLabel: true, requiresCouple: true, requiredQualification: true, assignments: { where: { status: { in: [...ACTIVE] } }, select: { personId: true, partnerPersonId: true, status: true } } } },
       },
     }),
@@ -140,6 +140,7 @@ export async function loadMonthState(
   const monthRosters: MonthRosterState[] = rosters.filter(roster => roster.ministryId === ministryId && churchDayKey(new Date(String(roster.serviceAt))).startsWith(month)).map(roster => ({
     id: String(roster.id), moduleId: String(roster.moduleId ?? ""), serviceAt: new Date(String(roster.serviceAt)).toISOString(),
     status: roster.status === "PUBLISHED" || roster.status === "CLOSED" ? roster.status : "DRAFT", title: String(roster.title),
+    ...(configured && typeof roster.serviceType === "string" ? { serviceType: roster.serviceType } : {}),
     slots: (roster.slots as Array<Record<string, unknown>>).map(slot => {
       const assignment = Array.isArray(slot.assignments) ? slot.assignments[0] as { personId?: string; partnerPersonId?: string | null } : undefined;
       return {

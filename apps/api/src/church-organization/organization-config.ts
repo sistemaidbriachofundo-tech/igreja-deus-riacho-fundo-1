@@ -217,7 +217,8 @@ export function parseOrganizationConfig(value: unknown): OrganizationConfig {
   const source = object(value);
   const defaults = defaultOrganizationConfig();
   const { ministries, modules, ...rest } = source;
-  const { ministries: _ministries, modules: _modules, ...base } = defaults;
+  const { functions, patterns, calendar } = defaults;
+  const base = { functions, patterns, calendar };
   const parsed = validateValue(rest, base, "", "") as Omit<OrganizationConfig, "ministries" | "modules">;
 
   for (const code of PATTERN_CODES) {
