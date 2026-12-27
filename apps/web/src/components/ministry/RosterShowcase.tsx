@@ -477,7 +477,7 @@ export function RosterShowcase({ ministryId, ministryName, panel, escalaId, shor
                   <span className={s.status} data-status={roster.status}>{escalaStatusLabel(roster.status)}</span>
                   {coverage.open > 0 && <span className={s.cultOpen}>{coverage.open} {coverage.open === 1 ? "vaga aberta" : "vagas abertas"}</span>}
                 </span>
-                {duplicate && <span className={s.cultSub}>Outra escala desta equipe no mesmo horário</span>}
+                {duplicate && <span className={s.cultSub}>Há mais de um registro de um módulo neste horário. Nenhum histórico foi ocultado nem apagado.</span>}
               </a>
             </li>;
           }))}

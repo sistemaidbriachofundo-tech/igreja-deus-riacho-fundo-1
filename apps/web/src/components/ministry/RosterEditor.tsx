@@ -205,22 +205,25 @@ export function RosterActions(props: RosterActionsProps & { roster: MinistryEsca
           label={replacing ? "Salvar substituição" : "Escalar"} onSubmit={event => savePerson(event, position, replacing)} />;
         return (
         <section className={s.position} key={position.id} id={`posto-${position.id}`} tabIndex={-1} aria-label={position.label} data-open={!current.length || undefined}>
+          <div className={s.positionInfo}>
           <header className={s.positionHeading}>
             <h4>{position.label}</h4>
             {(position.requiresCouple || position.requiredQualification) && <span>
               {[position.requiresCouple && "Casal", position.requiredQualification
                 ? LOUVOR_QUALIFICATION_LABELS[position.requiredQualification] ?? (position.requiredQualification === "diaconia" ? "Diaconia" : position.requiredQualification)
-                : ""].filter(Boolean).join(" · ")}
+                : ""].filter(value => value && value !== position.label).join(" · ")}
             </span>}
           </header>
           <div className={s.location}>{Object.entries(ROSTER_LOCATION_LABELS).map(([field, label]) => {
             const value = position[field as keyof RosterLocation];
             return value && <span key={field}>{label} <strong>{value}</strong></span>;
           })}</div>
-          {draft && <details><summary>Editar posição</summary><form className={s.form} onSubmit={event => savePosition(event, position)}>
+          {draft && <details data-edit-position=""><summary>Editar posição</summary><form className={s.form} onSubmit={event => savePosition(event, position)}>
             <label>Nome da posição<input name="roleLabel" defaultValue={position.label} maxLength={100} required /></label>
             <button className={ui.workspaceSecondary} type="submit" disabled={busy}>Salvar posição</button>
           </form></details>}
+          </div>
+          <div className={s.positionPeople}>
           {listed.map(assignment => (
             <div key={assignment.id} className={s.person}>
               <div><strong>{(props.louvor || props.unified) && <span className={s.initials} aria-hidden="true">{nameInitials(names.get(assignment.personId) ?? publicRosterName(assignment.personName) ?? "")}</span>}{names.get(assignment.personId) ?? publicRosterName(assignment.personName) ?? "Integrante escalado"}</strong>
@@ -259,6 +262,7 @@ export function RosterActions(props: RosterActionsProps & { roster: MinistryEsca
             requiresCouple={position.requiresCouple} previousId={replacing?.id} token={token} serviceAt={roster.serviceAt}
             onRefresh={onRefresh} manualForm={manualForm} />}
           {open && !current.length && !replacing && !coverable && (!props.louvor || position.requiredQualification) && (props.louvor || props.unified ? <details className={s.assignmentEditor} data-position-action="assign"><summary>Selecionar integrante</summary>{manualForm}</details> : manualForm)}
+          </div>
         </section>
       ); })}
       {draft && !roster.capacity && (

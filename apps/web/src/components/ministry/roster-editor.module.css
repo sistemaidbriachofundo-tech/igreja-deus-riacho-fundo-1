@@ -184,3 +184,18 @@
   .editor[data-layout="louvor"] .position > form,
   .editor[data-layout="louvor"] .position > button { grid-column: 2; }
 }
+@container (min-width: 560px) {
+  .editor[data-layout="louvor"] .position > details[data-edit-position]:not([open]) { grid-column: 1; }
+}
+.positionHeading > span:empty { display: none; }
+
+.positionInfo, .positionPeople { display: contents; }
+.editor[data-layout="louvor"] .positionInfo,
+.editor[data-layout="louvor"] .positionPeople {
+  display: grid; align-content: start; gap: 6px; min-width: 0; width: 100%;
+}
+.editor[data-layout="louvor"] .positionInfo { grid-column: 1; }
+.editor[data-layout="louvor"] .positionPeople { grid-column: 1; }
+@container (min-width: 560px) {
+  .editor[data-layout="louvor"] .positionPeople { grid-column: 2; }
+}

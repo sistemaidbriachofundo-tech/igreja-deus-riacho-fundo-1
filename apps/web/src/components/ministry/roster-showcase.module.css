@@ -300,3 +300,20 @@
   .showcase .cultSidebar, .showcase .viewSwitch, .detailActions { display: none; }
   .showcase .louvorStage { display: block; }
 }
+
+.showcase[data-louvor="true"] .monthlyHero { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); }
+.showcase[data-louvor="true"] .coverBand .heroHeading { flex-wrap: wrap; gap: 0 12px; }
+.showcase[data-louvor="true"] .coverBand .heroHeading > div { flex: 1 1 180px; }
+.showcase[data-louvor="true"] .coverBand .heroShortcut { max-width: 100%; }
+.showcase .cultSidebar { align-self: start; }
+.review > button { white-space: normal; }
+@media (max-width: 1080px) {
+  .showcase[data-louvor="true"] .monthlyHero { grid-template-columns: minmax(0, 1fr); }
+}
+
+.louvorMain:focus { outline: none; }
+.louvorMain:focus-visible { outline: 2px solid var(--app-accent, #171717); outline-offset: 2px; }
+@media (min-width: 360px) and (max-width: 480px) {
+  .showcase[data-louvor="true"] .monthlyFilters { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .showcase[data-louvor="true"] .monthlyFilters > div:first-child { grid-column: 1 / -1; }
+}
