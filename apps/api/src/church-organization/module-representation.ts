@@ -38,7 +38,11 @@ export function hierarchyName(value: string | null | undefined): string {
 }
 
 function preferredModule(matches: ModuleRef[]): ModuleRef {
-  return matches.reduce((best, row) => row.id < best.id ? row : best);
+  let best = matches[0];
+  for (const row of matches) {
+    if (row.id < best.id) best = row;
+  }
+  return best;
 }
 
 /**
