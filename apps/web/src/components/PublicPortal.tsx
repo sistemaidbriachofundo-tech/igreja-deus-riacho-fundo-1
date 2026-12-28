@@ -29,6 +29,7 @@ const navigation = [
   { href: "/#quem-somos", label: "Quem somos" },
   { href: "/#agenda", label: "Agenda" },
   { href: "/#grupos-de-amizade", label: "Grupos de Amizade" },
+  { href: "/vida/", label: "Vida da igreja" },
 ];
 
 type AccountLink = { href: string; label: string };
@@ -70,6 +71,7 @@ export function PortalFooter({ accountLink }: { accountLink?: AccountLink } = {}
             <PortalSectionLink sectionId="quem-somos">Quem somos</PortalSectionLink>
             <PortalSectionLink sectionId="agenda">Agenda</PortalSectionLink>
             <PortalSectionLink sectionId="grupos-de-amizade">Grupos de Amizade</PortalSectionLink>
+            <Link href="/vida/">Vida da igreja</Link>
             {accountLink ? <Link href={accountLink.href}>{accountLink.label}</Link> : <Link href="/login/">Login</Link>}
           </div>
           <div><span className={s.footerLabel}>Redes sociais</span>

@@ -131,6 +131,18 @@ function dbMock() {
 describe("vida da igreja", () => {
   const pilot = { getPilotChurch: jest.fn().mockResolvedValue({ ...scope, churchName: "RF1" }) };
 
+  it("publica no site só avisos, conteúdo e a chave PIX, sem dados de criança ou sentimento", async () => {
+    const db = dbMock();
+    db.posts.push({ id: "post-1", kind: "NOTICE", title: "Culto", body: "Domingo", published: true, mediaUrl: null, publishedAt: new Date() });
+    const service = new ChurchLifeService(db as never, pilot as never);
+    const published = await service.publicHub();
+    expect(published.posts[0]?.title).toBe("Culto");
+    expect(published.receivingAccounts[0]?.pixKey).toBe("igreja@example.test");
+    expect(published).not.toHaveProperty("kids");
+    expect(published).not.toHaveProperty("pulse");
+    expect(db.person.findMany).not.toHaveBeenCalled();
+  });
+
   it("mostra ao membro só o próprio histórico e a chave PIX ativa", async () => {
     const db = dbMock();
     const service = new ChurchLifeService(db as never, pilot as never);

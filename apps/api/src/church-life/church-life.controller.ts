@@ -1,5 +1,6 @@
 import { Body, Controller, Get, Header, Param, Patch, Post, Put, UnauthorizedException } from "@nestjs/common";
 import { CurrentUser } from "../auth/decorators/current-user.decorator";
+import { Public } from "../auth/decorators/public.decorator";
 import { Roles } from "../auth/decorators/roles.decorator";
 import type { AuthUser } from "../auth/types/auth-user";
 import { ChurchLifeService } from "./church-life.service";
@@ -15,6 +16,13 @@ function requireUser(user: AuthUser | undefined): AuthUser {
 @Controller("church-life")
 export class ChurchLifeController {
   constructor(private readonly life: ChurchLifeService) {}
+
+  @Public()
+  @Header("Cache-Control", "no-store")
+  @Get("public")
+  publicHub() {
+    return this.life.publicHub();
+  }
 
   @Roles(...LIFE)
   @Header("Cache-Control", "private, no-store")

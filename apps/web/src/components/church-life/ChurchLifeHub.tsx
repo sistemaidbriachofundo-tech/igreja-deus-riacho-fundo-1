@@ -4,6 +4,9 @@ import { useEffect, useState, type FormEvent } from "react";
 import { ApiRequestError, apiGet, apiGetPublic, apiPost, loadStoredToken } from "../../lib/api";
 import { dasError } from "../../lib/das-operations";
 import { withBasePath } from "../../lib/paths";
+import { PortalBroadcastProvider, PortalBroadcastSection } from "../PortalBroadcast";
+import { PublishedFriendshipGroups } from "../PublishedFriendshipGroups";
+import { ChurchSitePanel } from "./ChurchSitePanel";
 import s from "./church-life.module.css";
 
 type Config = {
@@ -31,7 +34,8 @@ type Journey = { journey: { name: string; stages: { id: string; title: string; c
 type Live = { broadcast: { id: string; title: string; embeddable: boolean } | null };
 
 const SECTIONS = [
-  ["inicio", "Início"], ["avisos", "Avisos"], ["live", "Live"], ["celulas", "Células"],
+  ["inicio", "Início"], ["igreja", "Igreja"], ["agenda", "Agenda"], ["videos", "Vídeos"],
+  ["avisos", "Avisos"], ["live", "Live"], ["celulas", "Células"],
   ["kids", "Kids"], ["sentimento", "Sentimento"], ["trilha", "Trilha"], ["contribuir", "Contribuir"], ["ajuda", "Ajuda"],
 ] as const;
 
@@ -117,7 +121,7 @@ export function ChurchLifeHub() {
       <h1>{config.welcomeTitle}</h1>
       <p>{hub.personName ? `${hub.personName}, ` : ""}{config.welcomeBody}</p>
       <div className={s.chips} role="tablist" aria-label="Frentes da vida da igreja">
-        {SECTIONS.filter(([key]) => key === "inicio" || (key === "avisos" && (config.communication || config.content)) || (key === "live" && config.live) || (key === "celulas" && config.cells) || (key === "kids" && config.kids) || (key === "sentimento" && config.pulse) || (key === "trilha" && config.tracks) || (key === "contribuir" && config.contribution) || (key === "ajuda" && config.support)).map(([key, label]) =>
+        {SECTIONS.filter(([key]) => key === "inicio" || key === "igreja" || key === "agenda" || key === "videos" || (key === "avisos" && (config.communication || config.content)) || (key === "live" && config.live) || (key === "celulas" && config.cells) || (key === "kids" && config.kids) || (key === "sentimento" && config.pulse) || (key === "trilha" && config.tracks) || (key === "contribuir" && config.contribution) || (key === "ajuda" && config.support)).map(([key, label]) =>
           <button key={key} type="button" role="tab" aria-selected={section === key} className={section === key ? s.chipOn : s.chip} onClick={() => { setSection(key); setMessage(""); setError(""); }}>{label}</button>)}
       </div>
     </section>
@@ -141,6 +145,8 @@ export function ChurchLifeHub() {
       </section>
     </div>}
 
+    {(section === "igreja" || section === "agenda" || section === "videos") && <ChurchSitePanel pane={section} />}
+
     {section === "avisos" && <div className={s.grid}>
       <section className={s.card}>
         <h2>Comunicação</h2>
@@ -163,9 +169,11 @@ export function ChurchLifeHub() {
           : <p>A transmissão abre no canal quando estiver no ar.</p>}
       </div>
       <p className={s.actions}><a className={s.primary} href={live?.broadcast ? `https://www.youtube.com/watch?v=${live.broadcast.id}` : config.liveFallbackUrl}>Assistir no canal</a></p>
+      <PortalBroadcastProvider><PortalBroadcastSection /></PortalBroadcastProvider>
     </section>}
 
-    {section === "celulas" && <section className={s.card}>
+    {section === "celulas" && <div className={s.stack}>
+    <section className={s.card}>
       <h2>Células e grupos</h2>
       <p className={s.muted}>O endereço completo aparece depois que você participa. O pedido segue a regra já usada pela Conexão.</p>
       <ul className={s.list}>{groups.map(group => <li key={group.id} className={s.item}>
@@ -176,7 +184,9 @@ export function ChurchLifeHub() {
         </div>
       </li>)}</ul>
       {groups.length === 0 && <p className={s.muted}>Nenhum grupo aberto para pedido agora.</p>}
-    </section>}
+    </section>
+    <PublishedFriendshipGroups />
+    </div>}
 
     {section === "kids" && <div className={s.grid}>
       <section className={s.card}>

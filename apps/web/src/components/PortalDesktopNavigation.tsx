@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { UIIcon } from "./ui/UIIcon";
 import { portalNavigationIcons } from "../lib/portal-navigation-icons";
@@ -17,5 +18,8 @@ export function PortalDesktopNavigation({ section }: { section?: PublicSectionId
         {!section && <UIIcon name={portalNavigationIcons[item.id]} size={16} />}{item.label}
       </PortalSectionLink>
     )}
+    <Link href="/vida/" aria-current={pathname.startsWith("/vida") ? "page" : undefined}>
+      {!section && <UIIcon name="church" size={16} />}Vida da igreja
+    </Link>
   </nav>;
 }

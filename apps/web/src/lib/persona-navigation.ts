@@ -459,6 +459,7 @@ const COMMUNICATION = ["PASTOR", "SECRETARIA", "PLATFORM_ADMIN"] as const satisf
 export const RAIL_LINKS: readonly RailLink[] = [
   { href: "/eventos/", label: "Agenda pública", icon: "calendar", roles: "any" },
   { href: "/", label: "Portal da igreja", icon: "home", roles: "any" },
+  { href: "/vida/", label: "Vida da igreja no site", icon: "church", roles: "any" },
   { href: "https://www.youtube.com/@IDBRiachoFundo1", label: "Canal da igreja", icon: "activity", external: true, roles: COMMUNICATION },
 ];
 

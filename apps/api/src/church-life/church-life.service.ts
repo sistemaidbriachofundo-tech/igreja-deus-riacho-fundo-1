@@ -60,6 +60,31 @@ export class ChurchLifeService {
     return scope;
   }
 
+  async publicHub() {
+    const { organizationId, churchId } = await this.pilot.getPilotChurch();
+    const scope = { organizationId, churchId };
+    const { config } = await readChurchLifeConfig(this.db, scope);
+    const [posts, accounts] = await Promise.all([
+      this.db.churchLifePost.findMany({
+        where: { ...scope, published: true },
+        orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
+        take: 30,
+        select: { id: true, kind: true, title: true, body: true, mediaUrl: true, publishedAt: true },
+      }),
+      config.contribution ? this.db.churchReceivingAccount.findMany({
+        where: { ...scope, active: true },
+        orderBy: { displayName: "asc" },
+        select: { id: true, displayName: true, pixKey: true },
+      }) : Promise.resolve([]),
+    ]);
+    return {
+      churchName: "Igreja de Deus no Riacho Fundo I",
+      config,
+      posts: posts.filter(post => post.kind === "NOTICE" ? config.communication : post.kind === "CONTENT" ? config.content : config.support),
+      receivingAccounts: accounts,
+    };
+  }
+
   async hub(actor: AuthUser) {
     const scope = await this.scope(actor);
     const { config } = await readChurchLifeConfig(this.db, scope);
