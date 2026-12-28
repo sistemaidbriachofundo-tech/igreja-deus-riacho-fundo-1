@@ -128,7 +128,7 @@ export function ChurchLifeDesk() {
         <form className={s.form} onSubmit={(event: FormEvent<HTMLFormElement>) => {
           event.preventDefault();
           const data = new FormData(event.currentTarget);
-          void send("/church-life/posts", { kind: data.get("kind"), title: data.get("title"), body: data.get("body"), mediaUrl: data.get("mediaUrl"), published: true }, "Publicado no aplicativo.");
+          void send("/church-life/posts", { kind: data.get("kind"), title: data.get("title"), body: data.get("body"), mediaUrl: data.get("mediaUrl"), published: true }, "Publicado no site e no aplicativo.");
           event.currentTarget.reset();
         }}>
           <label>Tipo<select name="kind"><option value="NOTICE">Aviso</option><option value="CONTENT">Conteúdo</option><option value="GUIDE">Guia</option></select></label>
@@ -137,7 +137,7 @@ export function ChurchLifeDesk() {
           <label>Link HTTPS<input name="mediaUrl" placeholder="https://" /></label>
           <button className={s.primary} type="submit">Publicar</button>
         </form>
-        <ul className={s.list}>{desk.posts.map(post => <li key={post.id} className={s.item}><strong>{post.title}</strong><span>{post.published ? "No aplicativo" : "Rascunho"}</span></li>)}</ul>
+        <ul className={s.list}>{desk.posts.map(post => <li key={post.id} className={s.item}><strong>{post.title}</strong><span>{post.kind === "NOTICE" ? "Aviso" : post.kind === "CONTENT" ? "Conteúdo" : "Guia"} · {post.published ? "No site e no aplicativo" : "Rascunho"}</span></li>)}</ul>
       </section>
 
       <section className={s.card}>
@@ -176,7 +176,7 @@ export function ChurchLifeDesk() {
       <section className={s.card}>
         <h2>Suporte</h2>
         <ul className={s.list}>{desk.support.map(item => <li key={item.id} className={s.item}>
-          <strong>{item.personName} · {item.topic}</strong>
+          <strong>{item.personName} · {({ implantacao: "Implantação", uso: "Como usar", acesso: "Acesso", celula: "Célula", kids: "Kids", contribuicao: "Contribuição", outro: "Outro" } as Record<string, string>)[item.topic] ?? item.topic}</strong>
           <p>{item.body}</p>
           {item.reply ? <span>{item.reply}</span> : <form className={s.form} onSubmit={(event: FormEvent<HTMLFormElement>) => {
             event.preventDefault();

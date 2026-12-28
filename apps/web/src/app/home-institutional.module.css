@@ -72,6 +72,7 @@
   color: var(--portal-ink);
 }
 .purposesWrap { max-width: var(--portal-content); margin-inline: auto; }
+.vidaActions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 18px; }
 .purposesIntro { max-width: 52rem; margin-bottom: clamp(18px, 2.3vw, 28px); }
 .purposesIntro > span { color: var(--portal-muted); font-weight: 700; font-size: .875rem; }
 .purposesIntro h2 {

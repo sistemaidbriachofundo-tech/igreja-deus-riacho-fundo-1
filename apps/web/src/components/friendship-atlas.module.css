@@ -7,10 +7,11 @@
 }
 .header h2 {
   margin: 0 0 8px;
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: inherit;
   font-size: clamp(32px, 4vw, 56px);
-  font-weight: 500;
+  font-weight: 700;
   line-height: 1;
+  letter-spacing: -0.03em;
   color: #102f2a;
 }
 .header p, .empty { margin: 0 0 12px; color: #54665e; }

@@ -13,7 +13,7 @@ import { openAuthenticatedArea, publishPerfProbe } from "../lib/app-navigation";
 import { useAppRouterBridge } from "../lib/use-app-router-bridge";
 import { withBasePath } from "../lib/paths";
 import { officialLogoAsset } from "../lib/brand";
-import { authenticatedLandingFromSearch } from "../lib/auth-destination";
+import { authenticatedLandingFromSearch, safeChurchLifeSection } from "../lib/auth-destination";
 import { eventAuthHref, validEventSlug } from "../lib/public-event-registration";
 import { generateAuthenticatorQr } from "../lib/authenticator-qr";
 import { Alert } from "./ui/Alert";
@@ -33,6 +33,7 @@ export function LoginScreen({ onAuthenticated }: Props) {
   const [passwordChanged, setPasswordChanged] = useState(false);
   const [eventSlug, setEventSlug] = useState<string | null>(null);
   const [groupId, setGroupId] = useState<string | null>(null);
+  const [vidaSection, setVidaSection] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [challenge, setChallenge] = useState<LoginChallenge["mfa"] | null>(null);
   const [enrollment, setEnrollment] = useState<MfaEnrollment | null>(null);
@@ -42,7 +43,7 @@ export function LoginScreen({ onAuthenticated }: Props) {
   const [expired, setExpired] = useState(false);
   const codeInput = useRef<HTMLInputElement>(null);
   const needsSetup = Boolean(challenge?.enrollmentRequired && !enrollment);
-  const submitLabel = eventSlug && validEventSlug(eventSlug) ? "Entrar para se inscrever" : groupId ? "Entrar para encontrar um grupo" : "Entrar no painel";
+  const submitLabel = eventSlug && validEventSlug(eventSlug) ? "Entrar para se inscrever" : groupId ? "Entrar para encontrar um grupo" : vidaSection ? "Entrar na vida da igreja" : "Entrar no painel";
 
   useEffect(() => {
     publishPerfProbe();
@@ -51,6 +52,7 @@ export function LoginScreen({ onAuthenticated }: Props) {
       setPasswordChanged(params.get("senha") === "alterada");
       setEventSlug(params.get("evento"));
       setGroupId(safeGroupId(params.get("grupo")));
+      setVidaSection(safeChurchLifeSection(params.get("vida")));
     }
   }, [onAuthenticated]);
 
@@ -251,7 +253,7 @@ export function LoginScreen({ onAuthenticated }: Props) {
               </button>
             </form>}
             {!challenge && <p className={styles.bottom}>
-              {enabled && <><Link className={styles.gateLink} href={eventAuthHref("/cadastro/", eventSlug, groupId)}>Criar conta como convidado</Link><br /></>}
+              {enabled && <><Link className={styles.gateLink} href={`${eventAuthHref("/cadastro/", eventSlug, groupId)}${vidaSection && !eventSlug && !groupId ? `?vida=${vidaSection}` : ""}`}>Criar conta como convidado</Link><br /></>}
               <Link className={styles.gateLink} href={eventAuthHref("/recuperar-senha/", eventSlug, groupId)}>Esqueci minha senha</Link>
             </p>}
           </div>

@@ -7,7 +7,7 @@ import { PublishedSiteLayoutProvider } from "../lib/use-published-site-layout";
 import { PortalIdentityPhoto } from "../components/PortalIdentityPhoto";
 import { PortalFaithGallery } from "../components/PortalFaithGallery";
 import { PublishedFriendshipGroups } from "../components/PublishedFriendshipGroups";
-import { PortalButton } from "../components/PortalButton";
+import { PublicLifeHomeCard } from "../components/church-life/PublicLifeHomeCard";
 import { withBasePath } from "../lib/paths";
 import { instagramUrl } from "../lib/portal-content";
 import s from "./home-institutional.module.css";
@@ -45,16 +45,7 @@ export default function HomePage() {
             <div className={s.agendaWrap}><PublishedAgenda /></div>
           </section>
           <PublishedFriendshipGroups />
-          <section className={s.purposes} id="vida-da-igreja" aria-labelledby="vida-title">
-            <div className={s.purposesWrap}>
-              <div className={s.purposesIntro}>
-                <span>Site e aplicativo</span>
-                <h2 id="vida-title">Vida da igreja</h2>
-                <p>Avisos, live, grupos, contribuição e o caminho para Kids, trilha e suporte ficam no site e no aplicativo.</p>
-              </div>
-              <PortalButton href="/vida/">Abrir a vida da igreja</PortalButton>
-            </div>
-          </section>
+          <PublicLifeHomeCard />
           <PortalFaithGallery />
           <section className={s.purposes} id="propositos" aria-labelledby="purposes-title">
             <div className={s.purposesWrap}>

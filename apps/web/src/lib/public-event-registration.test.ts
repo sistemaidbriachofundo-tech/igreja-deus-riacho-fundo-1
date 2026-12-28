@@ -68,6 +68,11 @@ describe("inscrição pública", () => {
     expect(authenticatedLanding(account("CONVIDADO"), null, "../admin")).toBe("/app/convidado/");
     expect(authenticatedLanding(account("MEMBRO"), "culto-da-familia", "qa-legado-6"))
       .toBe("/eventos/inscricao/?evento=culto-da-familia");
+    expect(authenticatedLanding(account("MEMBRO"), null, null, "kids")).toBe("/app/vida/?secao=kids");
+    expect(authenticatedLanding(account("CONVIDADO"), null, null, "contribuir")).toBe("/app/vida/?secao=contribuir");
+    expect(authenticatedLanding(account("MEMBRO"), null, null, "../admin")).toBe("/app/");
+    expect(authenticatedLanding(account("MEMBRO"), "culto-da-familia", null, "kids"))
+      .toBe("/eventos/inscricao/?evento=culto-da-familia");
   });
 
   it("não consulta a rede quando a URL não traz um evento publicável", async () => {
