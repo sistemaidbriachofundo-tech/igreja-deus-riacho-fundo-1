@@ -21,6 +21,7 @@ type ProfileSelection = { role: AccessRole; ministryId: string; moduleId: string
 type AccessProfile = {
   grantId: string; role: BuiltinRole | "LIDER_MODULO"; editable: boolean;
   ministryId: string | null; ministry: string | null; moduleId: string | null; module: string | null;
+  inactive?: boolean;
 };
 type MinistryOption = { id: string; name: string; modules: { id: string; name: string }[] };
 const memberProfile: ProfileSelection = { role: "MEMBRO", ministryId: "", moduleId: "" };
@@ -45,7 +46,7 @@ function roleLabel(role: AccessProfile["role"]) {
 }
 
 function scopeLabel(profile: AccessProfile) {
-  return [profile.ministry, profile.module].filter(Boolean).join(" / ");
+  return [profile.ministry, profile.module, profile.inactive ? "acesso anterior desativado" : null].filter(Boolean).join(" / ");
 }
 
 function needsMinistry(role: AccessRole) {

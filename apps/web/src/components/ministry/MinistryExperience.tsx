@@ -31,6 +31,7 @@ import {
   type MinistryTabId,
 } from "../../lib/ministry-view";
 import { MinistryMembershipCatalog } from "../MinistryMembershipCatalog";
+import { MinistryLeadership } from "./MinistryLeadership";
 import { AppNavLink, UIIcon } from "../AppShell";
 import { PersonPortrait } from "../PersonPortrait";
 import { PageHeader } from "../ui/PageHeader";
@@ -262,7 +263,16 @@ function ReadyExperience({
               <div className={styles.split}>
                 <section>
                   <h2>Liderança</h2>
-                  {leaders.length === 0 ? (
+                  {token ? (
+                    <MinistryLeadership
+                      key={desk.ministry.id}
+                      token={token}
+                      ministryId={desk.ministry.id}
+                      members={desk.membership.kind === "ready" ? desk.membership.members : []}
+                      fallback={leaders}
+                      onSaved={onRefresh}
+                    />
+                  ) : leaders.length === 0 ? (
                     <p>A liderança formal ainda não foi informada.</p>
                   ) : (
                     <ul className={styles.leaders}>
@@ -322,8 +332,8 @@ function ReadyExperience({
               onConvert={onConvert}
               onAdmit={onAdmit}
               onEnd={onEnd}
-              rosterModules={isAtmosfera || moduleOnly ? rosterPanel?.modules ?? [] : undefined}
-              rosterItems={isAtmosfera || moduleOnly ? rosterPanel?.items : undefined}
+              rosterModules={isAtmosfera || moduleOnly || rosterPanel?.modules?.length ? rosterPanel?.modules ?? [] : undefined}
+              rosterItems={isAtmosfera || moduleOnly || rosterPanel?.modules?.length ? rosterPanel?.items : undefined}
               manageRosterModules={rosterPanel?.permissions?.manageModuleMemberships}
               moduleOnly={moduleOnly}
               onModulesSaved={onRefresh}
@@ -417,6 +427,16 @@ function MinistryGrid({
 }
 
 function leadershipOf(desk: DeskReady): Array<{ name: string; role: string }> {
+  if (desk.ministry.leaderPersonId) {
+    const members = desk.membership.kind === "ready" ? desk.membership.members : [];
+    const name = desk.ministry.leaderName || members.find(member => member.personId === desk.ministry.leaderPersonId)?.displayName;
+    return [
+      ...(name ? [{ name, role: "Líder do ministério" }] : []),
+      ...members
+        .filter(member => member.status === "ATIVO" && member.role === "COORDENADOR" && member.personId !== desk.ministry.leaderPersonId)
+        .map(member => ({ name: member.displayName, role: "Coordenação" })),
+    ];
+  }
   if (desk.membership.kind === "ready") {
     const leaders = desk.membership.members.filter(
       (member) => member.status !== "ENCERRADO" && (member.role === "LIDER" || member.role === "COORDENADOR"),

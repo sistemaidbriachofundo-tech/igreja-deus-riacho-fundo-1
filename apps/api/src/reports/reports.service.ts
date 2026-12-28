@@ -5,6 +5,7 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
+import { canAdministerEvents } from "../common/ministry-access";
 import type { AuthUser } from "../auth/types/auth-user";
 import { PrismaService } from "../prisma/prisma.service";
 import { PilotService } from "../pilot/pilot.service";
@@ -22,6 +23,8 @@ import {
   renderParticipationPdf,
 } from "./report-files";
 import { attributeMinistryCost } from "./ministry-cost";
+import { classifyMinistry, readOrganizationConfig } from "../church-organization/organization-config";
+import { loadModuleRepresentation } from "../church-organization/module-representation";
 import { assertModuleLeaderCash } from "../rosters/roster-module-runtime";
 import {
   assertMembershipAccess,
@@ -64,9 +67,10 @@ export class ReportsService {
 
   async participation(actor: AuthUser, query: ReportQuery = {}) {
     const pilot = await this.pilot.getPilotChurch();
-    assertParticipationAccess(actor, pilot);
+    const eventDelegate = Boolean(actor.systemFunctions && canAdministerEvents(actor, pilot));
+    if (!eventDelegate) assertParticipationAccess(actor, pilot);
     const filters = this.normalizeQuery(query);
-    const scope = ministryScopeIds(actor, pilot);
+    const scope = eventDelegate ? null : ministryScopeIds(actor, pilot);
     await this.assertEventScope(filters, scope, pilot);
 
     if (scope && scope.length === 0) {
@@ -268,15 +272,7 @@ export class ReportsService {
     }
 
     const idFilter = requested ? requested : scope ? { in: scope } : undefined;
-    const ministries = await this.prisma.ministry.findMany({
-      where: {
-        organizationId: pilot.organizationId,
-        churchId: pilot.churchId,
-        ...(idFilter !== undefined ? { id: idFilter } : {}),
-      },
-      select: { id: true, name: true, slug: true, publishStatus: true },
-      orderBy: { name: "asc" },
-    });
+    const ministries = await this.listedMinistries(pilot, idFilter);
     const ids = ministries.map((row) => row.id);
     const startsAt =
       period.from || period.to
@@ -417,10 +413,24 @@ export class ReportsService {
   ) {
     const pilot = await this.pilot.getPilotChurch();
     assertMinistryCostAccess(actor, pilot);
-    await assertModuleLeaderCash(this.prisma as never, actor, pilot);
     const period = this.normalizePeriod(query);
     const requested = query.ministryId?.trim() || undefined;
-    const scope = ministryCostScope(actor, pilot);
+    let scope = ministryCostScope(actor, pilot);
+    const moduleLinks = scope && actor.personId && this.prisma.ministryRosterModuleLeader?.findMany
+      ? await this.prisma.ministryRosterModuleLeader.findMany({
+          where: { personId: actor.personId, churchId: pilot.churchId, organizationId: pilot.organizationId },
+          select: { ministryId: true, ministry: { select: { leaderPersonId: true } } },
+        })
+      : [];
+    const restricted = new Set(moduleLinks
+      .filter(link => link.ministry.leaderPersonId !== actor.personId)
+      .map(link => link.ministryId));
+    const allowed = scope?.filter(id => !restricted.has(id));
+    if (scope && restricted.size && allowed?.length) {
+      scope = allowed;
+    } else {
+      await assertModuleLeaderCash(this.prisma as never, actor, pilot);
+    }
     if (requested && scope && !scope.includes(requested)) {
       throw new ForbiddenException("Sem permissão neste ministério");
     }
@@ -460,15 +470,7 @@ export class ReportsService {
           }
         : undefined;
     const [ministries, costCenters, entries] = await Promise.all([
-      this.prisma.ministry.findMany({
-        where: {
-          organizationId: pilot.organizationId,
-          churchId: pilot.churchId,
-          ...(idFilter !== undefined ? { id: idFilter } : {}),
-        },
-        select: { id: true, name: true, slug: true },
-        orderBy: { name: "asc" },
-      }),
+      this.listedMinistries(pilot, idFilter),
       this.prisma.costCenter.findMany({
         where: {
           organizationId: pilot.organizationId,
@@ -585,6 +587,26 @@ export class ReportsService {
       "custo-ministerial",
       { seriesMatch: report.seriesMatch, rows: report.rows.length },
     );
+  }
+
+  private async listedMinistries(
+    pilot: { organizationId: string; churchId: string },
+    idFilter: string | { in: string[] } | undefined,
+  ) {
+    const rows = await this.prisma.ministry.findMany({
+      where: {
+        organizationId: pilot.organizationId,
+        churchId: pilot.churchId,
+        ...(idFilter !== undefined ? { id: idFilter } : {}),
+      },
+      select: { id: true, name: true, slug: true, publishStatus: true },
+      orderBy: { name: "asc" },
+    });
+    const modules = (this.prisma as { ministryRosterModule?: { findMany?: unknown } }).ministryRosterModule;
+    if (!modules?.findMany) return rows;
+    const { config } = await readOrganizationConfig(this.prisma, pilot);
+    const structure = await loadModuleRepresentation(this.prisma, pilot, config);
+    return rows.filter(row => classifyMinistry(config, row).kind === "MINISTRY" && !structure.represented.has(row.id));
   }
 
   private normalizePeriod(query: { from?: string; to?: string }): {

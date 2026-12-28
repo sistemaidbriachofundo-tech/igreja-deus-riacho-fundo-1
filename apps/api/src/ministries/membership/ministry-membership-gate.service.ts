@@ -50,6 +50,7 @@ import { assertModuleFinance, linkedMembershipIds, loadRosterAccess } from "../.
 @Injectable()
 export class MinistryMembershipGateService {
   private readonly team: MinistryTeamService;
+  private readonly membershipRepository: MinistryMembershipRepository;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -59,6 +60,7 @@ export class MinistryMembershipGateService {
     const store =
       repository ??
       new PrismaMinistryMembershipRepository(assertRepositoryCompatible(prisma));
+    this.membershipRepository = store;
     this.team = new MinistryTeamService(store);
   }
 
@@ -101,9 +103,15 @@ export class MinistryMembershipGateService {
   }
 
   async admit(actor: AuthUser, ministryId: string, personId: string, role: string) {
-    const scope = await this.scope(actor, ministryId);
+    const scope = await this.wholeMinistryScope(actor, ministryId);
     if (!personId?.trim() || !isFormalRole(role)) {
       throw new BadRequestException("personId e role formal são obrigatórios");
+    }
+    if (role === "LIDER") {
+      const ministry = await requireMinistryInPilot(this.prisma, ministryId, scope, "notFound");
+      if (ministry.leaderPersonId !== personId.trim()) {
+        throw new ConflictException("Defina o responsável na seção Liderança da visão geral do ministério.");
+      }
     }
     const result = await this.team.admit(scope, actor.userId, personId, role);
     const body = this.written(result, MINISTRY_MEMBERSHIP_SCHEMA_BLOCKED, {
@@ -122,7 +130,7 @@ export class MinistryMembershipGateService {
 
   /** Ajusta somente a função formal neste ministério; não altera cargo eclesiástico nem grants. */
   async updateMembershipRole(actor: AuthUser, ministryId: string, membershipId: string, role: string) {
-    const scope = await this.scope(actor, ministryId);
+    const scope = await this.wholeMinistryScope(actor, ministryId);
     if (!isFormalRole(role)) throw new BadRequestException("Função do ministério inválida.");
     const supervisor = actor.grants.some(grant =>
       (grant.roleCode === "PLATFORM_ADMIN" || grant.roleCode === "PASTOR") &&
@@ -137,6 +145,12 @@ export class MinistryMembershipGateService {
       throw new ForbiddenException("Apenas Administração ou Pastoral pode alterar vínculos de liderança.");
     }
     if (current.role === role) return { memberId: current.id, role, changed: false };
+    if (current.role === "LIDER" || role === "LIDER") {
+      const ministry = await requireMinistryInPilot(this.prisma, ministryId, scope, "notFound");
+      if (ministry.leaderPersonId === current.personId ? role !== "LIDER" : role === "LIDER") {
+        throw new ConflictException("Altere o responsável na seção Liderança da visão geral do ministério.");
+      }
+    }
     return this.prisma.$transaction(async tx => {
       const changed = await tx.ministryMembership.updateMany({
         where: { id: current.id, ...scope, status: "ATIVO", endedAt: null, role: current.role },
@@ -154,7 +168,7 @@ export class MinistryMembershipGateService {
   }
 
   async convertInterest(actor: AuthUser, ministryId: string, volunteerInterestId: string) {
-    const scope = await this.scope(actor, ministryId);
+    const scope = await this.wholeMinistryScope(actor, ministryId);
     const interestId = volunteerInterestId?.trim();
     if (!interestId) {
       throw new BadRequestException("volunteerInterestId é obrigatório");
@@ -176,11 +190,57 @@ export class MinistryMembershipGateService {
   }
 
   async endMembership(actor: AuthUser, ministryId: string, membershipId: string) {
-    const scope = await this.scope(actor, ministryId);
+    const scope = await this.wholeMinistryScope(actor, ministryId);
     if (!membershipId?.trim()) {
       throw new BadRequestException("membershipId é obrigatório");
     }
+    const ministry = await requireMinistryInPilot(this.prisma, ministryId, scope, "notFound");
+    const ending = (await this.membershipRepository.probe()) === "ready"
+      ? await this.membershipRepository.findById(scope, membershipId.trim())
+      : null;
+    if (ending && ending.status !== "ENCERRADO" && ministry.leaderPersonId === ending.personId) {
+      throw new ConflictException("Altere ou remova o responsável na seção Liderança antes de encerrar este vínculo.");
+    }
     const result = await this.team.end(scope, actor.userId, membershipId);
+    if (result.outcome === "ended" && ending) {
+      await this.prisma.$transaction(async tx => {
+        const links = await tx.ministryRosterModuleLeader.findMany({
+          where: { ...scope, personId: ending.personId },
+          select: { id: true },
+        });
+        const grants = await tx.grant.findMany({
+          where: {
+            ministryId,
+            role: { code: "LIDER_MINISTERIO" },
+            user: { personId: ending.personId },
+          },
+          select: { id: true, userId: true },
+        });
+        if (!links.length && !grants.length) return;
+        await tx.ministryRosterModuleLeader.deleteMany({ where: { ...scope, personId: ending.personId } });
+        if (grants.length) await tx.grant.deleteMany({ where: { id: { in: grants.map(grant => grant.id) } } });
+
+        const user = await tx.user.findUnique({
+          where: { personId: ending.personId },
+          select: { id: true, grants: { select: { organizationId: true, churchId: true } } },
+        });
+        if (user) {
+          const church = { organizationId: scope.organizationId, churchId: scope.churchId };
+          const remaining = user.grants.some(grant =>
+            (!grant.organizationId || grant.organizationId === church.organizationId) &&
+            (!grant.churchId || grant.churchId === church.churchId));
+          const leads = await tx.ministry.count({ where: { ...church, leaderPersonId: ending.personId } });
+          if (!remaining && !leads) {
+            const member = await tx.role.findUnique({ where: { code: "MEMBRO" }, select: { id: true } });
+            if (member) await tx.grant.create({ data: { ...church, userId: user.id, roleId: member.id } });
+          }
+          await tx.authSession.updateMany({
+            where: { userId: user.id, revokedAt: null },
+            data: { status: "REVOKED", revokedAt: new Date(), revokeReason: "ROLE_CHANGED" },
+          });
+        }
+      });
+    }
     const body = this.written(result, MINISTRY_MEMBERSHIP_SCHEMA_BLOCKED, {
       member: null,
       message: "Encerrar vínculo ainda não persiste. A tabela ministry_memberships não existe.",
@@ -196,6 +256,12 @@ export class MinistryMembershipGateService {
 
   async readAgenda(actor: AuthUser, ministryId: string) {
     const ministry = await this.assertScope(actor, ministryId);
+    const access = await loadRosterAccess(this.prisma as never, actor, ministry, {
+      organizationId: ministry.organizationId, churchId: ministry.churchId,
+    });
+    if (access.scope === "modules") {
+      throw new ForbiddenException("A agenda do ministério é reservada à liderança do ministério.");
+    }
     const items = await this.prisma.portalEvent.findMany({
       where: {
         organizationId: ministry.organizationId,
@@ -209,7 +275,7 @@ export class MinistryMembershipGateService {
   }
 
   async readRequests(actor: AuthUser, ministryId: string) {
-    const scope = await this.scope(actor, ministryId);
+    const scope = await this.wholeMinistryScope(actor, ministryId);
     const requests = await this.prisma.volunteerInterest.findMany({
       where: scope,
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
@@ -342,6 +408,21 @@ export class MinistryMembershipGateService {
       churchId: ministry.churchId,
       ministryId: ministry.id,
     };
+  }
+
+  private async wholeMinistryScope(actor: AuthUser, ministryId: string): Promise<MembershipScope> {
+    const ministry = await this.assertScope(actor, ministryId);
+    const scope = { organizationId: ministry.organizationId, churchId: ministry.churchId, ministryId: ministry.id };
+    const access = await loadRosterAccess(this.prisma as never, actor, ministry, {
+      organizationId: ministry.organizationId, churchId: ministry.churchId,
+    });
+    if (access.scope === "modules") {
+      throw new ForbiddenException({
+        code: "ROSTER_MODULE_FORBIDDEN",
+        message: "Seu acesso é restrito ao módulo. Gerencie a equipe na página do módulo.",
+      });
+    }
+    return scope;
   }
 
   private async assertCashScope(actor: AuthUser, ministryId: string) {

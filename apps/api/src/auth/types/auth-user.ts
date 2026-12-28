@@ -7,6 +7,14 @@ export interface AuthUser {
   email: string;
   grants: AuthGrant[];
   canManageConnection?: boolean;
+  systemFunctions?: {
+    organizationId: string;
+    churchId: string;
+    service_order: { read: boolean; write: boolean; approve: boolean; publish: boolean; revise: boolean; configure: boolean; delegate: boolean };
+    events: boolean;
+    connection: boolean;
+    labels: Record<"service_order" | "events" | "connection", string>;
+  };
   /** Organização ativa no token (mobile / switch). Ausente em tokens legados. */
   organizationId?: string | null;
   /** Congregação ativa no token — default RF1 no login. */

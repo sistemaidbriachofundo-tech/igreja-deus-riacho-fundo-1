@@ -321,17 +321,22 @@ export function openVacancyText(reasons: readonly string[]): string {
   return "A vaga ficou aberta: ninguém atendeu aos requisitos deste culto.";
 }
 
-export function cultsInMonth(month: string): { serviceAt: Date; serviceType: Exclude<CultType, "special_event"> }[] {
+export function cultsInMonth(month: string, times?: { thursday_evening: string; sunday_morning: string; sunday_evening: string }): { serviceAt: Date; serviceType: Exclude<CultType, "special_event"> }[] {
   if (!/^20\d{2}-(0[1-9]|1[0-2])$/.test(month)) throw new Error("mês inválido");
   const [year, monthNumber] = month.split("-").map(Number);
   const days = new Date(Date.UTC(year, monthNumber, 0)).getUTCDate();
   const cults: { serviceAt: Date; serviceType: Exclude<CultType, "special_event"> }[] = [];
+  const schedule = times ?? { thursday_evening: "20:00", sunday_morning: "10:00", sunday_evening: "19:00" };
+  const add = (day: number, serviceType: keyof typeof schedule) => {
+    const [hour, minute] = schedule[serviceType].split(":").map(Number);
+    cults.push({ serviceAt: zoned(year, monthNumber, day, hour, minute), serviceType });
+  };
   for (let day = 1; day <= days; day += 1) {
     const weekday = new Date(Date.UTC(year, monthNumber - 1, day)).getUTCDay();
-    if (weekday === 4) cults.push({ serviceAt: zoned(year, monthNumber, day, 20, 0), serviceType: "thursday_evening" });
+    if (weekday === 4) add(day, "thursday_evening");
     if (weekday === 0) {
-      cults.push({ serviceAt: zoned(year, monthNumber, day, 10, 0), serviceType: "sunday_morning" });
-      cults.push({ serviceAt: zoned(year, monthNumber, day, 19, 0), serviceType: "sunday_evening" });
+      add(day, "sunday_morning");
+      add(day, "sunday_evening");
     }
   }
   return cults;

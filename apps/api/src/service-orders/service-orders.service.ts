@@ -5,7 +5,9 @@ import {
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
-import { hasAccess, ROLE_CODES, type ServiceOrderDto } from "@idbrf/shared";
+import type { ServiceOrderDto } from "@idbrf/shared";
+import { serviceOrderPermissions, type ServiceOrderAction } from "../church-organization/organization-access";
+import { readOrganizationConfig, sameChurch, defaultOrganizationConfig } from "../church-organization/organization-config";
 import type { Prisma } from "@prisma/client";
 import type { AuthUser } from "../auth/types/auth-user";
 import { PrismaService } from "../prisma/prisma.service";
@@ -13,7 +15,6 @@ import { PilotService } from "../pilot/pilot.service";
 import { renderServiceOrderPdf } from "./service-order-pdf";
 import { buildOperationalFloor, liturgySchedule } from "./service-order-planning.domain";
 
-const ITEM_LIMIT = 40;
 const includeItems = {
   items: { orderBy: { position: "asc" as const } },
 };
@@ -72,17 +73,25 @@ export class ServiceOrdersService {
   async floor(actor: AuthUser, orderId: string) {
     const order = await this.getById(actor, orderId);
     const floor = await this.operationalFloor(actor, order.serviceAt);
-    return { orderId: order.id, ...liturgySchedule(order.serviceAt, order.items), posts: floor.posts };
+    const pilot = await this.pilot.getPilotChurch();
+    const { config } = await readOrganizationConfig(this.prisma, pilot);
+    const schedule = liturgySchedule(order.serviceAt, order.items);
+    if (!config.functions.service_order.preludeBeforeOfficial) {
+      schedule.liturgyStartsAt = schedule.officialAt;
+      schedule.preludeBeforeOfficial = false;
+    }
+    return { orderId: order.id, ...schedule, posts: floor.posts };
   }
 
   /** Escala publicada do horário. A consulta não pede telefone, WhatsApp nem contato de chegada. */
   private async operationalFloor(actor: AuthUser, serviceAt: string) {
     const scope = await this.scope(actor, "read");
     const at = new Date(serviceAt);
+    const window = (await readOrganizationConfig(this.prisma, scope)).config.functions.service_order.floorWindowMinutes * 60 * 1000;
     const rosters = await this.prisma.roster.findMany({
       where: {
         churchId: scope.churchId, organizationId: scope.organizationId, status: "PUBLISHED",
-        serviceAt: { gte: new Date(+at - 90 * 60 * 1000), lte: new Date(+at + 90 * 60 * 1000) },
+        serviceAt: { gte: new Date(+at - window), lte: new Date(+at + window) },
       },
       select: {
         locationName: true, title: true,
@@ -99,7 +108,7 @@ export class ServiceOrdersService {
 
   async create(actor: AuthUser, input: ServiceOrderWriteInput) {
     const pilot = await this.scope(actor, "write");
-    const data = this.parseWrite(input);
+    const data = this.parseWrite(input, (await readOrganizationConfig(this.prisma, pilot)).config.functions.service_order);
     await this.ensureResponsibleScope(pilot, data.items);
     try {
       return await this.prisma.$transaction(async (tx) => {
@@ -132,7 +141,7 @@ export class ServiceOrdersService {
 
   async update(actor: AuthUser, orderId: string, input: ServiceOrderWriteInput) {
     const pilot = await this.scope(actor, "write");
-    const data = this.parseWrite(input);
+    const data = this.parseWrite(input, (await readOrganizationConfig(this.prisma, pilot)).config.functions.service_order);
     await this.ensureResponsibleScope(pilot, data.items);
     try {
       return await this.prisma.$transaction(async (tx) => {
@@ -172,7 +181,7 @@ export class ServiceOrdersService {
   }
 
   async approve(actor: AuthUser, orderId: string, expectedUpdatedAt?: string) {
-    const pilot = await this.scope(actor, "write");
+    const pilot = await this.scope(actor, "approve");
     return this.prisma.$transaction(async (tx) => {
       const current = await this.lock(tx, pilot, orderId, expectedUpdatedAt);
       if (current.status === "APPROVED" || current.status === "PUBLISHED") return this.toDto(current);
@@ -187,7 +196,7 @@ export class ServiceOrdersService {
   }
 
   async revise(actor: AuthUser, orderId: string, expectedUpdatedAt?: string) {
-    const pilot = await this.scope(actor, "write");
+    const pilot = await this.scope(actor, "revise");
     return this.prisma.$transaction(async (tx) => {
       const current = await this.lock(tx, pilot, orderId, expectedUpdatedAt);
       if (current.status !== "PUBLISHED") {
@@ -214,7 +223,7 @@ export class ServiceOrdersService {
   }
 
   async publish(actor: AuthUser, orderId: string, expectedUpdatedAt?: string) {
-    const pilot = await this.scope(actor, "write");
+    const pilot = await this.scope(actor, "publish");
     return this.prisma.$transaction(async (tx) => {
       const current = await this.lock(tx, pilot, orderId, expectedUpdatedAt);
       if (current.status === "PUBLISHED") return this.toDto(current);
@@ -247,18 +256,14 @@ export class ServiceOrdersService {
     if (found.length !== ids.length) throw new ForbiddenException("O responsável informado não pertence à congregação ativa.");
   }
 
-  private async scope(actor: AuthUser, mode: "read" | "write") {
+  private async scope(actor: AuthUser, mode: ServiceOrderAction) {
     const pilot = await this.pilot.getPilotChurch();
     const scope = { organizationId: pilot.organizationId, churchId: pilot.churchId };
-    const roles = mode === "read"
-      ? [ROLE_CODES.PASTOR, ROLE_CODES.PLATFORM_ADMIN]
-      : [ROLE_CODES.PASTOR];
-    if ((actor.churchId && actor.churchId !== scope.churchId)
-      || (actor.organizationId && actor.organizationId !== scope.organizationId)
-      || !hasAccess(actor.grants, { ...scope, roleCodes: roles })) {
+    const permissions = await serviceOrderPermissions(this.prisma, actor, scope);
+    if (!sameChurch(actor, scope) || !permissions[mode]) {
       throw new ForbiddenException(mode === "read"
-        ? "Somente pastor e administrador da congregação consultam a ordem de culto."
-        : "Somente o pastor da congregação edita, aprova e publica a ordem de culto.");
+        ? "Sem acesso à Ordem do Culto desta congregação."
+        : "Esta ação da Ordem do Culto é reservada ao pastor ou a quem ele autorizou.");
     }
     return scope;
   }
@@ -284,22 +289,22 @@ export class ServiceOrdersService {
     return current;
   }
 
-  private parseWrite(input: ServiceOrderWriteInput) {
+  private parseWrite(input: ServiceOrderWriteInput, limits: ReturnType<typeof defaultOrganizationConfig>["functions"]["service_order"]) {
     const title = input.title?.trim() ?? "";
     if (!title || title.length > 160) throw new BadRequestException("Informe o título da ordem, com até 160 caracteres.");
     const serviceAt = this.parseServiceAt(input.serviceAt);
     const notes = typeof input.notes === "string" ? input.notes.trim() : "";
     if (notes.length > 4000) throw new BadRequestException("O resumo da ordem é longo demais.");
-    if (!Array.isArray(input.items) || input.items.length < 1 || input.items.length > ITEM_LIMIT) {
-      throw new BadRequestException("A ordem precisa ter de 1 a 40 itens.");
+    if (!Array.isArray(input.items) || input.items.length < 1 || input.items.length > limits.maxItems) {
+      throw new BadRequestException(`A ordem precisa ter de 1 a ${limits.maxItems} itens.`);
     }
     const items = input.items.map((item, position) => {
       const itemTitle = item?.title?.trim() ?? "";
       if (!itemTitle || itemTitle.length > 160) throw new BadRequestException("Cada item precisa de um título.");
       let minutes: number | null = null;
       if (item.minutes !== undefined && item.minutes !== null) {
-        if (!Number.isInteger(item.minutes) || item.minutes < 1 || item.minutes > 180) {
-          throw new BadRequestException("Os minutos do item precisam ser um inteiro entre 1 e 180.");
+        if (!Number.isInteger(item.minutes) || item.minutes < 1 || item.minutes > limits.maxItemMinutes) {
+          throw new BadRequestException(`Os minutos do item precisam ser um inteiro entre 1 e ${limits.maxItemMinutes}.`);
         }
         minutes = item.minutes;
       }

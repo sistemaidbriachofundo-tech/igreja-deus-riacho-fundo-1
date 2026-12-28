@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { usePersonaAccess } from "./AppShell";
 import { MinistryOverview } from "./ministry/MinistryOverview";
 import { MinistryExperience } from "./ministry/MinistryExperience";
+import { MinistryModuleLinks } from "./organization/MinistryModuleLinks";
 import { getApiBaseUrl, loadStoredToken } from "../lib/api";
 import {
   requestFormalAdmission,
@@ -182,6 +183,8 @@ export function MinistryDeskPage({ ministrySlug }: { ministrySlug?: string } = {
   }
 
   return (
+    <>
+    {board.desk.kind === "ready" && <MinistryModuleLinks key={board.desk.ministry.id} ministryId={board.desk.ministry.id} />}
     <MinistryExperience
       token={token}
       roles={roles}
@@ -215,5 +218,6 @@ export function MinistryDeskPage({ ministrySlug }: { ministrySlug?: string } = {
       onEnd={(membershipId) => void end(membershipId)}
       onRefresh={() => setReloadKey((value) => value + 1)}
     />
+    </>
   );
 }

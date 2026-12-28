@@ -118,6 +118,8 @@ jobs:
           DATABASE_URL: ${{ env.DATABASE_URL }}
           RUN_ANON_INTEGRATION: "1"
       - run: npm run test
+        env:
+          RUN_ORGANIZATION_FUNCTIONAL: "1"
 
   build:
     name: Build
@@ -379,6 +381,20 @@ jobs:
     environment: SONAR_TOKEN
     # Soft: não bloqueia o pipeline se o token ainda não existir
     continue-on-error: true
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: idbrf
+          POSTGRES_PASSWORD: idbrf_ci
+          POSTGRES_DB: idbrf
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U idbrf -d idbrf"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v7
         with:
@@ -407,9 +423,19 @@ jobs:
           npm run build -w @idbrf/db
         env:
           DATABASE_URL: ${{ env.DATABASE_URL }}
+      - name: Preparar PostgreSQL local para testes funcionais
+        if: steps.gate.outputs.skip == 'false'
+        run: |
+          node scripts/release/assert-local-database.mjs
+          npx prisma migrate deploy --schema packages/db/prisma/schema.prisma
+        env:
+          DATABASE_URL: ${{ env.DATABASE_URL }}
       - name: API unit tests with coverage (LCOV for Sonar)
         if: steps.gate.outputs.skip == 'false'
         run: npm run test -w @idbrf/api -- --coverage
+        env:
+          RUN_ORGANIZATION_FUNCTIONAL: "1"
+          EKLESIA_ENABLE_ROSTER_NOTIFICATIONS: "false"
       - name: Shared unit tests with coverage (LCOV for Sonar)
         if: steps.gate.outputs.skip == 'false'
         run: npm run test:coverage -w @idbrf/shared

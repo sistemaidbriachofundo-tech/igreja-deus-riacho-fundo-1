@@ -13,7 +13,7 @@ import {
 } from "class-validator";
 import { Type } from "class-transformer";
 import { CurrentUser } from "../auth/decorators/current-user.decorator";
-import { Roles } from "../auth/decorators/roles.decorator";
+import { AllowSystemFunction, Roles } from "../auth/decorators/roles.decorator";
 import type { AuthUser } from "../auth/types/auth-user";
 import { GroupsService } from "./groups.service";
 
@@ -91,6 +91,7 @@ class CreateMeetingBody {
 }
 
 @Controller("small-groups")
+@AllowSystemFunction("connection")
 export class GroupsController {
   constructor(private readonly groups: GroupsService) {}
 

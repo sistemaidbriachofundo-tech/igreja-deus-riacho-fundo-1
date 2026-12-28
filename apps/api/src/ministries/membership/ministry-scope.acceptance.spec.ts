@@ -132,6 +132,10 @@ function setup(repository = new MemoryMinistryMembershipRepository()) {
     ledgerEntry: { findMany: jest.fn() },
     costCenter: { findMany: jest.fn() },
     grant: { create: jest.fn() },
+    $transaction: jest.fn(async (work: (tx: unknown) => Promise<unknown>) => work({
+      ministryRosterModuleLeader: { findMany: jest.fn().mockResolvedValue([]) },
+      grant: { findMany: jest.fn().mockResolvedValue([]) },
+    })),
   };
   const service = new MinistryMembershipGateService(
     prisma as never,

@@ -603,7 +603,10 @@ describe("CredentialsService", () => {
     expect(own.qrSvg).toContain("<svg");
     expect(own.qrSvg).not.toContain("Bruno Demo");
     expect(own.ministryName).toBeNull();
-    expect(JSON.stringify(own)).not.toMatch(/cpf|telefone|@/i);
+    // O token aleatório pode conter, por acaso, as mesmas letras de um dado pessoal.
+    expect(own.qrPayload).toBe(opaqueToken);
+    expect(own.qrPayload).toMatch(/^[A-Za-z0-9_-]+$/);
+    expect(JSON.stringify({ ...own, qrPayload: "" })).not.toMatch(/cpf|telefone|@/i);
 
     const staff = await service.getById(secretaria, "c1");
     expect(staff.id).toBe("c1");

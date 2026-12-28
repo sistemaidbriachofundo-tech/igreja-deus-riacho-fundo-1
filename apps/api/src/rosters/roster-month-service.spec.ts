@@ -65,7 +65,7 @@ function serviceFor(db: object) {
 }
 
 describe("endpoints da simulação mensal", () => {
-  it("reserva a simulação do Atmosfera ao líder do ministério e devolve casal elegível", async () => {
+  it("limita o líder de módulo do Atmosfera ao próprio módulo e devolve casal elegível", async () => {
     const { db, writes } = database();
     const service = serviceFor(db);
     const leader = user("lider-atmosfera");
@@ -76,9 +76,12 @@ describe("endpoints da simulação mensal", () => {
     const choice = simulation.rosters.flatMap(roster => roster.positions).find(position => position.requiresCouple && !position.readOnly);
     expect(choice?.candidates.some(candidate => candidate.personId === "ana" && candidate.partnerPersonId === "bruno")).toBe(true);
     const moduleLeader = user("lider-recepcao");
-    await expect(service.monthlySimulation(moduleLeader, "atmosfera", { month: "2026-12" })).rejects.toBeInstanceOf(ForbiddenException);
-    await expect(service.monthlySimulation(moduleLeader, "atmosfera", { month: "2026-12", moduleId: "recepcao" })).rejects.toBeInstanceOf(ForbiddenException);
-    await expect(service.saveMonth(moduleLeader, "atmosfera", "2026-12", { fingerprint: simulation.revision, moduleId: "recepcao" })).rejects.toBeInstanceOf(ForbiddenException);
+    const scoped = await service.monthlySimulation(moduleLeader, "atmosfera", { month: "2026-12" });
+    expect(scoped.rosters.length).toBeGreaterThan(0);
+    expect(scoped.rosters.every(roster => roster.moduleId === "recepcao")).toBe(true);
+    await expect(service.monthlySimulation(moduleLeader, "atmosfera", { month: "2026-12", moduleId: "recepcao" })).resolves.toMatchObject({ month: "2026-12" });
+    await expect(service.monthlySimulation(moduleLeader, "atmosfera", { month: "2026-12", moduleId: "conexao" })).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(service.saveMonth(moduleLeader, "atmosfera", "2026-12", { fingerprint: simulation.revision, moduleId: "conexao" })).rejects.toBeInstanceOf(ForbiddenException);
     await expect(service.monthlySimulation(user("lider-outro", "louvor"), "atmosfera", { month: "2026-12" })).rejects.toBeInstanceOf(ForbiddenException);
     const whole = await service.monthlySimulation(user("lider-atmosfera"), "atmosfera", { month: "2026-12" });
     expect(whole.rosters.find(roster => roster.status === "PUBLISHED")?.positions[0]).toMatchObject({ personId: "gabi", partnerPersonId: "hugo", readOnly: true });

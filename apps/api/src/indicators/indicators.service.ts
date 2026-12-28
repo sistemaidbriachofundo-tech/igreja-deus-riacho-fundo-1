@@ -10,6 +10,8 @@ import {
 import type { AuthUser } from "../auth/types/auth-user";
 import { PrismaService } from "../prisma/prisma.service";
 import { PilotService } from "../pilot/pilot.service";
+import { classifyMinistry, readOrganizationConfig } from "../church-organization/organization-config";
+import { loadModuleRepresentation } from "../church-organization/module-representation";
 
 /**
  * RF-029 — indicadores institucionais com agregações Prisma reais.
@@ -163,20 +165,8 @@ export class IndicatorsService {
             },
           })
         : Promise.resolve(undefined),
-      this.prisma.ministry.count({
-        where: {
-          organizationId,
-          ...churchFilter,
-          publishStatus: { not: "ARCHIVED" },
-        },
-      }),
-      this.prisma.ministry.count({
-        where: {
-          organizationId,
-          ...churchFilter,
-          publishStatus: "PUBLISHED",
-        },
-      }),
+      this.countListedMinistries(organizationId, churchId, { not: "ARCHIVED" }),
+      this.countListedMinistries(organizationId, churchId, "PUBLISHED"),
       this.prisma.portalEvent.count({
         where: {
           organizationId,
@@ -255,6 +245,30 @@ export class IndicatorsService {
    * Sem ministryId no grant, a consulta usa o líder cadastrado; se não houver,
    * a fila dos outros ministérios permanece fechada.
    */
+  private async countListedMinistries(
+    organizationId: string,
+    churchId: string | null,
+    publishStatus: "PUBLISHED" | { not: "ARCHIVED" },
+  ) {
+    const where = {
+      organizationId,
+      ...(churchId ? { churchId } : {}),
+      publishStatus,
+    };
+    const modules = (this.prisma as { ministryRosterModule?: { findMany?: unknown } }).ministryRosterModule;
+    if (!churchId || !modules?.findMany || !this.prisma.ministry.findMany) {
+      return this.prisma.ministry.count({ where });
+    }
+    const rows = await this.prisma.ministry.findMany({
+      where,
+      select: { id: true, name: true, slug: true },
+    });
+    const scope = { organizationId, churchId };
+    const { config } = await readOrganizationConfig(this.prisma, scope);
+    const structure = await loadModuleRepresentation(this.prisma, scope, config);
+    return rows.filter(row => classifyMinistry(config, row).kind === "MINISTRY" && !structure.represented.has(row.id)).length;
+  }
+
   private async leaderRosterMinistry(
     actor: AuthUser,
     organizationId: string,

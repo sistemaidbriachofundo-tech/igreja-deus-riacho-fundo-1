@@ -1,5 +1,7 @@
 import { BadRequestException, Body, ConflictException, Controller, ForbiddenException, Get, Header, NotFoundException, Optional, Patch, Post, Query, Param, ServiceUnavailableException } from "@nestjs/common";
 import { AuthService } from "./auth.service";
+import { classifyMinistry, readOrganizationConfig } from "../church-organization/organization-config";
+import { representedMinistries } from "../church-organization/module-representation";
 import { Prisma } from "@prisma/client";
 import { Type } from "class-transformer";
 import { hasAccess, ROLE_CODES, sortByName } from "@idbrf/shared";
@@ -11,6 +13,8 @@ import { Public } from "./decorators/public.decorator";
 import { CurrentUser } from "./decorators/current-user.decorator";
 import { Roles } from "./decorators/roles.decorator";
 import type { AuthUser } from "./types/auth-user";
+import { lockMinistryLeadership, syncMinistryLeadership } from "../ministries/ministry-leadership";
+import { leadershipMinistrySelect } from "./ministry-leadership-access";
 
 /** O convite administrativo sempre grava um grant da congregação. */
 export const CHURCH_ADMINISTRATIVE_ROLE = ROLE_CODES.PLATFORM_ADMIN;
@@ -127,6 +131,7 @@ type ProfileLink = Prisma.MinistryRosterModuleLeaderGetPayload<{ select: typeof 
 type DisplayedProfile = {
   grantId: string; role: string; editable: boolean;
   ministryId: string | null; ministry: string | null; moduleId: string | null; module: string | null;
+  inactive?: boolean;
 };
 
 function visibleProfiles(grants: ProfileGrant[], links: ProfileLink[], personId: string, scope: ChurchScope) {
@@ -137,9 +142,10 @@ function visibleProfiles(grants: ProfileGrant[], links: ProfileLink[], personId:
       && assignableRoles.some(role => role === grant.role.code) && !isTitular;
     const base = { grantId: grant.id, ministryId: grant.ministryId, ministry: grant.ministry?.name ?? null, editable };
     const modules = isLeader && !isTitular ? links.filter(link => link.ministryId === grant.ministryId) : [];
+    const inactive = isLeader && !isTitular && Boolean(grant.ministry?.leaderPersonId) && modules.length === 0;
     return modules.length ? modules.map(link => ({
       ...base, role: "LIDER_MODULO", moduleId: link.moduleId, module: link.module.name,
-    })) : [{ ...base, role: grant.role.code, moduleId: null, module: null }];
+    })) : [{ ...base, role: grant.role.code, moduleId: null, module: null, ...(inactive ? { inactive: true } : {}) }];
   });
 }
 
@@ -186,10 +192,12 @@ export class ChurchAccessController {
         select: {
           id: true, email: true, status: true,
           accessInvitations: { where: { purpose: "ACTIVATION" }, take: 1, orderBy: { createdAt: "desc" }, select: { sentAt: true, consumedAt: true, revokedAt: true, expiresAt: true } },
-          person: { select: { id: true, displayName: true, status: true, rosterModuleLeaders: {
-            where: { organizationId, churchId }, select: profileLink,
-          } } },
-          grants: { select: profileGrant },
+          person: { select: { id: true, displayName: true, status: true, organizationId: true,
+            ministryLeads: { where: { organizationId, churchId }, select: { ...leadershipMinistrySelect, name: true } },
+            rosterModuleLeaders: {
+              where: { organizationId, churchId }, select: { ...profileLink, organizationId: true, churchId: true },
+            } } },
+          grants: { select: { ...profileGrant, ministry: { select: { ...leadershipMinistrySelect, name: true } } } },
         },
       });
       const byId = new Map(accounts.map(account => [account.id, account]));
@@ -202,8 +210,25 @@ export class ChurchAccessController {
           ? (accessInvitations[0].sentAt ? "INVITED" : "PENDING_EMAIL") : null,
         ...row,
         person: { id: person.id, displayName: person.displayName },
-        profiles: visibleProfiles(grants.filter(grant => (!grant.organizationId || grant.organizationId === organizationId)
-          && (!grant.churchId || grant.churchId === churchId)), person.rosterModuleLeaders ?? [], person.id, { organizationId, churchId }),
+        profiles: [
+          ...visibleProfiles(grants.filter(grant => (!grant.organizationId || grant.organizationId === organizationId)
+            && (!grant.churchId || grant.churchId === churchId)), person.rosterModuleLeaders ?? [], person.id, { organizationId, churchId }),
+          ...(person.status === "ACTIVE" && !grants.some(grant => grant.role.code === ROLE_CODES.CONVIDADO)
+            ? (person.ministryLeads ?? []).filter(ministry => !grants.some(grant =>
+                grant.role.code === ROLE_CODES.LIDER_MINISTERIO && grant.ministryId === ministry.id &&
+                (!grant.organizationId || grant.organizationId === organizationId) &&
+                (!grant.churchId || grant.churchId === churchId)))
+              .map(ministry => ({
+                grantId: "ministry-leader:" + ministry.id,
+                role: ROLE_CODES.LIDER_MINISTERIO,
+                editable: false,
+                ministryId: ministry.id,
+                ministry: ministry.name,
+                moduleId: null,
+                module: null,
+              }))
+            : []),
+        ],
         canEditProfiles: person.status === "ACTIVE" && row.id !== actor.userId && !grants.some(grant => grant.role.code === ROLE_CODES.CONVIDADO
           || (!canInviteAdministrator && grant.role.code === CHURCH_ADMINISTRATIVE_ROLE)),
       })),
@@ -240,8 +265,14 @@ export class ChurchAccessController {
       } },
       orderBy: { name: "asc" },
     });
-    return { ministries: ministries.map(({ id, name, slug, rosterModules }) => ({
-      id, name, modules: slug === "atmosfera" ? rosterModules : [],
+    const { config } = await readOrganizationConfig(this.prisma, { organizationId, churchId });
+    const represented = representedMinistries(
+      ministries,
+      ministries.flatMap(ministry => ministry.rosterModules.map(module => ({ ...module, ministryId: ministry.id }))),
+      config,
+    );
+    return { ministries: ministries.filter(ministry => classifyMinistry(config, ministry).kind === "MINISTRY" && !represented.has(ministry.id)).map(({ id, name, rosterModules }) => ({
+      id, name, modules: rosterModules,
     })) };
   }
 
@@ -393,6 +424,9 @@ export class ChurchAccessController {
         if (moduleId && ministryId) {
           await this.linkModule(tx, { organizationId, churchId, ministryId, moduleId, personId: person.id });
         }
+        if (ministryId && input.role === ROLE_CODES.LIDER_MINISTERIO) {
+          await this.bindTitular(tx, actor, { organizationId, churchId }, ministryId, person.id);
+        }
         const invite = await tx.accessInvitation.create({
           data: { userId: user.id, tokenHash: issued.tokenHash, email, expiresAt: issued.expiresAt },
           select: { id: true },
@@ -464,8 +498,15 @@ export class ChurchAccessController {
         if (previous && !keepsGrant) await tx.grant.delete({ where: { id: previous.grantId } });
 
         if (next) {
+          const leadership = profile?.role === ROLE_CODES.LIDER_MINISTERIO || profile?.role === "LIDER_MODULO";
+          if (leadership && next.ministryId) {
+            const stale = visibleProfiles(target.grants, links, target.personId, scope)
+              .filter(item => item.inactive && item.ministryId === next.ministryId && item.grantId !== previous?.grantId);
+            for (const item of stale) await tx.grant.delete({ where: { id: item.grantId } });
+          }
           const existing = await tx.grant.findFirst({
-            where: { ...scope, userId, roleId: next.roleId }, select: { ministryId: true },
+            where: { ...scope, userId, roleId: next.roleId, ...(leadership ? { ministryId: next.ministryId } : {}) },
+            select: { ministryId: true },
           });
           if (existing && existing.ministryId !== next.ministryId) {
             throw new ConflictException("Esta conta já tem um perfil de liderança em outro ministério. Edite o perfil existente.");
@@ -482,6 +523,9 @@ export class ChurchAccessController {
           });
           if (next.ministryId && next.moduleId) {
             await this.linkModule(tx, { ...scope, ministryId: next.ministryId, moduleId: next.moduleId, personId: target.personId });
+          }
+          if (next.ministryId && profile?.role === ROLE_CODES.LIDER_MINISTERIO) {
+            await this.bindTitular(tx, actor, scope, next.ministryId, target.personId);
           }
         }
 
@@ -519,19 +563,41 @@ export class ChurchAccessController {
       });
       if (!ministry) throw new NotFoundException("Ministério não encontrado nesta congregação.");
       if (isModule) {
-        if (ministry.slug !== "atmosfera" || !(await tx.ministryRosterModule.findFirst({
+        if (!(await tx.ministryRosterModule.findFirst({
           where: { id: moduleId!, ministryId }, select: { id: true },
         }))) throw new NotFoundException("Módulo não encontrado neste ministério.");
         if (ministry.leaderPersonId === personId) {
           throw new ConflictException("Esta pessoa é responsável pelo ministério. Altere primeiro o responsável no cadastro do ministério.");
         }
-      } else if (ministry.slug === "atmosfera" && ministry.leaderPersonId !== personId) {
-        throw new ConflictException("Defina esta pessoa como responsável no cadastro do Atmosfera ou escolha Líder de módulo.");
+      } else if (ministry.leaderPersonId && ministry.leaderPersonId !== personId) {
+        throw new ConflictException("Este ministério já tem um responsável. Altere a liderança na página do ministério ou escolha Líder de módulo.");
+      } else if (!ministry.leaderPersonId) {
+        const otherLeaders = await tx.grant.findFirst({
+          where: {
+            ministryId,
+            role: { code: ROLE_CODES.LIDER_MINISTERIO },
+            user: { personId: { not: personId } },
+          },
+          select: { id: true },
+        });
+        if (otherLeaders) {
+          throw new ConflictException("Este ministério já tem acessos de liderança. Defina o responsável na página do ministério.");
+        }
       }
     }
     const role = await tx.role.findUnique({ where: { code: isModule ? ROLE_CODES.LIDER_MINISTERIO : input.role }, select: { id: true } });
     if (!role) throw new BadRequestException("Este perfil não está disponível.");
     return { roleId: role.id, ministryId, moduleId };
+  }
+
+  private async bindTitular(tx: Prisma.TransactionClient, actor: AuthUser, scope: ChurchScope, ministryId: string, personId: string) {
+    const ministry = await lockMinistryLeadership(tx, ministryId, scope);
+    if (ministry.leaderPersonId && ministry.leaderPersonId !== personId) {
+      throw new ConflictException("A liderança mudou. Atualize a lista e tente novamente.");
+    }
+    if (ministry.leaderPersonId === personId) return;
+    await tx.ministry.update({ where: { id: ministryId }, data: { leaderPersonId: personId } });
+    await syncMinistryLeadership(tx, actor, ministry, ministry.leaderPersonId, personId);
   }
 
   private async linkModule(tx: Prisma.TransactionClient, data: ChurchScope & { ministryId: string; moduleId: string; personId: string }) {

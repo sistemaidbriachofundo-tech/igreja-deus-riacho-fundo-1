@@ -16,7 +16,12 @@ function setup() {
       findMany: jest.fn().mockResolvedValue([]),
       create: jest.fn().mockResolvedValue({}),
     },
-    ministry: { findFirst: jest.fn().mockResolvedValue(null), findMany: jest.fn().mockResolvedValue([]) },
+    $queryRaw: jest.fn().mockResolvedValue([]),
+    ministry: {
+      findFirst: jest.fn().mockResolvedValue(null),
+      findMany: jest.fn().mockResolvedValue([]),
+      findFirstOrThrow: jest.fn().mockResolvedValue({ id: "louvor", ...pilot, leaderPersonId: "person-alvo" }),
+    },
     churchMembership: { create: jest.fn().mockResolvedValue({}) },
     ministryMembership: { create: jest.fn().mockResolvedValue({}) },
     discipleshipTrack: { findFirst: jest.fn().mockResolvedValue(null) },
@@ -197,7 +202,7 @@ describe("Acessos da congregação — convite ao titular", () => {
     ]);
     const options = await controller.profileOptions(admin);
     expect(options.ministries[0].modules).toHaveLength(1);
-    expect(options.ministries[1].modules).toEqual([]);
+    expect(options.ministries[1].modules).toEqual([{ id: "voz", name: "Voz" }]);
 
     await expect(controller.createQaTesters(admin)).rejects.toBeInstanceOf(ForbiddenException);
     process.env.IDBRF_RUNTIME_STAGE = "qa";
@@ -325,9 +330,26 @@ describe("Acessos da congregação — convite ao titular", () => {
     })).resolves.toEqual({ changed: true });
     expect(db.ministryRosterModuleLeader.upsert).toHaveBeenCalled();
 
-    db.grant.findFirst.mockResolvedValueOnce({ ministryId: "outro" });
+    db.ministry.findFirst.mockResolvedValue({ slug: "louvor", leaderPersonId: "person-alvo" });
+    db.grant.findFirst.mockClear();
     await expect(controller.changeProfile(admin, "user-alvo", {
-      profile: { role: "LIDER_MINISTERIO", ministryId: "atmosfera" },
+      profile: { role: "LIDER_MINISTERIO", ministryId: "louvor" },
+    })).resolves.toEqual({ changed: true });
+    expect(db.grant.findFirst).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({ userId: "user-alvo", ministryId: "louvor" }),
+    }));
+
+    await expect(controller.changeProfile(admin, "user-alvo", {
+      profile: { role: "LIDER_MODULO", ministryId: "louvor", moduleId: "voz" },
+    })).rejects.toBeInstanceOf(ConflictException);
+
+    db.ministry.findFirst.mockResolvedValue({ slug: "louvor", leaderPersonId: "responsavel" });
+    await expect(controller.changeProfile(admin, "user-alvo", {
+      profile: { role: "LIDER_MODULO", ministryId: "louvor", moduleId: "voz" },
+    })).resolves.toEqual({ changed: true });
+
+    await expect(controller.changeProfile(admin, "user-alvo", {
+      profile: { role: "LIDER_MINISTERIO", ministryId: "louvor" },
     })).rejects.toBeInstanceOf(ConflictException);
 
     db.$transaction.mockRejectedValueOnce({ code: "P2034" });

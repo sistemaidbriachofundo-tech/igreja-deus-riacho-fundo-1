@@ -32,8 +32,11 @@ import { churchDayKey, churchMonthRange } from "../rosters/church-day";
 
 import { assertOpenModuleSlot, assertSlotEligibility, CULT_TYPES, cultTypeAt, readModuleRules, readPositionLocation, type CultType, type PositionLocation } from "../rosters/roster-operating-rules";
 import { canonicalModuleKey, canonicalModuleName, effectiveCultCapacities, resolveRosterAccess, rosterInScope, rulesWithCultCapacity } from "../rosters/roster-module-policy";
-import { appendParticipantResponse, applyCapacity, assertCanManageRosterMonth, assertRosterModuleAllowed, patchMembershipModules, positionsForModule, publishAssignmentNotices, syncExplicitLinks } from "../rosters/roster-module-runtime";
+import { appendParticipantResponse, applyCapacity, assertCanManageRosterMonth, canManageRosterMonth, loadRosterAccess, assertRosterModuleAllowed, patchMembershipModules, positionsForModule, publishAssignmentNotices, syncExplicitLinks } from "../rosters/roster-module-runtime";
 import { createRosterMemberInvitation, listRosterMemberInvitations, searchRosterInvitationPeople } from "../rosters/roster-team";
+import { leadershipPersonWhere, lockMinistryLeadership, syncMinistryLeadership } from "./ministry-leadership";
+import { classifyMinistry, defaultSystemFunction, readOrganizationConfig } from "../church-organization/organization-config";
+import { hierarchyName, loadModuleRepresentation } from "../church-organization/module-representation";
 
 export type LeadershipPublicEntry = {
   displayName: string;
@@ -84,6 +87,20 @@ export class MinistriesService {
     if (!name || !slug) {
       throw new BadRequestException("name e slug são obrigatórios");
     }
+    if (defaultSystemFunction({ name, slug })) {
+      throw new BadRequestException({
+        code: "MINISTRY_RESERVED_FOR_SYSTEM_FUNCTION",
+        message: "Esta atividade é uma função do sistema. Configure os responsáveis em Gestão do Sistema.",
+      });
+    }
+    const structure = await loadModuleRepresentation(this.prisma, pilot);
+    const moduleName = hierarchyName(name) || hierarchyName(slug);
+    if (structure.modules.some(module => hierarchyName(module.name) === moduleName)) {
+      throw new BadRequestException({
+        code: "MINISTRY_RESERVED_FOR_MODULE",
+        message: "Esta atividade já é um módulo de ministério. Abra o módulo dentro do ministério correspondente.",
+      });
+    }
 
     if (input.leaderPersonId) {
       await this.requirePerson(input.leaderPersonId, pilot.organizationId);
@@ -101,6 +118,9 @@ export class MinistriesService {
           publishStatus: "DRAFT",
         },
       });
+      if (ministry.leaderPersonId) {
+        await syncMinistryLeadership(tx, actor, ministry, null, ministry.leaderPersonId);
+      }
       await tx.auditLog.create({
         data: {
           actorUserId: actor.userId,
@@ -132,9 +152,13 @@ export class MinistriesService {
       organizationId: pilot.organizationId,
       churchId: pilot.churchId,
     });
+    const { config } = await readOrganizationConfig(this.prisma, pilot);
+    const structure = await loadModuleRepresentation(this.prisma, pilot, config);
+    const actualMinistries = rows.filter(row =>
+      classifyMinistry(config, row).kind === "MINISTRY" && !structure.represented.has(row.id));
     const visible = admin
-      ? rows
-      : rows.filter((row) =>
+      ? actualMinistries
+      : actualMinistries.filter((row) =>
           canManageSpecificMinistry(actor.grants, actor.personId, {
             organizationId: pilot.organizationId,
             churchId: pilot.churchId,
@@ -143,9 +167,23 @@ export class MinistriesService {
           }),
         );
 
+    const leaderIds = [...new Set(visible.flatMap(row => row.leaderPersonId ? [row.leaderPersonId] : []))];
+    const leaders = leaderIds.length && this.prisma.person?.findMany
+      ? await this.prisma.person.findMany({
+          where: { id: { in: leaderIds }, organizationId: pilot.organizationId },
+          select: { id: true, displayName: true },
+        })
+      : [];
+    const leaderNames = new Map(leaders.map(person => [person.id, person.displayName]));
     return {
       churchId: pilot.churchId,
-      ministries: visible.map((row) => this.toMinistryDto(row)),
+      ministries: visible.map((row) => ({
+        ...this.toMinistryDto(row),
+        rosterPattern: classifyMinistry(config, row).pattern,
+        ...(row.leaderPersonId && leaderNames.has(row.leaderPersonId)
+          ? { leaderName: leaderNames.get(row.leaderPersonId)! }
+          : {}),
+      })),
     };
   }
 
@@ -153,18 +191,32 @@ export class MinistriesService {
     const pilot = await this.pilot.getPilotChurch();
     const ministry = await this.requireMinistry(ministryId, pilot);
     this.assertManageMinistry(actor, ministry);
-    return this.toMinistryDto(ministry);
+    const { config } = await readOrganizationConfig(this.prisma, pilot);
+    const structure = await loadModuleRepresentation(this.prisma, pilot, config);
+    const represented = structure.represented.get(ministry.id);
+    if (represented && !canAdministerMinistries(actor.grants, pilot)) {
+      throw new ForbiddenException(`${ministry.name} agora é o módulo ${represented.moduleName} de ${represented.ministryName}.`);
+    }
+    return { ...this.toMinistryDto(ministry), rosterPattern: classifyMinistry(config, ministry).pattern };
   }
 
   async patchMinistry(
     actor: AuthUser,
     ministryId: string,
     input: MinistryProfileInput,
+    reconcileLeadership = false,
+    expectedLeaderPersonId?: string | null,
   ) {
     const pilot = await this.pilot.getPilotChurch();
     const existing = await this.requireMinistry(ministryId, pilot);
+    if (expectedLeaderPersonId !== undefined && existing.leaderPersonId !== expectedLeaderPersonId) {
+      throw new ConflictException("A liderança mudou. Atualize o ministério e tente novamente.");
+    }
     this.assertManageMinistry(actor, existing);
     if (existing.slug === "atmosfera") assertCanManageRosterMonth(actor, existing, pilot);
+    else if ((await loadRosterAccess(this.prisma as never, actor, existing, pilot)).scope === "modules") {
+      throw new ForbiddenException("O líder de módulo não altera o cadastro do ministério.");
+    }
 
     const data: Record<string, unknown> = {};
     if (input.name !== undefined) {
@@ -180,6 +232,14 @@ export class MinistriesService {
       if (!slug) throw new BadRequestException("slug inválido");
       data.slug = slug;
     }
+    if ((input.name !== undefined || input.slug !== undefined) &&
+      defaultSystemFunction({ name: input.name?.trim() ?? existing.name, slug: input.slug?.trim().toLowerCase() ?? existing.slug }) &&
+      !defaultSystemFunction(existing)) {
+      throw new BadRequestException({
+        code: "MINISTRY_RESERVED_FOR_SYSTEM_FUNCTION",
+        message: "Esta atividade é uma função do sistema. Configure os responsáveis em Gestão do Sistema.",
+      });
+    }
     if (input.leaderPersonId !== undefined) {
       if (!canAdministerMinistries(actor.grants, pilot)) {
         throw new ForbiddenException(
@@ -189,7 +249,7 @@ export class MinistriesService {
       if (input.leaderPersonId) {
         await this.requirePerson(input.leaderPersonId, pilot.organizationId);
       }
-      data.leaderPersonId = input.leaderPersonId;
+      data.leaderPersonId = input.leaderPersonId || null;
     }
     if (input.description !== undefined) data.description = input.description;
     if (input.coverImageUrl !== undefined) {
@@ -215,11 +275,24 @@ export class MinistriesService {
       this.applyPublishStatus(data, input.publishStatus, existing.publishStatus);
     }
 
+    const syncLeadership = input.leaderPersonId !== undefined &&
+      ((input.leaderPersonId || null) !== existing.leaderPersonId || reconcileLeadership);
     return this.prisma.$transaction(async (tx) => {
+      let previousLeader = existing.leaderPersonId;
+      if (syncLeadership) {
+        const current = await lockMinistryLeadership(tx, ministryId, pilot);
+        if (current.leaderPersonId !== existing.leaderPersonId) {
+          throw new ConflictException("A liderança mudou. Atualize o ministério e tente novamente.");
+        }
+        previousLeader = current.leaderPersonId;
+      }
       const ministry = await tx.ministry.update({
         where: { id: ministryId },
         data,
       });
+      if (syncLeadership) {
+        await syncMinistryLeadership(tx, actor, ministry, previousLeader, input.leaderPersonId || null);
+      }
       await tx.auditLog.create({
         data: {
           actorUserId: actor.userId,
@@ -233,6 +306,87 @@ export class MinistriesService {
       });
       return this.toMinistryDto(ministry);
     });
+  }
+
+  async getMinistryLeadership(actor: AuthUser, ministryId: string, query = "") {
+    const pilot = await this.pilot.getPilotChurch();
+    const ministry = await this.requireMinistry(ministryId, pilot);
+    this.assertManageMinistry(actor, ministry);
+    if (typeof query !== "string" || query.length > 100) {
+      throw new BadRequestException("Busca inválida.");
+    }
+    const scope = { organizationId: pilot.organizationId, churchId: pilot.churchId };
+    const canEdit = canAdministerMinistries(actor.grants, scope);
+    const [leader, modules, grants] = await Promise.all([
+      ministry.leaderPersonId
+        ? this.prisma.person.findFirst({
+            where: { id: ministry.leaderPersonId, organizationId: scope.organizationId },
+            select: { id: true, displayName: true, status: true, user: { select: { status: true, grants: { select: { role: { select: { code: true } } } } } } },
+          })
+        : Promise.resolve(null),
+      this.prisma.ministryRosterModuleLeader.findMany({
+        where: { ...scope, ministryId },
+        select: { personId: true, moduleId: true, person: { select: { displayName: true } }, module: { select: { name: true } } },
+      }),
+      this.prisma.grant.findMany({
+        where: { ministryId, role: { code: ROLE_CODES.LIDER_MINISTERIO } },
+        select: { user: { select: { personId: true, person: { select: { displayName: true } } } } },
+      }),
+    ]);
+    const modulePeople = new Set(modules.map(item => item.personId));
+    const otherLeaders = grants
+      .filter(grant => grant.user.personId !== ministry.leaderPersonId && !modulePeople.has(grant.user.personId))
+      .map(grant => ({ id: grant.user.personId, displayName: grant.user.person.displayName }));
+    const access = await loadRosterAccess(this.prisma as never, actor, ministry, scope);
+
+    let people: Array<{ id: string; displayName: string; hasAccount: boolean }> = [];
+    const q = query.trim();
+    if (canEdit && q.length >= 2) {
+      const found = await this.prisma.person.findMany({
+        where: { AND: [leadershipPersonWhere(scope), { displayName: { contains: q, mode: "insensitive" } }] },
+        orderBy: { displayName: "asc" },
+        take: 20,
+        select: { id: true, displayName: true, user: { select: { status: true } } },
+      });
+      people = found.map(person => ({
+        id: person.id,
+        displayName: person.displayName,
+        hasAccount: person.user?.status === "ACTIVE",
+      }));
+    }
+
+    return {
+      leader: leader ? {
+        id: leader.id,
+        displayName: leader.displayName,
+        access: leader.status !== "ACTIVE" || leader.user?.grants.some(grant => grant.role.code === "CONVIDADO")
+          ? "BLOCKED"
+          : leader.user?.status === "ACTIVE" ? "ACTIVE" : "NO_ACCOUNT",
+      } : null,
+      moduleLeaders: modules
+        .filter(item => item.personId !== ministry.leaderPersonId && (access.scope === "ministry" || access.moduleIds.includes(item.moduleId)))
+        .map(item => ({ personId: item.personId, displayName: item.person.displayName, moduleId: item.moduleId, moduleName: item.module.name })),
+      legacyLeaders: canEdit && !ministry.leaderPersonId ? otherLeaders : [],
+      blockedLeaders: canEdit && ministry.leaderPersonId ? otherLeaders : [],
+      canEdit,
+      people,
+    };
+  }
+
+  async changeMinistryLeadership(
+    actor: AuthUser,
+    ministryId: string,
+    leaderPersonId: string | null,
+    expectedLeaderPersonId: string | null,
+  ) {
+    const pilot = await this.pilot.getPilotChurch();
+    this.assertAdminister(actor, pilot.organizationId, pilot.churchId);
+    const ministry = await this.requireMinistry(ministryId, pilot);
+    if (ministry.leaderPersonId !== expectedLeaderPersonId) {
+      throw new ConflictException("A liderança mudou. Atualize o ministério e tente novamente.");
+    }
+    await this.patchMinistry(actor, ministryId, { leaderPersonId }, true, expectedLeaderPersonId);
+    return this.getMinistryLeadership(actor, ministryId);
   }
 
   async publishMinistry(actor: AuthUser, ministryId: string) {
@@ -272,6 +426,10 @@ export class MinistriesService {
     if (ministry.slug === "atmosfera") {
       if (moduleId) await assertRosterModuleAllowed(this.prisma as never, actor, ministry, moduleId, pilot);
       else assertCanManageRosterMonth(actor, ministry, pilot);
+    } else if (moduleId) {
+      await assertRosterModuleAllowed(this.prisma as never, actor, ministry, moduleId, pilot);
+    } else if ((await loadRosterAccess(this.prisma as never, actor, ministry, pilot)).scope === "modules") {
+      throw new ForbiddenException("O líder de módulo não cria módulos no ministério.");
     }
     const name = input.trim().replace(/\s+/g, " ");
     if (!name || name.length > 100) throw new BadRequestException("Informe um nome de módulo com até 100 caracteres.");
@@ -339,9 +497,7 @@ export class MinistriesService {
     const pilot = await this.pilot.getPilotChurch();
     const ministry = await this.requireMinistry(ministryId, pilot);
     this.assertManageMinistry(actor, ministry);
-    if (ministry.slug === "atmosfera") {
-      await assertRosterModuleAllowed(this.prisma as never, actor, ministry, moduleId, pilot);
-    }
+    await assertRosterModuleAllowed(this.prisma as never, actor, ministry, moduleId, pilot);
     const rules = readModuleRules(input);
     const ids = [...new Set([...(rules.volunteerIds ?? []), ...Object.values(rules.qualifications).flat(), ...rules.couples.flat()])];
     return this.prisma.$transaction(async tx => {
@@ -860,7 +1016,18 @@ export class MinistriesService {
     await this.assertRosterScope(actor, roster, pilot);
     if (roster.ministryId && !canAdministerMinistries(actor.grants, pilot)) {
       const ministry = await this.requireMinistry(roster.ministryId, pilot);
-      if (ministry.slug === "atmosfera" || louvorMinistrySlug(ministry.slug)) assertCanManageRosterMonth(actor, ministry, pilot);
+      const access = await loadRosterAccess(this.prisma as never, actor, ministry, pilot);
+      const { config } = await readOrganizationConfig(this.prisma, pilot);
+      const pattern = config.patterns[
+        (roster.moduleId ? config.modules[roster.moduleId]?.pattern : null) ?? classifyMinistry(config, ministry).pattern
+      ];
+      const delegated = access.scope === "modules" && Boolean(roster.moduleId && access.moduleIds.includes(roster.moduleId)) && pattern.moduleLeadersPublish;
+      if (!delegated) {
+        if (ministry.slug === "atmosfera" || louvorMinistrySlug(ministry.slug)) assertCanManageRosterMonth(actor, ministry, pilot);
+        else if (access.scope === "modules") {
+          throw new ForbiddenException("Somente a liderança do ministério pode publicar esta escala.");
+        }
+      }
     }
 
     if (roster.status !== "DRAFT") {
@@ -983,12 +1150,21 @@ export class MinistriesService {
     const activeStatuses = { in: ["PENDING", "CONFIRMED"] as ("PENDING" | "CONFIRMED")[] };
 
     const result = await writeRosterAssignment(this.prisma, async tx => {
-      const ministry = await tx.ministry.findFirst({ where: { ...scope, id: ministryId }, select: { leaderPersonId: true } });
+      const ministry = await tx.ministry.findFirst({ where: { ...scope, id: ministryId }, select: { leaderPersonId: true, slug: true } });
       if (!ministry) throw new NotFoundException("Ministério não encontrado");
-      assertCanManageRosterMonth(actor, ministry, pilot);
+      let allowedModules: string[] | null = null;
+      if (!canManageRosterMonth(actor, ministry, pilot)) {
+        const access = await loadRosterAccess(tx as never, actor, { id: ministryId, ...ministry }, pilot);
+        const { config } = await readOrganizationConfig(tx, pilot);
+        if (access.scope === "modules") {
+          allowedModules = access.moduleIds.filter(id =>
+            config.patterns[config.modules[id]?.pattern ?? classifyMinistry(config, { id: ministryId, slug: ministry.slug }).pattern].moduleLeadersPublish);
+        }
+        if (!allowedModules?.length) assertCanManageRosterMonth(actor, ministry, pilot);
+      }
 
       const drafts = await tx.roster.findMany({
-        where: { ...scope, ministryId, serviceAt, status: "DRAFT", slots: { some: {} } },
+        where: { ...scope, ministryId, serviceAt, status: "DRAFT", slots: { some: {} }, ...(allowedModules ? { moduleId: { in: allowedModules } } : {}) },
         orderBy: [{ serviceAt: "asc" }, { id: "asc" }],
         select: { id: true, title: true, serviceAt: true, slots: { select: {
           assignments: { where: { status: activeStatuses }, select: { id: true, personId: true, partnerPersonId: true, status: true } },

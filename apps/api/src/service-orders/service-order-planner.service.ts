@@ -1,5 +1,7 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable } from "@nestjs/common";
-import { hasAccess, ROLE_CODES } from "@idbrf/shared";
+import { ROLE_CODES } from "@idbrf/shared";
+import { readOrganizationConfig } from "../church-organization/organization-config";
+import { serviceOrderPermissions } from "../church-organization/organization-access";
 import type { AuthUser } from "../auth/types/auth-user";
 import { PrismaService } from "../prisma/prisma.service";
 import { PilotService } from "../pilot/pilot.service";
@@ -23,13 +25,13 @@ type PreviewRow = {
 export class ServiceOrderPlannerService {
   constructor(private readonly prisma: PrismaService, private readonly pilot: PilotService) {}
 
-  private async scope(actor: AuthUser, write = false): Promise<Scope> {
+  private async scope(actor: AuthUser, write = false, configure = false): Promise<Scope> {
     const p = await this.pilot.getPilotChurch();
     const scope = { churchId: p.churchId, organizationId: p.organizationId };
+    const permissions = await serviceOrderPermissions(this.prisma, actor, scope);
+    const allowed = configure ? permissions.configure : write ? permissions.write : permissions.read;
     if ((actor.churchId && actor.churchId !== p.churchId) ||
-      (actor.organizationId && actor.organizationId !== p.organizationId) ||
-      !hasAccess(actor.grants, { ...scope, roleCodes: write ? [ROLE_CODES.PASTOR] :
-        [ROLE_CODES.PASTOR, ROLE_CODES.PLATFORM_ADMIN] })) {
+      (actor.organizationId && actor.organizationId !== p.organizationId) || !allowed) {
       throw new ForbiddenException(write
         ? "Somente o pastor designado configura ou gera Ordens de Culto."
         : "Sem acesso ao planejamento desta congregação.");
@@ -49,7 +51,7 @@ export class ServiceOrderPlannerService {
   }
 
   async saveRules(actor: AuthUser, value: unknown, expectedUpdatedAt?: string | null) {
-    const scope = await this.scope(actor, true);
+    const scope = await this.scope(actor, true, true);
     const requested = parseOrderRules(value);
     return this.prisma.$transaction(async tx => {
       await tx.$executeRaw`SELECT id FROM churches WHERE id = ${scope.churchId} FOR UPDATE`;
@@ -205,9 +207,12 @@ export class ServiceOrderPlannerService {
 
   private async buildPreview(scope: Scope, input: MonthInput) {
     const config = await this.policy(scope);
+    const operational = (await readOrganizationConfig(this.prisma, scope)).config.functions.service_order;
+    const windowMs = operational.floorWindowMinutes * 60 * 1000;
     const services = monthServiceDates(input.year, input.month, config.rules);
     const first = new Date(services[0].serviceAt), last = new Date(services[services.length - 1].serviceAt);
-    const range = { gte: new Date(+first - 3 * 60 * 60 * 1000), lt: new Date(+last + 3 * 60 * 60 * 1000) };
+    const margin = Math.max(3 * 60 * 60 * 1000, windowMs + 1);
+    const range = { gte: new Date(+first - margin), lt: new Date(+last + margin) };
     const monthKey = String(input.year) + "-" + String(input.month).padStart(2,"0");
     const [rosters, existing, oldMoments, people] = await Promise.all([
       this.prisma.roster.findMany({
@@ -292,7 +297,7 @@ export class ServiceOrderPlannerService {
         return { serviceAt: item.serviceAt, ...skippedClock, title: exception.title || item.title, alreadyExists, skipped: true,
           sourceRosterIds: [], items: [], floor: [], warnings: [`Culto excluído pela exceção registrada: ${exception.note}`] };
       }
-      const matched = rosters.filter(r=>Math.abs(+r.serviceAt-time)<=90*60*1000);
+      const matched = rosters.filter(r=>Math.abs(+r.serviceAt-time)<=windowMs);
       const rosterCandidates: Candidate[] = matched.flatMap(r=>r.slots.flatMap(slot=>slot.assignments.map(a=>({
         personId:a.personId,displayName:a.person.displayName,roleLabel:slot.roleLabel,rosterId:r.id,
         status:a.status==="CONFIRMED"?"CONFIRMED" as const:"PENDING" as const,
@@ -323,6 +328,10 @@ export class ServiceOrderPlannerService {
       const instrumental = chooseRoleCandidate("instrumental",item.serviceAt,candidates,historical,new Set(),config.rules,isEligible);
       const items = buildServiceMoments(director,preacher,praise,welcome,config.rules,{media,generosity,prayer,instrumental});
       const clock = liturgySchedule(item.serviceAt, items);
+      if (!operational.preludeBeforeOfficial) {
+        clock.liturgyStartsAt = clock.officialAt;
+        clock.preludeBeforeOfficial = false;
+      }
       const floor = buildOperationalFloor(matched);
       const warnings: string[] = exception ? [`Exceção registrada: ${exception.note}`] : [];
       if (!matched.length) warnings.push("Nenhuma escala publicada compatível com este horário.");
@@ -364,8 +373,12 @@ export class ServiceOrderPlannerService {
         throw new ConflictException("As regras da congregação mudaram durante a geração. Recalcule a prévia.");
       }
       const created:string[]=[],skipped:string[]=[];
+      const limits = (await readOrganizationConfig(tx, scope)).config.functions.service_order;
       for(const proposal of plan.rows){
         if(proposal.skipped){skipped.push(proposal.serviceAt);continue;}
+        if (proposal.items.length > limits.maxItems || proposal.items.some(item => (item.minutes ?? 0) > limits.maxItemMinutes)) {
+          throw new BadRequestException("A Ordem do Culto gerada ultrapassa os limites definidos na Gestão do Sistema.");
+        }
         const target=new Date(proposal.serviceAt);
         const found=await tx.serviceOrder.findFirst({where:{churchId:scope.churchId,serviceAt:target},select:{id:true}});
         if(found){skipped.push(found.id);continue;}

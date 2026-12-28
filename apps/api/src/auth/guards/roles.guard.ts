@@ -8,6 +8,7 @@ import {
 import { Reflector } from "@nestjs/core";
 import type { RoleCode } from "@idbrf/shared";
 import { ROLES_KEY } from "../auth.constants";
+import { SYSTEM_FUNCTION_KEY, type SystemFunctionAccess } from "../decorators/roles.decorator";
 import type { AuthUser } from "../types/auth-user";
 
 /**
@@ -35,7 +36,25 @@ export class RolesGuard implements CanActivate {
     }
 
     const codes = new Set(user.grants.map((g) => g.roleCode));
-    const allowed = required.some((role) => codes.has(role));
+    let allowed = required.some((role) => codes.has(role));
+    const access = this.reflector.getAllAndOverride<SystemFunctionAccess | undefined>(
+      SYSTEM_FUNCTION_KEY, [context.getHandler(), context.getClass()],
+    );
+    const functions = user.systemFunctions;
+    if (access && functions) {
+      const granted = access === "events" || access === "connection"
+        ? functions[access]
+        : functions.service_order[access.slice("service_order.".length) as keyof typeof functions.service_order];
+      if (access === "events") {
+        // A configuração substitui os perfis padrão da gestão de eventos.
+        allowed = granted || (required.includes("TESOURARIA") && user.grants.some(grant =>
+          grant.roleCode === "TESOURARIA" && !grant.ministryId &&
+          (!grant.churchId || grant.churchId === functions.churchId) &&
+          (!grant.organizationId || grant.organizationId === functions.organizationId)));
+      } else {
+        allowed = allowed || granted;
+      }
+    }
     if (!allowed) {
       throw new ForbiddenException("Papel insuficiente");
     }

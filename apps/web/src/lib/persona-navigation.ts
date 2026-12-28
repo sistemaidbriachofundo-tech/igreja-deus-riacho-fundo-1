@@ -33,6 +33,8 @@ export type AppNavKey =
   | "relatorios"
   | "acessos"
   | "ministerios"
+  | "meus-modulos"
+  | "ordem-de-culto"
   | "escalas"
   | "atmosfera"
   | "meu-espaco"
@@ -385,6 +387,24 @@ export const PERSONA_AREAS: readonly PersonaArea[] = [
   },
 ];
 
+const INTERNAL_ROLES = BUILTIN_ROLES.filter(role => role !== "CONVIDADO");
+
+export const ORGANIZATION_AREAS: readonly PersonaArea[] = [
+  {
+    key: "meus-modulos", href: "/app/meus-modulos/", label: "Meus módulos", short: "Módulos",
+    icon: "layers", hint: "Equipe e escalas dos módulos sob sua liderança",
+    ribbon: { code: "Módulos", title: "Meus módulos", detail: "Equipe e escalas dos seus módulos." },
+    roles: ["LIDER_MINISTERIO", "PLATFORM_ADMIN", "PASTOR", "SECRETARIA"],
+    probe: null, surface: "retired",
+  },
+  {
+    key: "ordem-de-culto", href: "/app/ordem-de-culto/", label: "Ordem de Culto", short: "Culto",
+    icon: "book", hint: "Preparação da liturgia com o pastor",
+    ribbon: { code: "Culto", title: "Ordem de Culto", detail: "Preparação da liturgia." },
+    roles: INTERNAL_ROLES, probe: null, surface: "retired",
+  },
+];
+
 export const PERSONA_LABELS: Record<BuiltinRole, string> = {
   PLATFORM_ADMIN: "Administração da plataforma",
   SECRETARIA: "Secretaria",
@@ -642,6 +662,9 @@ export function areaAllowed(roles: readonly string[], key: string | null | undef
   if (preview) return true;
   if (!key) return roles.length > 0;
   if (key === "demo") return false;
+  if (key === "ordem-de-culto" || key === "meus-modulos") {
+    return ORGANIZATION_AREAS.some(area => area.key === key && area.roles.some(role => roles.includes(role)));
+  }
   if (key === "eventos-gestao" && roles.includes("LIDER_MINISTERIO")
     && !roles.some(role => role === "SECRETARIA" || role === "PASTOR" || role === "PLATFORM_ADMIN" || role === "TESOURARIA")) {
     return false;

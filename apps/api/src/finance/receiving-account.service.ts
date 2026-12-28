@@ -1,4 +1,5 @@
 import { ConflictException, ForbiddenException, Injectable } from "@nestjs/common";
+import { canAdministerEvents } from "../common/ministry-access";
 import { hasAccess, ROLE_CODES } from "@idbrf/shared";
 import type { AuthUser } from "../auth/types/auth-user";
 import { BusinessException } from "../common/business.exception";
@@ -155,7 +156,10 @@ export class ReceivingAccountService {
 
   /** Lista para o cadastrador escolher. A chave Pix e as credenciais do provedor não saem nesta resposta. */
   async listForEvents(actor: AuthUser) {
-    const pilot = await this.scope(actor, STAFF);
+    const current = await this.pilot.getPilotChurch();
+    const pilot = canAdministerEvents(actor, current) && actor.systemFunctions
+      ? current
+      : await this.scope(actor, STAFF);
     const rows = await this.prisma.churchReceivingAccount.findMany({
       where: { organizationId: pilot.organizationId, churchId: pilot.churchId, active: true, ledgerAccount: { active: true } },
       orderBy: { displayName: "asc" },

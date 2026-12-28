@@ -29,5 +29,6 @@ import { MinistriesService } from "./ministries.service";
     MinistryFinanceController,
   ],
   providers: [MinistriesService, MinistryMembershipGateService],
+  exports: [MinistriesService],
 })
 export class MinistriesModule {}

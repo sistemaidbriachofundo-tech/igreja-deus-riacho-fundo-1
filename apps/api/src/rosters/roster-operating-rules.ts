@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException } from "@nestjs/common";
 import { louvorMinistrySlug } from "@idbrf/shared";
 import type { Prisma } from "@prisma/client";
 import { localParts } from "./preview-domain/time";
+import { classifyMinistry, readOrganizationConfig } from "../church-organization/organization-config";
 
 export const CULT_TYPES = ["thursday_evening", "sunday_morning", "sunday_evening", "special_event"] as const;
 export type CultType = typeof CULT_TYPES[number];
@@ -98,7 +99,22 @@ export async function assertSlotEligibility(tx: Prisma.TransactionClient, slot: 
   requiredQualification?: string | null; requiresCouple: boolean;
   roster: { moduleId?: string | null; ministryId: string | null; churchId: string; ministry?: { slug?: string | null } | null };
 }, people: string[]) {
-  if (louvorMinistrySlug(slot.roster.ministry?.slug) && !slot.requiredQualification) {
+  let requiresQualification = louvorMinistrySlug(slot.roster.ministry?.slug);
+  if (!slot.requiredQualification && slot.roster.ministryId && tx.systemSettingRevision && tx.ministry) {
+    const ministry = await tx.ministry.findFirst({
+      where: { id: slot.roster.ministryId, churchId: slot.roster.churchId },
+      select: { id: true, organizationId: true, churchId: true, name: true, slug: true },
+    });
+    if (ministry) {
+      const saved = await readOrganizationConfig(tx, ministry);
+      if (saved.revision) {
+        const code = (slot.roster.moduleId ? saved.config.modules[slot.roster.moduleId]?.pattern : null)
+          ?? classifyMinistry(saved.config, ministry).pattern;
+        requiresQualification = saved.config.patterns[code].requiresQualification;
+      }
+    }
+  }
+  if (requiresQualification && !slot.requiredQualification) {
     throw new ConflictException({
       code: "ROSTER_FUNCTION_REQUIRED",
       message: "A vaga de Louvor exige uma função específica. Ela permanece aberta até a liderança configurar a habilitação.",

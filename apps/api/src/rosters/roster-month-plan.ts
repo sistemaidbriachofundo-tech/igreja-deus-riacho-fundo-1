@@ -8,6 +8,7 @@ import { churchDayKey } from "./church-day";
 import { buildCapacityGroups, capacityGroupId, cultsInMonth, moduleLookupKey, openVacancyText } from "./roster-module-policy";
 import { publicRosterName } from "./roster-person-name";
 import type { CultType, PositionRule } from "./roster-operating-rules";
+import type { OrganizationConfig, RosterPattern } from "../church-organization/organization-config";
 
 export const MONTH_SIMULATION_VERSION = 1;
 
@@ -32,6 +33,7 @@ export type MonthModule = {
   louvor?: boolean;
   /** Regra publicada na Gestão do Sistema para este ministério. */
   louvorWeekBlock?: boolean;
+  configuredPattern?: RosterPattern;
   minIntervalDays: number;
   maxMonthlyAssignments: number;
   positions: Partial<Record<CultType, PositionRule[]>>;
@@ -68,6 +70,7 @@ export type MonthRosterState = {
   id: string;
   moduleId: string;
   serviceAt: string;
+  serviceType?: string;
   status: "DRAFT" | "PUBLISHED" | "CLOSED";
   title: string;
   slots: MonthSlotState[];
@@ -84,6 +87,7 @@ export type MonthState = {
   history: ExistingAssignment[];
   /** A primeira escala de Louvor pode ser sorteada antes de existir uma pesquisa de respostas. */
   monthlySurveyRequired?: boolean;
+  calendarTimes?: OrganizationConfig["calendar"];
 };
 
 export type MonthPin = { serviceKey: string; slotKey: string; personId: string; partnerPersonId?: string | null };
@@ -156,8 +160,8 @@ export function reasonText(codes: readonly string[]): string {
   return texts.join(" ");
 }
 
-export function mergeChurchCalendar(month: string, configured: readonly MonthCalendarItem[]): MonthCalendarItem[] {
-  const standard = cultsInMonth(month).map(cult => ({
+export function mergeChurchCalendar(month: string, configured: readonly MonthCalendarItem[], times?: OrganizationConfig["calendar"]): MonthCalendarItem[] {
+  const standard = cultsInMonth(month, times).map(cult => ({
     serviceAt: cult.serviceAt.toISOString(),
     serviceType: cult.serviceType,
     status: "SCHEDULED" as const,
@@ -183,6 +187,9 @@ export function monthFingerprint(state: MonthState): string {
     people: state.people.map(person => [person.personId, person.householdId ?? "", person.availableDates ?? null, person.onlyMorning ?? false, person.onlyEvening ?? false, person.onlyFirstSunday ?? false, person.impediments, person.availability]),
     history: state.history.map(item => [item.assignmentId, item.personId, item.partnerPersonId ?? "", item.serviceAt, item.status, item.ministryId]),
     monthlySurveyRequired: state.monthlySurveyRequired !== false,
+    ...(state.calendarTimes || state.modules.some(module => module.configuredPattern) ? {
+      configured: [state.calendarTimes ?? null, state.modules.map(module => module.configuredPattern ?? null)],
+    } : {}),
     rosters: state.rosters.map(roster => [roster.id, roster.moduleId, roster.serviceAt, roster.status, roster.slots.map(slot => [slot.id, slot.personId ?? "", slot.partnerPersonId ?? ""])]),
   };
   return createHash("sha256").update(JSON.stringify(stable)).digest("hex");
@@ -207,11 +214,26 @@ export function planMonth(state: MonthState, options: { pins?: readonly MonthPin
     }
   }
   const services: PlannedService[] = [];
-  for (const cult of mergeChurchCalendar(state.month, state.calendar)) {
+  const calendar = mergeChurchCalendar(state.month, state.calendar, state.calendarTimes);
+  const usedRosters = new Set<string>();
+  for (const scheduled of calendar) {
     for (const source of [...state.modules].sort((left, right) => left.name.localeCompare(right.name, "pt-BR") || left.id.localeCompare(right.id))) {
+      let cult = scheduled;
       const module = reconcileLouvorModule(source);
-      const matches = state.rosters.filter(item => item.moduleId === module.id && item.serviceAt === cult.serviceAt);
+      if (module.configuredPattern && !module.configuredPattern.cultTypes.includes(cult.serviceType)) continue;
+      let matches = state.rosters.filter(item => item.moduleId === module.id && item.serviceAt === cult.serviceAt);
+      // Alterar o horário no painel preserva as escalas já registradas para o mesmo culto.
+      if (!matches.length && state.calendarTimes && cult.serviceType !== "special_event") {
+        const day = churchDayKey(new Date(cult.serviceAt));
+        matches = state.rosters.filter(item => item.moduleId === module.id && !usedRosters.has(item.id) &&
+          item.serviceType === cult.serviceType && churchDayKey(new Date(item.serviceAt)) === day &&
+          !calendar.some(other => other.serviceAt === item.serviceAt));
+      }
       const roster = matches.find(item => item.status !== "CLOSED") ?? matches[0];
+      if (roster && state.calendarTimes) {
+        usedRosters.add(roster.id);
+        cult = { ...cult, serviceAt: roster.serviceAt };
+      }
       const key = `${module.id}:${cult.serviceAt}`;
       const cancelled = cult.status === "CANCELLED";
       const status: ServiceStatus = cancelled ? "CANCELLED" : roster?.status ?? "MISSING";
@@ -421,6 +443,7 @@ function placeSlot(slot: PlannedSlot, serviceKey: string, pins: ReadonlyMap<stri
 }
 
 function isLouvorModule(module: MonthModule): boolean {
+  if (module.configuredPattern) return module.configuredPattern.requiresQualification;
   return module.louvor === true || (module.louvor !== false && /louvor/i.test(module.name));
 }
 
@@ -479,6 +502,21 @@ function validatePins(slots: PlannedSlot[], candidates: readonly Candidate[], hi
 }
 
 function rulesFor(module: MonthModule, requireMonthlyAvailabilityResponse = true): Rules {
+  const configured = module.configuredPattern;
+  if (configured) {
+    return {
+      ...DEFAULT_RULES,
+      minIntervalDays: module.minIntervalDays,
+      maxMonthlyAssignments: module.maxMonthlyAssignments,
+      requireMonthlyAvailabilityResponse: configured.survey === "ALWAYS" ? true
+        : configured.survey === "NEVER" ? false : requireMonthlyAvailabilityResponse,
+      familySameDayBlock: configured.familySameDayBlock,
+      enforceCouples: true,
+      avoidDoubleBooking: true,
+      respectAvailability: configured.respectAvailability,
+      louvorWeekBlock: module.louvorWeekBlock ?? configured.weekBlock,
+    };
+  }
   return {
     ...DEFAULT_RULES, minIntervalDays: module.minIntervalDays, maxMonthlyAssignments: module.maxMonthlyAssignments,
     requireMonthlyAvailabilityResponse, familySameDayBlock: true, enforceCouples: true, avoidDoubleBooking: true, respectAvailability: true,
