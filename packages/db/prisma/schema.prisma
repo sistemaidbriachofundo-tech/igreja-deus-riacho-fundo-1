@@ -199,6 +199,12 @@ model Church {
   serviceOrders ServiceOrder[]
   serviceOrderPolicy ServiceOrderPolicy?
   admissionDocumentRequirements AdmissionDocumentRequirement[]
+  churchLifePosts ChurchLifePost[]
+  memberContributions MemberContribution[]
+  memberPulseChecks MemberPulseCheck[]
+  kidsRooms KidsRoom[]
+  kidsCheckIns KidsCheckIn[]
+  supportRequests SupportRequest[]
   @@map("churches")
 }
 
@@ -298,6 +304,11 @@ model Person {
   rosterSlotInvitationsAsPartner RosterSlotInvitation[] @relation("RosterSlotInvitationPartner")
   rosterAssignmentResponses RosterAssignmentResponse[]
   servingPreferences VolunteerServingPreference[]
+  memberContributions MemberContribution[]
+  memberPulseChecks MemberPulseCheck[]
+  kidsCheckInsAsChild KidsCheckIn[] @relation("KidsCheckInChild")
+  kidsCheckInsAsGuardian KidsCheckIn[] @relation("KidsCheckInGuardian")
+  supportRequests SupportRequest[]
   @@map("persons")
 }
 
@@ -3322,4 +3333,126 @@ model EventScannerGrant {
 
   @@unique([eventId, userId])
   @@map("event_scanner_grants")
+}
+
+/// Aviso, conteúdo ou guia publicado para a vida da igreja no aplicativo.
+model ChurchLifePost {
+  id              String    @id @default(cuid())
+  organizationId  String    @map("organization_id")
+  churchId        String    @map("church_id")
+  kind            String
+  title           String
+  body            String
+  mediaUrl        String?   @map("media_url")
+  published       Boolean   @default(false)
+  publishedAt     DateTime? @map("published_at")
+  createdByUserId String    @map("created_by_user_id")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  church Church @relation(fields: [churchId], references: [id], onDelete: Cascade)
+
+  @@index([churchId, kind, published, publishedAt])
+  @@map("church_life_posts")
+}
+
+/// Contribuição informada pelo membro. A tesouraria confirma o recebimento.
+model MemberContribution {
+  id                 String    @id @default(cuid())
+  organizationId     String    @map("organization_id")
+  churchId           String    @map("church_id")
+  personId           String    @map("person_id")
+  kind               String
+  amountCents        Int       @map("amount_cents")
+  status             String    @default("INFORMED")
+  note               String?
+  receivingAccountId String?   @map("receiving_account_id")
+  informedAt         DateTime  @default(now()) @map("informed_at")
+  confirmedAt        DateTime? @map("confirmed_at")
+  confirmedByUserId  String?   @map("confirmed_by_user_id")
+
+  church Church @relation(fields: [churchId], references: [id], onDelete: Cascade)
+  person Person @relation(fields: [personId], references: [id], onDelete: Cascade)
+
+  @@index([churchId, status, informedAt])
+  @@index([personId, informedAt])
+  @@map("member_contributions")
+}
+
+/// Como a pessoa está. Só chega à pastoral quando ela autoriza o compartilhamento.
+model MemberPulseCheck {
+  id                 String   @id @default(cuid())
+  organizationId     String   @map("organization_id")
+  churchId           String   @map("church_id")
+  personId           String   @map("person_id")
+  mood               String
+  note               String?
+  shareWithPastoral  Boolean  @default(false) @map("share_with_pastoral")
+  createdAt          DateTime @default(now()) @map("created_at")
+
+  church Church @relation(fields: [churchId], references: [id], onDelete: Cascade)
+  person Person @relation(fields: [personId], references: [id], onDelete: Cascade)
+
+  @@index([churchId, shareWithPastoral, createdAt])
+  @@index([personId, createdAt])
+  @@map("member_pulse_checks")
+}
+
+model KidsRoom {
+  id             String   @id @default(cuid())
+  organizationId String   @map("organization_id")
+  churchId       String   @map("church_id")
+  name           String
+  ageLabel       String   @map("age_label")
+  capacity       Int
+  active         Boolean  @default(true)
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  church   Church        @relation(fields: [churchId], references: [id], onDelete: Cascade)
+  checkIns KidsCheckIn[]
+
+  @@index([churchId, active])
+  @@map("kids_rooms")
+}
+
+model KidsCheckIn {
+  id               String    @id @default(cuid())
+  organizationId   String    @map("organization_id")
+  churchId         String    @map("church_id")
+  roomId           String    @map("room_id")
+  childPersonId    String    @map("child_person_id")
+  guardianPersonId String    @map("guardian_person_id")
+  pickupCode       String    @map("pickup_code")
+  checkedInAt      DateTime  @default(now()) @map("checked_in_at")
+  checkedOutAt     DateTime? @map("checked_out_at")
+
+  church   Church   @relation(fields: [churchId], references: [id], onDelete: Cascade)
+  room     KidsRoom @relation(fields: [roomId], references: [id], onDelete: Restrict)
+  child    Person   @relation("KidsCheckInChild", fields: [childPersonId], references: [id])
+  guardian Person   @relation("KidsCheckInGuardian", fields: [guardianPersonId], references: [id])
+
+  @@index([churchId, checkedOutAt, checkedInAt])
+  @@index([childPersonId, checkedOutAt])
+  @@map("kids_check_ins")
+}
+
+model SupportRequest {
+  id              String    @id @default(cuid())
+  organizationId  String    @map("organization_id")
+  churchId        String    @map("church_id")
+  personId        String    @map("person_id")
+  topic           String
+  body            String
+  status          String    @default("OPEN")
+  reply           String?
+  repliedAt       DateTime? @map("replied_at")
+  repliedByUserId String?   @map("replied_by_user_id")
+  createdAt       DateTime  @default(now()) @map("created_at")
+
+  church Church @relation(fields: [churchId], references: [id], onDelete: Cascade)
+  person Person @relation(fields: [personId], references: [id], onDelete: Cascade)
+
+  @@index([churchId, status, createdAt])
+  @@index([personId, createdAt])
+  @@map("support_requests")
 }

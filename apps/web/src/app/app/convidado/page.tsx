@@ -14,7 +14,7 @@ function GuestHome() {
 
   return <div className={styles.page}>
     <PageHeader appearance="workspace" heading="h1" title="Minha área de convidado"
-      actions={<AppNavLink className={ui.workspacePrimary} href="/app/eventos/">Ver eventos e minhas inscrições</AppNavLink>} />
+      actions={<><AppNavLink className={ui.workspacePrimary} href="/app/vida/">Vida da igreja</AppNavLink><AppNavLink className={ui.workspacePrimary} href="/app/eventos/">Ver eventos e minhas inscrições</AppNavLink></>} />
     <ConnectionJourney />
     <GroupRequests token={token} />
   </div>;

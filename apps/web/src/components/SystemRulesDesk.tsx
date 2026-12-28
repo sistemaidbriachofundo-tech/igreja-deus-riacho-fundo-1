@@ -96,6 +96,7 @@ export function SystemRulesDesk() {
           <p>Configure Louvor, Artes e seus módulos, os padrões de escala e os responsáveis pela Ordem do Culto, por Eventos e Logística e pela equipe Conexão.</p>
         </div>
         <a className={ui.workspacePrimary} href={withBasePath("/app/gestao-do-sistema/organizacao/")}>Configurar estrutura e funções</a>
+        <a className={ui.workspacePrimary} href={withBasePath("/app/vida/gestao/")}>Regras da vida da igreja</a>
       </div>
     </section>
     <section className={s.operational} aria-labelledby="operational-rules-title">

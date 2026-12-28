@@ -7,6 +7,7 @@ import { PublishedSiteLayoutProvider } from "../lib/use-published-site-layout";
 import { PortalIdentityPhoto } from "../components/PortalIdentityPhoto";
 import { PortalFaithGallery } from "../components/PortalFaithGallery";
 import { PublishedFriendshipGroups } from "../components/PublishedFriendshipGroups";
+import { PublicLifeHomeCard } from "../components/church-life/PublicLifeHomeCard";
 import { withBasePath } from "../lib/paths";
 import { instagramUrl } from "../lib/portal-content";
 import s from "./home-institutional.module.css";
@@ -44,6 +45,7 @@ export default function HomePage() {
             <div className={s.agendaWrap}><PublishedAgenda /></div>
           </section>
           <PublishedFriendshipGroups />
+          <PublicLifeHomeCard />
           <PortalFaithGallery />
           <section className={s.purposes} id="propositos" aria-labelledby="purposes-title">
             <div className={s.purposesWrap}>
