@@ -103,8 +103,13 @@ export function OrganizationAdmin() {
   </div>;
 
   const patternOptions = PATTERN_CODES.map(code => ({ value: code, label: draft.patterns[code].label }));
-  const actual = data.ministries.filter(ministry => ministry.classification.kind === "MINISTRY");
-  const legacy = data.ministries.filter(ministry => ministry.classification.kind === "SYSTEM_FUNCTION");
+  const absorbed = (ministry: OrganizationOverview["ministries"][number]) => {
+    const value = classification(ministry);
+    return value.kind === "MINISTRY" && value.keepIndependent !== true && Boolean(ministry.representedBy);
+  };
+  const actual = data.ministries.filter(ministry => classification(ministry).kind === "MINISTRY" && !absorbed(ministry));
+  const previousModules = data.ministries.filter(ministry => absorbed(ministry));
+  const legacy = data.ministries.filter(ministry => classification(ministry).kind === "SYSTEM_FUNCTION");
   const currentPattern = draft.patterns[pattern];
   const setPatternValue = <K extends keyof RosterPattern>(key: K, value: RosterPattern[K]) =>
     edit(config => { config.patterns[pattern][key] = value; });
@@ -121,6 +126,34 @@ export function OrganizationAdmin() {
 
   function classification(ministry: OrganizationOverview["ministries"][number]): Classification {
     return draft!.ministries[ministry.id] ?? ministry.classification;
+  }
+
+  function renderPreviousModule(ministry: OrganizationOverview["ministries"][number]) {
+    const value = classification(ministry);
+    const represented = ministry.representedBy;
+    return <article className={s.card} key={ministry.id} aria-label={`Cadastro anterior de ${ministry.name}`}>
+      <div className={s.moduleHeader}>
+        <div className={s.copy}><h3>{ministry.name}</h3>
+          <p className={s.muted}>{represented
+            ? `${ministry.name} agora é o módulo ${represented.moduleName} de ${represented.ministryName}. O cadastro e as escalas anteriores foram preservados.`
+            : "Cadastro anterior preservado."}</p></div>
+        <span className={s.badge}>Módulo</span>
+      </div>
+      <Select label={`Cadastro de ${ministry.name}`} value={value.keepIndependent ? "independent" : "module"}
+        options={[
+          { value: "module", label: represented ? `Continuar como módulo de ${represented.ministryName}` : "Continuar como módulo" },
+          { value: "independent", label: "Manter como ministério independente" },
+        ]}
+        onChange={event => edit(config => {
+          config.ministries[ministry.id] = {
+            ...value, kind: "MINISTRY", systemFunction: null,
+            keepIndependent: event.target.value === "independent",
+          };
+        })} />
+      {represented && !dirty && <div className={s.actions}>
+        <AppNavLink className={ui.workspaceSecondary} href={moduleHref(represented.moduleId)}>Abrir {represented.moduleName}</AppNavLink>
+      </div>}
+    </article>;
   }
 
   function renderMinistry(ministry: OrganizationOverview["ministries"][number]) {
@@ -223,7 +256,7 @@ export function OrganizationAdmin() {
             </li>)}</ul>
             {separate.length > 0 && <Alert appearance="workspace" tone="info"
               title={`Já existem cadastros independentes: ${separate.map(item => item.name).join(", ")}.`}>
-              Esses cadastros e suas escalas serão preservados. Os novos módulos terão equipes próprias.
+              Esses cadastros e suas escalas serão preservados. Depois da criação, eles deixam de aparecer como ministérios e passam a ser os módulos correspondentes, salvo se a administração mantiver o cadastro independente.
             </Alert>}
             <div className={s.actions}><button type="submit" className={ui.workspacePrimary} disabled={dirty}>Criar estrutura selecionada</button>
               {dirty && <span className={s.muted}>Salve ou descarte as alterações antes de criar módulos.</span>}</div>
@@ -252,6 +285,10 @@ export function OrganizationAdmin() {
           </form>
         </section>
         {actual.map(renderMinistry)}
+        {previousModules.length > 0 && <details className={s.card} open>
+          <summary>Cadastros anteriores convertidos em módulos ({previousModules.length})</summary>
+          <div className={s.fieldset} style={{ marginTop: ".85rem" }}>{previousModules.map(renderPreviousModule)}</div>
+        </details>}
         {legacy.length > 0 && <details className={s.card}>
           <summary>Cadastros anteriores convertidos em funções ({legacy.length})</summary>
           <div className={s.fieldset} style={{ marginTop: ".85rem" }}>{legacy.map(renderMinistry)}</div>

@@ -545,4 +545,33 @@ type Json = any;
     expect(next.rosters[0].serviceAt.slice(11, 16)).toBe("23:15");
   });
 
+  it("trata o cadastro anterior de Mídia como módulo de Artes e preserva o registro", async () => {
+    const previous = await prisma.ministry.create({
+      data: { ...scope, name: "Mídia", slug: `midia-${suffix}`, leaderPersonId: people.member.personId, publishStatus: "PUBLISHED", visibility: "PUBLIC" },
+    });
+    const media = (await prisma.ministryRosterModule.findFirstOrThrow({ where: { ministryId: arts, name: "Mídia" } })).id;
+    const listed = await ministries.listMinistries(await actor("admin"));
+    expect(listed.ministries.map(item => item.id)).toContain(arts);
+    expect(listed.ministries.map(item => item.id)).not.toContain(previous.id);
+    expect(await prisma.ministry.findUnique({ where: { id: previous.id } })).toMatchObject({ name: "Mídia", leaderPersonId: people.member.personId });
+
+    const overview = await org("admin", "GET");
+    expect(overview.ministries.find((item: Json) => item.id === previous.id).representedBy).toMatchObject({
+      moduleId: media, ministryId: arts, ministryName: "Artes",
+    });
+    expect((await org("member", "GET", "/me")).modules.map((item: Json) => item.id)).toEqual([media]);
+    expect((await org("member", "GET", `/modules/${media}`)).permissions).toMatchObject({ wholeMinistry: false });
+    expect((await request("member", "GET", `/church-organization/modules/${theater}`)).status).toBe(403);
+    await expect(ministries.getMinistry(await actor("member"), previous.id)).rejects.toThrow();
+
+    await configure(config => {
+      config.ministries[previous.id] = { kind: "MINISTRY", pattern: "GERAL", systemFunction: null, keepIndependent: true };
+    });
+    expect((await ministries.listMinistries(await actor("admin"))).ministries.map(item => item.id)).toContain(previous.id);
+    await configure(config => {
+      config.ministries[previous.id] = { kind: "MINISTRY", pattern: "GERAL", systemFunction: null };
+    });
+    expect((await ministries.listMinistries(await actor("admin"))).ministries.map(item => item.id)).not.toContain(previous.id);
+  });
+
 });

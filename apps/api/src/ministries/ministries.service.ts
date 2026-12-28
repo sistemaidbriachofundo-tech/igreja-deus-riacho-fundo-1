@@ -36,6 +36,7 @@ import { appendParticipantResponse, applyCapacity, assertCanManageRosterMonth, c
 import { createRosterMemberInvitation, listRosterMemberInvitations, searchRosterInvitationPeople } from "../rosters/roster-team";
 import { leadershipPersonWhere, lockMinistryLeadership, syncMinistryLeadership } from "./ministry-leadership";
 import { classifyMinistry, defaultSystemFunction, readOrganizationConfig } from "../church-organization/organization-config";
+import { hierarchyName, loadModuleRepresentation } from "../church-organization/module-representation";
 
 export type LeadershipPublicEntry = {
   displayName: string;
@@ -92,6 +93,14 @@ export class MinistriesService {
         message: "Esta atividade é uma função do sistema. Configure os responsáveis em Gestão do Sistema.",
       });
     }
+    const structure = await loadModuleRepresentation(this.prisma, pilot);
+    const moduleName = hierarchyName(name) || hierarchyName(slug);
+    if (structure.modules.some(module => hierarchyName(module.name) === moduleName)) {
+      throw new BadRequestException({
+        code: "MINISTRY_RESERVED_FOR_MODULE",
+        message: "Esta atividade já é um módulo de ministério. Abra o módulo dentro do ministério correspondente.",
+      });
+    }
 
     if (input.leaderPersonId) {
       await this.requirePerson(input.leaderPersonId, pilot.organizationId);
@@ -144,7 +153,9 @@ export class MinistriesService {
       churchId: pilot.churchId,
     });
     const { config } = await readOrganizationConfig(this.prisma, pilot);
-    const actualMinistries = rows.filter(row => classifyMinistry(config, row).kind === "MINISTRY");
+    const structure = await loadModuleRepresentation(this.prisma, pilot, config);
+    const actualMinistries = rows.filter(row =>
+      classifyMinistry(config, row).kind === "MINISTRY" && !structure.represented.has(row.id));
     const visible = admin
       ? actualMinistries
       : actualMinistries.filter((row) =>
@@ -181,6 +192,11 @@ export class MinistriesService {
     const ministry = await this.requireMinistry(ministryId, pilot);
     this.assertManageMinistry(actor, ministry);
     const { config } = await readOrganizationConfig(this.prisma, pilot);
+    const structure = await loadModuleRepresentation(this.prisma, pilot, config);
+    const represented = structure.represented.get(ministry.id);
+    if (represented && !canAdministerMinistries(actor.grants, pilot)) {
+      throw new ForbiddenException(`${ministry.name} agora é o módulo ${represented.moduleName} de ${represented.ministryName}.`);
+    }
     return { ...this.toMinistryDto(ministry), rosterPattern: classifyMinistry(config, ministry).pattern };
   }
 

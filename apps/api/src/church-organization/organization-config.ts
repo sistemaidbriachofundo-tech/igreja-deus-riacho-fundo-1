@@ -46,6 +46,8 @@ export interface MinistryClassification {
   pattern: PatternCode;
   systemFunction: FunctionCode | null;
   weekBlock?: boolean | null;
+  /** Quando verdadeiro, o cadastro continua ministério mesmo que exista um módulo com o mesmo nome. */
+  keepIndependent?: boolean;
 }
 
 function pattern(code: PatternCode): RosterPattern {
@@ -243,11 +245,13 @@ export function parseOrganizationConfig(value: unknown): OrganizationConfig {
     if (row.systemFunction !== null && !FUNCTION_CODES.includes(row.systemFunction as FunctionCode)) fail(`ministries.${id}.systemFunction`);
     if (row.kind === "SYSTEM_FUNCTION" && !row.systemFunction) fail(`ministries.${id}.systemFunction`);
     if (row.weekBlock !== undefined && row.weekBlock !== null && typeof row.weekBlock !== "boolean") fail(`ministries.${id}.weekBlock`);
+    if (row.keepIndependent !== undefined && typeof row.keepIndependent !== "boolean") fail(`ministries.${id}.keepIndependent`);
     return [id, {
       kind: row.kind,
       pattern: row.pattern,
       systemFunction: row.kind === "SYSTEM_FUNCTION" ? row.systemFunction : null,
       ...(typeof row.weekBlock === "boolean" ? { weekBlock: row.weekBlock } : {}),
+      ...(row.kind === "MINISTRY" && row.keepIndependent === true ? { keepIndependent: true } : {}),
     } as MinistryClassification] as const;
   });
   const moduleEntries = Object.entries(moduleMap).map(([id, raw]) => {

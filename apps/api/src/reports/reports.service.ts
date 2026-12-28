@@ -23,6 +23,8 @@ import {
   renderParticipationPdf,
 } from "./report-files";
 import { attributeMinistryCost } from "./ministry-cost";
+import { classifyMinistry, readOrganizationConfig } from "../church-organization/organization-config";
+import { loadModuleRepresentation } from "../church-organization/module-representation";
 import { assertModuleLeaderCash } from "../rosters/roster-module-runtime";
 import {
   assertMembershipAccess,
@@ -270,15 +272,7 @@ export class ReportsService {
     }
 
     const idFilter = requested ? requested : scope ? { in: scope } : undefined;
-    const ministries = await this.prisma.ministry.findMany({
-      where: {
-        organizationId: pilot.organizationId,
-        churchId: pilot.churchId,
-        ...(idFilter !== undefined ? { id: idFilter } : {}),
-      },
-      select: { id: true, name: true, slug: true, publishStatus: true },
-      orderBy: { name: "asc" },
-    });
+    const ministries = await this.listedMinistries(pilot, idFilter);
     const ids = ministries.map((row) => row.id);
     const startsAt =
       period.from || period.to
@@ -476,15 +470,7 @@ export class ReportsService {
           }
         : undefined;
     const [ministries, costCenters, entries] = await Promise.all([
-      this.prisma.ministry.findMany({
-        where: {
-          organizationId: pilot.organizationId,
-          churchId: pilot.churchId,
-          ...(idFilter !== undefined ? { id: idFilter } : {}),
-        },
-        select: { id: true, name: true, slug: true },
-        orderBy: { name: "asc" },
-      }),
+      this.listedMinistries(pilot, idFilter),
       this.prisma.costCenter.findMany({
         where: {
           organizationId: pilot.organizationId,
@@ -601,6 +587,26 @@ export class ReportsService {
       "custo-ministerial",
       { seriesMatch: report.seriesMatch, rows: report.rows.length },
     );
+  }
+
+  private async listedMinistries(
+    pilot: { organizationId: string; churchId: string },
+    idFilter: string | { in: string[] } | undefined,
+  ) {
+    const rows = await this.prisma.ministry.findMany({
+      where: {
+        organizationId: pilot.organizationId,
+        churchId: pilot.churchId,
+        ...(idFilter !== undefined ? { id: idFilter } : {}),
+      },
+      select: { id: true, name: true, slug: true, publishStatus: true },
+      orderBy: { name: "asc" },
+    });
+    const modules = (this.prisma as { ministryRosterModule?: { findMany?: unknown } }).ministryRosterModule;
+    if (!modules?.findMany) return rows;
+    const { config } = await readOrganizationConfig(this.prisma, pilot);
+    const structure = await loadModuleRepresentation(this.prisma, pilot, config);
+    return rows.filter(row => classifyMinistry(config, row).kind === "MINISTRY" && !structure.represented.has(row.id));
   }
 
   private normalizePeriod(query: { from?: string; to?: string }): {

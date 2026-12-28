@@ -8,6 +8,8 @@ import { PrismaService } from "../prisma/prisma.service";
 import { RosterNoticesService } from "../rosters/roster-notices.service";
 import type { OfficialKind } from "./official-notice";
 import { pastoralExpenseLines } from "../finance/pastoral-expense";
+import { classifyMinistry, readOrganizationConfig } from "../church-organization/organization-config";
+import { loadModuleRepresentation } from "../church-organization/module-representation";
 
 type Scope = Pick<PilotChurch, "churchId" | "organizationId">;
 type Notice = {
@@ -58,7 +60,7 @@ export class NotificationsService {
     const rosters = next ? await this.db.roster.findMany({
       where: { ...scope, ministryId: { in: ids }, status: "PUBLISHED", serviceAt: next.serviceAt },
       orderBy: { id: "asc" },
-      select: { id: true, ministryId: true, title: true, module: { select: { name: true } },
+      select: { id: true, ministryId: true, title: true, ministry: { select: { name: true } }, module: { select: { name: true } },
         slots: { select: { id: true, assignments: { where: { status: { in: ["PENDING", "CONFIRMED"] } }, select: { id: true }, take: 1 } } } },
     }) : [];
     const teams = rosters.flatMap(roster => {
@@ -66,7 +68,10 @@ export class NotificationsService {
       const vacancies = roster.slots.filter(slot => !slot.assignments.length);
       const params = new URLSearchParams({ ministry: roster.ministryId, aba: "escalas", escala: roster.id });
       const anchor = vacancies[0] ? "#posto-" + encodeURIComponent(vacancies[0].id) : "";
-      return [{ id: roster.id, title: roster.module?.name ?? roster.title, vacancies: vacancies.length, href: "/app/ministerios/?" + params + anchor }];
+      const title = roster.module?.name && roster.ministry?.name
+        ? `${roster.ministry.name} · ${roster.module.name}`
+        : roster.module?.name ?? roster.title;
+      return [{ id: roster.id, title, vacancies: vacancies.length, href: "/app/ministerios/?" + params + anchor }];
     });
     return {
       nextService: next ? { serviceAt: next.serviceAt, teams } : null,
@@ -128,10 +133,16 @@ export class NotificationsService {
 
   private async managedMinistries(actor: AuthUser, scope: Scope) {
     if (!canLeadMinistry(actor.grants, scope)) return [];
-    const ministries = await this.db.ministry.findMany({ where: scope, select: { id: true, leaderPersonId: true } });
-    return ministries.filter(ministry => canManageSpecificMinistry(actor.grants, actor.personId, {
-      ...scope, ministryId: ministry.id, leaderPersonId: ministry.leaderPersonId,
-    })).map(ministry => ministry.id);
+    const ministries = await this.db.ministry.findMany({ where: scope, select: { id: true, name: true, slug: true, leaderPersonId: true } });
+    const modules = (this.db as { ministryRosterModule?: { findMany?: unknown } }).ministryRosterModule;
+    const structure = modules?.findMany ? await loadModuleRepresentation(this.db, scope) : null;
+    const config = structure?.config ?? (await readOrganizationConfig(this.db, scope)).config;
+    return ministries.filter(ministry =>
+      classifyMinistry(config, ministry).kind === "MINISTRY" &&
+      !structure?.represented.has(ministry.id) &&
+      canManageSpecificMinistry(actor.grants, actor.personId, {
+        ...scope, ministryId: ministry.id, leaderPersonId: ministry.leaderPersonId,
+      })).map(ministry => ministry.id);
   }
 
   private async declines(actor: AuthUser, scope: Scope, since: Date, now: Date): Promise<Notice[]> {

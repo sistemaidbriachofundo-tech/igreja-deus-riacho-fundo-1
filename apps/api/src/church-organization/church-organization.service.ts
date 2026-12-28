@@ -8,6 +8,7 @@ import { leadershipPersonWhere, lockMinistryLeadership } from "../ministries/min
 import { MinistriesService } from "../ministries/ministries.service";
 import { PersonalRosterService } from "../rosters/personal-roster.service";
 import { canonicalModuleKey } from "../rosters/roster-module-key";
+import { loadModuleRepresentation } from "./module-representation";
 import { CULT_TYPES, readModuleRules } from "../rosters/roster-operating-rules";
 import { positionsForModule } from "../rosters/roster-module-runtime";
 import { churchDayKey } from "../rosters/church-day";
@@ -20,6 +21,7 @@ import {
 import {
   initialOrganizationConfig, lockOrganization, resolveFunctionPermissions, serviceOrderPermissions, writeOrganizationConfig,
 } from "./organization-access";
+import { representedMinistries, representedModuleIdsForLeader } from "./module-representation";
 
 const SUGGESTED_MODULES = [
   { name: "Orquestra", parent: "louvor" },
@@ -99,6 +101,15 @@ export class ChurchOrganizationService {
       select: { id: true, displayName: true },
     }) : [];
     const displayed = revision ? config : await initialOrganizationConfig(this.prisma, scope);
+    const refs = ministries.map(ministry => ({
+      id: ministry.id, name: ministry.name, slug: ministry.slug, leaderPersonId: ministry.leader?.id ?? null,
+    }));
+    const moduleRefs = ministries.flatMap(ministry => ministry.rosterModules.map(module => ({
+      id: module.id, name: module.name, ministryId: ministry.id,
+    })));
+    const represented = representedMinistries(refs, moduleRefs, config);
+    const staffed = new Set(ministries.flatMap(ministry =>
+      ministry.rosterModules.filter(module => module.leaders.length).map(module => module.id)));
     return {
       config: displayed, revision, people, history,
       defaults: defaultOrganizationConfig(),
@@ -108,11 +119,18 @@ export class ChurchOrganizationService {
         archived: ministry.publishStatus === "ARCHIVED",
         leader: ministry.leader,
         classification: classifyMinistry(config, ministry),
-        modules: ministry.rosterModules.map(module => ({
-          id: module.id, name: module.name,
-          leaders: module.leaders.map(leader => ({ id: leader.personId, displayName: leader.person.displayName })),
-          memberCount: module._count.memberships,
-        })),
+        representedBy: represented.get(ministry.id) ?? null,
+        modules: ministry.rosterModules.map(module => {
+          const leaders = module.leaders.map(leader => ({ id: leader.personId, displayName: leader.person.displayName }));
+          const previous = leaders.length || staffed.has(module.id)
+            ? null
+            : ministries.find(row => represented.get(row.id)?.moduleId === module.id)?.leader ?? null;
+          return {
+            id: module.id, name: module.name,
+            leaders: previous ? [{ id: previous.id, displayName: previous.displayName }] : leaders,
+            memberCount: module._count.memberships,
+          };
+        }),
       })),
     };
   }
@@ -274,6 +292,7 @@ export class ChurchOrganizationService {
         });
         createdModules++;
       }
+      await this.adoptPreviousMinistryLeaders(tx, scope, config);
       await writeOrganizationConfig(tx, actor, scope, config, current.revision);
       return { createdMinistries, createdModules };
     });
@@ -289,6 +308,10 @@ export class ChurchOrganizationService {
     const { config } = await readOrganizationConfig(this.prisma, scope);
     if (classifyMinistry(config, ministry).kind !== "MINISTRY") {
       throw new BadRequestException("Selecione um ministério para criar o módulo.");
+    }
+    const structure = await loadModuleRepresentation(this.prisma, scope, config);
+    if (structure.represented.has(ministry.id)) {
+      throw new BadRequestException("Este cadastro agora é um módulo de outro ministério.");
     }
     if (typeof input.name !== "string") throw new BadRequestException("Informe o nome do módulo.");
     return this.ministries.saveRosterModule(actor, ministryId, input.name);
@@ -384,6 +407,41 @@ export class ChurchOrganizationService {
     });
   }
 
+  /** O líder do cadastro anterior passa a liderar o módulo correspondente, sem apagar o cadastro. */
+  private async adoptPreviousMinistryLeaders(tx: Prisma.TransactionClient, scope: Scope, config: OrganizationConfig) {
+    const ministries = await tx.ministry.findMany({
+      where: scope,
+      select: { id: true, name: true, slug: true, leaderPersonId: true },
+    });
+    const modules = await tx.ministryRosterModule.findMany({
+      where: { ministry: scope },
+      select: { id: true, name: true, ministryId: true, leaders: { select: { personId: true } } },
+    });
+    const represented = representedMinistries(ministries, modules, config);
+    const leaderRole = await tx.role.findUnique({ where: { code: "LIDER_MINISTERIO" }, select: { id: true } });
+    for (const ministry of ministries) {
+      const match = represented.get(ministry.id);
+      if (!match || !ministry.leaderPersonId) continue;
+      const module = modules.find(row => row.id === match.moduleId);
+      const parent = ministries.find(row => row.id === match.ministryId);
+      if (!module || !parent || module.leaders.length || parent.leaderPersonId === ministry.leaderPersonId) continue;
+      await tx.ministryRosterModuleLeader.upsert({
+        where: { moduleId_personId: { moduleId: module.id, personId: ministry.leaderPersonId } },
+        create: { ...scope, ministryId: parent.id, moduleId: module.id, personId: ministry.leaderPersonId },
+        update: {},
+      });
+      await this.ensureModuleMember(tx, scope, parent.id, module.id, ministry.leaderPersonId);
+      const user = await tx.user.findUnique({ where: { personId: ministry.leaderPersonId }, select: { id: true } });
+      if (user && leaderRole) {
+        const grant = await tx.grant.findFirst({
+          where: { ...scope, userId: user.id, roleId: leaderRole.id, ministryId: parent.id },
+        });
+        if (!grant) await tx.grant.create({ data: { ...scope, userId: user.id, roleId: leaderRole.id, ministryId: parent.id } });
+      }
+      module.leaders.push({ personId: ministry.leaderPersonId });
+    }
+  }
+
   private async ensureModuleMember(tx: Prisma.TransactionClient, scope: Scope, ministryId: string, moduleId: string, personId: string) {
     let membership = await tx.ministryMembership.findUnique({ where: { ministryId_personId: { ministryId, personId } } });
     if (membership && (membership.organizationId !== scope.organizationId || membership.churchId !== scope.churchId)) {
@@ -413,25 +471,38 @@ export class ChurchOrganizationService {
         id: true, name: true, slug: true, leaderPersonId: true,
         rosterModules: {
           orderBy: { name: "asc" },
-          select: { id: true, name: true, leaders: { where: { personId: actor.personId }, select: { id: true } } },
+          select: { id: true, name: true, leaders: { select: { personId: true } } },
         },
       },
       orderBy: { name: "asc" },
     });
     const admin = canAdministerMinistries(actor.grants, scope);
+    const represented = representedMinistries(
+      ministries,
+      ministries.flatMap(ministry => ministry.rosterModules.map(module => ({ id: module.id, name: module.name, ministryId: ministry.id }))),
+      config,
+    );
+    const staffed = new Set(ministries.flatMap(ministry =>
+      ministry.rosterModules.filter(module => module.leaders.length).map(module => module.id)));
+    const moduleRefs = ministries.flatMap(ministry =>
+      ministry.rosterModules.map(module => ({ id: module.id, name: module.name, ministryId: ministry.id })));
+    const inherited = new Set<string>();
+    for (const ministry of ministries) {
+      for (const moduleId of representedModuleIdsForLeader(
+        actor.personId, ministry.id, ministries, moduleRefs, represented, staffed,
+      )) inherited.add(moduleId);
+    }
     const modules = ministries.flatMap(ministry => {
       const classification = classifyMinistry(config, ministry);
-      if (classification.kind !== "MINISTRY") return [];
+      if (classification.kind !== "MINISTRY" || represented.has(ministry.id)) return [];
       const whole = admin || ministry.leaderPersonId === actor.personId;
       const legacy = !ministry.leaderPersonId && !ministry.rosterModules.some(module => module.leaders.length > 0) &&
         canManageSpecificMinistry(actor.grants, actor.personId, {
           ...scope, ministryId: ministry.id, leaderPersonId: null,
         });
       return ministry.rosterModules.flatMap(module => {
-        const leadsModule = module.leaders.length > 0;
+        const leadsModule = module.leaders.some(leader => leader.personId === actor.personId) || inherited.has(module.id);
         if (!whole && !legacy && !leadsModule) return [];
-        // A página pessoal mostra apenas os módulos que a pessoa lidera, salvo quando ela não lidera o ministério.
-        if (admin) return [];
         return [{
           id: module.id, name: module.name, ministryId: ministry.id, ministryName: ministry.name,
           pattern: config.patterns[config.modules[module.id]?.pattern ?? classification.pattern].label,
@@ -469,7 +540,10 @@ export class ChurchOrganizationService {
     const pattern = config.patterns[patternCode];
     const admin = hasChurchRole(actor, scope, ["PLATFORM_ADMIN"]);
     const whole = canAdministerMinistries(actor.grants, scope) || ministry.leaderPersonId === actor.personId;
-    const leads = module.leaders.some(leader => leader.personId === actor.personId);
+    const structure = await loadModuleRepresentation(this.prisma, scope, config);
+    const staffed = new Set(module.leaders.map(leader => leader.personId).length ? [module.id] : []);
+    const leads = module.leaders.some(leader => leader.personId === actor.personId) ||
+      representedModuleIdsForLeader(actor.personId, ministry.id, structure.ministries, structure.modules, structure.represented, staffed).includes(module.id);
     const legacy = !ministry.leaderPersonId && !leads &&
       !(await this.prisma.ministryRosterModuleLeader.count({ where: { ...scope, ministryId: ministry.id, personId: actor.personId } })) &&
       canManageSpecificMinistry(actor.grants, actor.personId, { ...scope, ministryId: ministry.id, leaderPersonId: null });

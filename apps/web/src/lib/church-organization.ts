@@ -46,6 +46,7 @@ export type Classification = {
   pattern: PatternCode;
   systemFunction: FunctionCode | null;
   weekBlock?: boolean | null;
+  keepIndependent?: boolean;
 };
 export type OrganizationConfig = {
   functions: {
@@ -79,6 +80,7 @@ export type OrganizationOverview = {
   ministries: {
     id: string; name: string; slug: string; archived: boolean; leader: Person | null;
     classification: Classification;
+    representedBy: { moduleId: string; moduleName: string; ministryId: string; ministryName: string } | null;
     modules: { id: string; name: string; leaders: Person[]; memberCount: number }[];
   }[];
 };

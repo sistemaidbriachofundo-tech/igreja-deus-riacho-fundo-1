@@ -23,6 +23,7 @@ import {
 } from "./roster-module-policy";
 import { CULT_TYPES, cultTypeAt, readModuleRules, type CultType, type PositionRule } from "./roster-operating-rules";
 import { classifyMinistry, readOrganizationConfig } from "../church-organization/organization-config";
+import { loadModuleRepresentation, representedModuleIdsForLeader } from "../church-organization/module-representation";
 import { churchDayKey } from "./church-day";
 
 type Db = Record<string, unknown> & {
@@ -53,7 +54,7 @@ type Db = Record<string, unknown> & {
   rosterAvailabilityResponse?: { findMany: (args: unknown) => Promise<unknown[]> };
   volunteerAvailability?: { findMany: (args: unknown) => Promise<unknown[]> };
   volunteerImpediment?: { findMany: (args: unknown) => Promise<unknown[]> };
-  ministry?: { findMany: (args: unknown) => Promise<Array<{ id: string; leaderPersonId: string | null }>> };
+  ministry?: { findMany: (args: unknown) => Promise<Array<{ id: string; name?: string; slug?: string | null; leaderPersonId: string | null }>> };
   ministryMembership?: { findMany: (args: unknown) => Promise<Array<Record<string, unknown>>> };
   person?: { findMany?: (args: unknown) => Promise<Array<{ id: string }>> };
 };
@@ -92,7 +93,22 @@ export async function loadRosterAccess(
       select: { moduleId: true },
     })
     : [];
-  return resolveRosterAccess({ churchWide, ministryLeader, ledModuleIds: led.map(row => row.moduleId),
+  const ledModuleIds = led.map(row => row.moduleId);
+  if (!churchWide && !ministryLeader && actor.personId && db.ministry?.findMany && db.ministryRosterModule?.findMany) {
+    const structure = await loadModuleRepresentation(db, pilot);
+    const staffed = new Set(ledModuleIds);
+    if (db.ministryRosterModuleLeader?.findMany) {
+      const leaders = await db.ministryRosterModuleLeader.findMany({
+        where: { ministryId: ministry.id, churchId: pilot.churchId, organizationId: pilot.organizationId },
+        select: { moduleId: true },
+      });
+      for (const leader of leaders) staffed.add(leader.moduleId);
+    }
+    ledModuleIds.push(...representedModuleIdsForLeader(
+      actor.personId, ministry.id, structure.ministries, structure.modules, structure.represented, staffed,
+    ));
+  }
+  return resolveRosterAccess({ churchWide, ministryLeader, ledModuleIds,
     requireAssignment: ministry.slug === "atmosfera" });
 }
 

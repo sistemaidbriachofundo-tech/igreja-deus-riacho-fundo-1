@@ -353,6 +353,27 @@ describe("MinistriesService", () => {
     expect(result.churchId).toBe(pilot.churchId);
   });
 
+  it("não lista como ministério o cadastro que já é módulo de outro ministério", async () => {
+    const midia = { ...ministryRow, id: "m-midia", name: "Mídia", slug: "midia", leaderPersonId: "p-bruno" };
+    const artes = { ...ministryRow, id: "m-artes", name: "Artes", slug: "artes", leaderPersonId: null };
+    const prisma = {
+      ministry: { findMany: jest.fn().mockResolvedValue([artes, midia]) },
+      ministryRosterModule: {
+        findMany: jest.fn().mockResolvedValue([{ id: "mod-midia", name: "Mídia", ministryId: "m-artes" }]),
+      },
+    };
+    const service = new MinistriesService(
+      prisma as never,
+      { getPilotChurch: jest.fn().mockResolvedValue(pilot) } as never,
+    );
+    const admin: AuthUser = {
+      userId: "u-admin", personId: "p-admin", email: "admin.demo@example.test",
+      grants: [{ roleCode: "PLATFORM_ADMIN", organizationId: "org1", churchId: "church-rf1", ministryId: null }],
+    };
+    const result = await service.listMinistries(admin);
+    expect(result.ministries.map(item => item.id)).toEqual(["m-artes"]);
+  });
+
   it("creates roster with ministry and validates inputs", async () => {
     const tx = {
       roster: { create: jest.fn().mockResolvedValue(rosterRow) },

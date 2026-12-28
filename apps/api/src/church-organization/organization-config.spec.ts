@@ -61,6 +61,9 @@ describe("Configuração da estrutura da congregação", () => {
       kind: "MINISTRY", pattern: "ARTES", systemFunction: null, weekBlock: false,
     });
     expect(classifyMinistry(config, { id: "b", slug: "jovens" }).systemFunction).toBe("events");
+    expect(parseOrganizationConfig({
+      ministries: { midia: { kind: "MINISTRY", pattern: "GERAL", systemFunction: null, keepIndependent: true } },
+    }).ministries.midia.keepIndependent).toBe(true);
     expect(config.modules.m).toEqual({ pattern: "LOUVOR", manual: true });
     expect(config.calendar.thursday_evening).toBe("19:30");
   });
@@ -85,6 +88,7 @@ describe("Configuração da estrutura da congregação", () => {
     { ministries: { a: { kind: "OUTRO", pattern: "GERAL", systemFunction: null } } },
     { ministries: { a: { kind: "SYSTEM_FUNCTION", pattern: "GERAL", systemFunction: null } } },
     { ministries: { a: { kind: "MINISTRY", pattern: "GERAL", systemFunction: null, weekBlock: "x" } } },
+    { ministries: { a: { kind: "MINISTRY", pattern: "GERAL", systemFunction: null, keepIndependent: "sim" } } },
     { ministries: { "__proto__/": {} } },
     { modules: { m: { pattern: "OUTRO", manual: null } } },
     { modules: { m: { pattern: null, manual: "x" } } },
