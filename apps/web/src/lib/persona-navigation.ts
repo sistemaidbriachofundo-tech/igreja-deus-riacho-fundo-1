@@ -41,6 +41,8 @@ export type AppNavKey =
   | "eventos-gestao"
   | "eventos-membro"
   | "grupos-amizade"
+  | "vida"
+  | "vida-gestao"
   | "grupos-convidado"
   | "convidado"
   | "demo";
@@ -58,7 +60,9 @@ export type NavIcon =
   | "shield"
   | "wallet"
   | "roster"
-  | "camera";
+  | "camera"
+  | "church"
+  | "spark";
 
 export type PersonaProbe = {
   method: "GET" | "POST";
@@ -321,6 +325,18 @@ export const PERSONA_AREAS: readonly PersonaArea[] = [
     surface: "member",
   },
   {
+    key: "vida",
+    href: "/app/vida/",
+    label: "Vida da igreja",
+    short: "Vida",
+    icon: "church",
+    hint: "Avisos, live, células, Kids, trilha e contribuição",
+    ribbon: { code: "Vida", title: "Vida da igreja", detail: "Comunicação, culto, células, Kids, trilha, contribuição e suporte." },
+    roles: BUILTIN_ROLES,
+    probe: { method: "GET", path: "/church-life/me", source: "apps/api/src/church-life/church-life.controller.ts", marker: '@Get("me")' },
+    surface: "admin",
+  },
+  {
     key: "tesouraria",
     href: "/app/tesouraria/",
     label: "Tesouraria",
@@ -371,6 +387,18 @@ export const PERSONA_AREAS: readonly PersonaArea[] = [
     ribbon: { code: "Administração", title: "Gestão do Sistema", detail: "Regras por escopo e data de vigência." },
     roles: ["PLATFORM_ADMIN"],
     probe: null,
+    surface: "admin",
+  },
+  {
+    key: "vida-gestao",
+    href: "/app/vida/gestao/",
+    label: "Gestão da vida",
+    short: "Gestão",
+    icon: "spark",
+    hint: "Regras, publicações, doações, Kids e suporte",
+    ribbon: { code: "Vida", title: "Gestão da vida da igreja", detail: "Regras publicadas e mesas de confirmação." },
+    roles: ["PLATFORM_ADMIN", "PASTOR", "SECRETARIA", "TESOURARIA", "EDITOR_SITE", "PUBLICADOR_SITE"],
+    probe: { method: "GET", path: "/church-life/desk", source: "apps/api/src/church-life/church-life.controller.ts", marker: '@Get("desk")' },
     surface: "admin",
   },
   {
@@ -549,7 +577,7 @@ const ADMIN_SHELL_ROLES = [
   "PUBLICADOR_SITE",
 ] as const satisfies readonly BuiltinRole[];
 
-const MEMBER_SHELL_KEYS = ["visao", "carteirinha", "meu-espaco", "eventos-membro", "grupos-amizade"] as const;
+const MEMBER_SHELL_KEYS = ["visao", "carteirinha", "meu-espaco", "eventos-membro", "grupos-amizade", "vida"] as const;
 
 /** Membro sem papel administrativo usa outra navegação. A rota de escala continua existindo. */
 export function isGuestOnly(roles: readonly string[]): boolean {

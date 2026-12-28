@@ -88,6 +88,7 @@ const TASK_LABEL: Partial<Record<AppNavKey, string>> = {
   "meu-espaco": "Minha escala",
   "eventos-membro": "Ver eventos",
   "grupos-amizade": "Grupos de Amizade",
+  vida: "Vida da igreja",
   tesouraria: "Abrir tesouraria",
   site: "Editar o portal",
 };
@@ -100,7 +101,7 @@ const PRIMARY_TASKS: Record<DeskKey, readonly AppNavKey[]> = {
   LIDER_MINISTERIO: ["ministerios"],
   EDITOR_SITE: ["site"],
   PUBLICADOR_SITE: ["site"],
-  MEMBRO: ["meu-espaco", "carteirinha", "eventos-membro", "grupos-amizade"],
+  MEMBRO: ["vida", "meu-espaco", "carteirinha", "eventos-membro", "grupos-amizade"],
 };
 
 const STATUS_LABEL: Record<string, string> = {

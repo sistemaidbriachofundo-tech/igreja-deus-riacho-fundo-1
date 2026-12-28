@@ -27,6 +27,8 @@ const PROBES: { key: string; path: string; roles: string[] }[] = [
   { key: "acessos", path: "/admin/access", roles: ["PLATFORM_ADMIN"] },
   { key: "editorial", path: "/cms/contents", roles: ["SECRETARIA", "PASTOR", "PLATFORM_ADMIN"] },
   { key: "site", path: "/cms/site-layout", roles: ["EDITOR_SITE", "PUBLICADOR_SITE", "SECRETARIA", "PASTOR", "PLATFORM_ADMIN"] },
+  { key: "vida", path: "/church-life/me", roles: ["PLATFORM_ADMIN", "SECRETARIA", "PASTOR", "TESOURARIA", "LIDER_MINISTERIO", "EDITOR_SITE", "PUBLICADOR_SITE", "MEMBRO", "CONVIDADO"] },
+  { key: "vida-gestao", path: "/church-life/desk", roles: ["PLATFORM_ADMIN", "SECRETARIA", "PASTOR", "TESOURARIA", "EDITOR_SITE", "PUBLICADOR_SITE"] },
 ];
 
 const ACTORS = [
