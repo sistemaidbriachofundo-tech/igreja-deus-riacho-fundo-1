@@ -31,6 +31,7 @@ const result = spawnSync(process.execPath, [process.env.npm_execpath, "run", "bu
     NEXT_PUBLIC_PORTAL_LIVE_ENABLED: "true",
     NEXT_PUBLIC_SITE_LAYOUT_LIVE_ENABLED: "true",
     NEXT_PUBLIC_API_URL: apiOrigin,
+    NEXT_PUBLIC_PRIVACY_URL: `${productionWebOrigin}/privacidade/`,
   },
 });
 if (result.error) throw result.error;

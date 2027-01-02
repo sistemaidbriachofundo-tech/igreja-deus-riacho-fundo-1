@@ -55,10 +55,13 @@ function setup(person = personRow()) {
         email: actor.email,
         personId: actor.personId,
         passwordHash: "hash",
+        status: "ACTIVE",
         person,
       }),
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      count: jest.fn().mockResolvedValue(1),
     },
+    grant: { findFirst: jest.fn().mockResolvedValue(null) },
     person: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
     personPhoto: {
       upsert: jest.fn(),
@@ -97,7 +100,7 @@ function setup(person = personRow()) {
 
 describe("Minha Conta", () => {
   it("não publica as rotas", () => {
-    for (const method of ["me", "patch", "password", "upload", "photo"] as const) {
+    for (const method of ["me", "patch", "password", "deletion", "upload", "photo"] as const) {
       expect(Reflect.getMetadata(IS_PUBLIC_KEY, AccountController.prototype[method])).toBeUndefined();
     }
   });
@@ -207,5 +210,38 @@ describe("Minha Conta", () => {
     await expect(service.readPhoto(other)).rejects.toMatchObject({
       response: { code: "ACCOUNT_PERSON_UNLINKED" },
     });
+  });
+
+  it("encerra o login da própria conta e recusa confirmação ou último administrador", async () => {
+    const password = "SenhaAtualDaConta1";
+    const passwordHash = await hashPassword(password);
+
+    const refused = setup();
+    await expect(refused.service.deleteOwnAccount(actor, password, "apagar")).rejects.toMatchObject({
+      response: { code: "ACCOUNT_DELETION_CONFIRMATION" },
+    });
+    expect(refused.db.user.updateMany).not.toHaveBeenCalled();
+
+    const closed = setup();
+    closed.db.user.findUnique.mockResolvedValue({
+      id: actor.userId, email: actor.email, personId: actor.personId, passwordHash, status: "ACTIVE",
+    });
+    await closed.service.deleteOwnAccount(actor, password, "EXCLUIR");
+    expect(closed.db.user.updateMany).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ status: "DISABLED", passwordHash: null }),
+    }));
+    expect(closed.revoke).toHaveBeenCalledWith(actor.userId);
+    expect(JSON.stringify(closed.db.auditLog.create.mock.calls)).not.toContain(password);
+
+    const lastAdmin = setup();
+    lastAdmin.db.user.findUnique.mockResolvedValue({
+      id: actor.userId, email: actor.email, personId: actor.personId, passwordHash, status: "ACTIVE",
+    });
+    lastAdmin.db.grant.findFirst.mockResolvedValue({ id: "grant-admin" });
+    lastAdmin.db.user.count.mockResolvedValue(0);
+    await expect(lastAdmin.service.deleteOwnAccount(actor, password, "EXCLUIR")).rejects.toMatchObject({
+      response: { code: "ACCOUNT_DELETION_LAST_ADMIN" },
+    });
+    expect(lastAdmin.db.user.updateMany).not.toHaveBeenCalled();
   });
 });

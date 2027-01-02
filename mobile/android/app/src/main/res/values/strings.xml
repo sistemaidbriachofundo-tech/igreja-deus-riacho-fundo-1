@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">ID Riacho 1</string>
+    <string name="title_activity_main">ID Riacho 1</string>
+    <string name="package_name">br.com.igrejadeusrf1.app</string>
+    <string name="custom_url_scheme">br.com.igrejadeusrf1.app</string>
+</resources>

@@ -29,6 +29,10 @@ export function changeMyPassword(token: string, currentPassword: string, newPass
   return apiPost<void>(`${ACCOUNT_PATH}/password`, token, { currentPassword, newPassword });
 }
 
+export function deleteMyAccount(token: string, password: string, confirmation: string) {
+  return apiPost<void>(`${ACCOUNT_PATH}/deletion`, token, { password, confirmation });
+}
+
 export async function readMyPhoto(token: string, path: string) {
   // The session token is only ever sent to the fixed first-party photo endpoint.
   if (path !== MY_PROFILE_PHOTO_PATH) throw new Error("Rota de foto inválida.");
@@ -87,14 +91,16 @@ export function newPasswordProblem(current: string, next: string, confirmation: 
   return null;
 }
 
-export function accountProblem(error: unknown, action: "load" | "phone" | "photo" | "password"): string {
+export function accountProblem(error: unknown, action: "load" | "phone" | "photo" | "password" | "deletion"): string {
   const status = error instanceof ApiRequestError ? error.status : null;
+  if (action === "deletion" && status === 409) return "Outro administrador precisa continuar com acesso antes de encerrar esta conta.";
   if (status === 403) return "Seu acesso não permite esta ação. Se precisar, fale com a Secretaria.";
   if (status === 404 || status === 405 || status === 501) return "Este recurso ainda não está disponível neste ambiente.";
   if (status === 429) return "Muitas tentativas. Aguarde alguns minutos e tente novamente.";
   if (action === "photo" && status === 413) return "A foto deve ter até 5 MB.";
   if (status === 400 || status === 422) {
     if (action === "password") return "Confira a senha atual e os requisitos da nova senha.";
+    if (action === "deletion") return "Confira a senha e digite EXCLUIR para confirmar.";
     if (action === "phone") return "Confira o telefone e inclua o DDD.";
     if (action === "photo") return "O arquivo não pôde ser usado como foto. Escolha outra imagem.";
   }

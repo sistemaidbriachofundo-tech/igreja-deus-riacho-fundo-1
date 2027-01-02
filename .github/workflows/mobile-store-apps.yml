@@ -1,0 +1,62 @@
+name: Apps das lojas (ID Riacho 1)
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "mobile/**"
+      - "apps/web/**"
+      - "apps/api/src/account/**"
+      - "packages/shared/**"
+      - ".github/workflows/mobile-store-apps.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    name: Compilar APK Android
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      DATABASE_URL: postgresql://idbrf:idbrf_ci@localhost:5432/idbrf?schema=public
+      NEXT_PUBLIC_API_URL: https://api.igrejadeusrf1.com.br
+      IDBRF_STATIC_APEX: "1"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Preparar SDK Android já instalado no runner
+        run: |
+          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          SDKMANAGER="$(find "$SDK/cmdline-tools" -type f -name sdkmanager | head -n 1)"
+          test -n "$SDKMANAGER"
+          yes | "$SDKMANAGER" --sdk_root="$SDK" --licenses >/dev/null || true
+          "$SDKMANAGER" --sdk_root="$SDK" "platforms;android-36" "build-tools;36.0.0" "platform-tools"
+      - run: npm ci
+      - run: npm run build -w @idbrf/shared
+      - run: npx prisma generate --schema packages/db/prisma/schema.prisma
+      - run: npm run build -w @idbrf/db
+      - run: npm run build:production -w @idbrf/web
+      - run: npm install --no-audit --no-fund
+        working-directory: mobile
+      - run: npm run sync
+        working-directory: mobile
+      - run: chmod +x gradlew && ./gradlew --no-daemon assembleDebug
+        working-directory: mobile/android
+      - run: |
+          test -s mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          unzip -l mobile/android/app/build/outputs/apk/debug/app-debug.apk | grep -F "assets/public/privacidade/index.html"
+          unzip -l mobile/android/app/build/outputs/apk/debug/app-debug.apk | grep -F "assets/public/excluir-conta/index.html"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: id-riacho1-android-debug
+          path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14

@@ -164,6 +164,13 @@ export function MyAccountPage() {
             <div className={s.actions}><AppNavLink href="/app/minha-conta/carteirinha/">Abrir minha carteirinha em tela cheia →</AppNavLink></div>
             <AccountContact account={activeProfile.account} token={activeProfile.token} />
             <AccountSecurity token={activeProfile.token} />
+            <section className={s.panel} aria-labelledby="account-delete-title">
+              <div className={s.sectionHeading}>
+                <h2 id="account-delete-title">Excluir conta</h2>
+                <p>Encerre o acesso desta conta. A secretaria conserva o cadastro congregacional quando isso for necessário.</p>
+              </div>
+              <div className={s.actions}><AppNavLink href="/excluir-conta/">Pedir exclusão da conta</AppNavLink></div>
+            </section>
             {areaAllowed(access.roles, "meu-espaco") && <RosterNotifications token={activeProfile.token} mode="settings" />}
           </div>
         </div>
