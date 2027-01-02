@@ -29,6 +29,18 @@ export class PatchAccountBody {
   phone?: string | null;
 }
 
+export class DeleteAccountBody {
+  @IsString()
+  @MinLength(1)
+  @MaxLength(128)
+  password!: string;
+
+  @IsString()
+  @MinLength(1)
+  @MaxLength(16)
+  confirmation!: string;
+}
+
 export class ChangePasswordBody {
   @IsString()
   @MinLength(1)
@@ -58,6 +70,12 @@ export class AccountController {
       throw new BusinessException("Informe phone ou null.", "ACCOUNT_PHONE_INVALID", 400);
     }
     return this.account.updatePhone(user, body.phone);
+  }
+
+  @HttpCode(204)
+  @Post("me/deletion")
+  async deletion(@CurrentUser() user: AuthUser, @Body() body: DeleteAccountBody) {
+    await this.account.deleteOwnAccount(user, body.password, body.confirmation);
   }
 
   @HttpCode(204)

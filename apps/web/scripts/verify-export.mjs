@@ -22,6 +22,7 @@ const requiredPages = [
   ...["admissoes", "despesas", "cuidado", "aniversariantes", "ordem-de-culto"].map(section => `app/pastoral/${section}/index.html`),
   "app/membros/carteirinha/index.html", "app/minha-conta/index.html", "app/eventos/index.html", "validar-carteirinha/index.html",
   "app/editorial/index.html", "app/site/index.html",
+  "privacidade/index.html", "excluir-conta/index.html",
 ];
 const forbiddenPages = [
   "contato/index.html", "visita/index.html", "ministerios/index.html",

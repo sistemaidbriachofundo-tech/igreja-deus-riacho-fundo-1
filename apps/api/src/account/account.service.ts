@@ -1,5 +1,5 @@
 import { ConflictException, ForbiddenException, Inject, Injectable } from "@nestjs/common";
-import { canManageMemberships } from "@idbrf/shared";
+import { canManageMemberships, ROLE_CODES } from "@idbrf/shared";
 import { createHash } from "node:crypto";
 import { PrismaService } from "../prisma/prisma.service";
 import { PilotService, type PilotChurch } from "../pilot/pilot.service";
@@ -152,6 +152,84 @@ export class AccountService {
           resourceType: "user",
           resourceId: user.id,
           metadata: { sessionsRevoked: true },
+        },
+      });
+    });
+    await this.sessions.revokeAllForUser(user.id);
+    await this.attempts.reset(key);
+  }
+
+  /**
+   * Encerra o login da própria conta. O cadastro congregacional permanece
+   * com a secretaria quando a vida da igreja ou a lei exigirem.
+   */
+  async deleteOwnAccount(actor: AuthUser, password: string, confirmation: string): Promise<void> {
+    if (confirmation.trim() !== "EXCLUIR") {
+      throw new BusinessException("Digite EXCLUIR para confirmar.", "ACCOUNT_DELETION_CONFIRMATION", 400);
+    }
+    const key = `account-deletion:${actor.userId}`;
+    const limit = authLimits.loginFailures();
+    const windowMs = authLimits.loginWindowMs();
+    await this.attempts.assertAllowed(key, limit, windowMs);
+    const user = await this.prisma.user.findUnique({
+      where: { id: actor.userId },
+      select: { id: true, email: true, passwordHash: true, personId: true, status: true },
+    });
+    const currentOk = Boolean(
+      user &&
+        user.status === "ACTIVE" &&
+        user.personId === actor.personId &&
+        user.email === actor.email &&
+        (await verifyPassword(password, user.passwordHash)),
+    );
+    if (!user || !currentOk) {
+      await this.attempts.recordFailure(key, windowMs);
+      throw new BusinessException("Senha atual não confere.", "ACCOUNT_PASSWORD_CURRENT_INVALID", 400);
+    }
+    const adminGrant = await this.prisma.grant.findFirst({
+      where: { userId: user.id, role: { code: ROLE_CODES.PLATFORM_ADMIN } },
+      select: { id: true },
+    });
+    if (adminGrant) {
+      const otherAdmins = await this.prisma.user.count({
+        where: {
+          status: "ACTIVE",
+          id: { not: user.id },
+          grants: { some: { role: { code: ROLE_CODES.PLATFORM_ADMIN } } },
+        },
+      });
+      if (otherAdmins === 0) {
+        throw new BusinessException(
+          "Outro administrador precisa continuar com acesso antes de encerrar esta conta.",
+          "ACCOUNT_DELETION_LAST_ADMIN",
+          409,
+        );
+      }
+    }
+    const now = new Date();
+    await this.prisma.$transaction(async (tx) => {
+      const updated = await tx.user.updateMany({
+        where: { id: user.id, status: "ACTIVE", passwordHash: user.passwordHash },
+        data: { status: "DISABLED", passwordHash: null, authzVersion: { increment: 1 } },
+      });
+      if (updated.count !== 1) {
+        throw new ConflictException("Esta conta já foi alterada. Entre novamente.");
+      }
+      await tx.authSession.updateMany({
+        where: { userId: user.id, status: "ACTIVE" },
+        data: { status: "REVOKED", revokedAt: now, revokeReason: "account_deletion" },
+      });
+      await tx.mfaChallenge.updateMany({
+        where: { userId: user.id, status: "PENDING" },
+        data: { status: "REVOKED" },
+      });
+      await tx.auditLog.create({
+        data: {
+          actorUserId: user.id,
+          action: "account.deletion",
+          resourceType: "user",
+          resourceId: user.id,
+          metadata: { loginClosed: true, membershipRetained: true },
         },
       });
     });

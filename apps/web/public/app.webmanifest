@@ -1,0 +1,16 @@
+{
+  "id": "./",
+  "name": "ID Riacho 1",
+  "short_name": "ID Riacho 1",
+  "description": "Sistema da Igreja de Deus no Riacho Fundo I.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "lang": "pt-BR",
+  "theme_color": "#142339",
+  "background_color": "#f7ede0",
+  "icons": [
+    { "src": "images/app-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "images/app-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

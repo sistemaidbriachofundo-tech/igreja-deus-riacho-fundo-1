@@ -1,0 +1,26 @@
+{
+  "name": "@idbrf/mobile-shell",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Apps Android e iOS ID Riacho 1. Pacote isolado do monorepo web.",
+  "scripts": {
+    "verify:web": "node scripts/verify-web-build.mjs",
+    "permissions": "node scripts/apply-native-permissions.mjs",
+    "icons": "node scripts/apply-icons.mjs",
+    "sync": "npm run verify:web && cap sync && npm run permissions && npm run icons",
+    "doctor": "cap doctor"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.0.2",
+    "@capacitor/core": "8.0.2",
+    "@capacitor/ios": "8.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.0.2",
+    "sharp": "0.34.5"
+  }
+}

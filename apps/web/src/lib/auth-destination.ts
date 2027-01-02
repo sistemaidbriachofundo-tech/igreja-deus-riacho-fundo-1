@@ -17,9 +17,15 @@ export function safeChurchLifeSection(value: string | null | undefined): ChurchL
   return CHURCH_LIFE_SECTIONS.find(section => section === value) ?? null;
 }
 
+export function safeAccountReturn(value: string | null | undefined): "/excluir-conta/" | null {
+  return value === "/excluir-conta/" ? "/excluir-conta/" : null;
+}
+
 export function authenticatedLanding(
-  user: LoginResult["user"], eventSlug?: string | null, groupId?: string | null, vida?: string | null,
-): AppDestination | ReturnType<typeof eventRegistrationHref> | `/app/#grupo-${string}` | `/app/convidado/#grupo-${string}` | `/app/vida/?secao=${ChurchLifeSection}` {
+  user: LoginResult["user"], eventSlug?: string | null, groupId?: string | null, vida?: string | null, retorno?: string | null,
+): AppDestination | ReturnType<typeof eventRegistrationHref> | `/app/#grupo-${string}` | `/app/convidado/#grupo-${string}` | `/app/vida/?secao=${ChurchLifeSection}` | "/excluir-conta/" {
+  const accountReturn = safeAccountReturn(retorno);
+  if (accountReturn) return accountReturn;
   if (eventSlug && validEventSlug(eventSlug)) return eventRegistrationHref(eventSlug);
   const landing = landingForRoles(user.grants.map(grant => grant.roleCode));
   const id = safeGroupId(groupId);
@@ -34,5 +40,5 @@ export function authenticatedLanding(
 
 export function authenticatedLandingFromSearch(user: LoginResult["user"], search: string) {
   const params = new URLSearchParams(search);
-  return authenticatedLanding(user, params.get("evento"), params.get("grupo"), params.get("vida"));
+  return authenticatedLanding(user, params.get("evento"), params.get("grupo"), params.get("vida"), params.get("retorno"));
 }

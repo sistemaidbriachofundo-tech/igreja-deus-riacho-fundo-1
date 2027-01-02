@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "br.com.igrejadeusrf1.app",
+      "sha256_cert_fingerprints": [
+        "A5:A9:A2:94:2F:1B:E9:8F:46:53:CD:79:1F:69:23:82:5F:9F:5E:37:BD:CE:B0:87:A5:48:27:83:4C:40:58:AB"
+      ]
+    }
+  }
+]

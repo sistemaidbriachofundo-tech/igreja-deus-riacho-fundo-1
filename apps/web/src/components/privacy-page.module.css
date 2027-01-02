@@ -1,0 +1,98 @@
+.page {
+  width: min(100% - 40px, 820px);
+  margin: 0 auto;
+  padding: 48px 0 72px;
+  color: #2d211c;
+}
+
+.kicker {
+  margin: 0 0 8px;
+  color: #4a2612;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.page h1 {
+  margin: 0;
+  color: #4a2612;
+  font-size: clamp(2rem, 4vw, 3rem);
+  line-height: 1.1;
+}
+
+.lead, .page p, .page li {
+  font-size: 1.05rem;
+  line-height: 1.65;
+}
+
+.lead { margin: 18px 0 8px; }
+
+.updated {
+  margin: 0 0 28px;
+  color: #6b5346;
+  font-size: 0.9375rem;
+}
+
+.page section { margin-top: 28px; }
+
+.page h2 {
+  margin: 0 0 8px;
+  color: #4a2612;
+  font-size: 1.25rem;
+}
+
+.page ul { margin: 0; padding-left: 1.2rem; }
+
+.page a { color: #4a2612; font-weight: 700; }
+
+.panel {
+  display: grid;
+  gap: 14px;
+  margin-top: 24px;
+  padding: 22px;
+  border: 1px solid #e6d9ca;
+  border-radius: 12px;
+  background: #fffaf3;
+}
+
+.panel label {
+  display: grid;
+  gap: 6px;
+  font-weight: 700;
+}
+
+.panel input {
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid #d9c7b4;
+  border-radius: 8px;
+  font: inherit;
+}
+
+.actions { display: flex; flex-wrap: wrap; gap: 10px; }
+
+.actions button, .actions a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 10px 16px;
+  border-radius: 8px;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.actions button {
+  border: 0;
+  background: #4a2612;
+  color: #fffaf3;
+}
+
+.actions a {
+  border: 1px solid #4a2612;
+  color: #4a2612;
+}
+
+.note { margin: 0; color: #6b5346; }

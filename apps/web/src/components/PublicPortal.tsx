@@ -73,6 +73,8 @@ export function PortalFooter({ accountLink }: { accountLink?: AccountLink } = {}
             <PortalSectionLink sectionId="grupos-de-amizade">Grupos de Amizade</PortalSectionLink>
             <Link href="/vida/">Vida da igreja</Link>
             {accountLink ? <Link href={accountLink.href}>{accountLink.label}</Link> : <Link href="/login/">Login</Link>}
+            <Link href="/privacidade/">Privacidade</Link>
+            <Link href="/excluir-conta/">Excluir conta</Link>
           </div>
           <div><span className={s.footerLabel}>Redes sociais</span>
             <a href={youtubeChannelUrl} target="_blank" rel="noopener noreferrer">YouTube</a>
